@@ -1,5 +1,11 @@
+import { drawShooter, drawVolley } from '../ranged.ts';
+import { anchors as stateAnchors } from './heroPose.ts';
+import { view, gesture, shoulders, contact, reaction, depart, observe, beat } from '../actionPolish.ts';
+import { drawHeading } from '../heading.ts';
 import { drawProfession, slowMark } from '../attackArt.ts';
-import { gait, lean, movingPose, runFrame } from '../motion.ts';
+import { gait, runFrame } from '../motion.ts';
+import { alignStep, drawStride, stride, upperFrame } from '../stride.ts';
+import { drawRunner, drawRest, legFrame, runPart } from '../runner.ts';
 import { careerOrbit } from '../careerArt.ts';
 import { bossPose } from './bossPhase.ts';
 import { drawBossEscape } from './bossEscape.ts';
@@ -12,7 +18,7 @@ import {
     IDLE,
     DOWN,
 } from './heroPose.ts';
-import { monsterMotion } from './monsterMotion.ts';
+
 import { drawGroundLoot } from './lootArt.ts';
 import { drawSlash } from './slash.ts';
 import { drawImpact } from './impact.ts';
@@ -115,19 +121,44 @@ function ground(g: Pen, b: Battle, images: Atlas) {
                 Math.abs(x - riverX(w.seed, riverIndex(x), y)) < 58
             )
                 continue;
+            const art = biomeSprite(w, prop);
+            const width = art?.width ?? size;
             g.save();
             g.translate(x, y);
+            // 玩家在树后时平滑淡化树冠，实体障碍的树根与接触阴影仍可见。
+            const overlap = Math.min(
+                width * 0.5 + 12 - Math.abs(x - p.x),
+                y - p.y + 5,
+                (art?.height ?? size) + 40 - (y - p.y),
+            );
+            const fade = 1 - 0.74 * Math.max(0, Math.min(1, overlap / 19));
+            if (!prop.radius) g.globalAlpha *= fade;
             g.save();
-            g.translate(-size * 0.09, -size * 0.085);
-            g.scale(size * 0.47, size * 0.14);
-            dot(g, 0, 0, 1, 'rgba(35,63,37,.12)');
+            g.translate(-width * 0.08, art ? width * 0.025 : -width * 0.085);
+            g.scale(width * 0.43, width * 0.115);
+            dot(g, 0, 0, 1, 'rgba(35,63,37,.13)');
             g.restore();
             if (flip) g.scale(-1, 1);
-            const art = biomeSprite(w, prop);
+            if (prop.radius) g.globalAlpha *= fade;
             if (art) {
                 const atlas = images.biomes,
                     sx = atlas.width / 1536,
                     sy = atlas.height / 1024;
+                if (prop.radius && fade < 1) {
+                    g.globalAlpha = 1;
+                    g.drawImage(
+                        atlas,
+                        art.x * sx,
+                        (art.y + art.h * 0.78) * sy,
+                        art.w * sx,
+                        art.h * 0.22 * sy,
+                        -art.width / 2,
+                        -art.height * 0.08,
+                        art.width,
+                        art.height * 0.22,
+                    );
+                    g.globalAlpha = fade;
+                }
                 g.drawImage(
                     atlas,
                     art.x * sx,
@@ -139,18 +170,34 @@ function ground(g: Pen, b: Battle, images: Atlas) {
                     art.width,
                     art.height,
                 );
-            } else
+            } else {
+                if (prop.radius && fade < 1) {
+                    g.globalAlpha = 1;
+                    g.drawImage(
+                        images.flora,
+                        (id % 3) * (images.flora.width / 3),
+                        Math.floor(id / 3) * (images.flora.width / 3) + (images.flora.width * 4) / 15,
+                        (images.flora.width / 3),
+                        images.flora.width / 15,
+                        -size / 2,
+                        -size * 0.2,
+                        size,
+                        size * 0.2,
+                    );
+                    g.globalAlpha = fade;
+                }
                 g.drawImage(
                     images.flora,
-                    (id % 3) * 240,
-                    Math.floor(id / 3) * 240,
-                    240,
-                    240,
+                    (id % 3) * (images.flora.width / 3),
+                    Math.floor(id / 3) * (images.flora.width / 3),
+                    (images.flora.width / 3),
+                    (images.flora.width / 3),
                     -size / 2,
                     -size,
                     size,
                     size,
                 );
+            }
             g.restore();
         }
 }
@@ -246,6 +293,7 @@ function monster(
     quiet: boolean,
 ) {
     if (e.slowMs && !quiet) slowMark(g, e.x, e.y);
+    if (e.ranged) return drawShooter(g,e,images.ranged,time,quiet);
     const form = regionForm(e),
         bossAtlas = e.kind === 'elder' || e.kind === 'queen',
         jelly = e.kind === 'jelly' && !form;
@@ -263,7 +311,16 @@ function monster(
             e.warning?.type === 'dash'
                 ? Math.sign(e.warning.x - e.x) || towards
                 : towards;
-    const { lift, squash, tilt, offset } = monsterMotion(e, time, face, quiet);
+    let { lift, squash, tilt, offset } = reaction(e, time, face, quiet, p);
+    if(!quiet && e.native && (e.age??5000)>=1150 && (e.age??5000)<1600)
+        label(g,e.x,e.y-w,'!','#ffee88');
+    if(e.elite && e.arrival)label(g,e.x,e.y-w-12,e.boss?'首领降临':'精英现身','#ffdf80');
+    if(!quiet && jelly && !e.warning){
+        if((e.age??5000)<2400){
+            lift+=Math.abs(Math.sin((e.age??0)/170))*7;
+            squash+=.08*Math.cos((e.age??0)/85);
+        }
+    }
     const pose = bossPose(e);
     const attack = e.strike || (e.warning && e.warning.left <= 360);
     const useState = !form && !jelly && !bossAtlas && (e.flash > 0 || !!attack);
@@ -314,7 +371,7 @@ function monster(
         g.fillRect(e.x - width / 2, y, width, 4);
         g.fillStyle = e.elite ? '#ffc344' : '#ff6269';
         g.fillRect(e.x - width / 2, y, (width * e.hp) / e.max, 4);
-        if (e.boss || e.elite)
+        if (e.boss || (e.elite && (!quiet || e.affix)))
             label(g, e.x, y - 6, enemySpec(e).name, '#fff9a3');
     }
 }
@@ -350,7 +407,7 @@ function effects(
         g.translate(f.x, f.y);
         g.globalAlpha = 1 - u;
         if (!quiet) drawProfession(g, b, f);
-        if (k === 'hit' || k === 'burst') drawImpact(g, f, quiet);
+        if (k === 'hit' || k === 'burst') drawImpact(g, f, quiet, b.power);
         else if (k === 'hurt' || k === 'pickup') {
             label(
                 g,
@@ -398,19 +455,23 @@ export function drawField(
     const p = b.player;
     g.save();
     g.translate(195 - p.x, 345 - p.y);
-    ground(g, b, images);
 
     const quiet =
+        typeof g.ellipse !== 'function' ||
+        b.effects.length > 36 ||
         b.enemies.length > 24 ||
         b.enemies.some(
             (e) =>
                 e.warning && (e.boss || Math.hypot(e.x - p.x, e.y - p.y) < 230),
         );
+    observe(b, quiet);
+    g.translate(0, beat.camera(b.timer, quiet));
+    ground(g, b, images);
     drawSites(g, b, images);
     drawLandmarks(g, b, images, quiet);
-    drawGroundLoot(g, b, images.gear, !!peers);
+    drawGroundLoot(g, b, images.gear, !!peers, quiet);
     budget.begin(quiet);
-    effects(g, b, false, quiet);
+    if (!view.clean) effects(g, b, false, quiet);
     if (b.awakened > 0 && typeof g.ellipse === 'function')
         drawAwakening(g, b, time, quiet);
     for (const e of b.enemies) {
@@ -430,7 +491,12 @@ export function drawField(
         if (!e.boss) monster(g, e, p, images, time, quiet);
     for (const e of b.enemies)
         if (e.boss) monster(g, e, p, images, time, quiet);
+    if (!quiet && !view.clean) {
+        for (const f of b.effects) if (f.kind === 'burst')
+            depart(g, f, e => monster(g, e, p, images, time, true));
+    }
     if (peers) drawPeers(g, b, peers, images);
+    drawHeading(g, b, quiet);
     const walk = gait(b);
     const moving = walk.weight > 0.01;
     const arc = b.effects.find(
@@ -440,24 +506,40 @@ export function drawField(
     const hurt = hurtAge(b);
     const idx = moving
         ? runFrame(walk.phase)
-        : actorFrame(b.hp <= 0, !!b.pending, arc?.time, moving, time, hurt);
-    const recoil = idx === HURT ? Math.sin((hurt * Math.PI) / 150) : 0;
-    const pose = movingPose(b, walk, idx === DOWN ? undefined : arc);
+        : gesture(b,arc,actorFrame(b.hp <= 0, !!b.pending, arc?.time, moving, time, hurt));
+    const recoil = hurt < 150 && idx !== DOWN ? Math.sin((hurt * Math.PI) / 150) : 0;
+    const pose = contact(b, walk, idx === DOWN ? undefined : arc);
     const size = idx >= IDLE ? 98 : 106;
     const lift = idx === IDLE ? 1 - Math.cos(time * 0.003) : 0;
     shadow(g, p.x, p.y + 28, 95, lift + pose.lift, false);
     g.save();
     g.translate(
-        p.x + pose.x - 5 * recoil * face,
+        p.x + pose.x - (moving ? 2 : 5) * recoil * face,
         p.y + pose.y + 28 - lift - pose.lift,
     );
-    g.scale(face, 1);
-    if (moving)
-        g.rotate(lean(!!b.pending, arc?.time, arc?.stage) * walk.weight);
+    g.scale(face * (1 - 0.15 * walk.turn), 1);
+    if (recoil) g.rotate(-0.075 * recoil);
+    if (moving || view.round) g.rotate(pose.angle);
     g.translate(-size * 0.5, -size * (idx >= IDLE ? 0.935 : 0.91));
     g.scale(size / 444, size / 444);
-    drawActor(g, images, b.isMage, idx);
-    if (b.inventory.worn.some(Boolean)) drawWearPose(g, b, idx);
+    const upper = moving && gesture(b, arc, upperFrame(!!b.pending, arc?.time, arc?.stage));
+    const body = b.isMage ? images.mage : images.hero_moves;
+    let anchors: number[] | undefined;
+    if (moving && images.run_legs) {
+        const part = runPart(b.isMage, idx, upper || 0, legFrame(walk.phase));
+        drawRunner(g, body, images.run_legs, part, walk.phase, walk.lag + pose.drift, pose.twist);
+        anchors = shoulders(part.anchors, pose.twist, pose.drift);
+    } else if (idx === IDLE) {
+        drawRest(g, images.hero_states, b.isMage, time, pose.drift);
+    } else {
+        const part = upper ? stride(b.isMage, idx, upper) : undefined;
+        if (moving) alignStep(g, b.isMage, idx, !!part, 444);
+        if (part) drawStride(g, body, part);
+        else drawActor(g, images, b.isMage, idx);
+        anchors = part && shoulders(part.pose, 0, pose.drift);
+    }
+    if (!anchors && pose.drift) anchors = shoulders(stateAnchors(b.isMage, idx), 0, pose.drift);
+    if (b.inventory.worn.some(Boolean)) drawWearPose(g, b, idx, undefined, anchors);
     g.restore();
     if (b.shield > 0 || b.awakened > 0) {
         g.strokeStyle = b.shield > 0 ? '#adfff6' : '#ffd364';
@@ -466,10 +548,11 @@ export function drawField(
         g.arc(p.x, p.y, 48, 0, 7);
         g.stroke();
     }
-    drawStarPets(g, b, quiet);
-    careerOrbit(g, b, quiet);
+    if (!view.clean) drawStarPets(g, b, quiet);
+    if (!view.clean) careerOrbit(g, b, quiet);
     for (const e of b.enemies) if (e.strike) drawEnemyStrike(g, e, quiet);
-    effects(g, b, true, quiet, showsFull);
+    if (!view.clean) effects(g, b, true, quiet, showsFull);
+    drawVolley(g,b);
     // 绘制在角色和我方技能之上，避免落点倒计时被装扮、雷电或同伴遮住。
     for (const e of b.enemies) {
         const mark = e.warning;

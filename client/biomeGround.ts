@@ -18,7 +18,7 @@ function dot(g: Pen, x: number, y: number, radius: number, color: string) {
     g.fill();
 }
 
-function detail(g: Pen, biome: number, hash: number) {
+export function detail(g: Pen, biome: number, hash: number) {
     const turn = ((hash >>> 20) / 4096 - 0.5) * 2;
     switch (biome) {
         case 1:

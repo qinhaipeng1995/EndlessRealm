@@ -1,8 +1,10 @@
+import { heading } from './waves.ts';
+import {CAP,cost} from '../configs/growth.ts';
 import { mergeBossRecords, recordBoss } from './bossRecords.ts';
 import * as V from './skillValues.ts';
 import { relocated, frontKey, soloFront, type Fronts } from './fronts.ts';
 import { advancePatrol, reviveSpot } from './camps.ts';
-import { enemyXp, hitMatchup, enterRage } from './waves.ts';
+import { enemyXp, hitMatchup, enterRage, enemySpec } from './waves.ts';
 import { SKILLS as S, type Career, type BaseJob } from '../configs/skills.ts';
 import { moveActor, safePoint } from './navigation.ts';
 import { RULES as R } from '../configs/battle.ts';
@@ -52,6 +54,7 @@ export type Effect = Point & {
     rank?: number;
     combo?: boolean;
     stage?: number;
+    castFacing?: number;
     heal?: number;
 };
 export const distance = (a: Point, b: Point) =>
@@ -74,6 +77,8 @@ export class Battle {
     wave = 1;
     hp: number = R.introHP;
     downMs = 0;
+    defeat: { enemy: string; move: NonNullable<Enemy['strike']>['type']; amount: number } | null = null;
+    #sources: Enemy[] = [];
     rescueMs = 0;
     rescuerSeat = 0;
     #partners?: readonly Battle[];
@@ -132,11 +137,33 @@ export class Battle {
             y: this.player.y + 37 * Math.sin(a) - 12,
         };
     }
-    started = false;
+    started = false; activeMs=8000;
     facing = 1;
-    // 仅保留本次战斗的输入。旧档和跨世界恢复时沿用已有左右朝向。
-    #headingX = 0;
-    #headingY = 0;
+
+    aim?: number;
+    get heading() {
+        return Number.isFinite(this.aim) ? this.aim! : this.facing < 0 ? Math.PI : 0;
+    }
+    get cone() {
+        return this.job === '血怒战士' ? 150 : this.job === '御剑使' ? 130 :
+            this.isMage ? 120 : 140;
+    }
+    private forward(near: Enemy[], preferred?: number) {
+        const x = Math.cos(this.heading), y = Math.sin(this.heading);
+        const limit = Math.cos(this.cone * Math.PI / 360);
+        const range = this.range;
+        let first: Enemy | undefined;
+        for (const e of near) {
+            if (e.hp <= 0) continue;
+            const dx = e.x - this.player.x, dy = e.y - this.player.y;
+            const d = Math.hypot(dx, dy);
+            if (d > range) break;
+            if (dx * x + dy * y + 1e-8 < d * limit) continue;
+            if (preferred === undefined || e.id === preferred) return e;
+            first ??= e;
+        }
+        return first;
+    }
     shield = 0;
     timer = 0;
     inventory = createGear();
@@ -226,7 +253,7 @@ export class Battle {
         stepWaves(this, 0);
     }
     get goal() {
-        return 4 + 2 * this.level;
+        return cost(this.level);
     }
     get power() {
         const normal = V.basicPower(this.ranks[2]) + this.stats.attack;
@@ -309,6 +336,7 @@ export class Battle {
         this.clearCast();
         this.awakened = 0;
         this.lost.deathMessage = null;
+        this.defeat = null;
         this.shield = R.shieldTime;
         this.hp = this.maxHealth;
     }
@@ -476,10 +504,14 @@ export class Battle {
                 amount: 0,
                 label,
             });
-        if (!xp) return;
+        if (!xp || !this.activeMs) return;
+        
+        const old=this.xp;
         this.xp += xp;
+        if(Math.floor(old/16)<Math.floor(this.xp/16))
+            this.hp=Math.min(this.maxHealth,this.hp+(this.level<10?36:this.level<30?48:24));
         this.fx('pickup', this.player, xp);
-        while (this.xp >= this.goal) {
+        while (this.level < CAP && this.xp >= this.goal) {
             this.xp -= this.goal;
             this.level++;
             this.points++;
@@ -571,40 +603,32 @@ export class Battle {
             near.length &&
             distance(p, near[0]) <= this.range
         ) {
-            const dx = this.#headingX || (this.#headingY ? 0 : this.facing);
-            const dy = this.#headingY;
-            // near 已按距离排列，保留其他技能原有的最近目标顺序。
-            const e = near.find(
-                (enemy) =>
-                    enemy.hp > 0 &&
-                    (enemy.x - p.x) * dx + (enemy.y - p.y) * dy > 0 &&
-                    distance(p, enemy) <= this.range,
-            ) ?? near[0],
-                angle = Math.atan2(e.y - p.y, e.x - p.x);
-            this.pending = { id: e.id, left: R.windup, angle };
-            this.fx('charge', p, 0, angle);
-            this.attack =
-                R.attackDelay * (this.ranks[2] >= R.evolution ? 0.86 : 1);
+            const e = this.forward(near);
+            if (e) {
+                const angle = this.isMage ? Math.atan2(e.y - p.y, e.x - p.x) : this.heading;
+                this.pending = { id: e.id, left: R.windup, angle };
+                this.fx('charge', p, 0, angle);
+                this.attack = R.attackDelay * (this.ranks[2] >= R.evolution ? 0.86 : 1);
+            }
         }
         if (this.pending && this.pending.left <= 0) {
-            const target = near.find((e) => e.id === this.pending!.id);
-            const angle = target
-                ? Math.atan2(target.y - p.y, target.x - p.x)
-                : this.pending.angle;
+            const target = this.forward(near, this.pending.id);
+            const angle = this.heading;
             this.pending = undefined;
-            if (this.isMage) {
-                const t = target ?? near[0];
-                if (t && distance(p, t) <= this.range + 10) {
-                    if (this.job === '星界召唤师') this.#focus = t;
-                    const radius = V.starSplash(this.ranks[2]) +
-                        (this.job === '元素术士' ? C.meteorBonus : 0);
-                    const center = { x: t.x, y: t.y };
-                    this.fx('star', p, radius, angle, [center]).rank =
-                        this.ranks[2];
-                    for (const enemy of near)
-                        if (distance(enemy, center) <= radius)
-                            this.skillHit(enemy, this.power, 2);
-                }
+            if (!target) {
+                this.attack = 0;
+            } else if (this.isMage) {
+                const t = target;
+                if (this.job === '星界召唤师') this.#focus = t;
+                const radius = V.starSplash(this.ranks[2]) +
+                    (this.job === '元素术士' ? C.meteorBonus : 0);
+                const center = { x: t.x, y: t.y };
+                const shot = this.fx('star', p, radius, Math.atan2(t.y - p.y, t.x - p.x), [center]);
+                shot.rank = this.ranks[2];
+                shot.castFacing = this.facing;
+                for (const enemy of near)
+                    if (distance(enemy, center) <= radius)
+                        this.skillHit(enemy, this.power, 2);
             } else {
                 const arc = this.fx('arc', p, this.range, angle);
                 arc.rank = this.ranks[2];
@@ -620,7 +644,7 @@ export class Battle {
                     if (
                         (distance(p, e) <= this.range &&
                             Math.cos(diff) >= Math.cos(this.sweep)) ||
-                        (slam && distance(p, e) <= C.slamRadius)
+                        (slam && Math.cos(diff) >= 0 && distance(p, e) <= C.slamRadius)
                     ) {
                         if (e.hp <= 0) continue;
                         arc.stage = stage;
@@ -722,7 +746,7 @@ export class Battle {
         }
         if (lightning && this.bolt <= 0) {
             const chain = near
-                .filter((e) => e.hp > 0 && distance(p, e) < 265)
+                .filter((e) => e.hp > 0 && distance(p, e) <= 210)
                 .slice(0, V.boltTargets(lightning));
             if (chain.length) {
                 const bolt = this.fx(
@@ -768,7 +792,7 @@ export class Battle {
         if (this.hp <= 0) return;
         const p = this.player,
             dt = ms / 1000;
-        if (input.x || input.y) this.started = true;
+        if (input.x || input.y){ this.started = true; this.activeMs=8000; }else this.activeMs=Math.max(0,this.activeMs-ms);
         if (!this.started) return;
         this.timer += ms;
         this.pulse -= ms;
@@ -788,27 +812,35 @@ export class Battle {
         const speed =
             (dt * R.speed * (1 + this.extras[3] * 0.05)) /
             Math.max(1, Math.hypot(input.x, input.y));
+        heading.set(p, input);
         moveActor(this.world, p, input.x * speed, input.y * speed);
         if (explore(this.world, p)) this.checkpoint++;
         const magnitude = Math.hypot(input.x, input.y);
         if (magnitude >= MOTION.directionThreshold) {
             const horizontal = Math.abs(input.x) >= MOTION.mirrorThreshold * magnitude;
-            this.#headingX = horizontal ? input.x : 0;
-            this.#headingY = input.y;
+            this.aim = Math.atan2(input.y, horizontal ? input.x : 0);
             if (horizontal) this.facing = Math.sign(input.x);
         }
         if (this.pending) this.pending.left -= ms;
     }
-    takeHit(damage: number) {
-        if (damage > 0 && this.shield <= 0 && this.hurt <= 0)
-            this.receive(damage);
+    takeHit(damage: number, source?: Enemy) {
+        if (!(damage > 0 && this.shield <= 0 && this.hurt <= 0 && this.hp > 0)) return;
+        const before = this.hp;
+        this.receive(damage);
+        if (!this.hp && source?.strike)
+            this.defeat = {
+                enemy: enemySpec(source).name,
+                move: source.strike.type,
+                amount: before - this.hp,
+            };
     }
     step(ms: number, input: Point) {
         if (!this.front) this.front = frontKey(this.player);
         this.advanceActor(ms, input);
         soloFront(this);
         if (!this.hp || !this.started) return;
-        this.takeHit(stepWaves(this, ms));
+        const damage = stepWaves(this, ms, this.#sources);
+        this.takeHit(damage, this.#sources[0]);
         if (!this.hp) {
             onDeath(this.lost, this.inventory, this.player);
             return;

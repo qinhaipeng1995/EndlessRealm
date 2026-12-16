@@ -33,7 +33,7 @@ test('三首领蓄力中跨越半血，原攻击不变，读档后下次预警�
         stepTeamWaves(b, 50, [b.player]);
         const old = structuredClone(e.warning);
         assert.equal(bossPose(e), i);
-        b.advanceActor(1, { x: 0, y: 0 });
+        b.advanceActor(1, { x: 0, y: -1 });
         b.act();
         b.advanceActor(115, { x: 0, y: 0 });
         b.act();

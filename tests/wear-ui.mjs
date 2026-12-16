@@ -69,6 +69,26 @@ try {
         const box = await art.boundingBox();
         assert.ok(box.width >= 130 && box.height >= 130);
         const snapshot = () => art.evaluate((c) => c.toDataURL());
+        assert.equal(await art.getAttribute('data-view'), 'model');
+        const moving = await snapshot();
+        await p.waitForTimeout(300);
+        assert.notEqual(
+            (await snapshot()) === moving,
+            true,
+            '立体角色应有待机动作',
+        );
+        await p.emulateMedia({ reducedMotion: 'reduce' });
+        await p.waitForTimeout(160);
+        const front = await snapshot();
+        const x = box.x + box.width / 2,
+            y = box.y + box.height / 2;
+        await p.mouse.move(x, y);
+        await p.mouse.down();
+        await p.mouse.move(x + 50, y, { steps: 4 });
+        await p.mouse.up();
+        assert.ok((await snapshot()) !== front);
+        assert.equal(await outfit(), actual.join(','));
+        await shot(mage ? 'rotate_mage' : 'rotate_sword');
         const pixels = await snapshot();
         await tap('.wear-toggle');
         actual[0] = 0;
@@ -77,6 +97,11 @@ try {
         assert.deepEqual(await read(), before);
         await tap('.wear-toggle');
         assert.ok((await snapshot()) === pixels, '取消试穿应还原角色');
+        await tap('.wear-mode');
+        assert.equal(await art.getAttribute('data-view'), 'flat');
+        await tap('.wear-mode');
+        assert.equal(await art.getAttribute('data-view'), 'model');
+        await p.emulateMedia({ reducedMotion: 'no-preference' });
         await tap('[data-cmd="sets"]');
         await shot(mage ? 'wear_compare_mage' : 'wear_compare');
         await tap('[data-cmd="cancel"]');
@@ -84,12 +109,29 @@ try {
         assert.ok(await p.locator('.gear-box').isVisible());
         await tap('[data-cmd="back"]');
         await p.locator('#veil').waitFor({ state: 'hidden' });
+        const closed = await snapshot();
+        await p.waitForTimeout(250);
+        assert.ok((await snapshot()) === closed, '关包后停止绘制');
         assert.equal((await read()).worn[0], 1);
+        await p.addInitScript(() => {
+            const get = HTMLCanvasElement.prototype.getContext;
+            HTMLCanvasElement.prototype.getContext = function (type, ...args) {
+                const ctx = get.call(this, type, ...args);
+                if (type === 'webgl2' && !this.isConnected)
+                    window.studioContext = ctx;
+                return ctx;
+            };
+        });
         await p.reload();
         await p.getByText('继续冒险').tap();
         await tap('#bag');
         assert.equal(await outfit(), actual.join(','));
         await tap('[data-id="2"]');
+        await p.evaluate(() =>
+            window.studioContext.getExtension('WEBGL_lose_context').loseContext(),
+        );
+        await p.waitForSelector('.wear-toggle canvas[data-view="flat"]');
+        assert.equal(await outfit(), actual.join(','));
         await tap('[data-action="toggle"]');
         assert.ok(await p.locator('.gear-box').isVisible());
         await tap('[data-cmd="back"]');

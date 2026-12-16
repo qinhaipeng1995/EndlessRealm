@@ -61,10 +61,10 @@ function crest(g: Pen, job: Battle['job']) {
 export function drawAwakening(
     g: Pen,
     b: Battle,
-    time: number,
+    _time: number,
     quiet: boolean,
 ): void {
-    if (b.awakened <= 0) return;
+    if (b.awakened <= 0 || !b.hp) return;
     const job = b.job;
     const color =
         job === '血怒战士'
@@ -74,21 +74,19 @@ export function drawAwakening(
               : job === '元素术士'
                 ? '#78c6ff'
                 : '#cb9aff';
-    const count = job === '星界召唤师' ? 3 : quiet ? 4 : 6;
-    const phase = quiet ? 0 : time * 0.0015;
+    const age = Math.max(0, RULES.rageTime - b.awakened);
+    // 飞剑与星兽已有独立环绕层，避免在头顶再叠一套同形图标。
+    const companions = job === '星界召唤师' || job === '御剑使';
+    const count = companions ? 2 : 6;
+    const phase = age * 0.0012;
     const opacity = Math.min(1, b.awakened / 250);
     const radius = job === '星界召唤师' ? 78 : 56;
     g.save();
     g.translate(b.player.x, b.player.y - 5);
     g.lineJoin = g.lineCap = 'round';
     g.strokeStyle = color;
-    g.globalAlpha = opacity * (quiet ? 0.28 : 0.58);
-    g.lineWidth = 2;
-    g.beginPath();
-    g.ellipse(0, 0, radius, radius * 0.78, 0, 0, TAU);
-    g.stroke();
-    g.globalAlpha = opacity * (quiet ? 0.62 : 0.95);
-    g.strokeStyle = '#fff4bf';
+    g.globalAlpha = opacity * (quiet ? 0.42 : 0.72);
+    g.lineWidth = quiet ? 1.5 : 2.5;
     g.beginPath();
     g.ellipse(
         0,
@@ -100,12 +98,21 @@ export function drawAwakening(
         (TAU * b.awakened) / RULES.rageTime - Math.PI / 2,
     );
     g.stroke();
-    for (let i = 0; i < count; i++) {
-        const a = phase + (TAU * i) / count;
+    // 预警时仅保留倒计时弧。起势与收束使用战斗时间，暂停不漂移。
+    for (let i = 0; !quiet && i < count; i++) {
+        const a = (companions ? Math.PI / 2 : phase) + (TAU * i) / count;
+        const depth = -Math.cos(a);
+        const t = Math.min(1, Math.max(0, (age - (i % 3) * 55) / 740));
+        const pulse = Math.sin(Math.PI * t) ** 2;
+        const reach = radius + (companions ? 18 : 0) +
+            pulse * (job === '血怒战士' ? 38 : 19);
+        const lift = job === '元素术士' ? 46 * (1 - t) ** 2 : 8 * pulse;
+        const size = (0.68 + 0.16 * depth + 0.36 * pulse) * Math.min(1, 5 * t);
+        if (!size) continue;
         g.save();
-        g.translate(Math.sin(a) * radius, -Math.cos(a) * radius * 0.78);
-        if (job === '御剑使') g.rotate(a);
-        if (quiet) g.scale(0.74, 0.74);
+        g.globalAlpha = opacity * (0.74 + 0.18 * depth);
+        g.translate(Math.sin(a) * reach, depth * reach * 0.78 - lift);
+        g.scale(size, size);
         g.lineWidth = 3;
         g.strokeStyle = job === '血怒战士' ? '#a63140' : '#364190';
         g.fillStyle = job === '元素术士' && i % 2 ? '#ffa84a' : color;

@@ -1,4 +1,5 @@
 import { Spoils } from './spoils.ts';
+import { CombatPulse } from './combatPulse.ts';
 import type { Battle } from '../../shared/battle.ts';
 import { RecentGear } from '../recentGear.ts';
 import {
@@ -13,6 +14,7 @@ import { FEEDBACK } from '../../configs/feedback.ts';
 import { icon } from './icon.ts';
 import { label, pill } from './hud.ts';
 import type { Tones } from './tones.ts';
+import type { GameAudio } from './gameAudio.ts';
 
 const COLORS = [
     '#ecf4f8',
@@ -29,9 +31,10 @@ export class Rewards {
     readonly recent = new RecentGear();
     readonly spoils = new Spoils();
     private previousTime = -1;
+    private previousAwake = 0;
     private level = 0;
     private kills = 0;
-    private lastHit = -1;
+    readonly pulse = new CombatPulse();
     private shown = false;
     private signature = '';
     private detail = '';
@@ -41,21 +44,26 @@ export class Rewards {
     private full = false;
     private soundKey: string;
     private tones: Tones;
+    private readonly mix?: GameAudio;
     enabled = true;
     constructor(
         tones: Tones,
         platform: string,
         storage: { getStorageSync(key: string): unknown },
+        mix?: GameAudio,
     ) {
         this.tones = tones;
+        this.mix = mix;
         this.soundKey = 'endless-realm.mini.' + platform + '.sound.v1';
         try {
             this.enabled = storage.getStorageSync(this.soundKey) !== 'off';
         } catch {}
+        this.mix?.mute(!this.enabled, false);
     }
     toggle(storage: { setStorageSync(key: string, value: string): void }) {
         this.enabled = !this.enabled;
-        if (this.enabled) this.tones.play('pickup');
+        if (this.mix) this.mix.mute(!this.enabled);
+        else if (this.enabled) this.tones.play('pickup');
         else this.tones.stop();
         try {
             storage.setStorageSync(this.soundKey, this.enabled ? 'on' : 'off');
@@ -75,7 +83,6 @@ export class Rewards {
             !b.hp;
         const recent = this.recent;
         if (fresh) {
-            this.lastHit = b.timer;
             this.signature = '';
             this.shown = false;
         }
@@ -92,24 +99,22 @@ export class Rewards {
         const best = recent.observe(b, fresh);
         if (this.spoils.pieceId && this.spoils.pieceId === recent.focus)
             recent.remaining = 0;
-        let hit = false;
-        for (const f of b.effects) {
-            if (f.kind !== 'hit') continue;
-            const stamp = Math.round(b.timer - f.time);
-            if (stamp > this.lastHit) {
-                hit = true;
-                this.lastHit = stamp;
-            }
-        }
-        if (!fresh && audible && this.enabled) {
+        const cue = this.pulse.observe(b, fresh);
+        if (this.mix) {
+            this.mix.observe(b, reset || b.timer < this.previousTime ? -1 : this.previousTime,
+                audible, best?.quality, b.level > this.level, b.kills - this.kills);
+        } else if (!fresh && audible && this.enabled) {
             if (bounty || (best && best.quality >= FEEDBACK.rareFrom))
                 this.tones.play('rare');
-            else if (b.level > this.level) this.tones.play('level');
+            else if (b.awakened > this.previousAwake)
+                this.tones.play(b.isMage ? 'level' : 'burst');
+            else if (b.level > this.level || cue === 'level') this.tones.play('level');
             else if (best) this.tones.play('pickup');
             else if (b.kills - this.kills >= 2) this.tones.play('burst');
-            else if (hit) this.tones.play('hit');
+            else if (cue) this.tones.play(cue);
         }
         this.previousTime = b.timer;
+        this.previousAwake = b.awakened;
         this.level = b.level;
         this.kills = b.kills;
         this.full = bagSize(b.inventory) >= GEAR.capacity;

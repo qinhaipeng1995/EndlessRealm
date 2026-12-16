@@ -1,4 +1,5 @@
 import type { Effect } from '../../shared/battle.ts';
+import { heavyHit } from './combatPulse.ts';
 
 type Pen = CanvasRenderingContext2D;
 const TAU = Math.PI * 2;
@@ -75,7 +76,7 @@ function burst(g: Pen, f: Effect, quiet: boolean, t: number) {
     const count = quiet ? 4 : boss ? 14 : 8;
     const spread = Math.sqrt(t);
     const radius = (4 + spread * 32) * scale;
-    const gravity = 27 * t * t - 12 * t;
+    const gravity = 64 * t * t - 46 * t;
     const size = (quiet ? 3 : 4) * (1 - t * 0.72) * scale;
     const tint = f.channel === 'elemental' ? '#6bedff' : '#ffb532';
     g.globalAlpha = Math.min(1, (1 - t) * 2.2);
@@ -87,17 +88,19 @@ function burst(g: Pen, f: Effect, quiet: boolean, t: number) {
         g.stroke();
     }
     for (let i = 0; i < count; i++) {
-        const a = f.angle + (TAU * i) / count;
+        const a = f.angle + (TAU * i) / count + (i % 2 ? t : -t) * 0.42;
         const d = radius * (0.68 + 0.18 * (i % 3));
-        const x = d * Math.cos(a);
-        const y = d * Math.sin(a) + gravity;
+        const x = d * Math.cos(a) + 14 * spread * Math.cos(f.angle);
+        const y = d * Math.sin(a) * 0.78 + gravity;
         if (i % 2) {
             g.fillStyle = '#fffde1';
             glint(g, x, y, size * 1.55);
         } else {
             g.fillStyle = tint;
             g.beginPath();
-            g.arc(x, y, size, 0, TAU);
+            if (!quiet && typeof g.ellipse === 'function')
+                g.ellipse(x, y, size * (1.7 - t * 0.7), size, a, 0, TAU);
+            else g.arc(x, y, size, 0, TAU);
             g.fill();
             if (!quiet) {
                 g.fillStyle = '#fffceb';
@@ -110,12 +113,30 @@ function burst(g: Pen, f: Effect, quiet: boolean, t: number) {
 }
 
 // 调用方先用 EffectBudget 去重并将原点平移到命中点，再负责恢复画布状态。
-export function drawImpact(g: Pen, f: Effect, quiet: boolean): void {
+export function drawImpact(g: Pen, f: Effect, quiet: boolean, power = Infinity): void {
     const t = f.time / LIFE_MS;
     if (t < 0 || t >= 1) return;
     if (f.kind === 'burst') return burst(g, f, quiet, t);
     if (f.kind !== 'hit') return;
     const elemental = f.channel === 'elemental';
+    const heavy = heavyHit(f, power);
+    if (heavy && !quiet && f.time < 210 && typeof g.stroke === 'function') {
+        const u = f.time / 210;
+        g.save();
+        g.rotate(f.angle);
+        g.globalAlpha = 1 - u;
+        g.strokeStyle = elemental ? '#9efaff' : '#ffcc52';
+        g.fillStyle = '#fffbd8';
+        g.lineWidth = 5 - 4 * u;
+        for (let i = 0; i < 3; i++) {
+            g.rotate(TAU / 3);
+            g.beginPath();
+            g.arc(0, 0, 14 + 21 * Math.sqrt(u), 0, 1.28);
+            g.stroke();
+            glint(g, 18 + 22 * u, 0, 7 * (1 - u));
+        }
+        g.restore();
+    }
     spark(g, f, elemental, quiet);
     const weak = f.matchup === 'weak';
     const resist = f.matchup === 'resist';
@@ -128,8 +149,9 @@ export function drawImpact(g: Pen, f: Effect, quiet: boolean): void {
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     g.font = quiet || resist ? 'bold 13px sans-serif' : 'bold 15px sans-serif';
+    if (heavy && !quiet) g.font = f.time < 110 ? '900 21px sans-serif' : '900 17px sans-serif';
     g.strokeStyle = elemental ? '#252659' : '#263345';
-    g.fillStyle = weak
+    g.fillStyle = heavy
         ? '#ffeb78'
         : resist
           ? '#d1def0'

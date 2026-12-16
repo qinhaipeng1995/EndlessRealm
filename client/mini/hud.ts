@@ -1,10 +1,11 @@
 import { phaseText } from './bossPhase.ts';
+import { defeatInfo, protectionHint } from '../../shared/survival.ts';
 import type { Rewards } from './rewards.ts';
 import { drawCombatCues } from './combatCues.ts';
 import { WAVES } from '../../configs/waves.ts';
 import { KillChain } from '../feedback.ts';
 import { FEEDBACK } from '../../configs/feedback.ts';
-import { comboTip, tip } from '../skillInfo.ts';
+import { comboTip, tip, info as cardInfo } from '../skillInfo.ts';
 import { RULES as R } from '../../configs/battle.ts';
 import { SKILLS as S } from '../../configs/skills.ts';
 import type { Battle } from '../../shared/battle.ts';
@@ -18,14 +19,14 @@ import { drawGuide } from './guide.ts';
 
 export type HudState = {
     online?: string;
-    picking?: boolean;
+    picking?: boolean; strip?:boolean; fade?:number;
     paused: boolean;
     stick: { x: number; y: number; dx: number; dy: number } | null;
     notice: string;
     rewards?: Rewards;
 };
 type HudAction =
-    | 'later'
+    | 'later' | 'promote'
     | 'pick'
     | 'lobby'
     | 'leave'
@@ -40,6 +41,7 @@ type HudAction =
     | 'branch0'
     | 'branch1'
     | 'spoils'
+    | 'protect'
     | 'bag'
     | 'map'
     | 'camp'
@@ -86,13 +88,13 @@ export function pendingUpgrade(b: Battle) {
     return b.points > 0 || (b.novice && b.level >= R.promotionAt);
 }
 export function choosing(b: Battle, s: HudState) {
-    return pendingUpgrade(b) && (!s.online || !!s.picking);
+    return b.novice && b.level>=R.promotionAt && !!s.picking;
 }
-function mode(b: Battle, s: HudState) {
+function mode(b: Battle, s: HudState): 'field'|'branch'|'skill'|'pause'|'death' {
     if (s.paused) return 'pause';
     if (b.hp <= 0) return 'death';
     if (!choosing(b, s)) return 'field';
-    if (b.points > 0) return 'skill';
+
     if (b.level >= R.promotionAt && b.novice) return 'branch';
     return 'field';
 }
@@ -135,7 +137,7 @@ export function hitHud(
         return view === 'pause' ? 'resume' : b.downMs > 0 ? null : 'revive';
     }
     if (view === 'skill' || view === 'branch') {
-        if (s.online && Math.abs(x - 195) < 100 && Math.abs(y - 560) < 24)
+        if (Math.abs(x - 195) < 100 && Math.abs(y - 560) < 24)
             return 'later';
         if (Math.abs(x - 195) > 168) return null;
         const skill = view === 'skill';
@@ -147,12 +149,14 @@ export function hitHud(
         return null;
     }
     if (
-        s.online &&
-        pendingUpgrade(b) &&
+        b.points>0 &&
         Math.abs(x - 335) < 47 &&
         Math.abs(y - 232) < 24
     )
         return 'pick';
+    if(b.novice && b.level>=R.promotionAt && Math.abs(x-335)<47 && Math.abs(y-283)<23)return 'promote';
+    if(s.strip && b.points && y>=604 && y<=685)
+        for(const j of [0,1,2] as const)if(Math.abs(x-69-126*j)<=60)return j;
     if (Math.hypot(x - 357, y - 33) <= 25) return 'pause';
     if (canExplore(b) && Math.abs(x - 346) < 33 && Math.abs(y - 169) < 28)
         return 'map';
@@ -165,11 +169,11 @@ export function hitHud(
         Math.abs(x - 346) <= 34 &&
         Math.abs(y - 102) <= 32
     )
-        return 'bag';
+        return protectionHint(b) ? 'protect' : 'bag';
     if (
         !b.novice &&
         b.level >= R.awakenAt &&
-        Math.hypot(x - 318, y - 579) <= 41
+        Math.hypot(x - 318, y - 542) <= 41
     )
         return 'awaken';
     return null;
@@ -182,7 +186,7 @@ export function pill(
     w: number,
     h: number,
     r: number,
-    color: string,
+    color: string | CanvasGradient,
 ) {
     r = Math.min(r, w / 2, h / 2);
     g.beginPath();
@@ -234,9 +238,14 @@ function overlay(
     const skill = view === 'skill';
     if (!skill && view !== 'branch') {
         const pause = view === 'pause';
+        const cause = !pause ? defeatInfo(b) : undefined;
         g.save();
         if (!pause) g.translate(0, DEATH_OFFSET);
-        pill(g, 34, 237, 322, pause ? 415 : 232, 32, WHITE);
+        pill(g, 34, 237, 322, pause ? 415 : cause ? 271 : 232, 32, WHITE);
+        if (cause) {
+            pill(g, 51, 450, 288, 42, 15, '#e0f5ef');
+            label(g, cause.tip, 195, 471, 15, '#11685f', 267);
+        }
         if (pause) {
             pill(g, 61, 587, 166, 46, 19, '#e0f5ef');
             pill(g, 237, 587, 92, 46, 19, '#e0f5ef');
@@ -275,13 +284,13 @@ function overlay(
         );
         label(
             g,
-            b.job +
+            cause?.title ?? (b.job +
                 '  Lv.' +
                 b.level +
                 '    ·    第 ' +
                 b.wave +
                 ' 波    ·    击败 ' +
-                b.kills,
+                b.kills),
             195,
             321,
             15,
@@ -330,9 +339,9 @@ function overlay(
         g.restore();
         return;
     }
-    if (online) {
+    {
         pill(g, 95, 536, 200, 48, 24, '#145066');
-        label(g, '稍后选择 · 战斗继续', 195, 560, 16);
+        label(g, '稍后选择', 195, 560, 16);
     }
     const top = skill ? 131 : 182;
     label(g, skill ? '等级提升' : '选择转职方向', 195, top, 29);
@@ -435,7 +444,7 @@ function drawChain(g: Canvas, b: Battle, s: HudState) {
     if (chain.count < FEEDBACK.showAt) return;
     g.save();
     // 背包下方留给地图，联机待选技能时再下移一格。
-    g.translate(0, s.online && pendingUpgrade(b) ? 91 : 41);
+    g.translate(0, pendingUpgrade(b) ? 91 : 41);
     chain.draw(g, b.enemies.length > FEEDBACK.crowd);
     g.restore();
 }
@@ -446,6 +455,7 @@ export function drawHud(
     s: HudState,
     atlas: HTMLImageElement,
     portrait: HTMLImageElement,
+    mapButton?: HTMLImageElement,
 ): void {
     g.save();
     g.textAlign = 'center';
@@ -456,7 +466,8 @@ export function drawHud(
     orb(g, 32, 33, 21, b.isMage ? '#ded1ff' : '#c8fff5');
     g.save();
     g.clip();
-    if (b.isMage) g.drawImage(portrait, 55, 14, 149, 149, 11, 12, 42, 42);
+    const ratio = portrait.width / 1024;
+    if (b.isMage) g.drawImage(portrait, 55 * ratio, 14 * ratio, 149 * ratio, 149 * ratio, 11, 12, 42, 42);
     else g.drawImage(portrait, 87, 61, 120, 120, 11, 12, 42, 42);
     g.restore();
     if (intro) lightText(g, 'Lv.' + b.level, 75, 20, 14);
@@ -547,7 +558,10 @@ export function drawHud(
         drawCombatCues(g, b);
         drawChain(g, b, s);
         g.restore();
-        if (canExplore(b)) {
+        const showMap = canExplore(b);
+        if (showMap && mapButton) {
+            g.drawImage(mapButton, 318, 141, 56, 56);
+        } else if (showMap) {
             pill(g, 317, 142, 59, 54, 17, SHADE);
             const colors = ['#c3f39d', '#66c7bb', '#fbdf86'];
             for (let i = 0; i < 3; i++) {
@@ -564,11 +578,14 @@ export function drawHud(
             }
             label(g, '地图', 346, 183, 13, WHITE);
         }
-        if (s.online && pendingUpgrade(b)) {
+        if(b.novice && b.level>=R.promotionAt){
+        pill(g,288,261,94,44,18,'#126963');label(g,'转职',335,283,16);
+    }
+    if (b.points) {
             pill(g, 288, 208, 94, 48, 20, '#ffdd86');
             label(
                 g,
-                b.points ? '升级 ×' + b.points : '可转职',
+                s.strip?'收起 ×'+b.points:'升级 ×'+b.points,
                 335,
                 232,
                 16,
@@ -581,7 +598,7 @@ export function drawHud(
             label(g, '进入营地', 195, 574, 16, '#fff3bc');
         }
         const x = s.stick?.x ?? 74,
-            y = s.stick?.y ?? 579;
+            y = s.stick?.y ?? 542;
         orb(g, x, y, 52, 'rgba(23,77,83,.25)');
         g.lineWidth = 2;
         g.strokeStyle = 'rgba(255,255,255,.68)';
@@ -594,15 +611,18 @@ export function drawHud(
             'rgba(250,255,255,.76)',
         );
         if (b.level >= GEAR.firstLevel) {
+            const option = protectionHint(b);
+            if (option) pill(g,315,70,63,65,20,'#ffe08c');
             pill(g, 317, 72, 59, 61, 18, SHADE);
             icon(g, atlas, 'bag', 346, 94, 36);
             label(
                 g,
-                bagSize(b.inventory) + '/' + GEAR.capacity,
+                option ? option.defense ? '防御 ↑' : '血量上限 ↑' : bagSize(b.inventory) + '/' + GEAR.capacity,
                 346,
                 119,
                 12,
-                WHITE,
+                option ? '#ffe08c' : WHITE,
+                54,
             );
         }
         if (b.level >= GEAR.firstLevel) s.rewards?.drawBadge(g);
@@ -611,25 +631,43 @@ export function drawHud(
             const progress = b.awakened
                 ? b.awakened / R.rageTime
                 : b.energy / R.chargeMax;
-            orb(g, 318, 579, 41, SHADE);
+            orb(g, 318, 542, 41, SHADE);
             g.beginPath();
-            g.arc(318, 579, 38, -Math.PI / 2, Math.PI * (2 * progress - 0.5));
+            g.arc(318, 542, 38, -Math.PI / 2, Math.PI * (2 * progress - 0.5));
             g.strokeStyle = '#ffe089';
             g.lineWidth = 5;
             g.stroke();
-            label(g, b.awakened ? '觉醒中' : '觉醒', 318, 571, 17);
+            label(g, b.awakened ? '觉醒中' : '觉醒', 318, 534, 17);
             label(
                 g,
                 b.awakened
                     ? Math.ceil(b.awakened / 1000) + ' 秒'
                     : Math.floor(progress * 100) + '%',
                 318,
-                592,
+                555,
                 13,
                 '#ffe089',
             );
         }
     } else overlay(s.rewards?.enabled ?? false, s.online, g, b, view, atlas);
+    if(view==='field' && s.strip && b.points){
+        const ranks=b.skills;
+        g.save();
+        g.translate(0,6*(1-(s.fade??1)));
+        for(const [j,i] of b.offers.entries()){
+            const x=69+j*126,n=ranks[i]+1,c=comboTip(b,i);
+            const [name,evo,,asset]=cardInfo(b,i);
+            const ready=c?.changed || (i===2 && n===R.evolution);
+            pill(g,x-60,608,120,80,17,'#164d54aa');
+            pill(g,x-60,604,120,80,17,ready?'#ffe59a':'#fff9e9');
+            orb(g,x-39,624,16,ORBS[i]);
+            icon(g,atlas,asset,x-39,624,32);
+            label(g,name+' '+n,x+15,624,15,INK,76);
+            label(g,tip(b,i,n).split(' · ')[0],x,649,14,INK,111);
+            label(g,ready?'可进化 · '+(i===2?evo:'组合'):c?.desc.replaceAll(' Lv.','').replace(' ＋ ','+').replace(/1$/,'')??(n>=5?'已进化':'5级进化'),x,669,12,'#14756b',110);
+        }
+        g.restore();g.restore();return;
+    }
     const notice =
         s.notice ||
         (!b.started && view === 'field' ? '拖动移动 · 靠近经验球自动拾取' : '');

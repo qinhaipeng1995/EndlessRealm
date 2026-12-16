@@ -30,18 +30,39 @@ try {
     await p.mouse.up();
     await p.waitForTimeout(2150);
     await p.screenshot({ path: '.test-play.png' });
-    await p.waitForSelector('.card');
+    // 朝向普攻不会自动清理身后。短距离转身找怪，仍由实战击杀和拾取触发升级。
+    async function fightUntilUpgrade() {
+        for (let i = 0; i < 155 && !(await p.locator('.card').first().isVisible()); i++) {
+            const key = ['w', 'a', 's', 'd'][i % 4];
+            await p.keyboard.down(key);
+            await p.waitForTimeout(260);
+            await p.keyboard.up(key);
+            await p.waitForTimeout(300);
+        }
+        await p.waitForSelector('.card', { timeout: 3000 });
+    }
+    await fightUntilUpgrade();
     await p.screenshot({ path: '.test-choice.png' });
-    await p.getByText('暂存').tap();
+    await p.getByText(/收起 ×/).tap();
     await p.locator('#later').tap();
     await p.locator('.card').first().tap();
-    await p.waitForSelector('.card');
+    await fightUntilUpgrade();
     await p.locator('.card').nth(1).tap();
+    await p.waitForTimeout(800);
     await p.locator('#bag').tap();
     await p.screenshot({ path: '.test-bag.png' });
+    // 控制两次触控间隔，避免慢设备渲染超过 450 毫秒防连点窗口。
+    const start = Date.now();
+    await p.clock.setFixedTime(start);
     await p.getByText('穿戴', { exact: true }).tap();
+    await p.clock.setFixedTime(start + 100);
     await p.getByText('卸下', { exact: true }).tap();
     assert.ok(await p.getByText('卸下', { exact: true }).isVisible());
+    await p.clock.setFixedTime(start + 500);
+    await p.getByText('卸下', { exact: true }).tap();
+    assert.ok(await p.getByText('穿戴', { exact: true }).isVisible());
+    await p.clock.setFixedTime(start + 1000);
+    await p.getByText('穿戴', { exact: true }).tap();
     assert.equal(await p.locator('.gear-grid > *').count(), 15);
     await p.getByRole('button', { name: '返回战斗' }).tap();
     await p.locator('#settings').tap();
@@ -49,6 +70,7 @@ try {
     await p.getByText('继续冒险').tap();
     await p.locator('#bag').tap();
     await p.getByText('卸下', { exact: true }).tap();
+    assert.ok(await p.getByText('穿戴', { exact: true }).isVisible());
     await p.getByRole('button', { name: '返回战斗' }).tap();
     await p.locator('#settings').tap();
     await p.getByText(/角色外观/).tap();

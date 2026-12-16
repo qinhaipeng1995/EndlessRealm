@@ -10,6 +10,7 @@ const HERO_KEYS = [
     'points',
     'hp',
     'downMs',
+    'defeat',
     'ranks',
     'extras',
     'frost',

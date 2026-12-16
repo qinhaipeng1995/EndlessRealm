@@ -46,12 +46,14 @@ class Guide {
             return;
         if (this.seed === w.seed && this.front && this.front !== b.front) {
             this.banner =
-                area.name +
-                ' · 危险 ' +
-                area.danger +
-                ' · 第 ' +
-                b.wave +
-                ' 波';
+                b.waves.pressure && b.wave === 1
+                    ? '外圈 · 危险 ' + area.danger + ' · 提防精英'
+                    : area.name +
+                      ' · 危险 ' +
+                      area.danger +
+                      ' · 第 ' +
+                      b.wave +
+                      ' 波';
             this.until = b.timer + 2600;
         }
         this.seed = w.seed;

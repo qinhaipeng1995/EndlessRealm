@@ -19,7 +19,7 @@ function hit(b, id = 1) {
     b.timer += 550;
 }
 
-test('血怒第三斩覆盖身后，群体只吸血一次，满血不溢出', () => {
+test('血怒第三斩不打身后，群体只吸血一次，满血不溢出', () => {
     const b = arena('血怒战士');
     const rear = b.enemies[5];
     rear.x = b.player.x - 55;
@@ -28,7 +28,7 @@ test('血怒第三斩覆盖身后，群体只吸血一次，满血不溢出', ()
     hit(b);
     assert.equal(rear.hp, rear.max);
     hit(b);
-    assert.ok(rear.hp < rear.max);
+    assert.equal(rear.hp, rear.max);
     assert.equal(b.hp, hp + CAREERS.drain);
     b.hp = b.maxHealth;
     for (let i = 0; i < 3; i++) hit(b);

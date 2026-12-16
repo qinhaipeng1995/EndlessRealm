@@ -1,4 +1,7 @@
 import { drawWear } from './outfit.ts';
+import { alignStep, drawStride, stride, upperFrame } from './stride.ts';
+import { drawRunner, legFrame, runPart } from './runner.ts';
+import { runAtlas } from './runAtlas.ts';
 import { lean, runFrame } from './motion.ts';
 import { isMage } from '../shared/equipment.ts';
 import type { Appearance } from '../shared/appearance.ts';
@@ -24,7 +27,7 @@ export type Peer = {
     downMs: number;
     rescueMs: number;
     ready?: boolean;
-    swing?: { time: number; kind: string; angle: number; path?: Point[] };
+    swing?: { time: number; kind: string; angle: number; path?: Point[]; stage?: number };
     moving: boolean;
 };
 
@@ -276,12 +279,23 @@ export function drawPeers(g: Pen, b: Battle, peers: Peer[], time: number) {
                   : 0;
             g.save();
             g.scale(peer.facing < 0 ? -1 : 1, 1);
-            if (running) g.rotate(lean(!!peer.ready, peer.swing?.time));
+            if (running) g.rotate(lean(!!peer.ready, peer.swing?.time, peer.swing?.stage));
             if (peer.hp <= 0) {
                 g.rotate(-1.2);
                 g.globalAlpha = 0.68;
             }
-            g.drawImage(
+            const upper = running ? upperFrame(!!peer.ready, peer.swing?.time, peer.swing?.stage) : 0;
+            const part = running && runAtlas.naturalWidth
+                ? runPart(isMage(peer.job), frame, upper, legFrame(time)) : undefined;
+            if (running && !part) alignStep(g, isMage(peer.job), frame, !!upper, 82);
+            if (part) {
+                g.save();
+                g.translate(-41, -49);
+                g.scale(82 / 444, 82 / 444);
+                drawRunner(g, img, runAtlas, part, time);
+                g.restore();
+            } else if (upper) drawStride(g, img, stride(isMage(peer.job), frame, upper), -41, -49, 82);
+            else g.drawImage(
                 img,
                 (frame % 4) * sw,
                 Math.floor(frame / 4) * sh,
@@ -300,6 +314,8 @@ export function drawPeers(g: Pen, b: Battle, peers: Peer[], time: number) {
                 -41,
                 peer.hp <= 0 ? -38 : -49,
                 82,
+                upper,
+                part,
             );
             g.restore();
         }

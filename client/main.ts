@@ -1,6 +1,8 @@
+import { drawVolley } from './ranged.ts';
+import { view as actionView, observe, beat, depart } from './actionPolish.ts';
 import { drawRuins, isRuinGoal } from './ruinView.ts';
+import { mix, sound, unlock, volumeControls, toggleSound } from './webAudio.ts';
 import { KillChain } from './feedback.ts';
-import { FEEDBACK } from '../configs/feedback.ts';
 import { pickupTray } from './pickup.ts';
 import { frontKey, reportFronts } from '../shared/fronts.ts';
 import { openWorlds, openVault } from './worlds.ts';
@@ -28,6 +30,8 @@ import { showMap } from './worldMap.ts';
 import { regionAt } from '../shared/world.ts';
 import { normalizeLegacyWaves } from '../shared/waves.ts';
 import { restoreDrops } from '../shared/drops.ts';
+import { drawHeading } from './heading.ts';
+import { CombatPulse } from './mini/combatPulse.ts';
 import { drawLoot, pickupHint } from './lootView.ts';
 import { actors, actorsReady, spellLayer } from './actors.ts';
 import { bagSize } from '../shared/equipment.ts';
@@ -78,36 +82,33 @@ function mode(enable: boolean) {
         ? 'sprite'
         : 'webgl2';
 }
-mode(false);
 stage.addEventListener('webglcontextlost', (event) => {
     event.preventDefault();
     mode(false);
     notice('3D 显示中断，已切回原画动作');
 });
 const mage = new URLSearchParams(location.search).get('class') === 'mage';
+mode(location.hash === '#art3d');
 const newGame = () => new Battle(mage ? '法师' : '剑士');
 let game = newGame();
 const chain = new KillChain();
+const pulse = new CombatPulse();
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const tray = pickupTray(el('pickup'), el('bag'));
+let previousTime = -1, previousLevel = 1, previousKills = 0;
+let bagVisible = false;
 function observeBattle(reset = false) {
-    const before = chain.count;
     chain.observe(game, reset);
     const picked = tray.recent.observe(game, reset);
-    if (
-        !picked &&
-        before < FEEDBACK.goldAt &&
-        chain.count >= FEEDBACK.goldAt &&
-        !game.warning
-    ) {
-        ping(784, 0.03);
-        ping(1047, 0.12);
-    }
-    if (picked) {
-        ping(690 + picked.quality * 74);
-        if (picked.quality >= 3) ping(1175, 0.09);
-        if (picked.quality >= 4) ping(1568, 0.18);
-    }
+    pulse.observe(game, reset || !game.hp);
+    const first = reset || previousTime < 0 || game.timer < previousTime;
+    const audible = !document.hidden && el('veil').hidden;
+    mix.observe(game, first ? -1 : previousTime, audible, picked?.quality,
+        game.level > previousLevel, game.kills - previousKills);
+    if (online) mix.peers(game, online.peers, online.tick, first, audible && !online.rescue);
+    previousTime = game.timer;
+    previousKills = game.kills;
+    previousLevel = game.level;
 }
 let online: PartyLink | undefined;
 let connecting = false,
@@ -146,8 +147,7 @@ function join(options: Room) {
     reset();
     mode(false);
     connecting = true;
-    let lastKills = -1,
-        lastLevel = 0;
+    let lastLevel = 0;
     const link = new PartyLink(
         options,
         () => (el('veil').hidden && game.hp > 0 ? input : { x: 0, y: 0 }),
@@ -164,12 +164,9 @@ function join(options: Room) {
                 closePanel();
             }
             observeBattle(first);
-            if (!first && lastKills < b.kills) impact(true);
             if (!first && lastLevel < b.level) {
-                ping(650);
                 notice('等级提升 · 点右上角升级');
             }
-            lastKills = b.kills;
             lastLevel = b.level;
             if (!b.hp) {
                 reset();
@@ -206,7 +203,9 @@ function command(cmd: Command, after?: () => void, gearReply?: (error?: string) 
         if (!game.hp) return;
         if (error) notice(error);
         else {
-            ping(680);
+            if (cmd.type === 'gear') mix.gear(cmd.verb, game.inventory.worn.includes(cmd.id), true);
+            else if (cmd.type === 'batch') mix.ui('salvage');
+            else if (cmd.type === 'travel') mix.ui('travel');
             if (cmd.type === 'turnIn') notice('巡查奖励已领取');
             if (cmd.type === 'batch') notice('已分解选定装备');
             if (cmd.type === 'gear' && cmd.verb !== 'toggle') {
@@ -290,7 +289,7 @@ function resume() {
         observeBattle(true);
         draw();
         if (game.hp <= 0) defeated();
-        else if (game.points) upgrade();
+        
         else pause();
     } catch {
         canSave = false;
@@ -301,57 +300,6 @@ let input = { x: 0, y: 0 };
 let hold: Point | undefined;
 let pointer = -1;
 const keys = new Set<string>();
-let sound = true;
-let audio: AudioContext | undefined;
-let lastPickup = -1000;
-let noise: AudioBuffer | undefined;
-function impact(kill: boolean) {
-    if (!sound || !audio) return;
-    const a = audio,
-        t = a.currentTime;
-    if (!noise) {
-        noise = a.createBuffer(
-            1,
-            Math.floor(a.sampleRate * 0.16),
-            a.sampleRate,
-        );
-        const data = noise.getChannelData(0);
-        for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
-    }
-    const src = a.createBufferSource(),
-        filter = a.createBiquadFilter(),
-        gain = a.createGain();
-    src.buffer = noise;
-    filter.type = 'bandpass';
-    filter.frequency.value = kill ? 2600 : 1500;
-    filter.frequency.exponentialRampToValueAtTime(kill ? 350 : 600, t + 0.12);
-    gain.gain.value = 0.001;
-    gain.gain.linearRampToValueAtTime(0.17, t + 0.012);
-    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
-    src.connect(filter).connect(gain).connect(a.destination);
-    src.start();
-    if (kill) ping(280);
-}
-function ping(freq: number, delay = 0) {
-    if (!sound || !audio) return;
-    const a = audio,
-        start = a.currentTime + delay,
-        osc = a.createOscillator(),
-        amp = a.createGain();
-    osc.frequency.value = freq;
-    osc.frequency.exponentialRampToValueAtTime(freq * 1.4, start + 0.08);
-    amp.gain.setValueAtTime(0.04, start);
-    amp.gain.exponentialRampToValueAtTime(0.0001, start + 0.16);
-    osc.connect(amp).connect(a.destination);
-    osc.start(start);
-    osc.stop(start + 0.17);
-}
-function unlock() {
-    if (sound && window.AudioContext) {
-        audio ??= new AudioContext();
-        void audio.resume();
-    }
-}
 function reset() {
     keys.clear();
     input = { x: 0, y: 0 };
@@ -365,7 +313,7 @@ function drag(e: PointerEvent) {
     const d = Math.max(canvas.clientWidth * 0.09, Math.hypot(x, y));
     input = { x: x / d, y: y / d };
 }
-canvas.onpointerdown = (e) => {
+canvas.onpointerdown = (e) => {if(pointer!==-1)return;
     if (hold) return;
     unlock();
     canvas.setPointerCapture(e.pointerId);
@@ -410,6 +358,8 @@ window.onblur = () => {
 };
 const panel = document.querySelector('section')!;
 function show(title: string, desc: string) {
+    bagVisible = false;
+    mix.endPreview();
     reset();
     el('pickup').hidden = true;
     el('veil').hidden = false;
@@ -431,6 +381,8 @@ function button(label: string, action: () => void, cls = '') {
     panel.append(b);
 }
 function closePanel() {
+    bagVisible = false;
+    mix.endPreview();
     save();
     el('veil').hidden = true;
 }
@@ -508,8 +460,13 @@ function pause() {
     );
     button('继续冒险', closePanel, 'go');
     button('音效　' + (sound ? '开启' : '关闭'), () => {
-        sound = !sound;
+        if (!toggleSound()) notice('音效设置仅本次有效');
         pause();
+    });
+    button('音量调节', () => {
+        show('音量调节', sound ? '拖动滑杆，松开试听' : '音效已关闭，设置将在开启后生效');
+        volumeControls(panel, notice);
+        button('返回', pause, 'go');
     });
     if (online) {
         if (game.level >= S.unlock) button('查看技能', build);
@@ -588,25 +545,31 @@ function upgrade() {
         button('稍后决定', closePanel, 'go');
         return;
     }
-    show('等级提升', 'Lv.' + game.level + '　·　选择一项能力');
-    appendChoices(panel, game, (i) => {
-        if (online) {
-            command(
-                { type: 'learn', index: i, spent: game.level - game.points },
-                () => (game.points ? upgrade() : closePanel()),
-            );
-            return;
-        }
-        game.learn(i);
-        save();
-        ping(720);
-        if (game.points) upgrade();
-        else closePanel();
-    });
-    button('暂存', closePanel, 'go');
+    closePanel();
+    stripUntil=game.timer+6000;
+    draw();
+}
+const row=document.createElement('div'), branch=document.createElement('button');
+row.id='slowRow';branch.id='slowBranch';branch.textContent='转职';branch.onclick=upgrade;
+el('veil').before(row,branch);
+let stripUntil=0,stamp='',lock=0;
+function strip(){
+    const key=[game.job,game.level,game.points].join('/');
+    branch.hidden=!game.novice||game.level<R.promotionAt||!el('veil').hidden||!game.hp;
+    if(key!==stamp){
+        stamp=key;stripUntil=game.timer+6000;row.replaceChildren();
+        if(game.points)appendChoices(row,game,i=>{
+            if(key!==stamp || performance.now()<lock || !game.hp || !el('veil').hidden)return;
+            lock=performance.now()+320;
+            if(online)command({type:'learn',index:i,spent:game.level-game.points});
+            else {game.learn(i);save();draw()}
+        });
+    }
+    row.hidden=game.enemies.some(e=>e.warning && e.warning.y-game.player.y+e.warning.radius>=220)||!game.points||game.timer>=stripUntil||!el('veil').hidden||!game.hp;
 }
 function bag() {
     show('', '');
+    bagVisible = true;
     showGear(
         panel,
         game.inventory,
@@ -616,7 +579,7 @@ function bag() {
             game.hp = Math.min(game.maxHealth, hp);
             save();
             if (!canSave || !loaded || directParty) { game.hp = hp; return false; }
-            ping(540);
+            mix.ui('accept');
             return true;
         },
         closePanel,
@@ -631,7 +594,7 @@ el('pickup').onclick = () => {
 };
 el('face').onclick = characters;
 el('settings').onclick = pause;
-el('later').onclick = upgrade;
+el('later').onclick=()=>{stripUntil=row.hidden?game.timer+6000:0;draw()};
 el('bag').onclick = bag;
 el('awaken').onclick = () => {
     if (online) {
@@ -640,7 +603,6 @@ el('awaken').onclick = () => {
     }
     game.awaken();
     save();
-    ping(460);
 };
 
 el('camp').onclick = () => {
@@ -735,22 +697,32 @@ function draw() {
     }
     g.clearRect(0, 0, 390, 693);
     g.save();
-    g.translate(dx, dy);
+    actionView.reduced = reduced.matches;
+    const calm = reduced.matches || game.enemies.length > 24 || game.enemies.some(e => !!e.warning);
+    observe(game, calm);
+    const shake = beat.camera(game.timer, calm);
+    stage.style.translate = shake ? `0 ${shake}px` : "";
+    g.translate(dx, dy + shake);
     const ground = stage.hidden ? g : scenery!;
     if (ground !== g) {
         ground.clearRect(0, 0, 390, 693);
         ground.save();
-        ground.translate(dx, dy);
+        ground.translate(dx, dy + shake);
     }
     glints(ground, world, p, now);
     drawCamps(ground, game);
     drawLandmarks(ground, world, p);
     const ruinHint = drawRuins(ground, game, now, reduced.matches);
-    const detail = spellLayer(ground, game, now, reduced.matches, staffOffset);
+    const detail = spellLayer(ground, game, now, reduced.matches, staffOffset, !stage.hidden);
+    if (!detail.quiet) for (const f of game.effects)
+        if (f.kind === 'burst') depart(ground, f);
     drawLoot(ground, game);
+    drawHeading(ground, game, detail.quiet);
+    if (!detail.quiet) pulse.draw(ground, game);
     if (ground !== g) ground.restore();
     if (online) drawPeers(g, game, online.peers, now);
     actors(g, game, input, now, !stage.hidden, detail);
+    drawVolley(g,game);
     drawLost(g, game.lost, p);
     g.restore();
     drawBossHud(g, game.enemies);
@@ -806,7 +778,7 @@ function draw() {
         ? ''
         : waves.phase === 'boss'
           ? '首领挑战'
-          : (waves.phase === 'rest' ? '休整 ' : '') +
+          : (waves.phase === 'rest' ? '下一波 ' : '') +
             Math.ceil(waves.left / 1000) +
             ' 秒';
     if (game.syncLevel !== null)
@@ -841,9 +813,9 @@ function draw() {
     );
     el('hint').hidden = !hint || pickup;
     el('bag').hidden = !game.gear;
-    const promotion = game.level >= R.promotionAt && game.novice;
-    el('later').hidden = !game.points && !promotion;
-    el('later').textContent = promotion ? '转职' : '升级 × ' + game.points;
+    strip();
+    el('later').hidden=!game.points;
+    el('later').textContent=(row.hidden?'升级 ×':'收起 ×')+game.points;
     const button = el('awaken') as HTMLButtonElement;
     button.hidden = game.level < R.awakenAt || game.novice;
     button.disabled = game.energy < R.chargeMax;
@@ -905,9 +877,8 @@ function frame(now: number) {
             draw();
         }
     } else if (el('veil').hidden) {
-        const { level, kills, wave, xp, checkpoint } = game;
-        const count = game.inventory.items.length,
-            ready = !!game.pending;
+        const { level, wave, checkpoint } = game;
+        const count = game.inventory.items.length;
         game.step(Math.min(50, now - last), input);
         observeBattle();
         if (
@@ -921,24 +892,12 @@ function frame(now: number) {
         if (game.hp <= 0) {
             defeated();
         } else if (game.level > level) {
-            ping(600);
-            upgrade();
-            if (level < R.gearAt && game.level >= R.gearAt)
-                panel.querySelector('p')!.textContent += mage
-                    ? '　·　晨风星杖落地，靠近拾取'
-                    : '　·　晨风剑落地，靠近拾取';
-        } else if (
-            count === game.inventory.items.length &&
-            game.xp > xp &&
-            now - lastPickup > 120
-        ) {
-            ping(570);
-            lastPickup = now;
+            if(level<R.gearAt && game.level>=R.gearAt)notice('首件装备落地，靠近拾取');
         }
-        if (game.kills > kills || (ready && !game.pending))
-            impact(game.kills > kills);
         draw();
     }
+    if (!document.hidden)
+        mix.scene(false, bagVisible, !el('veil').hidden || !game.hp || !!online?.status, !!online?.rescue);
     last = now;
     requestAnimationFrame(frame);
 }

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Battle } from '../shared/battle.ts';
+import { drawStarShot } from '../client/mini/starArt.ts';
 import { createParty, addMember, tickParty } from '../shared/party.ts';
 import { gait, movingPose, runFrame, lean } from '../client/motion.ts';
 import { RULES } from '../configs/battle.ts';
@@ -26,13 +27,15 @@ for (const job of ['剑士', '法师']) {
         assert.equal(b.facing, -1);
         b.act();
         assert.equal(b.facing, -1);
-        assert.ok(b.enemies[2].hp < 999);
+        // 已越过原本在身后 12 像素的目标，左侧为空。
+        assert.ok(b.enemies.every(e => e.hp === 999));
+        assert.equal(b.attack, 0);
     });
-    test(job + '前方超距时回退，背后起手不转身', () => {
+    test(job + '前方超距时不背击', () => {
         const b = new Battle(job);
         targets(b, [[-52, 0], [b.range + 1, 0]]);
         b.act();
-        assert.equal(b.pending.id, 1);
+        assert.equal(b.pending, undefined);
         assert.equal(b.facing, 1);
     });
 }
@@ -67,6 +70,43 @@ test('跑步按距离推进，重复绘制不重复迈步，走攻减小踏步�
     assert.equal(lean(false, 260), 0);
     b.timer += 100;
     assert.equal(gait(b).weight, 0);
+});
+
+test('剑士起手渐进，释放首帧继承后撤，移动和站立均连续', () => {
+    const b = new Battle();
+    assert.ok(Math.abs(lean(true, undefined, 1, RULES.windup)) < 1e-8);
+    assert.equal(lean(true, undefined, 1, 0), lean(false, 0));
+    for (const weight of [0, 0.5, 1]) {
+        const walk = { phase: 52, weight };
+        b.pending = { id: 1, angle: 0.5, left: 0 };
+        const end = movingPose(b, walk);
+        b.pending = undefined;
+        const start = movingPose(b, walk, { time: 0, angle: 0.5 });
+        assert.deepEqual(start, end);
+    }
+});
+
+test('旧版背射特效从施法侧起飞，转身不改弹道，旧快照可绘制', () => {
+    const b = new Battle('法师');
+    const shot = { kind:'star', x:b.player.x, y:b.player.y, castFacing:1, angle:Math.PI,
+        path:[{ x:b.player.x-60, y:b.player.y }], amount:51, rank:0, time:0 };
+    assert.equal(shot.castFacing, 1);
+    b.facing = -1;
+    const points = [];
+    const pen = new Proxy({ translate: (x, y) => points.push([x, y]) }, {
+        get: (obj, key) => obj[key] ?? (() => {}),
+    });
+    for (const time of [0, 52, 105]) {
+        points.length = 0;
+        drawStarShot(pen, b, { ...shot, time }, time / 480, true);
+        if (time === 0) assert.ok(points[0][0] > 0);
+        if (time === 52) assert.ok(points[0][1] < -40);
+        if (time === 105) assert.ok(Math.abs(points[0][0] + 60) < 0.001);
+    }
+    delete shot.castFacing;
+    points.length = 0;
+    drawStarShot(pen, b, shot, 0, true);
+    assert.ok(points[0][0] < 0);
 });
 
 test('同房两名玩家独立控制朝向', () => {

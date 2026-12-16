@@ -7,13 +7,13 @@ import { SKILLS } from '../configs/skills.ts';
 
 test('普攻范围封顶后，升级页不再展示已封顶的增益', () => {
     const b = new Battle();
-    assert.match(tip(b, 2, 6), /距离 210/);
-    assert.match(tip(b, 2, 7), /横扫/);
+    assert.match(tip(b, 2, 4), /距离 158/);
+    assert.equal(tip(b, 2, 6), '基础攻击 +6');
     assert.equal(tip(b, 2, 13), '基础攻击 +6');
     b.job = '御剑使';
-    assert.match(skillLine(b, 2, 12), /距离 230 · 横扫 360°/);
+    assert.match(skillLine(b, 2, 12), /距离 190 · 横扫 180°/);
     b.job = '法师';
-    assert.match(skillLine(b, 2, 8), /射程 230 · 溅射 101/);
+    assert.match(skillLine(b, 2, 8), /射程 210 · 溅射 72/);
     assert.equal(tip(b, 2, 9), '基础攻击 +6');
 });
 
@@ -50,5 +50,5 @@ test('五级强化与被动组合分别计算月轮方向、冷却、冰爆', ()
     assert.match(tip(b, 3, 6), /四向/);
     assert.match(skillLine(b, 1, 5), /冷却 0.952秒/);
     assert.match(skillLine(b, 8, 5), /末段 78 半径 130.5/);
-    assert.match(skillLine(b, 8, 12), /末段 148 半径 168/);
+    assert.match(skillLine(b, 8, 12), /末段 148 半径 135/);
 });

@@ -1,5 +1,11 @@
+import { drawShooter } from './ranged.ts';
+import { contact, gesture, shoulders, reaction } from './actionPolish.ts';
 import { drawProfession, slowMark } from './attackArt.ts';
-import { gait, lean, movingPose, runFrame } from './motion.ts';
+import { gait, runFrame } from './motion.ts';
+import { alignStep, drawStride, stride, upperFrame } from './stride.ts';
+import { drawRest, drawRunner, legFrame, runPart } from './runner.ts';
+import { restAtlas, runAtlas } from './runAtlas.ts';
+import { anchors, hurtAge, IDLE, HURT } from './mini/heroPose.ts';
 import { careerOrbit } from './careerArt.ts';
 import { ELITES } from '../configs/elites.ts';
 import { drawEliteBadge } from './eliteArt.ts';
@@ -9,7 +15,8 @@ import { FEEDBACK } from '../configs/feedback.ts';
 import { RULES } from '../configs/battle.ts';
 import { drawWear } from './outfit.ts';
 import { appearance, type Appearance } from '../shared/appearance.ts';
-import { contact, slash } from './slash.ts';
+import { drawImpact } from './mini/impact.ts';
+import { slash } from './slash.ts';
 import { drawBossAura, drawBossWarning } from './boss.ts';
 import { drawMagic, drawPets } from './magic.ts';
 import { jobName } from '../shared/equipment.ts';
@@ -26,13 +33,14 @@ const images = [
     'hero_moves',
     'mage',
     'bosses',
+    'ranged',
 ].map((n) => {
     const image = new Image();
     image.src = 'client/assets/' + n + '.webp';
     return image;
 });
 export const actorsReady = Promise.all(images.map((i) => i.decode()));
-const [hero, jelly, creatures, moves, mage, bosses] = images;
+const [hero, jelly, creatures, moves, mage, bosses, shooters] = images;
 const forms = new Image();
 let atlasReady = false;
 forms.onload = () => {
@@ -71,6 +79,13 @@ function sprite(
     up = 0,
     look?: Appearance,
     tilt = 0,
+    upper = 0,
+    running = false,
+    phase = 0,
+    lag = 0,
+    turn = 0,
+    twist = 0,
+    drift = 0,
 ) {
     g.save();
     g.translate(x, y);
@@ -81,13 +96,24 @@ function sprite(
     g.fillRect(-1, -1, 2, 2);
     g.restore();
     g.translate(0, -up);
-    g.scale(face, 1);
+    g.scale(face * (1 - 0.15 * turn), 1);
     if (tilt) {
         g.translate(0, w * 0.3);
         g.rotate(tilt);
         g.translate(0, -w * 0.3);
     }
-    if (img === jelly) {
+    const part = running && runAtlas.naturalWidth
+        ? runPart(img === mage, index, upper, legFrame(phase)) : undefined;
+    if (running && !part) alignStep(g, img === mage, index, !!upper, w);
+    if (part) {
+        g.save();
+        g.translate(-w * 0.5, -w * 0.6);
+        g.scale(w / 444, w / 444);
+        drawRunner(g, img, runAtlas, part, phase, lag + drift, twist);
+        g.restore();
+    } else if (upper) {
+        drawStride(g, img, stride(img === mage, index, upper), -w * 0.5, -w * 0.6, w);
+    } else if (img === jelly) {
         const sx = [72, 780, 1500][index];
         g.drawImage(
             img,
@@ -133,6 +159,8 @@ function sprite(
             -w * 0.5,
             -w * (index < 0 ? 0.56 : 0.6),
             w,
+            upper,
+            part && { step: part.step, anchors: shoulders(part.anchors, twist, drift) },
         );
     g.restore();
 }
@@ -215,6 +243,7 @@ export function spellLayer(
     time: number,
     reduced: boolean,
     staffOffset?: Point,
+    models = false,
 ) {
     const p = b.player;
     let visible = 0;
@@ -227,11 +256,11 @@ export function spellLayer(
             break;
     }
     const crowded = visible >= FEEDBACK.crowd;
-    const quiet = reduced || crowded || b.enemies.some((e) => !!e.warning);
+    const quiet = reduced || crowded || b.effects.length > 36 || b.enemies.some((e) => !!e.warning);
     budget.begin(quiet);
     // 范围技铺在预警与角色下方，飘字和接触火花在上方。
     effects(g, b, true, quiet, staffOffset);
-    if (b.awakened > 0) drawAwakening(g, b, time, quiet);
+    if (b.awakened > 0) drawAwakening(g, b, time, quiet || models);
     detail.crowded = crowded;
     detail.quiet = quiet;
     detail.reduced = reduced;
@@ -261,6 +290,10 @@ export function actors(
     for (let i = 0; i < b.enemies.length + (boss ? 1 : 0); i++) {
         const e = b.enemies[i] ?? boss!;
         if (e.boss && i < b.enemies.length) continue;
+        if (e.ranged && shooters.naturalWidth) {
+            drawShooter(g,e,shooters,time,quiet);
+            continue;
+        }
         if (e.slowMs && !quiet) slowMark(g, e.x, e.y);
         const form = regionForm(e);
         if (form && !models && !forms.src)
@@ -284,7 +317,15 @@ export function actors(
         if (!models) {
             g.save();
             if (e.flash > 110) g.globalAlpha = 0.92;
-            const shift = e.flash > 0 ? Math.sin(e.flash * 0.08) * 2 : 0;
+            if (!quiet && e.kind === 'jelly' && !form && e.flash > 0) {
+                const t = 1 - Math.min(1, e.flash / 165);
+                const spring = 0.2 * Math.sin(t * Math.PI * 2) * (1 - t);
+                g.translate(e.x, e.y + 16);
+                g.scale(1 + spring * 0.72, 1 - spring);
+                g.translate(-e.x, -e.y - 16);
+            }
+            const motion = reaction(e, b.timer, e.x > p.x ? -1 : 1, quiet, p);
+            const shift = reduced ? 0 : motion.offset;
             sprite(
                 g,
                 regional
@@ -309,7 +350,7 @@ export function actors(
                       : idx,
                 reduced || e.warning
                     ? 0
-                    : jump * jump * (e.kind === 'sprinter' ? 12 : 5),
+                    : motion.lift,
             );
             g.restore();
         }
@@ -387,8 +428,10 @@ export function actors(
             (f) => (f.kind === 'arc' || f.kind === 'star') && f.time < 260,
         );
         const walk = gait(b);
-        const tilt = lean(!!b.pending, arc?.time, arc?.stage) * walk.weight;
-        const frame = walk.weight > 0.01 ? runFrame(walk.phase) : b.pending
+        const pose = contact(b, walk, arc);
+        const tilt = pose.angle;
+        const upper = walk.weight > 0.01 ? gesture(b, arc, upperFrame(!!b.pending, arc?.time, arc?.stage)) : 0;
+        const frame = walk.weight > 0.01 ? runFrame(walk.phase) : gesture(b, arc, b.pending
             ? 4
             : arc
               ? arc.time < 85
@@ -396,12 +439,35 @@ export function actors(
                   : arc.time < 175
                     ? 5
                     : 7
-              : -1;
+              : -1);
         const face = b.facing;
         const w = frame < 0 ? 123 : 106;
         const outfit = appearance(b.inventory);
-        const pose = movingPose(b, walk, arc);
-        if (b.isMage) {
+        const hurt = hurtAge(b);
+        const recoil = hurt < 150 ? Math.sin(hurt * Math.PI / 150) : 0;
+        pose.x -= (frame < 0 ? 5 : 2) * recoil * face;
+        if (frame < 0 && b.hp > 0 && restAtlas.naturalWidth) {
+            const state = recoil ? HURT : IDLE;
+            g.save();
+            g.translate(p.x + pose.x, p.y + 28);
+            g.save();
+            g.scale(40, 12);
+            g.fillStyle = shadow(g);
+            g.fillRect(-1, -1, 2, 2);
+            g.restore();
+            g.scale(face, 1);
+            g.rotate(-0.075 * recoil);
+            g.translate(-49, -91.63 - (1 - Math.cos(b.timer * 0.003)));
+            g.scale(98 / 444, 98 / 444);
+            if (state === IDLE) drawRest(g, restAtlas, b.isMage, b.timer, pose.drift);
+            else {
+                const w = restAtlas.naturalWidth / 3, h = restAtlas.naturalHeight / 2;
+                g.drawImage(restAtlas, w, b.isMage ? h : 0, w, h, 0, 0, 444, 444);
+            }
+            drawWear(g, b.isMage, state, outfit, 0, 0, 444, 0,
+                { step: -2, anchors: shoulders(anchors(b.isMage, state), 0, pose.drift) });
+            g.restore();
+        } else if (b.isMage) {
             sprite(
                 g,
                 mage,
@@ -412,7 +478,10 @@ export function actors(
                 Math.max(0, frame),
                 pose.lift,
                 outfit,
-                tilt,
+                tilt - 0.075 * recoil,
+                upper,
+                walk.weight > 0.01,
+                walk.phase, walk.lag, walk.turn, pose.twist, pose.drift,
             );
         } else {
             sprite(
@@ -425,7 +494,10 @@ export function actors(
                 frame,
                 pose.lift,
                 outfit,
-                tilt,
+                tilt - 0.075 * recoil,
+                upper,
+                walk.weight > 0.01,
+                walk.phase, walk.lag, walk.turn, pose.twist, pose.drift,
             );
         }
     }
@@ -446,8 +518,10 @@ export function actors(
         g.fill();
         g.restore();
     }
-    if (b.isMage) drawPets(g, b);
-    careerOrbit(g, b, quiet);
+    if (!models) {
+        if (b.isMage) drawPets(g, b);
+        careerOrbit(g, b, quiet);
+    }
     if (b.shield > 0) {
         g.strokeStyle = '#abfff4';
         g.lineWidth = 3;
@@ -493,33 +567,9 @@ function effects(
             f.kind === 'ice'
         )
             drawMagic(g, f, u, b, staffOffset, quiet);
-        else if (f.kind === 'burst') {
-            const count = quiet ? 3 + f.amount : 8 + 4 * f.amount;
-            if (f.amount > 1) {
-                g.strokeStyle = f.amount === 3 ? '#ffdc71' : '#fff5ad';
-                g.lineWidth = 4 * (1 - u);
-                g.beginPath();
-                g.arc(0, 0, 12 + Math.sqrt(u) * 18 * f.amount, 0, Math.PI * 2);
-                g.stroke();
-            }
-            for (let i = 0; i < count; i++) {
-                const a = i * 2.4 + f.angle,
-                    r =
-                        (1 - (1 - u) ** 3) *
-                        (12 + ((i * 17) % 31)) *
-                        Math.sqrt(f.amount);
-                g.fillStyle = ['#fffce1', '#ffce50', '#fff', '#ff9c36'][i % 4];
-                g.beginPath();
-                g.arc(
-                    Math.cos(a) * r,
-                    Math.sin(a) * r + 18 * u * u,
-                    (1 - u) * ((i % 4) + 1.5),
-                    0,
-                    7,
-                );
-                g.fill();
-            }
-        } else if (f.kind === 'ring') {
+        else if (f.kind === 'burst' || f.kind === 'hit')
+            drawImpact(g, f, quiet, b.power);
+        else if (f.kind === 'ring') {
             const pulse = f.angle === 1;
             const rank = pulse ? 1 : b.ranks[0],
                 s = Math.PI;
@@ -628,10 +678,6 @@ function effects(
             g.textAlign = 'center';
             g.fillText(label, 0, 4, width - 16);
         } else {
-            if (f.kind === 'hit') {
-                if (!quiet) contact(g, f);
-                g.globalAlpha = 1 - u ** 3;
-            }
             text(
                 g,
                 (f.kind === 'hurt' ? '−' : '') + f.amount,

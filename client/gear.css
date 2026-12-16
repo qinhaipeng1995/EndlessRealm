@@ -55,7 +55,7 @@
     }
 }
 @media (prefers-reduced-motion: no-preference) {
-    .gear-model canvas {
+    .gear-model canvas[data-view='flat'] {
         animation: gear-idle 3s ease-in-out infinite alternate;
         transform-origin: bottom;
     }
@@ -110,8 +110,76 @@
     gap: 1.6cqw;
 }
 .gear-model {
+    position: relative;
     display: grid;
     justify-items: center;
+}
+#veil .gear-model .wear-mode {
+    position: absolute;
+    z-index: 1;
+    top: 0;
+    left: 0;
+    padding: 1.5cqw 2.4cqw;
+    font-size: 3.2cqw;
+    color: #fff;
+    background: #205753e6;
+}
+.wear-toggle {
+    touch-action: pan-y;
+}
+.wear-toggle:has([data-view='model']) {
+    cursor: grab;
+}
+.gear-model canvas[data-view='model'] {
+    background: radial-gradient(
+        ellipse 40% 7% at 50% 89%,
+        #30432666,
+        #eafaadab 85%,
+        transparent
+    );
+}
+.gear-item.gleam::after {
+    content: '';
+    position: absolute;
+    right: -0.9cqw;
+    bottom: -0.6cqw;
+    width: 4.5cqw;
+    height: 4.5cqw;
+    background: #fffbd4;
+    clip-path: polygon(
+        50% 0,
+        62% 38%,
+        100% 50%,
+        62% 62%,
+        50% 100%,
+        38% 62%,
+        0 50%,
+        38% 38%
+    );
+    pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+    .gear-item.gleam::after {
+        animation: gear-spark 3.6s ease-in-out infinite;
+    }
+    .gear-item.gleam:nth-child(even)::after {
+        animation-delay: -1.2s;
+    }
+    .gear-item.gleam:nth-child(3n)::after {
+        animation-delay: -2.4s;
+    }
+    @keyframes gear-spark {
+        0%,
+        65%,
+        100% {
+            transform: scale(0.3);
+            opacity: 0.4;
+        }
+        81% {
+            transform: scale(1.1) rotate(90deg);
+            opacity: 1;
+        }
+    }
 }
 .gear-model canvas {
     display: block;
@@ -226,7 +294,28 @@
 .gear-nav strong {
     margin-right: auto;
 }
+.gear-nav select {
+    font: inherit;
+    font-size: 3.25cqw;
+    color: #14685f;
+    background: #fff;
+    border: 0;
+    border-radius: 3cqw;
+    height: 10cqw;
+    width: 18cqw;
+    padding-left: 1cqw;
+}
+.gear-grid[data-empty]::after {
+    content: attr(data-empty);
+    position: absolute;
+    align-self: center;
+    background: #fffef1ef;
+    color: #386557;
+    padding: 2cqw 4cqw;
+    border-radius: 4cqw;
+}
 .gear-grid {
+    position: relative;
     display: grid;
     grid-template-columns: repeat(5, 1fr);
     gap: 1.4cqw;
@@ -406,4 +495,370 @@
 #veil .gear-confirm button:disabled {
     opacity: 0.55;
     cursor: default;
+}
+/* 花园与模型的脚底位置按 390 × 693 的安全区域配准。 */
+#veil .gear-box {
+    background: #d5e8a4 url(assets/wardrobe_garden.webp) center -7cqw / 100%
+        184cqw no-repeat;
+    color: #425431;
+}
+#veil .gear-box.overview {
+    background-position: center top;
+    background-size: 100% 178cqw;
+}
+.gear-box:not(.overview) .gear-detail {
+    margin: 0.7cqw auto;
+}
+.gear-box:not(.overview) .gear-stage {
+    margin: 0.5cqw 0;
+}
+.gear-box:not(.overview) .gear-grid {
+    padding-bottom: 1cqw;
+}
+.wardrobe-item {
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: url(assets/wardrobe_items.webp) no-repeat;
+    background-size: 500% 600%;
+    filter: drop-shadow(0 0.6cqw 0.4cqw #48280c55);
+}
+#veil .gear-box .gear-item {
+    border: 0.5cqw solid #fffce4;
+    border-radius: 3.7cqw;
+    background:
+        linear-gradient(155deg, #fff8, transparent 38%, #fff3 95%),
+        radial-gradient(ellipse at 50% 60%, #ffffffaf, transparent 78%),
+        var(--q);
+    box-shadow:
+        inset 0 0.45cqw 0.55cqw #fffb,
+        inset 0 -0.65cqw 1cqw #fff7,
+        0 0.55cqw 0.8cqw #50300840;
+}
+.gear-box .gear-empty {
+    border-radius: 3.7cqw;
+    border: 0.5cqw solid #fffe;
+    background: #dcdac7bf;
+    box-shadow: inset 0 0.5cqw 1cqw #3f431d20;
+}
+.gear-model canvas[data-view] {
+    background: radial-gradient(
+        ellipse 25% 5% at 50% 90%,
+        #2737198f,
+        transparent
+    );
+}
+.gear-box .gear-nav,
+.gear-box .gear-grid,
+.gear-box .gear-detail {
+    background: #fffbe6ed;
+}
+.gear-box .gear-nav {
+    padding: 0 2cqw;
+    border-radius: 4cqw 4cqw 0 0;
+    margin-top: 1.4cqw;
+    gap: 1cqw;
+    font-size: 3.3cqw;
+}
+.gear-box .gear-grid {
+    border-radius: 0 0 4cqw 4cqw;
+    padding-bottom: 2cqw;
+}
+#veil .gear-box .wardrobe-totals,
+.wardrobe-tip,
+#veil .overview .gear-bonus,
+.overview > .gear-detail,
+.overview > .gear-actions,
+.overview header span,
+.overview .wear-label {
+    display: none;
+}
+#veil .overview .wardrobe-totals {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    align-items: center;
+    background: linear-gradient(#fffef1f5, #f0edcfea);
+    box-shadow: inset 0 0 0 0.45cqw #fffc, 0 0.6cqw 1cqw #384b2229;
+    width: 100%;
+    height: 10cqw;
+    border-radius: 5cqw;
+    font-size: 4cqw;
+    color: #455837;
+}
+.wardrobe-totals span {
+    display: flex;
+    justify-content: center;
+    gap: 1.3cqw;
+    align-items: center;
+}
+.wardrobe-totals span + span {
+    border-left: 1px solid #67694250;
+}
+.wardrobe-totals img {
+    width: 6cqw;
+}
+.overview .gear-stage {
+    height: 72cqw;
+    margin: 0;
+}
+.overview .gear-model strong {
+    grid-row: 1;
+    box-shadow: inset 0 0 0 0.4cqw #fff9, 0 0.5cqw 1cqw #364c2a38;
+    font-size: 4cqw;
+}
+.overview .gear-model canvas {
+    width: 59cqw;
+}
+.overview .gear-model {
+    transform: translateY(-2cqw);
+}
+#veil .overview .gear-model .wear-mode {
+    left: auto;
+    right: -16cqw;
+    top: -6cqw;
+}
+.overview .gear-stage > div:not(.gear-model) {
+    gap: 1.75cqw;
+    transform: translateY(1cqw);
+}
+#veil .overview .gear-item,
+.overview .gear-empty {
+    width: 15.6cqw;
+}
+.overview .gear-grid {
+    gap: 1.3cqw;
+    padding: 2cqw;
+    border-radius: 0;
+    isolation: isolate;
+}
+.overview .gear-grid::before {
+    content: '';
+    position: absolute;
+    inset: 0 1cqw;
+    z-index: -1;
+    border-radius: 4cqw;
+    background: linear-gradient(#e1e2cfee, #efecd9f5);
+    box-shadow: inset 0 0.6cqw 1.5cqw #66512222;
+}
+#veil .overview .gear-grid .gear-item,
+.overview .gear-grid .gear-empty {
+    width: 16cqw;
+}
+.overview .wardrobe-tip {
+    display: block;
+    padding: 2cqw;
+    color: #465334;
+    font-size: 3.2cqw;
+    background: #fffbe6ed;
+    border-radius: 0 0 5cqw 5cqw;
+}
+.overview .gear-nav select {
+    background: linear-gradient(#8dc95c, #498735);
+    box-shadow: inset 0 0 0 0.4cqw #fffd, 0 0.5cqw 0.8cqw #34512639;
+    border-radius: 5cqw;
+    color: white;
+}
+.overview .gear-nav select option {
+    color: #394e31;
+    background: white;
+}
+
+/* 青玉白袍总览按 390 × 693 对齐，详情仍使用紧凑布局。 */
+#veil .gear-box.overview {
+    padding: 0 1.54cqw;
+    background-size: 100% 177.7cqw;
+    background-position: center top;
+    font-family: 'Microsoft YaHei', sans-serif;
+    isolation: isolate;
+}
+#veil .overview header {
+    height: 11cqw;
+    padding: 1.3cqw 2cqw 0;
+    gap: 3cqw;
+}
+#veil .overview header strong {
+    font-size: 4.55cqw;
+}
+#veil .overview header button {
+    width: 8cqw;
+    height: 8cqw;
+    border-radius: 50%;
+    background: linear-gradient(#fff, #ecdfbe);
+    box-shadow: 0 0.6cqw 1cqw #653c2166;
+}
+.overview .gear-stage {
+    position: relative;
+    height: 78.5cqw;
+    padding: 0 3.8cqw;
+    align-items: start;
+    justify-content: space-between;
+}
+.overview .gear-stage > div:not(.gear-model) {
+    margin-top: 9.15cqw;
+    gap: 1.3cqw;
+    transform: none;
+    z-index: 1;
+}
+#veil .overview .gear-stage :is(.gear-item, .gear-empty) {
+    width: 16.3cqw;
+    height: 15.7cqw;
+}
+.overview .gear-model {
+    position: absolute;
+    inset: 0;
+    transform: none;
+    display: block;
+    pointer-events: none;
+}
+#veil .overview .gear-model .wear-toggle {
+    position: absolute;
+    left: 50%;
+    top: 3.9cqw;
+    transform: translateX(-50%);
+    pointer-events: auto;
+    background: none;
+    border: 0;
+    box-shadow: none;
+}
+.overview .gear-model canvas {
+    width: 71.28cqw;
+    filter: drop-shadow(0 0.5cqw 0.55cqw #40261040);
+}
+.overview .gear-model strong {
+    position: absolute;
+    top: 0.5cqw;
+    left: 50%;
+    transform: translateX(-50%);
+    background: linear-gradient(#477e56da, #204737e0);
+    border: 0.5cqw solid #fffadf;
+    padding: 0.8cqw 3.4cqw;
+    font-size: 4cqw;
+    white-space: nowrap;
+}
+#veil .overview .gear-model .wear-mode {
+    right: 2cqw;
+    top: -9cqw;
+    pointer-events: auto;
+    color: #405534;
+    background: #fffbe6de;
+}
+#veil .overview .wardrobe-totals {
+    width: 91.3cqw;
+    height: 8.75cqw;
+    margin: auto;
+    background: linear-gradient(#fffbeeeb, #f3e3c7ee);
+    color: #424630;
+    font-size: 4.05cqw;
+}
+.overview .gear-nav {
+    position: relative;
+    height: 12.45cqw;
+    margin-top: 2.15cqw;
+    padding: 0 5.4cqw 0 6.4cqw;
+    border-radius: 7cqw 7cqw 0 0;
+    font-size: 3.5cqw;
+    background: transparent;
+}
+.overview .gear-nav strong {
+    font-size: 4.35cqw;
+}
+.overview .gear-nav:has([data-cmd="next"]) {
+    padding: 0 2cqw;
+}
+.overview .gear-nav:has([data-cmd="next"]) strong {
+    font-size: 3.35cqw;
+}
+.overview .gear-nav::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    height: 67cqw;
+    border-radius: 7cqw;
+    background: linear-gradient(120deg,#ffe8b8, #fff9ef 24%,#f6e5c7 70%,#fff5da);
+    box-shadow: inset 0 0 0 0.5cqw #fffde7, inset 0 0 0 1.1cqw #e9b758,
+        inset 0 0 0 1.5cqw #fff4cb, inset 0 0 4cqw #b6772966, 0 1cqw 2cqw #603d2240;
+    z-index: -1;
+}
+.overview .gear-nav select {
+    height: 7.6cqw;
+    width: 19.6cqw;
+    font-size: 3.8cqw;
+    font-weight: bold;
+    text-align: center;
+    background: linear-gradient(#a7ed42, #60ae21 60%, #38830f);
+}
+.overview .gear-grid {
+    margin: 0 5.2cqw;
+    padding: 0;
+    gap: 1.6cqw 0;
+    background: transparent;
+}
+.overview .gear-grid::before {
+    inset: -2cqw -2.2cqw -1.5cqw;
+    background: #fffaf27a;
+    box-shadow: inset 0 0.6cqw 2.2cqw #80490936, 0 0 0 0.35cqw #fffdf1;
+}
+#veil .overview .gear-grid :is(.gear-item,.gear-empty) {
+    width: 16.15cqw;
+    height: 15.2cqw;
+}
+#veil .overview .gear-item {
+    background: linear-gradient(140deg, #fff8, transparent 35%, #fffa 130%),
+        radial-gradient(ellipse at 55% 85%,#fff6,transparent 75%),var(--q);
+    border-radius: 4cqw;
+    border: 0.55cqw solid #fffcf1;
+    box-shadow: inset 0 0 0 0.45cqw var(--q), inset 0 0 0 0.8cqw #fff9,
+        inset 0 0.5cqw 1.5cqw #fff8, 0 0.55cqw 1cqw #63371150;
+}
+.overview .gear-empty {
+    border-radius: 4cqw;
+    border-color: #fff9dc;
+    background: linear-gradient(155deg, #ebd9b9, #fff8ed);
+    box-shadow: inset 0 0.8cqw 1.7cqw #89532330;
+}
+.overview .wardrobe-tip {
+    margin-top: 3.2cqw;
+    background: transparent;
+    color: #fff;
+    text-shadow: 0 1px 3px #2c4318, 0 0 4px #2c4318;
+}
+.gear-picker {
+    position: relative;
+}
+.gear-picker span {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    pointer-events: none;
+    color: white;
+    font-size: 3.9cqw;
+}
+.overview .gear-picker:has(span) select {
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+    text-shadow: none;
+    appearance: none;
+}
+.overview .gear-picker option {
+    -webkit-text-fill-color: #394e31;
+}
+.overview .gear-picker:has(span) span {
+    border-radius: 5cqw;
+    background: linear-gradient(#a7ed42, #60ae21 60%, #38830f);
+    box-shadow: inset 0 0 0 0.4cqw #fffd, 0 0.5cqw 0.8cqw #34512639;
+}
+#veil .overview .gear-nav button[data-cmd='bulk'] {
+    position: absolute;
+    right: 2cqw;
+    top: 67.8cqw;
+    height: 7.2cqw;
+    background: #fff8e4ee;
+}
+.overview:has([data-cmd='bulk']) .wardrobe-tip {
+    padding-right: 20cqw;
+    pointer-events: none;
+}
+body:has(#veil:not([hidden]) .gear-box.overview) {
+    background: #8da74c center / cover url(assets/wardrobe_garden.webp);
 }

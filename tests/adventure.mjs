@@ -63,6 +63,7 @@ try {
         before.replace(/\s/g, ''),
         String(recycled.gold) + String(recycled.stones - 3),
     );
+    await p.getByRole('button', { name: '更多', exact: true }).tap();
     await p.getByText('强化', { exact: true }).tap();
     await p.getByText('取消').tap();
     await p.getByRole('button', { name: '返回战斗' }).tap();

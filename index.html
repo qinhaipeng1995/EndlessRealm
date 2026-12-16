@@ -276,9 +276,17 @@
         #map {
             right: 3%;
             top: 17%;
-            padding: 2cqw 3cqw;
-            border-radius: 6cqw;
-            background: #17474799;
+            width: 14cqw;
+            height: 14cqw;
+            padding: 0;
+            border: none;
+            box-shadow: none;
+            background: transparent;
+        }
+        #map img {
+            display: block;
+            width: 100%;
+            height: 100%;
         }
         #hint {
             pointer-events: none;
@@ -313,7 +321,15 @@
             padding: 1.1cqw 2.4cqw;
         }
     </style>
-    <main>
+    <style>
+#slowRow{position:absolute;bottom:max(1%,env(safe-area-inset-bottom));left:2%;width:96%;display:grid;grid-template-columns:repeat(3,1fr);gap:1cqw}
+#slowRow button{touch-action:none;display:block;background:#fff9e9;color:#18444b;font:bold 3.3cqw/1.2 sans-serif;border-radius:4cqw;padding:1cqw;min-width:0;box-shadow:0 1cqw #17415266;animation:rise .14s}
+@keyframes rise{from{transform:translateY(5px)}}
+#slowRow img{width:7cqw;height:7cqw} #slowRow small,#slowRow em{display:block;font:normal 2.75cqw/1.14 sans-serif;color:#14695f}
+#slowRow .combo{background:#ffe39a}#slowBranch{position:absolute;right:3%;top:24%;background:#126963;border-radius:5cqw;padding:2cqw}
+main:has(#veil:not([hidden])) :is(#slowBranch,#slowRow){display:none}
+#awaken{bottom:22%}
+</style><main>
         <canvas width="780" height="1386"></canvas>
         <div id="status">
             <button id="face" aria-label="切换角色"></button>
@@ -333,7 +349,7 @@
         </button>
         <div id="clock"></div>
         <button id="camp" hidden>进入营地</button>
-        <button id="map" hidden>地图</button>
+        <button id="map" aria-label="地图" hidden><img src="client/assets/map_button.webp" alt="地图" /></button>
         <button id="awaken" aria-label="觉醒" hidden></button>
         <button id="pickup" hidden aria-live="polite">
             <img alt="" /><span><strong></strong><small></small></span><em></em>

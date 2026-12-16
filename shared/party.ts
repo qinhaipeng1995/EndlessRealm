@@ -3,13 +3,14 @@ import {
     linkFronts,
     frontKey,
     frontGroups,
+    handoff,
     attach,
     capture,
     freshFront,
     type Fronts,
 } from './fronts.ts';
 import { Battle, distance, type Point } from './battle.ts';
-import { stepTeamWaves, createWaves, stepWaves } from './waves.ts';
+import { type Enemy, stepTeamWaves, createWaves, stepWaves } from './waves.ts';
 import { safePoint } from './navigation.ts';
 import { restoreGear } from './equipment.ts';
 import { restoreDrops } from './drops.ts';
@@ -185,6 +186,7 @@ function assist(members: Battle[], online: Online[], ms: number) {
         if (b.rescueMs >= TEAM.channel) {
             clearHelp(b);
             b.hp = Math.ceil(b.maxHealth / 2);
+            b.defeat = null;
             b.downMs = 0;
             b.shield = TEAM.shield;
             b.checkpoint++;
@@ -209,19 +211,23 @@ function simulate(p: Party, members: Battle[], online: Online[], ms: number) {
         return;
     }
     const groups = frontGroups(live);
+    handoff(p.fronts, groups, live);
     for (const [key, group] of groups) {
         const state = (p.fronts[key] ??= freshFront(group[0], key, group));
         for (const b of group) attach(b, key, state);
         const arena = group[state.waves.batch % group.length];
+        const sources: Enemy[] = [];
         const hits = stepTeamWaves(
             arena,
             ms,
             group.map((b) => b.player),
+            sources,
+            online.map((o) => o.b.player),
         );
         p.fronts[key] = capture(arena);
         for (const [i, b] of group.entries()) {
             attach(b, key, p.fronts[key]);
-            b.takeHit(hits[i]);
+            b.takeHit(hits[i], sources[i]);
         }
     }
     // 在本步已存在的倒地记录上推进救援；新倒地的成员从下一步起倒计时。

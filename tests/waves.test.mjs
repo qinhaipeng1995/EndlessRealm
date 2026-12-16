@@ -22,6 +22,7 @@ test('三首领按波次轮换，半血提速扩大范围，落点锁定并命�
         a.enemies.length = 1;
         const e = a.enemies[0];
         assert.equal(e.kind, kind);
+        Object.assign(e, { arrival: 0, x: 295, y: 345 });
         tick(a, 50);
         const first = e.warning;
         assert.equal(first.type, attack);
@@ -93,7 +94,7 @@ function tick(a, ms) {
     for (let i = 0; i < ms; i += 50) hit += stepWaves(a, Math.min(50, ms - i));
     return hit;
 }
-test('首波六只，两刀基础攻击；清空后分批补怪，满30秒休息', () => {
+test('首波六只，两刀基础攻击；清空后分批补怪，满30秒停止增援', () => {
     const a = arena();
     assert.equal(a.enemies.length, 6);
     for (const e of a.enemies) {
@@ -101,13 +102,13 @@ test('首波六只，两刀基础攻击；清空后分批补怪，满30秒休息
         assert.equal(Math.ceil(e.max / damageToEnemy(e, RULES.attack)), 2);
     }
     a.enemies.length = 0;
-    tick(a, 5999);
+    tick(a, 3399);
     assert.equal(a.enemies.length, 0);
     tick(a, 1);
     assert.equal(a.enemies.length, 4);
-    tick(a, 24000);
+    tick(a, 26600);
     assert.equal(a.waves.phase, 'rest');
-    assert.equal(a.enemies.length, 0);
+    assert.ok(a.enemies.length && a.enemies.every((e) => e.retire === undefined));
     tick(a, WAVES.restMs);
     assert.equal(a.wave, 2);
     assert.ok(a.enemies.some((e) => e.kind === 'sprinter'));
@@ -117,6 +118,7 @@ test('首领波不限时，必须击杀；圈锁定原位且脱离免伤', () =>
     a.enemies.splice(1);
     const boss = a.enemies[0];
     assert.ok(boss.boss);
+    Object.assign(boss, { arrival: 0, x: 295, y: 345 });
     stepWaves(a, 50);
     assert.equal(boss.warning.type, 'slam');
     a.player.x += 85;
@@ -134,7 +136,13 @@ test('冲锋与远程可躲开；多次攻击同帧只结算最大伤害', () =>
         for (const dodge of [true, false]) {
             const a = arena(8);
             for (const e of a.enemies)
-                Object.assign(e, { kind, x: 295, y: 345, elite: false });
+                Object.assign(e, {
+                    kind,
+                    arrival: 0,
+                    x: 295,
+                    y: 345,
+                    elite: false,
+                });
             stepWaves(a, 50);
             const e = a.enemies[0];
             assert.equal(a.enemies.filter((e) => e.warning).length, 3);
@@ -155,8 +163,8 @@ test('防御分通道，随地图深度增长，拉走不重置生命与实例',
         a.enemies.every(
             (e, i) =>
                 e.max > b.enemies[i].max &&
-                Math.abs(e.x - outer.x) < 195 &&
-                Math.abs(e.y - outer.y) < 346,
+                (Math.abs(e.x - outer.x) > 195 ||
+                    Math.abs(e.y - outer.y) > 346),
         ),
     );
     const shell = a.enemies.find((e) => e.kind === 'shell'),
@@ -172,7 +180,7 @@ test('防御分通道，随地图深度增长，拉走不重置生命与实例',
     a.player.x += 1500;
     shell.hp = 6;
     stepWaves(a, 50);
-    assert.ok(Math.abs(shell.x - a.player.x) < 195);
+    assert.ok(Math.abs(shell.x - a.player.x) > 900);
     assert.equal(shell.hp, 6);
 });
 test('旧存档迁移保留已有怪物，回放连续十分钟，人数有界且每五波首领', () => {

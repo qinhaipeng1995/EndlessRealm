@@ -343,6 +343,14 @@ export function drawLoot(g: CanvasRenderingContext2D, game: Battle) {
             if (dense && (orbs.has(cell) || orbs.size >= 75)) continue;
             orbs.add(cell);
             const size = d.xp > 1 ? 38 : 26;
+            if (!dense && !warning && !motion?.matches && game.enemies.length <= 24) {
+                const dx = d.x - player.x, dy = d.y - player.y;
+                const r2 = dx * dx + dy * dy;
+                if (r2 <= GEAR.ground.orbRadius ** 2 && r2 > GEAR.ground.pickup ** 2) {
+                    g.drawImage(orb(), d.x + dx * 0.24 - 5, d.y + dy * 0.24 - 9, 10, 10);
+                    g.drawImage(orb(), d.x + dx * 0.13 - 7, d.y + dy * 0.13 - 11, 14, 14);
+                }
+            }
             const float = dense ? 0 : Math.sin(time * 0.005 + d.id) * 1.7;
             g.drawImage(
                 orb(),
@@ -499,8 +507,7 @@ export function pickupHint(game: Battle): string {
         game.level !== 1 ||
         game.hp <= 0 ||
         game.warning ||
-        game.shield > 0 ||
-        game.points
+        game.shield > 0
     )
         return '';
     for (const item of nearbyDrops(game.drops, game.player, 330)) {

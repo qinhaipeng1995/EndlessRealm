@@ -131,7 +131,15 @@ export function drawMagic(
             x * u + staffOffset.x * (1 - u),
             y * u + staffOffset.y * (1 - u),
         );
-    else g.moveTo(x * u, y * u);
+    else if (!pet) {
+        const start = 39 * (f.castFacing ?? b.facing);
+        const bend = start * x < 0 ? 48 : 0;
+        g.moveTo(start + (x - start) * u, y * u - (8 + 4 * bend * u) * (1 - u));
+        if (bend) {
+            const mid = (1 + u) / 2;
+            g.quadraticCurveTo(start + (x - start) * mid, y * mid - (4 + 2 * bend) * (1 - u), x, y);
+        }
+    } else g.moveTo(x * u, y * u);
     g.lineTo(x, y);
     g.stroke();
     if (!quiet) {

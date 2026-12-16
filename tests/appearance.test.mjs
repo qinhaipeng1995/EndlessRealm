@@ -37,9 +37,17 @@ function outfit() {
     });
     return s;
 }
-const base = { sets: [0, 1, 2, 0, 1, 2, 0, 1], glow: 0 };
-const swapped = { sets: [2, 1, 2, 0, 1, 2, 0, 1], glow: 12 };
-const unequipped = { sets: [-1, 1, 2, 0, 1, 2, 0, 1], glow: 0 };
+const base = {
+    sets: [0, 1, 2, 0, 1, 2, 0, 1],
+    glow: 0,
+    qualities: Array(8).fill(2),
+};
+const swapped = { ...base, sets: [2, 1, 2, 0, 1, 2, 0, 1], glow: 12 };
+const unequipped = {
+    sets: [-1, 1, 2, 0, 1, 2, 0, 1],
+    glow: 0,
+    qualities: [0, 2, 2, 2, 2, 2, 2, 2],
+};
 test('八槽外观只取穿戴物，备用武器和防具强化不会影响武器光效', () => {
     const empty = appearance(createGear());
     assert.deepEqual(empty, { sets: Array(8).fill(-1), glow: 0 });

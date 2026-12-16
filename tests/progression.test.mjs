@@ -12,7 +12,7 @@ const idle = { x: 0, y: 0 };
 test('实际战斗先蓄力，击杀掉落，远处不加经验，靠近才升级', () => {
     const b = new Battle();
     b.started = true;
-    b.xp = 5;
+    b.xp = b.goal - 1;
     b.enemies.length = 1;
     Object.assign(b.enemies[0], { x: b.player.x + 125, y: b.player.y, hp: 1 });
     b.step(50, idle);
@@ -20,7 +20,7 @@ test('实际战斗先蓄力，击杀掉落，远处不加经验，靠近才升�
     assert.equal(b.kills, 0);
     for (let i = 0; i < 20; i++) b.step(50, idle);
     assert.equal(b.kills, 1);
-    assert.equal(b.xp, 5);
+    assert.equal(b.xp, b.goal - 1);
     assert.equal(b.level, 1);
     assert.equal(nearbyDrops(b.drops, b.player).length, 1);
     for (let i = 0; i < 12; i++) b.step(50, { x: 1, y: 0 });

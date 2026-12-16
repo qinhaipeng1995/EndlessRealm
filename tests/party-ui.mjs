@@ -78,7 +78,7 @@ try {
     await host.mouse.up();
     await host.waitForTimeout(300);
     await shot(host, 'squad');
-    await host.locator('#later').tap();
+    if (!(await host.locator('#slowRow').isVisible())) await host.locator('#later').tap();
     await host.locator('.card').first().tap();
     await host.locator('#veil').waitFor({ state: 'hidden' });
     await host.locator('#bag').tap();

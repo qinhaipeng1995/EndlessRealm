@@ -63,14 +63,18 @@ export function appendChoices(
             (channel ? channel + ' · ' : '') +
             rank +
             '</em><small>' +
-            tip(b, i, n) +
-            (jobHint(b, i) ? ' · ' + jobHint(b, i) : '') +
+            tip(b,i,n).split(' · ')[0] +
             '</small>' +
-            (c && b.level >= S.unlock
-                ? '<small class="pair">' + c.desc + '</small>'
+            (c
+                ? '<small class="pair">' + c.desc.replaceAll(' Lv.','') + '</small>'
                 : '') +
             '</span>';
-        button.onclick = () => select(i);
+        let down:PointerEvent|undefined;
+        button.onpointerdown=e=>{down=e;button.setPointerCapture(e.pointerId)};
+        button.onpointercancel=()=>down=undefined;
+        button.onpointermove=e=>{if(down && Math.hypot(e.clientX-down.clientX,e.clientY-down.clientY)>10)down=undefined};
+        button.onpointerup=e=>{if(down?.pointerId===e.pointerId&&Math.hypot(e.clientX-down.clientX,e.clientY-down.clientY)<=10)select(i);down=undefined};
+        button.onclick=e=>{if(!e.detail)select(i)};
         panel.append(button);
     }
 }

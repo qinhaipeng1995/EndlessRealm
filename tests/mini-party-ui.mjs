@@ -2,6 +2,11 @@ import assert from 'node:assert/strict';
 import { chromium } from 'playwright-core';
 import { startPartyServer } from '../server/party.mjs';
 
+const split = process.argv.includes('--split');
+import { existsSync } from 'node:fs';
+const publicSplit = !split && !process.argv.includes('--hd') && !process.argv.includes('--audio-preview') && existsSync('build/mini/wx/packs');
+const hd = !publicSplit && (split || process.argv.includes('--hd'));
+const shots = split ? 'build/subpackages/' : hd ? 'build/hd/' : '';
 const server = await startPartyServer();
 const room = '314159';
 const errors = [];
@@ -22,7 +27,7 @@ const solo = (page) =>
         Object.keys(localStorage)
             .map((key) => [
                 key,
-                key.replace(/^browser-only\.p[2-4]\./, 'browser-only.'),
+                key.replace(/^(?:hd|split)-preview\./, 'browser-only.').replace(/^browser-only\.p[2-4]\./, 'browser-only.'),
             ])
             .filter(([, key]) =>
                 /^browser-only\.endless-realm\.mini\.(wx|tt)\.v\d+(\.sword|\.mage)?$/.test(
@@ -78,6 +83,8 @@ async function walk(page) {
 let context;
 async function prepare(seat, platform = 'wx') {
     const page = await context.newPage();
+    if (hd) await page.route('**/build/mini/mini-*.html*', route =>
+        route.fulfill({ path: (split ? 'build/subpackages/mini-' : 'build/hd/mini/mini-') + platform + '.html', contentType: 'text/html; charset=utf-8' }));
     page.setDefaultTimeout(12000);
     page.on('pageerror', (error) => errors.push(error.name));
     await page.goto(
@@ -133,7 +140,7 @@ try {
         [1, 2, 3, 4].map((seat) => prepare(seat)),
     );
     const [host, friend] = players;
-    await host.page.screenshot({ path: '.test-mini_party_lobby.png' });
+    await host.page.screenshot({ path: shots + '.test-mini_party_lobby.png' });
     for (const player of players) player.save = await solo(player.page);
     assert.equal((await join(host)).peers.length, 0);
     await Promise.all(players.slice(1).map(join));
@@ -154,7 +161,7 @@ try {
         s.peers.some((p) => p.seat === 1 && p.player.x > full[0].x + 8),
     );
     await host.page.mouse.up();
-    await friend.page.screenshot({ path: '.test-mini_party.png' });
+    await friend.page.screenshot({ path: shots + '.test-mini_party.png' });
     await host.page.mouse.click(357, 33);
     await frame(host.page);
     await Promise.all([

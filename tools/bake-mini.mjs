@@ -3,7 +3,9 @@ import { chromium } from 'playwright-core';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { MINI } from '../configs/mini.ts';
 import { BIOMES } from '../shared/world.ts';
-const dir = 'client/mini/assets/';
+import { build } from 'esbuild';
+const hd = process.argv.includes('--hd');
+const dir = hd ? 'build/hd/raw/' : 'client/mini/assets/';
 await mkdir(dir, { recursive: true });
 const browser = await chromium.launch({ channel: 'msedge', headless: true });
 try {
@@ -24,7 +26,7 @@ try {
                 : 'client/assets/' + name + '.webp',
         );
         const url = await page.evaluate(
-            async ({ name, data }) => {
+            async ({ name, data, hd }) => {
                 const img = new Image();
                 img.src = data;
                 await img.decode();
@@ -63,6 +65,13 @@ try {
                             : Math.round((w * img.height) / img.width));
                 const g = c.getContext('2d');
                 g.imageSmoothingQuality = 'high';
+                if (hd) {
+                    const factor = name === 'flora' ? 1.25 : ['creature_states', 'mage', 'hero_moves'].includes(name) ? 1.5 : 2;
+                    c.width = w * factor;
+                    c.height = h * factor;
+                    g.scale(factor, factor);
+                    g.imageSmoothingQuality = 'high';
+                }
                 if (name === 'creature_states' || name === 'boss_states') {
                     const boss = name === 'boss_states';
                     if (
@@ -103,10 +112,12 @@ try {
                                 sw * k,
                                 sh * k,
                             );
-                            const pixels = g.getImageData(x, y, 192, 192).data;
+                            const factor = c.width / w;
+                            const pixels = g.getImageData(x * factor, y * factor, 192 * factor, 192 * factor).data;
                             let count = 0;
                             for (let i = 3; i < pixels.length; i += 4)
                                 if (pixels[i] > 127) count++;
+                            count /= factor ** 2;
                             if (count < 8500 || count > 31000)
                                 throw Error(
                                     '怪物格透明异常 ' + row + ',' + col,
@@ -117,7 +128,7 @@ try {
                     if (img.width !== 1536 || img.height !== 1024)
                         throw Error('角色图集尺寸不匹配');
                     g.drawImage(img, 0, 0, w, h);
-                    for (let i = 0; i < 6; i++) {
+                    for (let i = 0; !hd && i < 6; i++) {
                         const rgba = g.getImageData(
                             (i % 3) * 256,
                             Math.floor(i / 3) * 256,
@@ -195,6 +206,7 @@ try {
             },
             {
                 name,
+                hd,
                 data:
                     (stateSheet
                         ? 'data:image/png;base64,'
@@ -263,6 +275,18 @@ try {
     }
     if (process.argv.length === 2 || process.argv.includes('land')) {
         const turf = await readFile('client/assets/turf.webp');
+        const { outputFiles } = await build({
+            stdin: {
+                contents:
+                    "export {detail} from './client/biomeGround.ts';export {terrainHash} from './shared/world.ts';",
+                resolveDir: process.cwd(),
+            },
+            format: 'iife',
+            globalName: 'groundArt',
+            bundle: true,
+            write: false,
+        });
+        await page.addScriptTag({ content: outputFiles[0].text });
         const url = await page.evaluate(
             async ({ colors, src }) => {
                 const img = new Image();
@@ -302,6 +326,27 @@ try {
                                 smooth((dy - 7) / 60);
                         }
                     g.putImageData(pixels, left, top);
+                    // 复用浏览器生态细节。离线合成到地表，边缘保持渐隐，不增加每帧绘制。
+                    for (let i = 0; i < 9; i++)
+                        for (let j = 0; j < 9; j++) {
+                            const hash = groundArt.terrainHash(
+                                719 + index,
+                                i,
+                                j,
+                            );
+                            if (hash % 4 === 0) continue;
+                            g.save();
+                            g.globalCompositeOperation = 'source-atop';
+                            g.translate(
+                                left + 15 + i * 35 + (hash % 10),
+                                top + 17 + j * 35 + ((hash >>> 8) % 11),
+                            );
+                            g.scale(0.56, 0.56);
+                            g.lineCap = 'round';
+                            g.lineJoin = 'round';
+                            groundArt.detail(g, index + 1, hash);
+                            g.restore();
+                        }
                 }
                 return c.toDataURL('image/webp', 0.85);
             },

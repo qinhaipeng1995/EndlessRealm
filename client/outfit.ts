@@ -1,9 +1,12 @@
 import type { Appearance } from '../shared/appearance.ts';
 import { appearance } from '../shared/appearance.ts';
+import { dressingView } from './wardrobeScene.ts';
+import { cloth } from './cloth.ts';
 import type { GearState, Piece } from '../shared/equipment.ts';
 import { GEAR } from '../configs/equipment.ts';
 type Pen = CanvasRenderingContext2D;
 import { SWORD as sword, WIZARD as wizard } from './wearPoses.ts';
+import { stride } from './stride.ts';
 const palette = [
     ['#174da0', '#30cce6', '#dbffff', '#ffe79a'],
     ['#47247d', '#ad6df6', '#fff4ff', '#ffcf68'],
@@ -72,7 +75,8 @@ function inlay(
     g.stroke(shape);
     g.restore();
 }
-function paint(g: Pen, mage: boolean, frame: number, look: Appearance) {
+function paint(g: Pen, mage: boolean, frame: number, look: Appearance, upper: number, moving?: number[]) {
+    const pose = moving ?? (upper ? stride(mage, frame, upper).pose : mage ? wizard[Math.max(0, frame)] : sword[frame + 1]);
     const [
         baseX,
         baseY,
@@ -94,8 +98,9 @@ function paint(g: Pen, mage: boolean, frame: number, look: Appearance) {
         handY,
         wristX,
         wristY,
-    ] = mage ? wizard[Math.max(0, frame)] : sword[frame + 1];
-    const [weapon, crown, coat, belt, boots, necklace, ring, bracelet] =
+    ] = pose;
+    for(let slot=4;slot>=0;slot--) cloth(g,slot,look.sets[slot],look.qualities?.[slot]??0,pose,mage);
+    const [weapon, , coat, belt, boots, necklace, ring, bracelet] =
         look.sets;
     const scale = !mage && frame < 0 ? 0.83 : 1;
     if (boots >= 0) {
@@ -146,18 +151,9 @@ function paint(g: Pen, mage: boolean, frame: number, look: Appearance) {
             -0.36,
             'M-38 0 Q-20 -30 6 -18 L27 -4 Q2 13 -38 0Z',
         );
-        ornament(g, coat, shoulderX + 3, shoulderY + 1, 10);
+        ornament(g, coat, shoulderX + 3, shoulderY + 1, 7);
     }
-    if (crown >= 0) {
-        const path = [
-            'M-42 -22 L-16 -11 L0 -36 L17 -11 L41 -22 L30 12 Q5 30 -31 16Z',
-            'M-46 -27 L-17 -8 L-26 -34 L0 -14 L26 -36 L16 -7 L47 -27 L30 13 Q0 28 -30 14Z',
-            'M-42 9 Q-52 -20 -25 -36 Q-23 -20 -9 -12 L0 -35 L10 -11 Q30 -12 36 -32 Q48 2 22 15 Q0 22 -42 9Z',
-        ][crown];
-        inlay(g, crown, headX, headY, scale, mage ? -0.31 : -0.18, path);
-        ornament(g, crown, headX, headY, scale * 16);
-    }
-    if (necklace >= 0) ornament(g, necklace, neckX, neckY, 13 * scale);
+    if (necklace >= 0) ornament(g, necklace, neckX, neckY, 8 * scale);
     if (bracelet >= 0) {
         inlay(
             g,
@@ -235,6 +231,8 @@ export function drawWear(
     x: number,
     y: number,
     w: number,
+    upper = 0,
+    moving?: { step: number; anchors: number[] },
 ) {
     if (!look || look.sets.every((v) => v < 0)) return;
     const key =
@@ -242,7 +240,13 @@ export function drawWear(
         ':' +
         frame +
         ':' +
+        upper +
+        ':' +
+        (moving?.step ?? -1) +
+        ':' +
         look.sets.join(',') +
+        ':' +
+        (look.qualities?.join(',') ?? '') +
         ':' +
         look.glow;
     let layer = layers.get(key);
@@ -252,7 +256,7 @@ export function drawWear(
         layer.width = layer.height = 288;
         const pen = layer.getContext('2d')!;
         pen.scale(288 / 444, 288 / 444);
-        paint(pen, mage, frame, look);
+        paint(pen, mage, frame, look, upper, moving?.anchors);
         if (layers.size >= 36) layers.delete(layers.keys().next().value!);
     }
     layers.set(key, layer);
@@ -270,11 +274,18 @@ export function wardrobe(
         canvas.parentElement!.querySelector<HTMLElement>('.wear-label')!;
     const g = canvas.getContext('2d')!;
     let preview = false;
+    let shown = look;
+    const draw = dressingView(canvas, mage, () => paintFlat(shown));
     function show() {
-        const outfit = { sets: [...look.sets], glow: look.glow };
+        const outfit = {
+            sets: [...look.sets],
+            qualities: look.qualities?.slice() ?? Array<number>(look.sets.length).fill(0),
+            glow: look.glow,
+        };
         if (preview && selected) {
             const removing = state.worn[selected.slot] === selected.id;
             outfit.sets[selected.slot] = removing ? -1 : selected.set;
+            outfit.qualities[selected.slot] = removing ? 0 : selected.quality;
             if (!selected.slot) outfit.glow = removing ? 0 : selected.plus;
         }
         canvas.dataset.outfit = outfit.sets.join(',');
@@ -286,8 +297,12 @@ export function wardrobe(
               : state.worn[selected.slot] === selected.id
                 ? '预览卸下'
                 : '试穿' + GEAR.sets[selected.set];
-        if (!image.naturalWidth) return;
+        shown = outfit;
+        draw(outfit);
+    }
+    function paintFlat(outfit: Appearance) {
         g.clearRect(0, 0, 444, 444);
+        if (!image.naturalWidth) return;
         if (mage)
             g.drawImage(
                 image,
@@ -315,7 +330,9 @@ export function wardrobe(
         e.stopPropagation();
         toggle();
     };
-    image.onload = show;
+    image.onload = () => {
+        if (canvas.dataset.view === 'flat') paintFlat(shown);
+    };
     image.src = 'client/assets/' + (mage ? 'mage' : 'hero') + '.webp';
     show();
 }

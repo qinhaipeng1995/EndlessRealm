@@ -25,7 +25,7 @@ export function exploreAction(
     save: (next: Battle) => boolean,
 ) {
     const unchanged = (notice: string) => ({ battle: b, notice });
-    if (!b.hp || b.points || !canExplore(b))
+    if (!b.hp || !canExplore(b))
         return unchanged('当前无法操作地图');
     const { command, notice } = exploreCommand(b, action);
     const next = Object.assign(new Battle(), b);

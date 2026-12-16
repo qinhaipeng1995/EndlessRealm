@@ -23,6 +23,15 @@ import {
     type Position,
 } from '../../shared/world.ts';
 import { mapPins } from '../worldMap.ts';
+import {
+    MAP_ICON,
+    marker,
+    scenery,
+    sprite,
+    riverPaint,
+    meadow,
+    mapSymbol,
+} from '../mapArt.ts';
 import { label, pill } from './hud.ts';
 
 export type MapAction = 'close' | 'camp' | 'clear' | { target: Position };
@@ -74,10 +83,19 @@ function dot(g: Pen, x: number, y: number, r: number, color: string) {
     g.fillStyle = color;
     g.fill();
 }
-function tile(g: Pen, b: Battle, cx: number, cy: number, scale: number) {
+function tile(
+    g: Pen,
+    b: Battle,
+    cx: number,
+    cy: number,
+    scale: number,
+    img?: HTMLImageElement,
+    frame?: HTMLImageElement,
+) {
     const key = cx + ',' + cy,
         seed = terrainHash(b.world.seed, cx, cy);
     if (!b.world.explored[key]) {
+        if (img) return scenery(g, img, -1, '', seed);
         pill(g, 0, 0, 100, 100, 6, '#66939b');
         for (let i = 0; i < 4; i++) {
             const h = terrainHash(seed, i, 0),
@@ -90,35 +108,40 @@ function tile(g: Pen, b: Battle, cx: number, cy: number, scale: number) {
     }
     const center = centerOf(cx, cy),
         area = regionAt(b.world, center);
-    pill(g, 0, 0, 100, 100, 6, area.color);
-    const sun = g.createLinearGradient(0, 0, 75, 100);
-    sun.addColorStop(0, 'rgba(255,255,248,.34)');
-    sun.addColorStop(1, 'rgba(1,47,65,.14)');
-    g.fillStyle = sun;
-    g.fill();
-    const shadows = [
-        '#49a15f',
-        '#176b59',
-        '#735789',
-        '#689dc6',
-        '#a2483c',
-        '#ad793e',
-        '#573882',
-    ];
-    for (let i = 0; i < (area.index === 1 ? 15 : 7); i++) {
-        const n = terrainHash(seed, i, 1),
-            x = 10 + (n % 80),
-            y = 13 + ((n >>> 10) % 78);
-        dot(g, x, y + 3, 5, 'rgba(18,72,71,.17)');
-        g.fillStyle = shadows[area.index];
-        g.beginPath();
-        g.moveTo(x - 6, y + 3);
-        g.lineTo(x, y - 8);
-        g.lineTo(x + 6, y + 3);
+    if (frame && area.index < 2) meadow(g, frame, cx, cy, area.index);
+    else if (img) scenery(g, img, area.index, area.color, seed);
+    else {
+        pill(g, 0, 0, 100, 100, 6, area.color);
+        const sun = g.createLinearGradient(0, 0, 75, 100);
+        sun.addColorStop(0, 'rgba(255,255,248,.34)');
+        sun.addColorStop(1, 'rgba(1,47,65,.14)');
+        g.fillStyle = sun;
         g.fill();
-        if (area.index < 2)
-            dot(g, x - 1, y - 4, 4, area.index ? '#61bc7e' : '#b8e877');
-        else dot(g, x, y - 5, 2.5, area.index === 4 ? '#ffb434' : '#ffface');
+        const shadows = [
+            '#49a15f',
+            '#176b59',
+            '#735789',
+            '#689dc6',
+            '#a2483c',
+            '#ad793e',
+            '#573882',
+        ];
+        for (let i = 0; i < (area.index === 1 ? 15 : 7); i++) {
+            const n = terrainHash(seed, i, 1),
+                x = 10 + (n % 80),
+                y = 13 + ((n >>> 10) % 78);
+            dot(g, x, y + 3, 5, 'rgba(18,72,71,.17)');
+            g.fillStyle = shadows[area.index];
+            g.beginPath();
+            g.moveTo(x - 6, y + 3);
+            g.lineTo(x, y - 8);
+            g.lineTo(x + 6, y + 3);
+            g.fill();
+            if (area.index < 2)
+                dot(g, x - 1, y - 4, 4, area.index ? '#61bc7e' : '#b8e877');
+            else
+                dot(g, x, y - 5, 2.5, area.index === 4 ? '#ffb434' : '#ffface');
+        }
     }
     const i = riverIndex(center.x);
     g.save();
@@ -142,13 +165,23 @@ function tile(g: Pen, b: Battle, cx: number, cy: number, scale: number) {
         else g.moveTo(x, k);
         started = true;
     }
-    g.lineCap = 'round';
-    g.lineWidth = (CHANNEL * 200) / S;
-    g.strokeStyle = '#a3f4ed';
-    g.stroke();
-    g.lineWidth = (CHANNEL * 155) / S;
-    g.strokeStyle = '#41b8e0';
-    g.stroke();
+    riverPaint(g, (CHANNEL * 100) / S);
+    if (img && frame) {
+        for (let n = 0; n < 6; n++) {
+            const h = terrainHash(seed, n, 4);
+            const y = 8 + n * 16 + (h % 6);
+            const river = riverX(
+                b.world.seed,
+                i,
+                center.y + ((y - 50) * S) / 100,
+            );
+            const x =
+                50 +
+                (100 * (river - center.x + (h % 2 ? 1 : -1) * CHANNEL)) / S;
+            if (x > 0 && x < 100)
+                sprite(g, img, n % 3 ? 11 : 10, x, y, 8 + (h % 6));
+        }
+    }
     g.restore();
     const home = frontKey(center);
     g.beginPath();
@@ -172,7 +205,7 @@ function tile(g: Pen, b: Battle, cx: number, cy: number, scale: number) {
 export class WorldMap {
     private center: Position;
     private selected: Position;
-    private zoom = 2;
+    private zoom = 3;
     private drag?: { x: number; y: number; base: Position; moved: boolean };
     private pins: Pin[];
     private nearest: (Pin | undefined)[];
@@ -196,7 +229,7 @@ export class WorldMap {
             this.visible = this.trophies.filter((item) => {
                 const { x, y } = this.project(item);
                 return (
-                    Math.abs(x - CX) <= HALF + 12 &&
+                    Math.abs(x - CX) <= CX + 12 &&
                     Math.abs(y - CROWN_OFFSET - CY) <= HALF + 12
                 );
             });
@@ -277,29 +310,32 @@ export class WorldMap {
     start(x: number, y: number, b: Battle): MapAction | undefined {
         this.drag = undefined;
         if (Math.abs(x - 348) < 24 && Math.abs(y - 34) < 24) return 'close';
-        if (Math.abs(y - 632) < 26) {
-            if (Math.abs(x - 94) < 68 && b.world.waypoint) return 'clear';
+        if (Math.abs(y - 640) < 27) {
+            if (Math.abs(x - 89) < 74 && b.world.waypoint) return 'clear';
             if (this.selectedDrop && this.selected === this.selectedDrop) {
                 this.refreshLoot(b, true);
                 if (!this.selectedDrop) return;
             }
-            if (Math.abs(x - 267) < 94 && distance(this.selected, b.player) > 1)
+            if (
+                Math.abs(x - 272) < 105 &&
+                distance(this.selected, b.player) > 1
+            )
                 return { target: { x: this.selected.x, y: this.selected.y } };
         }
-        if (Math.abs(y - 440) < 23) {
-            const i = Math.round((x - 56) / 69);
+        if (Math.abs(y - 434) < 27) {
+            const i = Math.round((x - 48) / 75);
             if (i === 0) return 'camp';
             const p = this.nearest[i - 1];
             if (p) this.center = this.selected = p;
             return;
         }
-        if (Math.abs(x - CX) > HALF || Math.abs(y - CY) > HALF) return;
-        if (Math.abs(y - 382) < 23) {
-            if (Math.abs(x - 49) < 23) {
+        if (Math.abs(x - CX) > CX || y < 55 || y > 405) return;
+        if (Math.abs(y - 375) < 24) {
+            if (x >= 9 && x <= 49) {
                 this.zoom = Math.max(0, this.zoom - 1);
                 return;
             }
-            if (Math.abs(x - 96) < 23) {
+            if (x > 49 && x <= 104) {
                 this.zoom = Math.min(ZOOM.length - 1, this.zoom + 1);
                 return;
             }
@@ -314,7 +350,7 @@ export class WorldMap {
                         this.loot[(current + 1) % this.loot.length];
                 return;
             }
-            if (Math.abs(x - 338) < 27) {
+            if (Math.abs(x - 350) < 33) {
                 this.center = this.selected = { ...b.player };
                 return;
             }
@@ -339,8 +375,7 @@ export class WorldMap {
         this.move(x, y);
         const d = this.drag;
         this.drag = undefined;
-        if (!d || d.moved || Math.abs(x - CX) > HALF || Math.abs(y - CY) > HALF)
-            return;
+        if (!d || d.moved || Math.abs(x - CX) > CX || y < 55 || y > 405) return;
         this.refreshLoot(b, true);
         let nearest: Drop | undefined,
             closest = 17;
@@ -372,15 +407,43 @@ export class WorldMap {
         }
         this.selected = hit ?? safePoint(b.world, at);
     }
-    draw(g: Pen, b: Battle) {
+    draw(g: Pen, b: Battle, img?: HTMLImageElement, frame?: HTMLImageElement) {
         g.save();
         g.textAlign = 'center';
         g.textBaseline = 'middle';
-        g.fillStyle = 'rgba(12,45,60,.65)';
+        g.fillStyle = '#ede8d7';
         g.fillRect(-1000, -1000, 2390, 2693);
-        pill(g, 10, 6, 370, 681, 26, '#e0f5ee');
-        label(g, '世界地图', 85, 35, 22, INK);
-        label(g, '已探索 ' + this.explored + ' 个区块', 228, 36, 14, TEAL, 151);
+        const card = (
+            x: number,
+            y: number,
+            w: number,
+            h: number,
+            fill: string,
+        ) => {
+            pill(g, x, y + 3, w, h, 15, '#67582f33');
+            pill(g, x, y, w, h, 15, '#fffef4');
+            const gloss = g.createLinearGradient(x, y, x, y + h);
+            gloss.addColorStop(
+                0,
+                fill === TEAL ? '#0db8aa' : fill === PAPER ? '#ffffff' : fill,
+            );
+            gloss.addColorStop(1, fill === PAPER ? '#fff5df' : fill);
+            pill(g, x + 1, y + 1, w - 2, h - 2, 14, gloss);
+        };
+        if (!frame) {
+            card(7, 7, 376, 52, PAPER);
+            if (img) sprite(g, img, 13, 32, 32, 36);
+            label(g, '世界地图', 99, 34, 22, INK);
+            label(
+                g,
+                '已探索 ' + this.explored + ' 个区块',
+                228,
+                36,
+                14,
+                TEAL,
+                151,
+            );
+        }
         const btn = (
             x: number,
             y: number,
@@ -390,28 +453,28 @@ export class WorldMap {
             fg = INK,
             size = 14,
         ) => {
-            pill(g, x - w / 2, y - 20, w, 40, 14, bg);
+            card(x - w / 2, y - 20, w, 40, bg);
             label(g, text, x, y, size, fg, w - 5);
         };
-        btn(348, 34, 42, '×', PAPER, INK, 24);
+        if (!frame) btn(348, 34, 42, '×', PAPER, INK, 24);
         const sc = ZOOM[this.zoom],
             r = Math.ceil(HALF / sc) + 1;
         const { cx, cy } = regionAt(b.world, this.center);
         g.save();
-        pill(g, 24, 67, 342, 342, 18, '#4b7b87');
+        pill(g, 0, 54, 390, 355, 1, '#d0e3e5');
         g.clip();
         for (let i = cx - r; i <= cx + r; i++)
             for (let j = cy - r; j <= cy + r; j++) {
                 const p = this.project(centerOf(i, j));
                 if (
-                    Math.abs(p.x - CX) > HALF + sc / 2 ||
-                    Math.abs(p.y - CY) > HALF + sc / 2
+                    Math.abs(p.x - CX) > CX + sc / 2 ||
+                    Math.abs(p.y - CY) > 185 + sc / 2
                 )
                     continue;
                 g.save();
                 g.translate(p.x - sc / 2, p.y - sc / 2);
                 g.scale(sc / 100, sc / 100);
-                tile(g, b, i, j, sc);
+                tile(g, b, i, j, sc, img, frame);
                 g.restore();
             }
         this.refreshLoot(b);
@@ -421,53 +484,171 @@ export class WorldMap {
         const target = this.project(this.selected),
             player = this.project(b.player);
         const dist = distance(this.selected, b.player);
-        if (dist > 1) {
+        if (dist > 1 && (!frame || b.world.waypoint)) {
             g.beginPath();
             g.moveTo(player.x, player.y);
             g.lineTo(target.x, target.y);
+            g.save();
+            g.setLineDash([3, 5]);
+            g.lineCap = 'round';
             g.strokeStyle = '#fff7cf';
-            g.lineWidth = 2;
+            g.lineWidth = 3;
             g.stroke();
+            g.restore();
         }
-        let pinLabel = '';
+        let pinLabel = '',
+            detail = 0;
         for (const pin of this.pins) {
             const same = distance(pin, this.selected) < 0.1;
-            if (same) pinLabel = pin.label;
+            if (same) {
+                pinLabel = pin.label;
+                detail = MAP_ICON[pin.kind];
+            }
             const { x, y } = this.project(pin);
-            if (Math.abs(x - CX) > HALF + 15 || Math.abs(y - CY) > HALF + 15)
+            if (Math.abs(x - CX) > CX + 25 || Math.abs(y - CY) > HALF + 25)
                 continue;
+            if (frame) {
+                if (same && dist > 1) {
+                    g.save();
+                    g.translate(x, y + 7);
+                    g.scale(1, 0.64);
+                    g.beginPath();
+                    g.arc(0, 0, 30, 0, Math.PI * 2);
+                    g.shadowColor = '#ffcb00';
+                    g.shadowBlur = 16;
+                    g.lineWidth = 6;
+                    g.strokeStyle = '#ffbf00';
+                    g.stroke();
+                    g.lineWidth = 2;
+                    g.strokeStyle = '#ffffdf';
+                    g.stroke();
+                    g.restore();
+                }
+                const size =
+                    pin.kind === 'chest' || pin.kind === 'lost'
+                        ? 38
+                        : pin.kind === 'ruin'
+                          ? 66
+                          : pin.kind === 'bridge'
+                            ? 50
+                            : 57;
+                if (
+                    mapSymbol(
+                        g,
+                        frame,
+                        MAP_ICON[pin.kind],
+                        x,
+                        y,
+                        same ? 58 : size * Math.min(1, sc / 154),
+                    )
+                )
+                    continue;
+            }
+            if (img) {
+                marker(
+                    g,
+                    img,
+                    MAP_ICON[pin.kind],
+                    x,
+                    y,
+                    same ? 44 : Math.min(43, Math.max(24, sc * 0.39)),
+                );
+                continue;
+            }
             const [name, color] = MARKERS[pin.kind];
             dot(g, x, y + 1, 13, 'rgba(9,60,68,.3)');
             dot(g, x, y, 12, PAPER);
             dot(g, x, y, 10, color);
             label(g, name, x, y, 12, PAPER);
         }
-        dot(g, player.x, player.y, 7, PAPER);
-        dot(g, player.x, player.y, 5, '#007fdb');
+        if (frame) mapSymbol(g, frame, 14, player.x, player.y, 30);
+        else if (img) {
+            dot(g, player.x, player.y, 13, PAPER);
+            marker(g, img, 14, player.x, player.y, 38);
+        } else {
+            dot(g, player.x, player.y, 7, PAPER);
+            dot(g, player.x, player.y, 5, '#007fdb');
+        }
         if (dist > 1) {
-            g.strokeStyle = '#fff8d8';
-            g.lineWidth = 5;
-            g.beginPath();
-            g.arc(target.x, target.y, 15, 0, Math.PI * 2);
-            g.stroke();
-            g.lineWidth = 3;
-            g.strokeStyle = '#ed7b16';
-            g.stroke();
+            if (!frame || !pinLabel) {
+                g.strokeStyle = '#fff8d8';
+                g.lineWidth = 5;
+                g.beginPath();
+                g.arc(target.x, target.y, 21, 0, Math.PI * 2);
+                g.stroke();
+                g.lineWidth = 3;
+                g.strokeStyle = '#ffbd1a';
+                g.save();
+                g.shadowColor = '#ffc000';
+                g.shadowBlur = 10;
+                g.stroke();
+                g.restore();
+            }
+            if (
+                pinLabel &&
+                target.y > 120 &&
+                target.y < 400 &&
+                target.x > 0 &&
+                target.x < 390
+            ) {
+                const mid = Math.min(318, Math.max(72, target.x));
+                const width = Math.min(132, 18 + pinLabel.length * 13);
+                card(mid - width / 2, target.y - 54, width, 22, PAPER);
+                g.fillStyle = '#fff5df';
+                g.beginPath();
+                g.moveTo(mid - 5, target.y - 33);
+                g.lineTo(mid, target.y - 25);
+                g.lineTo(mid + 6, target.y - 33);
+                g.fill();
+                label(g, pinLabel, mid, target.y - 43, 12, INK, width - 9);
+            }
         }
         for (const item of this.visibleTrophies()) {
             const { x, y } = this.project(item);
             crown(g, x, y - CROWN_OFFSET);
         }
-        btn(49, 382, 41, '−', PAPER, this.zoom ? INK : '#9aafb5', 21);
-        btn(
-            96,
-            382,
-            41,
-            '+',
-            PAPER,
-            this.zoom < ZOOM.length - 1 ? INK : '#9aafb5',
-            21,
-        );
+        if (frame) {
+            g.restore();
+            g.save();
+            g.drawImage(
+                frame,
+                0,
+                0,
+                frame.width,
+                (frame.width * 1386) / 780,
+                0,
+                0,
+                390,
+                693,
+            );
+            label(
+                g,
+                '已探索 ' + this.explored + ' 个区块',
+                248,
+                33,
+                15,
+                '#00736e',
+                108,
+            );
+            for (let i = 0; i < 4; i++)
+                if (!this.nearest[i])
+                    pill(g, 91 + 73.4 * i, 409, 68, 49, 14, '#fff8ec60');
+            if (!this.zoom) pill(g, 14, 358, 32, 31, 10, '#fff8ec91');
+            if (this.zoom === ZOOM.length - 1)
+                pill(g, 53, 358, 32, 31, 10, '#fff8ec91');
+        } else {
+            btn(30, 375, 37, '−', PAPER, this.zoom ? INK : '#9aafb5', 21);
+            btn(
+                72,
+                375,
+                37,
+                '+',
+                PAPER,
+                this.zoom < ZOOM.length - 1 ? INK : '#9aafb5',
+                21,
+            );
+            btn(348, 375, 49, '◎', PAPER, INK, 24);
+        }
         if (this.loot.length)
             btn(
                 182,
@@ -484,23 +665,130 @@ export class WorldMap {
                 13,
             );
         if (b.world.waypoint) btn(278, 382, 60, '目的地');
-        btn(338, 382, 49, '我');
         g.restore();
-        NAMES.forEach((name, i) =>
-            btn(
-                56 + i * 69,
-                440,
-                65,
-                name,
-                i === 0 ? TEAL : PAPER,
-                i === 0 ? PAPER : this.nearest[i - 1] ? INK : '#98b3b6',
-                13,
-            ),
-        );
-        pill(g, 24, 472, 342, 117, 17, PAPER);
+        if (!frame) {
+            if (img)
+                NAMES.forEach((name, i) => {
+                    const x = 56 + i * 69;
+                    card(x - 32, 414, 64, 52, i ? PAPER : TEAL);
+                    sprite(g, img, [0, 15, 2, 4, 5][i], x, 429, 31);
+                    label(
+                        g,
+                        name,
+                        x,
+                        455,
+                        13,
+                        i === 0 ? PAPER : this.nearest[i - 1] ? INK : '#698485',
+                        60,
+                    );
+                });
+            else
+                NAMES.forEach((name, i) =>
+                    btn(
+                        56 + i * 69,
+                        440,
+                        65,
+                        name,
+                        i === 0 ? TEAL : PAPER,
+                        i === 0 ? PAPER : this.nearest[i - 1] ? INK : '#98b3b6',
+                        13,
+                    ),
+                );
+            card(7, 475, 376, 210, PAPER);
+        }
         const a = regionAt(b.world, this.selected),
             known = b.world.explored[a.cx + ',' + a.cy];
         const status = known && this.report[frontKey(this.selected)];
+        if (frame) {
+            if (!known || detail !== 0 || !pinLabel || piece) {
+                pill(g, 14, 480, 148, 126, 12, '#fcf8ee');
+                const id = piece ? 1 : !known ? 12 : pinLabel ? detail : 13;
+                if (img) sprite(g, img, id, 87, 542, 107);
+                else mapSymbol(g, frame, id, 87, 542, 87);
+            }
+            const title = piece
+                ? GEAR.qualities[piece.quality] +
+                  ' · ' +
+                  jobName(pieceName(piece), b.job)
+                : pinLabel || (known ? a.name : '迷雾区域');
+            label(g, title, 231, 505, 21, '#092f4d', 111);
+            label(
+                g,
+                known ? '危险 ' + a.danger : '未知',
+                343,
+                505,
+                14,
+                '#834306',
+                42,
+            );
+            g.textAlign = 'left';
+            label(
+                g,
+                'X  ' +
+                    Math.round(this.selected.x) +
+                    '    Y  ' +
+                    Math.round(this.selected.y),
+                178,
+                536,
+                17,
+                TEAL,
+                189,
+            );
+            const state = piece
+                ? bagSize(b.inventory) >= GEAR.capacity
+                    ? '背包已满，请先腾出空位'
+                    : comparePiece(b.inventory, piece)
+                : status
+                  ? '第 ' +
+                    status.wave +
+                    ' 波 · ' +
+                    (status.health !== undefined
+                        ? '首领生命 ' + status.health + '%'
+                        : status.phase === 'rest'
+                          ? '波次间隔'
+                          : '怪潮')
+                  : known
+                    ? '区域尚未开启怪潮'
+                    : '到达后揭开迷雾';
+            label(g, state, 178, 565, 16, '#092f4d', 193);
+            g.textAlign = 'center';
+            if (!b.world.waypoint) pill(g, 18, 619, 141, 46, 20, '#fff9ec44');
+            if (dist <= 1) {
+                pill(g, 169, 616, 206, 51, 21, '#80a9a5');
+                label(g, '轻触地图选点', 272, 642, 18, PAPER);
+            }
+            if (piece || this.trophies.length || b.world.waypoint) {
+                label(
+                    g,
+                    (drop?.boss
+                        ? WAVES.monsters[drop.boss].name + '掉落 · '
+                        : '') +
+                        (dist < 1
+                            ? '当前位置'
+                            : '直线 ' + Math.round(dist / 10) + ' 米') +
+                        (this.trophies.length ? ' · 皇冠是首领掉落' : ''),
+                    195,
+                    605,
+                    12,
+                    INK,
+                    344,
+                );
+            }
+            g.restore();
+            return;
+        }
+        const illustrated = img && !piece;
+        if (illustrated) {
+            sprite(
+                g,
+                img,
+                known ? (pinLabel ? detail : a.index === 0 ? 0 : 13) : 12,
+                65,
+                535,
+                103,
+            );
+            pill(g, 120, 490, 2, 88, 1, '#ded6bb');
+        }
         label(
             g,
             (piece
@@ -509,11 +797,11 @@ export class WorldMap {
                   jobName(pieceName(piece), b.job)
                 : pinLabel || (known ? a.name : '迷雾区域')) +
                 (known ? ' · 危险 ' + a.danger : ' · 危险未知'),
-            195,
-            495,
+            illustrated ? 250 : 195,
+            503,
             18,
             INK,
-            320,
+            illustrated ? 238 : 320,
         );
         label(
             g,
@@ -526,11 +814,11 @@ export class WorldMap {
                 (dist < 1
                     ? '当前位置'
                     : '直线 ' + Math.round(dist / 10) + ' 米'),
-            195,
-            528,
+            illustrated ? 250 : 195,
+            535,
             14,
             TEAL,
-            320,
+            illustrated ? 238 : 320,
         );
         label(
             g,
@@ -545,17 +833,17 @@ export class WorldMap {
                     (status.health !== undefined
                         ? '首领生命 ' + status.health + '%'
                         : status.phase === 'rest'
-                          ? '休整中'
+                          ? '波次间隔'
                           : '怪潮') +
                     '   黄线分区 · 无人暂停'
                   : known
                     ? '区域尚未开启怪潮'
                     : '到达后揭开迷雾',
-            195,
-            561,
+            illustrated ? 250 : 195,
+            567,
             14,
             INK,
-            320,
+            illustrated ? 238 : 320,
         );
         btn(
             94,
@@ -578,7 +866,7 @@ export class WorldMap {
             g,
             this.trophies.length
                 ? '皇冠是首领掉落 · 点地面装备逐件定位'
-                : '拖动查看远方 · 蓝点是你 · 橙圈是选中地点',
+                : '拖动查看远方 · 蓝色是你 · 金圈是选中地点',
             195,
             670,
             13,

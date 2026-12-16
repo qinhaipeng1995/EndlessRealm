@@ -1,4 +1,5 @@
 import { wardrobe } from './outfit.ts';
+import { JADE_ORDER, wardrobeCell } from './wardrobeItems.ts';
 import { isUpgrade } from './gearUpgrade.ts';
 import {
     gearPreview,
@@ -289,6 +290,7 @@ export function showGear(
         ids: ReadonlySet<number>;
         read: (id: number) => void;
     },
+    navigation = { label: '返回战斗', button: '‹', title: '角色装备' },
 ) {
     const root = document.createElement('div');
     root.className = 'gear-box';
@@ -298,14 +300,28 @@ export function showGear(
         guardUntil = 0,
         flash = -1;
     let selected = recent?.focus || state.worn[0] || state.items[0]?.id;
+    let expanded = !!recent?.focus || bagSize(state) <= 1;
+    let filter = '全部';
+    const categories = ['全部', '武器', '防具', '首饰', '可提升', '品质'];
+    function visibleItems() {
+        const list = state.items.filter((piece) => {
+            if (state.worn.includes(piece.id)) return false;
+            if (filter === '武器') return piece.slot === 0;
+            if (filter === '防具') return piece.slot >= 1 && piece.slot <= 4;
+            if (filter === '首饰') return piece.slot >= 5;
+            if (filter === '可提升') return isUpgrade(state, piece);
+            return true;
+        });
+        return list.sort(
+            (a, b) =>
+                (filter === '品质' ? b.quality - a.quality : 0) || b.id - a.id,
+        );
+    }
     let page = recent
         ? Math.max(
               0,
               Math.floor(
-                  state.items
-                      .filter((p) => !state.worn.includes(p.id))
-                      .reverse()
-                      .findIndex((p) => p.id === selected) / 15,
+                  visibleItems().findIndex((p) => p.id === selected) / 15,
               ),
           )
         : 0;
@@ -317,17 +333,16 @@ export function showGear(
     const mage = isMage(job);
     const title = (p: Piece) => jobName(pieceName(p), job);
     function render() {
+        root.classList.toggle('overview', !expanded);
         const safe = salvagePreview(state);
         const revision = state.revision;
-        const bag = state.items
-            .filter((p) => !state.worn.includes(p.id))
-            .reverse();
+        const bag = visibleItems();
         const pages = Math.max(1, Math.ceil(bag.length / 15));
         page = Math.min(page, pages - 1);
         const current =
             state.items.find((p) => p.id === selected) ?? state.items[0];
         selected = current?.id;
-        if (selected) recent?.read(selected);
+        if (expanded && selected) recent?.read(selected);
         const outfit = current && outfitPreview(state, current);
         function slot(p?: Piece, i?: number) {
             if (!p)
@@ -336,9 +351,11 @@ export function showGear(
                     (i === undefined ? '' : C.slots[i]) +
                     '</div>'
                 );
+            const cell = wardrobeCell(p, mage);
             return (
                 '<button class="gear-item' +
                 (i === flash ? ' equipped' : '') +
+                (p.quality >= 3 ? ' gleam' : '') +
                 '" data-id="' +
                 p.id +
                 '" aria-label="' +
@@ -348,9 +365,13 @@ export function showGear(
                 '" style="--q:' +
                 quality[p.quality] +
                 '" aria-pressed="' +
-                (p.id === selected) +
+                (expanded && p.id === selected) +
                 '">' +
-                icon(gearIcon(p, job)) +
+                '<i class="wardrobe-item" style="background-position:' +
+                (cell % 5) * 25 +
+                '% ' +
+                Math.floor(cell / 5) * 20 +
+                '%"></i>' +
                 (i === undefined && isUpgrade(state, p)
                     ? '<b class="gear-up">↑</b>'
                     : '') +
@@ -361,13 +382,13 @@ export function showGear(
                     ? '<span class="gear-padlock" aria-label="已锁定"></span>'
                     : '') +
                 '<span>' +
-                (i !== undefined ? C.slots[i] : p.plus ? '+' + p.plus : '') +
+                (p.plus ? '+' + p.plus : '') +
                 '</span></button>'
             );
         }
-        const wear = state.worn.map((id, i) =>
+        const wear = JADE_ORDER.map((i) =>
             slot(
-                state.items.find((p) => p.id === id),
+                state.items.find((p) => p.id === state.worn[i]),
                 i,
             ),
         );
@@ -375,12 +396,13 @@ export function showGear(
         const resource =
             icon('coin') + state.gold + icon('stone') + state.stones;
         root.innerHTML =
-            '<header><button data-cmd="back" aria-label="返回战斗">‹</button><strong>角色装备</strong><span>' +
+            '<header><button data-cmd="back"></button><strong></strong><span>' +
             resource +
             '</span></header>' +
             '<div class="gear-stage"><div>' +
             wear.slice(0, 4).join('') +
             '</div><div class="gear-model">' +
+            '<button type="button" class="wear-mode">立体</button>' +
             '<button class="wear-toggle" type="button"><canvas width="444" height="444"></canvas><span class="wear-label"></span></button>' +
             '<strong>' +
             job +
@@ -389,26 +411,75 @@ export function showGear(
             '</strong></div><div>' +
             wear.slice(4).join('') +
             '</div></div>' +
-            (outfit ? outfitStrip(outfit) : '') +
-            '<div class="gear-nav"><strong>背包　' +
+            (expanded && outfit ? outfitStrip(outfit) : '') +
+            '<button class="wardrobe-totals" data-cmd="totals">' +
+            C.affixes
+                .map(
+                    (key, i) =>
+                        '<span>' +
+                        icon(['sword', 'shield', 'heart'][i]) +
+                        C.labels[key] +
+                        ' ' +
+                        (outfit?.before[key] ?? 0) +
+                        '</span>',
+                )
+                .join('') +
+            '</button>' +
+            '<div class="gear-nav"><strong>背包 ' +
             bagSize(state) +
-            ' / ' +
+            '/' +
             C.capacity +
             '</strong>' +
-            (safe.length >= 2
+            '<label class="gear-picker"><select aria-label="筛选或排序装备">' +
+            categories
+                .map(
+                    (name) =>
+                        '<option value="' + name + '">' + name + '</option>',
+                )
+                .join('') +
+            '</select>' +
+            (!expanded && filter === '全部' ? '<span>整理</span>' : '') +
+            '</label>' +
+            (safe.length >= 2 && (filter === '全部' || filter === '品质')
                 ? '<button data-cmd="bulk">批量分解</button>'
                 : '') +
             (pages > 1
                 ? '<button data-cmd="previous">‹</button>' +
                   (page + 1) +
-                  ' / ' +
+                  '/' +
                   pages +
                   '<button data-cmd="next">›</button>'
                 : '') +
             '</div>' +
             '<div class="gear-grid">' +
             Array.from({ length: 15 }, (_, i) => slot(shown[i])).join('') +
-            '</div>';
+            '</div><div class="wardrobe-tip">点选装备查看详情 · 横拖角色转身</div>';
+        if (!bag.length)
+            root.querySelector<HTMLElement>('.gear-grid')!.dataset.empty =
+                filter === '可提升'
+                    ? '暂无全身属性只升不降的装备'
+                    : '暂无可选装备';
+        const back = root.querySelector<HTMLButtonElement>('header button')!;
+        back.setAttribute('aria-label', navigation.label);
+        back.textContent = navigation.button;
+        back.classList.toggle('jade-back', navigation.button === '‹');
+        root.querySelector('header strong')!.textContent = navigation.title;
+        const picker = root.querySelector('select')!;
+        picker.value = filter;
+        picker.disabled = pending;
+        picker.onchange = () => {
+            if (pending) {
+                picker.value = filter;
+                return;
+            }
+            filter = picker.value;
+            page = 0;
+            more = false;
+            notice = '';
+            selected =
+                visibleItems()[0]?.id ?? state.worn.find(Boolean) ?? selected;
+            render();
+        };
         wardrobe(
             root.querySelector<HTMLCanvasElement>('.gear-model canvas')!,
             state,
@@ -593,6 +664,7 @@ export function showGear(
                 card = undefined;
                 bulk = false;
                 notice = error || '装备已更新';
+                if (cmd.type === 'batch') expanded = true;
                 if (!error && cmd.type === 'gear' && cmd.verb === 'toggle')
                     success();
                 render();
@@ -639,10 +711,15 @@ export function showGear(
             notice = '';
             if (cmd === 'more') more = !more;
             if (id || cmd === 'next' || cmd === 'previous') more = false;
-            if (cmd === 'sets') showSets = true;
+            if (cmd === 'sets' || cmd === 'totals') showSets = true;
             if (cmd === 'next') page = (page + 1) % pages;
             if (cmd === 'previous') page = (page + pages - 1) % pages;
-            if (id) selected = Number(id);
+            if (cmd === 'next' || cmd === 'previous')
+                selected = bag[page * 15].id;
+            if (id) {
+                expanded = !expanded || selected !== Number(id);
+                selected = Number(id);
+            }
             if (cmd === 'cancel') {
                 showSets = false;
                 confirmation = null;
@@ -658,6 +735,7 @@ export function showGear(
                 const before = structuredClone(state);
                 const count = salvageBatch(state, level, revision);
                 notice = '已分解 ' + count + ' 件装备';
+                expanded = true;
                 bulk = false;
                 if (count) commit(before);
             }

@@ -55,10 +55,10 @@ export function drawRoad(
                 if (!drawWaymark(g, biome, 2, width, images.waymarks))
                     g.drawImage(
                         images.flora,
-                        480,
+                        (images.flora.width * 2) / 3,
                         0,
-                        240,
-                        240,
+                        (images.flora.width / 3),
+                        (images.flora.width / 3),
                         -width / 2,
                         -width * 0.74,
                         width,

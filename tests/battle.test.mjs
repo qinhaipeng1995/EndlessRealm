@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Battle } from '../shared/battle.ts';
+const orbit = b => ({ x: Math.cos(b.timer / 625), y: Math.sin(b.timer / 625) });
 const idle = { x: 0, y: 0 };
 test('果冻王锁定预警位置，走开免伤', () => {
     for (const dodge of [false, true]) {
@@ -18,7 +19,7 @@ test('未输入不追击，首波六只，击杀得经验', () => {
     assert.equal(b.timer, 0);
     assert.equal(b.enemies.length, 6);
     b.step(20, { x: 1, y: 0 });
-    while (b.timer < 30000 && b.level === 1 && b.hp) b.step(40, idle);
+    while (b.timer < 60000 && b.level === 1 && b.hp) b.step(40, orbit(b));
     assert.equal(b.level, 2);
     assert.equal(b.points, 1);
     b.learn(-1);
@@ -31,7 +32,7 @@ test('升级和首领，反复穿戴不叠加，倒地保留成长', () => {
     b.step(20, { x: 1, y: 0 });
     for (let i = 0; i < 5000 && b.wave < 5; i++) {
         if (!b.hp) b.revive();
-        b.step(40, idle);
+        b.step(40, orbit(b));
         if (b.points) b.learn(0);
     }
     assert.ok(b.enemies.some((e) => e.boss));

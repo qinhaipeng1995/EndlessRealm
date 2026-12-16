@@ -11,6 +11,11 @@ type Metrics = {
 };
 export interface Host {
     createCanvas(): HTMLCanvasElement;
+    createOffscreenCanvas?(options: {
+        type: 'webgl';
+        width: number;
+        height: number;
+    }): HTMLCanvasElement;
     createImage(): HTMLImageElement;
     getWindowInfo?(): Metrics;
     getSystemInfoSync(): Metrics;
@@ -44,6 +49,7 @@ export function viewport(host: Host) {
         w,
         h,
         dpr: Math.min(info.pixelRatio || 1, C.dprLimit),
+        safeExtra: Math.max(0, ((bottom - top) / scale - C.height) / 2),
         scale,
         x: (left + right - C.width * scale) / 2,
         y: (top + bottom - C.height * scale) / 2,
@@ -60,7 +66,10 @@ export async function loadImages(host: Host) {
                         images[name] = image;
                         resolve();
                     };
-                    image.onerror = () => reject(new Error(name));
+                    image.onerror = () =>
+                        name === 'map_sprites' || name === 'map_frame' || name === 'map_button'
+                            ? resolve()
+                            : reject(new Error(name));
                     image.src = 'assets/' + name + '.webp';
                 }),
         ),

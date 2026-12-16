@@ -21,6 +21,15 @@ import {
 } from '../shared/navigation.ts';
 import { landmarkAt } from '../shared/landmarks.ts';
 import { drawMarker } from './landmarks.ts';
+import {
+    MAP_ICON,
+    marker,
+    scenery,
+    sprite,
+    riverPaint,
+    meadow,
+    mapSymbol,
+} from './mapArt.ts';
 
 type Pen = CanvasRenderingContext2D;
 const width = 340,
@@ -321,13 +330,7 @@ function waterways(g: Pen, world: WorldState, center: Position, scale: number) {
         else g.lineTo(x - left, y - top);
         start = false;
     }
-    g.lineWidth = CHANNEL * 2;
-    g.lineCap = 'round';
-    g.strokeStyle = '#9eeaed';
-    g.stroke();
-    g.lineWidth = CHANNEL * 1.52;
-    g.strokeStyle = '#3db8da';
-    g.stroke();
+    riverPaint(g, CHANNEL);
     g.restore();
 }
 // 只在已探索区块内描边，不推测迷雾内的地形、怪物和波次。
@@ -372,6 +375,18 @@ export function showMap(
         <div class="actions"><button data-do="goal">看目标</button><button data-do="clear">清除</button><button class="go" data-do="set">设为目的地</button></div>
     </div>`;
     const canvas = panel.querySelector('canvas')!;
+    const sheet = new Image();
+    let art: HTMLImageElement | undefined;
+    sheet.onload = () => {
+        art = sheet;
+        if (canvas.isConnected) paint();
+    };
+    sheet.src = 'client/assets/map_sprites.webp';
+    const frame = new Image();
+    frame.onload = () => {
+        if (canvas.isConnected) paint();
+    };
+    frame.src = 'client/assets/map_frame.webp';
     const g = canvas.getContext('2d')!;
     const button = (id: string) =>
         panel.querySelector<HTMLButtonElement>('[data-do="' + id + '"]')!;
@@ -451,6 +466,10 @@ export function showMap(
                 const items = byBlock.get(x + ',' + y);
                 if (items) landmarks.push(...items);
                 if (!world.explored[x + ',' + y]) {
+                    if (art) {
+                        sprite(g, art, 12, p.x, p.y, scale * 1.3);
+                        continue;
+                    }
                     cloud(g, p.x, p.y, scale * (0.19 + (seed % 8) * 0.01));
                     cloud(
                         g,
@@ -464,7 +483,10 @@ export function showMap(
                 g.save();
                 g.translate(p.x - scale / 2, p.y - scale / 2);
                 g.scale(scale / 100, scale / 100);
-                terrain(g, r.index, r.color, seed);
+                if (frame.naturalWidth && r.index < 2)
+                    meadow(g, frame, x, y, r.index);
+                else if (art) scenery(g, art, r.index, r.color, seed);
+                else terrain(g, r.index, r.color, seed);
                 g.restore();
                 g.save();
                 g.translate(p.x - scale / 2, p.y - scale / 2);
@@ -504,14 +526,45 @@ export function showMap(
         for (const item of landmarks) {
             const selected = item.x === target.x && item.y === target.y;
             if (selected) landmarkLabel = item.label;
-            symbol(g, item, project(item), selected, world);
+            if (art) {
+                const p = project(item);
+                if (selected) {
+                    dot(g, p.x, p.y, 21, '#ffca29');
+                    dot(g, p.x, p.y, 18, '#fff6cf');
+                }
+                if (
+                    frame.naturalWidth &&
+                    mapSymbol(
+                        g,
+                        frame,
+                        MAP_ICON[item.kind],
+                        p.x,
+                        p.y,
+                        selected
+                            ? 48
+                            : Math.min(43, Math.max(23, scale * 0.35)),
+                    )
+                )
+                    continue;
+                marker(
+                    g,
+                    art,
+                    MAP_ICON[item.kind],
+                    p.x,
+                    p.y,
+                    selected ? 43 : Math.min(40, Math.max(23, scale * 0.35)),
+                );
+            } else symbol(g, item, project(item), selected, world);
         }
         const near = landmarks.some(
             (p) => (distanceToPlayer(p) * scale) / CHUNK_SIZE < 22,
         );
-        dot(g, a.x, a.y, near ? 8 : 15, '#12a4ce42');
-        dot(g, a.x, a.y, near ? 6 : 10, 'white');
-        dot(g, a.x, a.y, near ? 4 : 7, '#067bad');
+        if (art) marker(g, art, 14, a.x, a.y, near ? 24 : 38);
+        else {
+            dot(g, a.x, a.y, near ? 8 : 15, '#12a4ce42');
+            dot(g, a.x, a.y, near ? 6 : 10, 'white');
+            dot(g, a.x, a.y, near ? 4 : 7, '#067bad');
+        }
         const r = regionAt(world, target);
         if (!landmarkLabel)
             landmarkLabel =
@@ -538,7 +591,7 @@ export function showMap(
               (status.health !== undefined
                   ? '首领生命 ' + status.health + '%'
                   : status.phase === 'rest'
-                    ? '休整中'
+                    ? '波次间隔'
                     : '怪潮') +
               '　黄线分区 · 无人暂停'
             : '黄线分区 · 各区独立推进怪潮，无人时暂停';

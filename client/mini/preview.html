@@ -25,11 +25,16 @@
     }
     const wx={
         createCanvas:()=>surface,
+        createOffscreenCanvas:()=>document.createElement('canvas'),
         createInnerAudioContext(){
             const sound=new Audio();
             const stop=()=>{sound.pause();sound.currentTime=0};
             return {
                 set src(path){sound.src=textures[path]||path},
+                set loop(value){sound.loop=value},
+                get duration(){return sound.duration},
+                get currentTime(){return sound.currentTime},
+                set volume(value){sound.volume=value},
                 play(){sound.currentTime=0;return sound.play()},
                 stop,
                 onError(fn){sound.onerror=fn},

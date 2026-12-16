@@ -1,14 +1,20 @@
+import { contact, view as actionView } from './actionPolish.ts';
 import * as T from 'three';
 import { MOTION } from '../configs/motion.ts';
 import { gait } from './motion.ts';
 import { enemyScene } from './enemyScene.ts';
 import { makeHero } from './models.ts';
+import { careerPose, strikeClock } from './careerPose.ts';
+import { careerDress } from './careerModels.ts';
+import { careerEffects } from './careerEffects.ts';
+import { awakeModels, awakePose } from './careerAwake.ts';
 import type { Battle, Point } from '../shared/battle.ts';
+import { WAVES } from '../configs/waves.ts';
 import { RULES as R } from '../configs/battle.ts';
 import { appearance } from '../shared/appearance.ts';
 
 // 逻辑坐标以屏幕为单位，逆投影到草地平面，技能判定和两种渲染共用同一套位置。
-export function createScene(canvas: HTMLCanvasElement, mage = false) {
+export function createScene(canvas: HTMLCanvasElement, mage = false, trial = false) {
     const context = canvas.getContext('webgl2', {
         alpha: true,
         antialias: true,
@@ -20,18 +26,24 @@ export function createScene(canvas: HTMLCanvasElement, mage = false) {
         alpha: true,
         antialias: true,
     });
-    renderer.setSize(585, 1040, false);
+    renderer.setSize(trial ? 780 : 585, trial ? 1386 : 1040, false);
     const scene = new T.Scene(),
         camera = new T.OrthographicCamera(-195, 195, 346.5, -346.5, 1, 2500);
     camera.position.set(0, 600, 800);
     camera.lookAt(0, 0, 0);
-    const key = new T.DirectionalLight(0xfff4e3, 2.18);
+    const key = new T.DirectionalLight(0xfff4e3, trial ? 2.45 : 2.18);
     key.position.set(5, 9, 4);
-    const rim = new T.DirectionalLight(0xffedad, 2.7);
+    const rim = new T.DirectionalLight(0xffedad, trial ? 2.05 : 2.7);
     rim.position.set(-4, 5, -6);
-    const hero = makeHero(mage);
+    // 与试衣间共用眉眼、发束和发饰。动作继续由战斗关节控制。
+    const hero = makeHero(mage, true);
+    const pose = careerPose(scene, hero, mage);
+    const dressJob = careerDress(hero);
+    const effects = careerEffects(scene, true);
+    const awaken = awakeModels(scene);
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     scene.add(
-        new T.HemisphereLight(0xfffaff, 0xffdecb, 1.68),
+        new T.HemisphereLight(0xfffaff, 0xffdecb, trial ? 1.42 : 1.68),
         key,
         rim,
         hero.root,
@@ -40,8 +52,8 @@ export function createScene(canvas: HTMLCanvasElement, mage = false) {
     shadowCanvas.width = shadowCanvas.height = 64;
     const ctx = shadowCanvas.getContext('2d')!;
     const gradient = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
-    gradient.addColorStop(0, '#253119ab');
-    gradient.addColorStop(0.62, '#2531194c');
+    gradient.addColorStop(0, trial ? '#35401cdd' : '#253119ab');
+    gradient.addColorStop(0.62, trial ? '#414a247d' : '#2531194c');
     gradient.addColorStop(1, '#25311900');
     ctx.fillStyle = gradient;
     ctx.fillRect(0, 0, 64, 64);
@@ -52,14 +64,14 @@ export function createScene(canvas: HTMLCanvasElement, mage = false) {
             transparent: true,
             depthWrite: false,
         }),
-        R.maxCount + 1,
+        WAVES.maxCount + 2,
     );
     shadows.frustumCulled = false;
     scene.add(shadows);
     const temp = new T.Object3D();
-    const drawEnemies = enemyScene(scene, shadow);
+    const drawEnemies = enemyScene(scene, shadow, true);
     function shadow(i: number, x: number, z: number, size: number) {
-        temp.position.set(x - size * 0.075, -1, z);
+        temp.position.set(x - size * (trial ? 0.14 : 0.075), -1, z);
         temp.rotation.set(-Math.PI / 2, 0, 0);
         temp.scale.set(size, size * 0.88, 1);
         temp.updateMatrix();
@@ -70,11 +82,17 @@ export function createScene(canvas: HTMLCanvasElement, mage = false) {
     let shot: Battle['effects'][number] | undefined;
     let inventory: Battle['inventory'] | undefined;
     let revision = -1;
-    let yaw = mage ? 0.64 : 0.87,
+    let owner: Battle | undefined;
+    let yaw = trial ? 1.16 : mage ? 0.64 : 0.87,
         last = 0,
         targetYaw = yaw;
     return (b: Battle, input: Point, now: number) => {
-        const dt = Math.min(60, now - last);
+        if (trial && b !== owner) {
+            owner = b;
+            targetYaw = yaw = 1.16;
+            last = 0;
+        }
+        const dt = Math.max(0, Math.min(60, now - last));
         last = now;
         const t = now * 0.001;
         const walk = gait(b);
@@ -89,13 +107,22 @@ export function createScene(canvas: HTMLCanvasElement, mage = false) {
         const diff = targetYaw - yaw;
         yaw += Math.atan2(Math.sin(diff), Math.cos(diff)) *
             (1 - Math.exp(-3 * dt / MOTION.blendMs));
+        actionView.reduced = reduced.matches;
+        const action = contact(b, walk, arc && arc.time < 260 ? arc : undefined);
         const run = Math.sin(phase) * moving;
         const h = hero;
-        const u = arc ? arc.time / 335 : 1;
+        // 释放即到达接触姿势。仅重映射上身时钟，步幅、前摇与伤害仍用原时钟。
+        const impactAge = arc?.stage === 3 ? 82 : 64;
+        const age = arc && !mage && arc.stage && !reduced.matches
+            ? strikeClock(impactAge + arc.time * (335 - impactAge) / 335, arc.stage === 3)
+            : arc?.time ?? 0;
+        const u = arc ? age / 335 : 1;
         const swing = arc ? Math.sin(Math.PI * u) : 0;
         const charge = b.pending ? 1 - b.pending.left / R.windup : 0;
+        const pullback = arc ? 0 : Math.sin(charge * Math.PI);
+        const reverse = arc ? arc.stage === 2 : b.swordChain === 1;
         const twist =
-            (arc?.stage === 2 ? -1 : 1) *
+            (reverse ? -1 : 1) *
             (arc
                 ? Math.sin((u - 0.28) * Math.PI) * Math.min(1, (1 - u) * 3)
                 : mage
@@ -121,12 +148,13 @@ export function createScene(canvas: HTMLCanvasElement, mage = false) {
         h.legs[0].rotation.x = run * 0.75;
         h.legs[1].rotation.x = -run * 0.75;
         if (!mage) {
-            const thrust = Math.sin(Math.PI * Math.min(1, u * 1.55));
-            const stride = ((arc?.stage === 3 ? 14 : 9) * thrust - 4 * charge) * stepWeight;
+            const hold = reduced.matches ? 0 : arc?.stage === 3 ? 44 : arc?.stage === 2 ? 12 : 22;
+            const thrust = arc ? Math.max(0, 1 - Math.max(0, arc.time - hold) / 215) ** 2 : 0;
+            const stride = ((arc?.stage === 3 ? 14 : 9) * thrust - 4 * pullback) * stepWeight;
             h.root.position.x += Math.sin(yaw) * stride;
             h.root.position.z += Math.cos(yaw) * stride;
-            h.body.position.y -= (3 * charge + 2 * thrust) * stepWeight;
-            h.body.rotation.x += 0.16 * thrust - 0.09 * charge;
+            h.body.position.y -= (3 * pullback + 2 * thrust) * stepWeight;
+            h.body.rotation.x += 0.16 * thrust - 0.09 * pullback;
             h.legs[0].rotation.x -= 0.42 * thrust * (1 - moving);
             h.legs[1].rotation.x += 0.35 * thrust * (1 - moving);
             h.tail.rotation.set(
@@ -195,6 +223,22 @@ export function createScene(canvas: HTMLCanvasElement, mage = false) {
             h.dress(appearance(inventory));
         }
         h.shine(t);
+        dressJob(b);
+        effects(b, reduced.matches);
+        const quiet = reduced.matches || b.enemies.length > 24 ||
+            b.enemies.some((e) => !!e.warning);
+        awaken(b, quiet);
+        if (!quiet && b.awakened > 0) awakePose(h, b);
+        pose(b, arc, charge, moving, age);
+        if (!reduced.matches) {
+            h.body.rotation.x += action.angle * 0.55;
+            h.body.rotation.y += action.twist;
+            h.body.position.y += (action.lift - 1.5 * moving) * 0.42;
+            h.tail.rotation.z -= action.drift;
+            h.ribbon.rotation.x += action.drift;
+            if (arc && b.job === '星界召唤师')
+                h.arms[0].rotation.z -= 0.55 * Math.sin(u * Math.PI * 2) * (1 - u);
+        }
         shadow(0, x, z, 69);
         shadows.count = 1 + drawEnemies(b.enemies, b.player, t);
         shadows.instanceMatrix.needsUpdate = true;

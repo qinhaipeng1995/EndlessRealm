@@ -2,7 +2,8 @@ import { WAVES as W } from '../../configs/waves.ts';
 import { ELITES } from '../../configs/elites.ts';
 import { BIOMES } from '../../shared/world.ts';
 import { label, pill } from './hud.ts';
-
+import { GuideDrill } from './guideDrill.ts';
+import { drawField } from './field.ts';
 type Pen = CanvasRenderingContext2D;
 type Atlas = Record<string, HTMLImageElement>;
 type Stats = {
@@ -11,13 +12,10 @@ type Stats = {
     elemental: number;
     attack: number;
 };
-type Portrait = [string, number, number, number];
-type Entry = { stats: Stats; art: Portrait; area: string; hint: string };
-const INK = '#164359',
-    TEAL = '#087d79',
-    MUTED = '#456b79',
-    PAPER = '#fcfffa',
-    GOLD = '#ffdb75';
+type Entry = { stats: Stats; area: string; hint: string };
+const INK = '#134942',
+    PAPER = '#fff6df',
+    TEAL = '#027365';
 const TABS = ['常见', '首领', '地域', '精英'];
 const TIPS = {
     jelly: '慢慢靠近，拉成一团再用范围技能清理',
@@ -32,276 +30,625 @@ const TIPS = {
 };
 const COMMON = ['jelly', 'sprinter', 'shell', 'spark', 'ram', 'guard'] as const;
 const PAGES: Entry[][] = [
-    COMMON.map(
-        (kind, i): Entry => ({
-            stats: W.monsters[kind],
-            art:
-                i === 0 ? ['jelly_faces', 0, 3, 1] : ['creatures', i - 1, 3, 2],
-            area: '普通怪潮',
-            hint: TIPS[kind],
-        }),
-    ),
-    W.leaders.map(
-        (kind, i): Entry => ({
-            stats: W.monsters[kind],
-            art:
-                kind === 'king'
-                    ? ['creatures', 5, 3, 2]
-                    : ['bosses', kind === 'elder' ? 0 : 1, 2, 1],
-            area: '第 ' + (i + 1) * W.bossEvery + ' 波首现',
-            hint: TIPS[kind],
-        }),
-    ),
-    W.regions.flatMap((trait, i): Entry[] =>
-        trait
+    COMMON.map((kind) => ({
+        stats: W.monsters[kind],
+        area: '普通怪潮',
+        hint: TIPS[kind],
+    })),
+    W.leaders.map((kind, i) => ({
+        stats: W.monsters[kind],
+        area: '第 ' + (i + 1) * W.bossEvery + ' 波首现',
+        hint: TIPS[kind],
+    })),
+    W.regions.flatMap((t, i) =>
+        t
             ? [
                   {
-                      stats: { ...W.monsters[trait.kind], ...trait },
-                      art: ['region_forms', (i - 1) * 4, 4, 7],
+                      stats: { ...W.monsters[t.kind], ...t },
                       area: BIOMES[i].name,
-                      hint: trait.hint,
+                      hint: t.hint,
                   },
               ]
             : [],
     ),
 ];
-const X = (i: number) => 83 + (i % 3) * 112;
-const Y = (i: number) => 184 + Math.floor(i / 3) * 97;
-function portrait(
+
+const BOSS_TIPS = ['走出重砸圈', '横移避开裂地', '穿过星落间隙'];
+const X = (i: number) => 85 + (i % 3) * 110;
+const Y = (i: number) => 209 + Math.floor(i / 3) * 121;
+function button(
     g: Pen,
-    images: Atlas,
-    [name, i, cols, rows]: Portrait,
     x: number,
     y: number,
-    size: number,
+    w: number,
+    h: number,
+    on: boolean,
 ) {
-    const img = images[name],
-        w = img.width / cols,
-        h = img.height / rows;
-    const height = name === 'jelly_faces' ? (size * h) / w : size;
+    const c = g.createLinearGradient(0, y - h / 2, 0, y + h / 2);
+    c.addColorStop(0, on ? '#5fd6bd' : '#fffdf6');
+    c.addColorStop(1, on ? '#00786c' : '#f5dfb5');
+    pill(g, x - w / 2, y - h / 2 + 3, w, h, h / 2, on ? '#065f53' : '#c6a572');
+    pill(g, x - w / 2, y - h / 2, w, h, h / 2, PAPER);
+    g.fillStyle = c;
+    g.fill();
+    g.strokeStyle = on ? '#82e6d1' : 'white';
+    g.lineWidth = 1;
+    g.stroke();
+}
+function frame(g: Pen, x: number, y: number, w: number, h: number, on = false) {
+    pill(g, x - 2, y - 1, w + 4, h + 5, 21, on ? '#e59e25' : '#cfb48c');
+    pill(g, x - 2, y - 3, w + 4, h + 5, 21, on ? '#ffcf45' : '#fffefa');
+    pill(g, x, y, w, h, 19, on ? '#fff0af' : PAPER);
+}
+function picture(
+    g: Pen,
+    a: HTMLImageElement,
+    source: number[],
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+) {
+    g.save();
+    pill(g, x, y, w, h, 18, PAPER);
+    g.clip();
+    const k = a.width / 960;
     g.drawImage(
-        img,
-        (i % cols) * w,
-        Math.floor(i / cols) * h,
+        a,
+        source[0] * k + 1,
+        source[1] * k + 1,
+        source[2] * k - 2,
+        source[3] * k - 2,
+        x,
+        y,
         w,
         h,
-        x - size / 2,
-        y - height / 2,
-        size,
-        height,
     );
+    g.restore();
 }
-function defense(
-    g: Pen,
-    x: number,
-    title: string,
-    value: number,
-    color: string,
-) {
-    pill(g, x - 74, 423, 148, 68, 15, '#e8f6f4');
-    label(g, title + '  ' + value, x, 443, 16, color);
-    label(
-        g,
-        '约减伤 ' + Math.round((value * 100) / (100 + value)) + '%',
-        x,
-        470,
-        14,
-        MUTED,
-    );
+function tile(page: number, i: number) {
+    return [
+        (page === 2 ? 480 : 0) + (i % 3) * 160,
+        504 + Math.floor(i / 3) * 160,
+        160,
+        160,
+    ];
 }
-function eliteGuide(g: Pen) {
-    label(
-        g,
-        '第 ' + ELITES.firstWave + ' 波起，部分近战精英获得特殊招式',
-        195,
-        156,
-        15,
-        INK,
-    );
-    for (const [i, key] of ELITES.rotation.entries()) {
-        const move = ELITES.moves[key],
-            y = 232 + 129 * i;
-        pill(g, 26, y - 57, 338, 115, 20, PAPER);
-        pill(g, 38, y - 44, 88, 88, 18, INK);
-        const zone = (x: number, r: number) => {
-            g.fillStyle = '#c65c56';
-            g.strokeStyle = '#ffdb94';
-            g.lineWidth = 2;
-            g.beginPath();
-            g.arc(x, y, r, 0, Math.PI * 2);
-            g.fill();
-            g.stroke();
-        };
-        if (key === 'quake') zone(82, 30);
-        if (key === 'twin') {
-            zone(62, 16);
-            zone(102, 16);
-        }
-        if (key === 'rush') {
-            pill(g, 47, y - 4, 52, 8, 4, '#ffdb94');
-            zone(100, 16);
-            label(g, '›', 69, y - 2, 26, INK);
-        }
-        label(g, move.name, 170, y - 28, 20, INK);
-        label(g, '预警 ' + move.warning / 1000 + ' 秒', 278, y - 28, 14, TEAL);
-        label(g, move.hint, 242, y + 3, 17, INK);
+function stats(g: Pen, s: Stats, y: number) {
+    for (const [x, name, v, bg, ink] of [
+        [117, '物理防御', s.physical, '#d3ecff', '#185387'],
+        [273, '元素防御', s.elemental, '#efdcff', '#693795'],
+    ] as const) {
+        pill(g, x - 74, y - 15, 148, 30, 15, bg);
+        label(g, name + '  ' + v, x, y, 15, ink);
+    }
+}
+function details(g: Pen, entry: Entry, y: number, dual: boolean) {
+    const s = entry.stats;
+    stats(g, s, y);
+    for (const [x, v] of [
+        [117, s.physical],
+        [273, s.elemental],
+    ]) {
         label(
             g,
-            '范围半径 ' +
-                move.radius +
-                '   ·   间隔 ' +
-                move.interval / 1000 +
-                ' 秒',
-            242,
-            y + 31,
-            13,
-            MUTED,
+            '约减伤 ' + Math.round((v * 100) / (100 + v)) + '%',
+            x,
+            y + 32,
+            14,
+            INK,
         );
     }
     label(
         g,
-        '防御沿用原怪物，额外生命加成 ' +
-            Math.round(ELITES.healthScale / 100 - 100) +
-            '%',
+        '基础攻击 ' +
+            s.attack +
+            '   ·   ' +
+            (dual
+                ? '紫盾用元素，蓝盾用物理'
+                : s.physical === s.elemental
+                  ? '物理、元素均可'
+                  : s.physical < s.elemental
+                    ? '优先物理攻击'
+                    : '优先元素攻击'),
         195,
-        582,
-        14,
-        MUTED,
+        y + 65,
+        16,
+        TEAL,
     );
+}
+
+// 只在练习结算展示上一击的范围。坐标与战斗判定一致，避免把残影当作下一次预警。
+function review(g: Pen, d: GuideDrill) {
+    const mark = d.target;
+    if (!mark) return;
+    const p = d.battle.player;
+    g.save();
+    g.translate(195 - p.x, 345 - p.y);
+    for (let i = -1; i < (mark.extras?.length ?? 0); i++) {
+        const q = i < 0 ? mark : mark.extras![i];
+        const inside = d.hit && Math.hypot(p.x - q.x, p.y - q.y) <= mark.radius;
+        g.beginPath();
+        g.arc(q.x, q.y, mark.radius, 0, Math.PI * 2);
+        g.fillStyle = inside ? 'rgba(227,60,32,.22)' : 'rgba(223,79,33,.09)';
+        g.fill();
+        g.lineWidth = inside ? 4 : 2;
+        g.strokeStyle = inside ? '#ba342a' : 'rgba(170,63,37,.76)';
+        g.stroke();
+    }
+    g.lineCap = g.lineJoin = 'round';
+    g.beginPath();
+    g.moveTo(d.initial.x, d.initial.y);
+    for (let i = 1; i < d.samples; i++)
+        g.lineTo(d.trail[i * 2], d.trail[i * 2 + 1]);
+    g.lineWidth = 7;
+    g.strokeStyle = '#18605e';
+    g.stroke();
+    g.lineWidth = 3;
+    g.strokeStyle = '#fff';
+    g.stroke();
+    g.beginPath();
+    g.arc(p.x, p.y, 6, 0, 2 * Math.PI);
+    g.fillStyle = d.hit ? '#c64429' : '#08816c';
+    g.fill();
+    g.stroke();
+    g.restore();
 }
 
 export class Bestiary {
     private page = 0;
     private selected = 0;
-    touch(x: number, y: number): 'close' | undefined {
-        if (Math.abs(x - 348) <= 24 && Math.abs(y - 43) <= 24) return 'close';
+    private expanded = false;
+    drill?: GuideDrill;
+    touch(x: number, y: number, mage = false, id = 0): 'close' | undefined {
+        if (this.drill?.held) return;
+        if (Math.abs(x - 342) <= 24 && Math.abs(y - 47) <= 25) return 'close';
         let page = this.page;
-        if (Math.abs(y - 103) <= 23)
-            for (let i = 0; i < TABS.length; i++)
-                if (Math.abs(x - 66 - i * 86) <= 41) page = i;
-        if (Math.abs(y - 643) <= 25) {
-            if (Math.abs(x - 86) <= 60)
-                page = (page + TABS.length - 1) % TABS.length;
-            if (Math.abs(x - 304) <= 60) page = (page + 1) % TABS.length;
+        if (Math.abs(y - 108) <= 23)
+            for (let i = 0; i < 4; i++) {
+                if (Math.abs(x - 72 - i * 82) <= 42) page = i;
+            }
+        if (Math.abs(y - 628) <= 25) {
+            if (Math.abs(x - 112) <= 54) page = (page + 3) % 4;
+            if (Math.abs(x - 278) <= 54) page = (page + 1) % 4;
         }
         if (page !== this.page) {
+            this.drill = undefined;
             this.page = page;
             this.selected = 0;
+            this.expanded = false;
             return;
         }
-        const cards = PAGES[page];
-        if (!cards) return;
-        for (let i = 0; i < cards.length; i++)
-            if (Math.abs(x - X(i)) <= 52 && Math.abs(y - Y(i)) <= 45)
-                this.selected = i;
+        if (this.drill) {
+            if (
+                this.drill.manual &&
+                x >= 43 &&
+                x <= 347 &&
+                y >= 193 &&
+                y <= 532
+            ) {
+                this.drill.begin(id, x, y);
+                return;
+            }
+            if (
+                !this.drill.elite &&
+                Math.abs(y - 169) <= 22 &&
+                Math.abs(x - 291) <= 57
+            ) {
+                const manual = this.drill.manual;
+                this.drill = new GuideDrill(
+                    this.drill.job,
+                    false,
+                    this.selected,
+                    !this.drill.rage,
+                );
+                if (manual) this.drill.replay(true);
+                return;
+            }
+            if (Math.abs(y - 560) <= 24) {
+                if (Math.abs(x - 94) < 50) this.drill = undefined;
+                else if (Math.abs(x - 195) < 50) this.drill.replay(true);
+                else if (Math.abs(x - 296) < 50) this.drill.replay();
+            }
+            return;
+        }
+        if (this.expanded) {
+            if (this.page % 2 && x >= 46 && x <= 344 && y >= 153 && y <= 309) {
+                this.drill = new GuideDrill(
+                    mage ? '法师' : '剑士',
+                    this.page === 3,
+                    this.selected,
+                );
+                return;
+            }
+            this.expanded = false;
+            return;
+        }
+        if (this.page % 2) {
+            for (let i = 0; i < 3; i++)
+                if (
+                    Math.abs(y - 222 - i * 127) < 60 &&
+                    Math.abs(x - 195) < 163
+                ) {
+                    this.selected = i;
+                    this.expanded = true;
+                }
+        } else {
+            for (let i = 0; i < 6; i++)
+                if (Math.abs(x - X(i)) <= 53 && Math.abs(y - Y(i)) <= 58) {
+                    this.selected = i;
+                    return;
+                }
+            if (Math.abs(x - 195) < 164 && y >= 404 && y <= 599)
+                this.expanded = true;
+        }
     }
     draw(g: Pen, images: Atlas) {
+        const a = images.guide_book;
         g.save();
         g.textAlign = 'center';
         g.textBaseline = 'middle';
-        g.fillStyle = 'rgba(9,43,58,.72)';
+        g.fillStyle = 'rgba(9,43,58,.36)';
         g.fillRect(-1000, -1000, 2390, 2693);
-        pill(g, 10, 6, 370, 681, 26, '#e0f5ee');
-        label(g, '怪物图鉴', 84, 43, 22, INK);
-        label(g, '晨曦谷冒险手册', 232, 43, 14, TEAL);
-        pill(g, 326, 21, 44, 44, 15, PAPER);
-        label(g, '×', 348, 43, 24, INK);
+        // 页眉和页脚只保留书本轮廓，安全区外继续显示玩家所在战区。
+        g.save();
+        g.beginPath();
+        g.moveTo(20, 603);
+        g.lineTo(20, 84);
+        g.quadraticCurveTo(8, 74, 21, 67);
+        g.quadraticCurveTo(22, 31, 56, 30);
+        g.lineTo(55, 20);
+        g.lineTo(101, 6);
+        g.quadraticCurveTo(112, 5, 116, 19);
+        g.lineTo(134, 17);
+        g.lineTo(132, 28);
+        g.quadraticCurveTo(195, 6, 263, 29);
+        g.quadraticCurveTo(295, 24, 314, 31);
+        g.quadraticCurveTo(368, 17, 370, 63);
+        g.lineTo(370, 623);
+        g.quadraticCurveTo(370, 658, 336, 658);
+        g.lineTo(305, 658);
+        g.lineTo(284, 665);
+        g.lineTo(102, 665);
+        g.lineTo(81, 658);
+        g.lineTo(55, 658);
+        g.quadraticCurveTo(20, 658, 20, 624);
+        g.closePath();
+        g.clip();
+        g.fillStyle = '#faedd7';
+        g.fillRect(18, 0, 354, 665);
+        const k = a.width / 960;
+        g.drawImage(a, 0, 0, 940 * k, 274 * k, 0, -30, 390, 116);
+        g.drawImage(a, 0, 280 * k, 940 * k, 222 * k, 0, 601, 390, 92);
+        for (const x of [20, 359]) {
+            const edge = g.createLinearGradient(x, 0, x + 11, 0);
+            edge.addColorStop(0, x === 20 ? '#04716f' : '#f8e8cf');
+            edge.addColorStop(0.36, '#31ab96');
+            edge.addColorStop(0.72, '#05827a');
+            edge.addColorStop(1, x === 20 ? '#f8e8cf' : '#03655f');
+            g.fillStyle = edge;
+            g.fillRect(x, 86, 11, 515);
+        }
+        g.restore();
+        pill(g, 166, 611, 58, 32, 16, '#f9ead3');
+        label(g, this.page + 1 + ' / 4', 195, 627, 18, INK);
         for (const [i, name] of TABS.entries()) {
-            const x = 66 + i * 86,
+            const x = 72 + i * 82,
                 on = i === this.page;
-            pill(g, x - 40, 81, 80, 44, 16, on ? TEAL : PAPER);
-            label(g, name, x, 103, 16, on ? PAPER : INK);
+            button(g, x, 108, 77, 37, on);
+            if (on) label(g, '★', x - 23, 108, 17, '#ffcf3a');
+            label(g, name, x + (on ? 9 : 0), 108, 17, on ? '#ffffff' : INK);
         }
-        if (this.page === 3) eliteGuide(g);
-        else this.drawEntries(g, images);
-        for (const [x, text] of [
-            [86, '上一页'],
-            [304, '下一页'],
-        ] as const) {
-            pill(g, x - 60, 619, 120, 48, 18, TEAL);
-            label(g, text, x, 643, 16, PAPER);
-        }
-        label(g, this.page + 1 + ' / ' + TABS.length, 195, 643, 16, INK);
+        if (this.drill) this.showDrill(g, images, this.drill);
+        else if (this.expanded) this.detail(g, a);
+        else if (this.page % 2) this.rows(g, a);
+        else this.grid(g, a);
         g.restore();
     }
-    private drawEntries(g: Pen, images: Atlas) {
+    private grid(g: Pen, a: HTMLImageElement) {
         const cards = PAGES[this.page];
-        for (const [i, entry] of cards.entries()) {
+        for (const [i, e] of cards.entries()) {
             const x = X(i),
                 y = Y(i),
                 on = i === this.selected;
-            pill(g, x - 52, y - 45, 104, 90, 16, on ? GOLD : PAPER);
-            if (on) pill(g, x - 48, y - 41, 96, 82, 13, '#fff5cf');
-            portrait(g, images, entry.art, x, y - 11, 63);
-            label(g, entry.stats.name, x, y + 27, 14, INK, 94);
+            frame(g, x - 50, y - 55, 100, 110, on);
+            picture(g, a, tile(this.page, i), x - 48, y - 53, 96, 85);
+            label(g, e.stats.name, x, y + 43, 14, INK, 94);
+            if (on) label(g, '✦', x + 38, y - 42, 22, '#ffdb46');
         }
-        if (this.page === 1) {
-            const attack = W.attacks[W.leaders[this.selected]];
-            pill(g, 27, 241, 336, 80, 17, INK);
-            label(
+        const e = cards[this.selected];
+        frame(g, 33, 403, 324, 193);
+        picture(g, a, tile(this.page, this.selected), 49, 406, 117, 117);
+        label(g, e.stats.name, 269, 429, 20, INK);
+        pill(g, 204, 446, 130, 27, 14, '#ffe2a2');
+        label(g, e.area, 269, 460, 14, '#78521d');
+        const [first, second] = e.hint.split('，');
+        label(g, first, 269, 490, 14, INK, 158);
+        label(g, second || '', 269, 511, 14, INK, 158);
+        stats(g, e.stats, 546);
+        const blue = W.regions[6].alternate;
+        label(
+            g,
+            this.page === 2 && this.selected === 5
+                ? '蓝盾物防 ' +
+                      blue.physical +
+                      ' · 元素防御 ' +
+                      blue.elemental +
+                      '   详情 ›'
+                : '查看减伤与攻击建议  ›',
+            195,
+            580,
+            14,
+            TEAL,
+        );
+    }
+    private rows(g: Pen, a: HTMLImageElement) {
+        const elite = this.page === 3;
+        label(
+            g,
+            elite
+                ? '出生区第 ' + ELITES.firstWave + ' 波起，外圈首波就可能出现'
+                : '每 ' + W.bossEvery + ' 波迎战首领  ·  点卡片看详情',
+            195,
+            148,
+            14,
+            INK,
+            320,
+        );
+        for (let i = 0; i < 3; i++) {
+            const y = 222 + i * 127,
+                e = PAGES[1][i],
+                m = ELITES.moves[ELITES.rotation[i]];
+            frame(g, 34, y - 58, 322, 116);
+            picture(
                 g,
-                '预警 ' +
-                    attack.warning / 1000 +
-                    ' 秒   ·   半径 ' +
-                    attack.radius,
-                195,
-                265,
-                17,
-                GOLD,
+                a,
+                [i * 320, elite ? 1012 : 824, 320, 188],
+                36,
+                y - 56,
+                184,
+                112,
             );
+            const fade = g.createLinearGradient(193, 0, 220, 0);
+            fade.addColorStop(0, 'rgba(255,246,223,0)');
+            fade.addColorStop(1, PAPER);
+            g.fillStyle = fade;
+            g.fillRect(193, y - 56, 28, 112);
+            label(g, elite ? m.name : e.stats.name, 282, y - 30, 21, INK);
+            pill(g, 219, y - 11, 126, 26, 13, '#ffe5ac');
             label(
                 g,
-                '生命降至 ' +
-                    W.rage.hpThreshold / 100 +
-                    '% 后攻击加快，半径增加 ' +
-                    W.rage.radiusBonus,
-                195,
-                296,
+                elite ? '预警 ' + m.warning / 1000 + ' 秒' : e.area,
+                282,
+                y + 2,
                 14,
-                PAPER,
+                '#79501a',
             );
+            label(g, elite ? m.hint : BOSS_TIPS[i], 282, y + 33, 15, INK, 131);
         }
-        const { stats: s, area, hint } = cards[this.selected];
-        pill(g, 25, 337, 340, 266, 20, PAPER);
-        label(g, s.name, 114, 365, 21, INK);
-        pill(g, 204, 348, 141, 34, 14, '#d8f6ee');
-        label(g, area, 275, 365, 15, TEAL);
-        label(g, hint, 195, 402, 15, INK, 312);
-        defense(g, 116, '物理防御', s.physical, '#a34f26');
-        defense(g, 274, '元素防御', s.elemental, '#6053aa');
-        const dual = this.page === 2 && this.selected === 5;
-        if (dual) {
-            const blue = W.regions[6].alternate;
-            portrait(g, images, ['region_forms', 24, 4, 7], 68, 548, 68);
-            label(g, '半血后加速 · 改用物理攻击', 223, 529, 16, TEAL);
+        pill(g, 35, 545, 320, 51, 22, '#e2efd3');
+        picture(g, a, [0, 1200, 306, 130], 35, 541, 125, 54);
+        label(
+            g,
+            elite
+                ? '精英生命 +' +
+                      Math.round(ELITES.healthScale / 100 - 100) +
+                      '%  ·  点卡看详情'
+                : '生命降至 ' + W.rage.hpThreshold / 100 + '% 后狂暴',
+            255,
+            571,
+            16,
+            INK,
+            188,
+        );
+    }
+    private showDrill(g: Pen, images: Atlas, d: GuideDrill) {
+        frame(g, 35, 148, 320, 440);
+        if (d.elite)
             label(
                 g,
-                '蓝盾物防 ' +
-                    blue.physical +
-                    '   ·   元素防御 ' +
-                    blue.elemental,
-                223,
-                565,
-                14,
+                d.name + (d.manual ? '  ·  走位练习' : '  ·  走位演示'),
+                195,
+                171,
+                19,
                 INK,
             );
-        } else {
-            pill(g, 43, 506, 304, 42, 15, INK);
-            const type =
-                s.physical === s.elemental
-                    ? '物理、元素均可'
-                    : s.physical < s.elemental
-                      ? '优先物理攻击'
-                      : '优先元素攻击';
-            label(g, type, 195, 527, 17, GOLD);
+        else {
             label(
                 g,
-                '基础攻击 ' + s.attack + '   ·   防御越高，对应伤害越低',
-                195,
-                574,
+                d.name + ' · ' + (d.rage ? '狂暴' : '常态'),
+                141,
+                170,
+                18,
+                d.rage ? '#a04625' : INK,
+            );
+            button(g, 291, 168, 104, 33, true);
+            label(g, d.rage ? '切换常态' : '切换狂暴', 291, 168, 15, '#fff');
+        }
+        g.save();
+        pill(g, 43, 193, 304, 245, 19, '#bddb8a');
+        g.clip();
+        const b = d.battle;
+        // 固定镜头。横向躲避时，战斗视锥会剔除左侧草地，先铺同一张草纹。
+        g.drawImage(images.turf, 43, 193, 304, 245);
+        const wide = d.rage && d.index === 2;
+        const scale = wide ? 0.69 : 0.76;
+        const dx = (b.player.x - d.initial.x) * scale,
+            dy = (b.player.y - d.initial.y) * scale;
+        const follow = (v: number, limit: number) =>
+            Math.sign(v) * Math.max(0, Math.abs(v) - limit);
+        g.translate(
+            198 - follow(dx, 99),
+            (wide ? 315 : d.elite ? 324 : 309) - follow(dy, 68),
+        );
+        g.scale(scale, scale);
+        g.translate(
+            b.player.x - d.initial.x - 195,
+            b.player.y - d.initial.y - 345,
+        );
+        drawField(g, b, images, b.timer);
+        if (d.manual && d.resolved) review(g, d);
+        g.restore();
+        const status = d.resolved
+            ? d.hit
+                ? '受到伤害'
+                : '成功避开'
+            : '预警 ' + ((d.duration - d.elapsed) / 1000).toFixed(1) + ' 秒';
+        if (d.manual) {
+            const failed = d.resolved && d.hit;
+            pill(g, 43, 446, 304, 82, 22, failed ? '#ffe1c8' : '#daf1e7');
+            if (!d.resolved) {
+                pill(g, 54, 453, 68, 68, 34, '#89c9bf');
+                pill(g, 58, 457, 60, 60, 30, '#b9e5d8');
+                button(
+                    g,
+                    88 + d.input.x * 18,
+                    487 + d.input.y * 18,
+                    34,
+                    34,
+                    true,
+                );
+            }
+            const x = d.resolved ? 195 : 228;
+            label(
+                g,
+                d.ready ? (d.elapsed ? '按住继续' : '按住拖动练习') : status,
+                x,
+                473,
+                18,
+                failed ? '#973d24' : TEAL,
+            );
+            label(
+                g,
+                d.resolved
+                    ? d.feedback
+                    : d.ready
+                      ? '按下就开始倒计时'
+                      : '松手停步，可再次拖动',
+                x,
+                504,
                 14,
-                MUTED,
+                INK,
+                d.resolved ? 282 : 205,
+            );
+        } else {
+            pill(g, 52, 451, 286, 35, 17, d.dodging ? '#ccf1df' : '#ffe1c8');
+            label(
+                g,
+                (d.dodging ? '第二遍 · 走位' : '第一遍 · 原地') +
+                    '   ' +
+                    status,
+                195,
+                469,
+                16,
+                d.dodging ? TEAL : '#973d24',
+            );
+            label(
+                g,
+                d.dodging ? d.direction : '观察红圈，下一遍演示躲避',
+                195,
+                509,
+                16,
+                INK,
             );
         }
+        button(g, 94, 560, 94, 40, false);
+        label(g, '返回详情', 94, 560, 15, INK);
+        button(g, 195, 560, 94, 40, true);
+        label(g, d.manual ? '重新练习' : '我来练', 195, 560, 16, '#fff');
+        button(g, 296, 560, 94, 40, false);
+        label(g, d.manual ? '看演示' : '重新播放', 296, 560, 15, INK);
+    }
+    private detail(g: Pen, a: HTMLImageElement) {
+        const i = this.selected,
+            elite = this.page === 3,
+            boss = this.page === 1;
+        const e = PAGES[this.page]?.[i],
+            m = ELITES.moves[ELITES.rotation[i]];
+        pill(g, 25, 133, 340, 465, 22, '#f7e7cc');
+        frame(g, 35, 144, 320, 444);
+        const source =
+            elite || boss
+                ? [320 * i, elite ? 1012 : 824, 320, 188]
+                : tile(this.page, i);
+        picture(
+            g,
+            a,
+            source,
+            elite || boss ? 46 : 117,
+            153,
+            elite || boss ? 298 : 156,
+            156,
+        );
+        if (elite || boss) {
+            pill(g, 122, 265, 146, 38, 19, 'rgba(0,75,71,.91)');
+            label(g, '▶  看走位演示', 195, 284, 16, '#fff');
+        }
+        label(g, elite ? m.name : e.stats.name, 195, 335, 22, INK);
+        label(g, elite ? m.hint : e.hint, 195, 366, 15, TEAL, 305);
+        if (elite) {
+            label(g, '预警 ' + m.warning / 1000 + ' 秒', 195, 411, 19, INK);
+            label(
+                g,
+                '范围半径 ' +
+                    m.radius +
+                    '   ·   间隔 ' +
+                    m.interval / 1000 +
+                    ' 秒',
+                195,
+                451,
+                17,
+                INK,
+            );
+            label(
+                g,
+                '沿用原怪物双防，生命增加 ' +
+                    Math.round(ELITES.healthScale / 100 - 100) +
+                    '%',
+                195,
+                495,
+                15,
+                TEAL,
+            );
+        } else {
+            if (boss) {
+                const attack = W.attacks[W.leaders[i]];
+                label(
+                    g,
+                    '预警 ' +
+                        attack.warning / 1000 +
+                        ' 秒   ·   半径 ' +
+                        attack.radius,
+                    195,
+                    395,
+                    15,
+                    INK,
+                );
+                label(
+                    g,
+                    '狂暴后攻击加快，半径增加 ' + W.rage.radiusBonus,
+                    195,
+                    421,
+                    14,
+                    INK,
+                );
+            } else if (this.page === 2 && i === 5) {
+                const blue = W.regions[6].alternate;
+                label(
+                    g,
+                    '半血后加速 · 蓝盾物防 ' +
+                        blue.physical +
+                        ' · 元素防御 ' +
+                        blue.elemental,
+                    195,
+                    407,
+                    14,
+                    INK,
+                );
+            } else label(g, e.area, 195, 408, 16, INK);
+            details(g, e, 457, this.page === 2 && i === 5);
+        }
+        button(g, 195, 562, 151, 36, true);
+        label(g, '返回图鉴', 195, 562, 16, '#fff');
     }
 }

@@ -302,11 +302,12 @@ export function drawGroundLoot(
     b: Battle,
     atlas: HTMLImageElement,
     online = false,
+    reduced = false,
 ): void {
     const p = b.player,
         drops = nearbyDrops(b.drops, p, 610);
     if (!drops.length) return;
-    const dense = drops.length > 50 || b.enemies.length > FEEDBACK.crowd;
+    const dense = reduced || drops.length > 50 || b.enemies.length > FEEDBACK.crowd;
     const danger = b.enemies.some(
         (e) =>
             e.hp > 0 &&
@@ -345,7 +346,15 @@ export function drawGroundLoot(
         const d = orbs[i],
             x = d.x,
             y = d.y + (danger ? 0 : Math.sin(b.timer / 210 + d.id) * 1.8);
-        if (!danger && !dense) dot(g, x, y, 9, 'rgba(38,171,255,.35)');
+        if (!danger && !dense) {
+            dot(g, x, y, 9, 'rgba(38,171,255,.35)');
+            const dx = x - p.x, dy = d.y - p.y;
+            const r2 = dx * dx + dy * dy;
+            if (r2 <= GEAR.ground.orbRadius ** 2 && r2 > GEAR.ground.pickup ** 2) {
+                dot(g, x + dx * 0.24, y + dy * 0.24, 2, '#88faff99');
+                dot(g, x + dx * 0.13, y + dy * 0.13, 3, '#c1ffffce');
+            }
+        }
         dot(g, x, y, 5.8, '#196da9');
         dot(g, x, y, 4.6, '#44dfff');
         dot(g, x - 1, y - 1, 2.8, '#f7ffff');

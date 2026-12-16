@@ -2,6 +2,7 @@ import type { Battle } from '../../shared/battle.ts';
 import type { Piece } from '../../shared/equipment.ts';
 
 import { anchors, drawActor, IDLE } from './heroPose.ts';
+import { cloth } from '../cloth.ts';
 const OFFSETS = [0, 4, 6, 8, 10, 14, 16, 18];
 const ORDER = [4, 3, 2, 1, 5, 7, 6, 0];
 const SETS = [
@@ -118,16 +119,6 @@ function overlay(
             }
             break;
         }
-        case 1:
-            polygon(
-                g,
-                [
-                    -42, -23, -16, -10, 0, -36, 17, -10, 41, -23, 30, 13, 0, 20,
-                    -31, 16,
-                ],
-            );
-            gem(g, p, 16);
-            break;
         case 2:
             polygon(g, [-35, 9, -28, -17, 0, -26, 31, 0, 17, 25, -20, 18]);
             gem(g, p, 12);
@@ -147,7 +138,7 @@ function overlay(
             gem(g, p, 8);
             break;
         case 5:
-            gem(g, p, 14);
+            gem(g, p, 8);
             break;
         case 6:
             gem(g, p, 9);
@@ -189,9 +180,10 @@ export function drawWearPose(
     b: Battle,
     frame: number,
     preview?: Piece,
+    movingPose?: number[],
 ) {
     const mage = b.isMage;
-    const pose = anchors(mage, frame);
+    const pose = movingPose ?? anchors(mage, frame);
     for (const slot of ORDER) {
         const actual = b.inventory.worn[slot];
         const id =
@@ -205,7 +197,8 @@ export function drawWearPose(
             (p) => p.id === id && p.slot === slot,
         );
         if (!item) continue;
-        overlay(g, item, mage, pose);
+        cloth(g,slot,item.set,item.quality,pose,mage);
+        if (slot !== 1) overlay(g, item, mage, pose);
         if (slot === 4) overlay(g, item, mage, pose, true);
     }
 }

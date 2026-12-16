@@ -81,19 +81,26 @@ export function drawStarShot(
           : '#ff9639';
     const tip = WIZARD[6];
     const x0 = main
-        ? (tip[2] / 444 - 0.5) * 106 * (Math.sign(Math.cos(f.angle)) || 1)
+        ? (tip[2] / 444 - 0.5) * 106 * (f.castFacing ?? b.facing)
         : 0;
-    const y0 = main ? (tip[3] / 444 - 0.6) * 106 : 0;
+    const y0 = main ? (tip[3] / 444 - 0.91) * 106 + 28 - 8 : 0;
     const dx = point.x - f.x - x0,
         dy = point.y - f.y - y0;
     const t = Math.min(1, f.time / 105);
+    const bend = main && x0 * (point.x - f.x) < 0 ? 48 : 0;
     const x = x0 + dx * t,
-        y = y0 + dy * t;
+        y = y0 + dy * t - 4 * bend * t * (1 - t);
     const tail = Math.min(1, Math.max(0, (f.time - 55) / 200));
     g.lineJoin = g.lineCap = 'round';
     if (tail < 1) {
         g.beginPath();
-        g.moveTo(x0 + dx * tail, y0 + dy * tail);
+        g.moveTo(x0 + dx * tail, y0 + dy * tail - 4 * bend * tail * (1 - tail));
+        if (bend) {
+            for (let i = 1; i < 8; i++) {
+                const v = tail + (t - tail) * i / 8;
+                g.lineTo(x0 + dx * v, y0 + dy * v - 4 * bend * v * (1 - v));
+            }
+        }
         g.lineTo(x, y);
         g.strokeStyle = color;
         g.lineWidth = quiet ? 3 : evolved ? 10 : main ? 7 : rain ? 5 : 4;

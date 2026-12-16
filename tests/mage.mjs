@@ -62,6 +62,8 @@ try {
         [key, b],
     );
     await p.goto(url + '?class=mage');
+    await p.getByText('继续冒险').tap();
+    await p.locator('#slowBranch').tap();
     await p.getByText(/星界召唤师/).tap();
     await p.locator('.card').first().tap();
     await p.locator('#awaken').tap();
@@ -94,6 +96,7 @@ try {
         [key, intro],
     );
     await p.goto(url);
+    await p.getByText('继续冒险').tap();
     await p.locator('.skill-pick').first().waitFor();
     assert.deepEqual(await p.locator('.skill-pick em').allTextContents(), [
         '元素 · 新技能',

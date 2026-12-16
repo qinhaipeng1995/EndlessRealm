@@ -1,10 +1,114 @@
 # 无尽荒境 · EndlessRealm
 
-[四转职快速试炼](build/careers/index.html) · [职业独立试玩](build/careers/mini/晨曦谷-触控试玩.html) · [触发和验收规则](docs/careers.md)。快速试炼可直接切换四个职业、半速观察并手动觉醒，不读写存档。独立试玩从一级开始，离线存档与公共预览分开。
+## V0.9.0-dev.15.9 · 装备详情公共测试版
+
+[公共触控试玩](build/mini/晨曦谷-触控试玩.html) · [微信](endless-wx-v0.9.0-dev15.9.zip) · [抖音](endless-tt-v0.9.0-dev15.9.zip) · [本机四人](endless-mini-party-v0.9.0-dev15.9.zip) · [发行验收](docs/release_15_9.md)
+
+点装备查看套装和属性变化，点另一件连续比较，下滑收起。
+
+## V0.9.0-dev.15.8.4 · 跨波追击公共测试版
+
+[公共触控试玩](build/mini/晨曦谷-触控试玩.html) · [网页](index.html) · [微信](endless-wx-v0.9.0-dev15.8.4.zip) · [抖音](endless-tt-v0.9.0-dev15.8.4.zip) · [本机四人](endless-mini-party-v0.9.0-dev15.8.4.zip) · [发行验收](docs/release_15_8_4.md)
+
+波间 4 秒只暂停增援。没打完的怪继续追击，不占下一波名额。
+
+## V0.9.0-dev.15.8.3 · 高清六分包公共测试版
+
+[公共触控试玩](build/mini/晨曦谷-触控试玩.html) · [微信](endless-wx-v0.9.0-dev15.8.3.zip) · [抖音](endless-tt-v0.9.0-dev15.8.3.zip) · [本机四人](endless-mini-party-v0.9.0-dev15.8.3.zip) · [发行验收](docs/release_15_8_3.md)
+
+暂停后点画质。人物、怪物、地形、装备、图鉴和音乐分包按需加载。七牛云默认关闭，网页版战斗保留远程怪版本。
+
+## V0.9.0-dev.15.8.2 · 远程怪公共测试版
+
+[公共触控试玩](build/mini/晨曦谷-触控试玩.html) · [网页战斗](index.html) · [微信](endless-wx-v0.9.0-dev15.8.2.zip) · [抖音](endless-tt-v0.9.0-dev15.8.2.zip) · [本机四人](endless-mini-party-v0.9.0-dev15.8.2.zip) · [验收记录](docs/release_15_8_2.md)
+
+第 3 波起出现豆荚团子，第 6 波起加入月光蝙蝠。观察虚线侧移躲避。[开场练习](build/ranged/build/mini/ranged.html)只使用内存。
+
+[亲手练习躲避星落](build/guide_15_8_1/practice.html) · [观看走位演示](build/guide_current/drill.html) · [图鉴独立候选](build/guide_current/index.html) · [操作与验收](docs/guide_book.md)
+
+## V0.9.0-dev.15.8.1 · 普通怪追击公共修复版
+
+[公共触控试玩](build/mini/晨曦谷-触控试玩.html) · [网页战斗](index.html) · [微信](endless-wx-v0.9.0-dev15.8.1.zip) · [抖音](endless-tt-v0.9.0-dev15.8.1.zip) · [本机四人](endless-mini-party-v0.9.0-dev15.8.1.zip) · [验收记录](docs/release_15_8_1.md)
+
+普通怪跑远后继续追击，持续远离全队且离开视野才回收。波末仍会撤退。
+
+## V0.9.0-dev.15.8 · 五轮动作公共测试版
+
+[公共触控试玩](build/mini/晨曦谷-触控试玩.html) · [网页战斗](index.html) · [微信](endless-wx-v0.9.0-dev15.8.zip) · [抖音](endless-tt-v0.9.0-dev15.8.zip) · [本机四人](endless-mini-party-v0.9.0-dev15.8.zip) · [验收记录](docs/release_15_8.md)
+
+普攻接触、跑步承重、怪物回弹、衣装惯性和职业动作已接入公共战斗。保留音量设置、公共存档、慢成长选卡和自然刷新。
+
+## V0.9.0-dev.15.7 · 战斗音效公共测试版
+
+[公共触控试玩](build/mini/晨曦谷-触控试玩.html) · [网页战斗](index.html) · [微信](endless-wx-v0.9.0-dev15.7.zip) · [抖音](endless-tt-v0.9.0-dev15.7.zip) · [本机四人](endless-mini-party-v0.9.0-dev15.7.zip) · [验收记录](docs/release_15_7.md)
+
+暂停后打开「音量调节」，可分别调整音乐、普攻、技能和界面声。沿用公共存档。常规构建自动包含音频库，不需要在线生成。
+
+## V0.9.0-dev.15.6 · 自然刷新与无缝战区公共测试版
+
+[公共触控试玩](build/mini/晨曦谷-触控试玩.html) · [网页战斗](index.html) · [微信](endless-wx-v0.9.0-dev15.6.zip) · [抖音](endless-tt-v0.9.0-dev15.6.zip) · [本机四人](endless-mini-party-v0.9.0-dev15.6.zip) · [验收记录](docs/release_15_6.md)
+
+保留首屏六只果冻和慢成长选卡。普通怪从画面外入场，波末留出四秒收尾，走过战区边界时附近怪物可继续追击。联机请使用同版本服务端。
+
+## V0.9.0-dev.15.5 · 慢成长与战斗选卡公共测试版
+
+[公共触控试玩](build/mini/晨曦谷-触控试玩.html) · [网页战斗](index.html) · [微信](endless-wx-v0.9.0-dev15.5.zip) · [抖音](endless-tt-v0.9.0-dev15.5.zip) · [本机四人](endless-mini-party-v0.9.0-dev15.5.zip) · [验收记录](docs/release_15_5.md)
+
+移动时可直接点底部卡片，收起后点升级 ×N。15 级主动转职，30 级觉醒。原角色沿用旧档。下方为历史版本。
+
+## V0.9.0-dev.15.3 · 方向走攻公共测试版
+
+[公共触控试玩](build/mini/晨曦谷-触控试玩.html) · [网页战斗](index.html) · [微信](endless-wx-v0.9.0-dev15.3.zip) · [抖音](endless-tt-v0.9.0-dev15.3.zip) · [本机四人](endless-mini-party-v0.9.0-dev15.3.zip) · [验收与归档](docs/release_15_3.md)
+
+移动控制普攻朝向，松手保留方向。剑士前方 140°、法师前方 120° 起手。转身迎击追兵，利用自动技能清背。保留四职业、换装、图鉴演示和旧档。下方历史版本的公共链接随最新版本更新。
+
+[新版怪物图鉴直达](build/guide_current/index.html) · [四页设计与运行对照](docs/guide_book.md) · [完整触控候选](build/guide_current/build/mini/晨曦谷-触控试玩.html) · [倒地与换装体验](build/survival/trial/index.html) · [十分钟远行对照](docs/survival.md)。独立候选未覆盖公共试玩。
+
+## V0.9.0-dev.15.1 · 人物动作公共测试版
+
+[公共触控试玩](build/mini/晨曦谷-触控试玩.html) · [近景与逐帧演示](build/motion_15_1/index.html) · [微信](endless-wx-v0.9.0-dev15.1.zip) · [抖音](endless-tt-v0.9.0-dev15.1.zip) · [本机四人](endless-mini-party-v0.9.0-dev15.1.zip) · [验收记录](docs/release_15_1.md)
+
+保留 dev.15 花园换装。剑士和法师采用独立十二帧腿部步态，走攻、转向、停步和受击保持玩家控制。下方旧版公共试玩链接也指向最新入口，老版本请使用对应归档。
+
+## V0.9.0-dev.15 · 花园换装公共测试版
+
+[直接试穿](build/wardrobe/dev15/index.html) · [触控试玩](build/mini/晨曦谷-触控试玩.html) · [微信](endless-wx-v0.9.0-dev15.zip) · [抖音](endless-tt-v0.9.0-dev15.zip) · [四人本机](endless-mini-party-v0.9.0-dev15.zip) · [整合验收与设计对照](docs/release_15.md)
+
+## dev.15.2 · 四职业公共整合候选
+
+[正式冒险](build/career_public_15_2/release/index.html) · [触控试玩](build/career_public_15_2/release/build/mini/晨曦谷-触控试玩.html) · [30 级四职业试炼](build/career_public_15_2/release/build/careers/index.html) · [双端包和验收](docs/career_release.md)
+
+浏览器单人冒险在设置中切换「角色外观」看实时 3D。此版从 dev.15.1 隔离副本合入职业表现，保留公共入口交接顺序，根目录默认包尚未切换。
+
+[立体换装早期候选记录](docs/wardrobe_release.md)，后续以 dev.15 为准。
+
+## V0.9.0-dev.14.1 · 历史测试版
+
+[公共触控试玩](build/mini/晨曦谷-触控试玩.html) · [本机四人包](endless-mini-party-v0.9.0-dev14.1.zip) · [微信](endless-wx-v0.9.0-dev14.1.zip) · [抖音](endless-tt-v0.9.0-dev14.1.zip) · [整合与验收](docs/release_14_1.md)
+
+沿用 dev.14 外圈怪潮，整合走攻、职业和换装。剑士蓄力接挥击更平滑，法师向背后发射星弹时从施法侧起飞。下方专项演示与公共试玩分开更新。
+
+[直接体验双职业换装](build/wardrobe/trial/index.html) · 横拖转身，轻点角色试穿，左上角换人。样例不读写冒险存档。首次使用运行 `node tools/build-wardrobe.mjs`。[展示规范和截图](docs/wardrobe.md)
+
+[走攻演示](build/motion/index.html) · [走攻触控试玩](build/motion/晨曦谷-触控试玩.html) · [方向和动画规则](docs/motion.md)。运行 `node tools/build-motion.mjs` 生成独立演示，支持双职业、背后单怪、反向、慢放与逐帧，不读写存档。
+
+[四转职 3D 试炼](build/careers/index.html) · [职业独立试玩](build/careers/mini/晨曦谷-触控试玩.html) · [触发和验收规则](docs/careers.md)。试炼右上开启音效或观察工具，底部切换职业和释放觉醒。支持反向走攻与密集预警，不读写存档。独立试玩从一级开始，仍用原画，离线存档与公共预览分开。
 
 ## 从 Git 获取后运行
 
 使用 Node.js 24，在项目根目录执行 `npm ci`。运行 `npm run build` 生成浏览器脚本，或运行 `npm run build:mini` 生成小游戏构建。下文的本地试玩链接和发行压缩包依赖构建产物，仓库不包含这些文件。
+
+## V0.9.0-dev.14 · 外圈怪潮和首领
+
+[触控试玩](build/mini/晨曦谷-触控试玩.html) · [十分钟对照与实测画面](docs/pace14.md) · [本机四人包](endless-mini-party-v0.9.0-dev14.zip) · [微信](endless-wx-v0.9.0-dev14.zip) · [抖音](endless-tt-v0.9.0-dev14.zip)
+
+向北走出出生战区可体验外圈首波精英。每个战区保存自己的波次，返回原地继续战斗。沿用原存档和已生成敌人的血量。
+
+## V0.9.0-dev.13 · 晨曦谷与外圈地标
+
+[触控试玩](build/mini/晨曦谷-触控试玩.html) · [探索截图与验收](docs/landscape.md) · [本机四人包](endless-mini-party-v0.9.0-dev13.zip) · [微信工程](endless-wx-v0.9.0-dev13.zip) · [抖音工程](endless-tt-v0.9.0-dev13.zip)
+
+出生后向西找林间宝箱，向南找治愈泉。满血时泉水保留。进入外圈后，留意每种生态的路石、泉水和宝箱变化。
 
 ## V0.9.0-dev.12 · 首领战利品
 

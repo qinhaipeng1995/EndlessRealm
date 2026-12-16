@@ -1,6 +1,6 @@
 .world-map {
-    background: #f8fff5;
-    color: #234f51;
+    background: linear-gradient(#fffdf2,#f1ead8 70%,#fffdf6);
+    color: #103953;
     border-radius: 6cqw;
     box-shadow: 0 1.5cqw 5cqw #12434447;
     overflow: hidden;
@@ -47,9 +47,9 @@
     padding: 0 2.5cqw;
     margin: 0;
     border-radius: 5cqw;
-    background: #e1f6ee;
-    box-shadow: none;
-    border: 1px solid #c3eae4;
+    background: linear-gradient(white,#fff6de);
+    box-shadow: 0 .7cqw 1.4cqw #6c512227;
+    border: 1px solid white;
     color: #186764;
 }
 .world-map .tools {

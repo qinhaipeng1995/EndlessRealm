@@ -129,6 +129,12 @@ export function monsterMotion(
         if (!mark) {
             lift *= 1 - shock;
             offset = -shock * (quiet ? 1.6 : 3);
+            if (e.kind === 'jelly' && !e.boss && !quiet) {
+                // 与职业模型共用 165ms 的阻尼波形，前半压扁，后半上弹。
+                const spring = Math.sin(t * TAU) * (1 - t);
+                squash = Math.max(-0.15, Math.min(0.15, squash * (1 - shock) + spring * 0.2));
+                lift += Math.max(0, -spring) * 13;
+            }
         }
     }
     pose.lift = lift;

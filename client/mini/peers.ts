@@ -1,4 +1,7 @@
 import type { Peer } from '../partyView.ts';
+import { cloth } from '../cloth.ts';
+import { alignStep, drawStride, stride, upperFrame } from '../stride.ts';
+import { drawRunner, legFrame, runPart } from '../runner.ts';
 import { lean, runFrame } from '../motion.ts';
 import { anchors, drawActor, actorFrame } from './heroPose.ts';
 import { distance, type Battle } from '../../shared/battle.ts';
@@ -82,10 +85,11 @@ function attack(g: Pen, p: Peer) {
     }
     g.restore();
 }
-// 只使用公开的套装色与武器强化亮度，不需要读取队友背包。
-function trim(g: Pen, p: Peer, pose: number[]) {
+// 仅读取公开外观，兼容未携带品质的快照。
+function trim(g: Pen, p: Peer, pose: number[], mage: boolean) {
     if (!p.look) return;
     const { sets, glow } = p.look;
+    for(let slot=4;slot>=0;slot--) cloth(g,slot,sets[slot],p.look.qualities?.[slot]??0,pose,mage);
     g.save();
 
     if (sets[0] >= 0) {
@@ -100,7 +104,7 @@ function trim(g: Pen, p: Peer, pose: number[]) {
         g.strokeStyle = 'white';
         g.stroke();
     }
-    for (let i = 1; i < 8; i++) {
+    for (let i = 2; i < 8; i++) {
         if (sets[i] < 0) continue;
         const j = i * 2 + (i > 4 ? 4 : 2);
         g.fillStyle = SETS[sets[i]];
@@ -153,13 +157,24 @@ export function drawPeers(
         g.restore();
         g.save();
         g.scale(p.facing < 0 ? -1 : 1, 1);
-        if (running) g.rotate(lean(!!p.ready, p.swing?.time));
+        if (running) g.rotate(lean(!!p.ready, p.swing?.time, p.swing?.stage));
 
         if (down || Math.hypot(dx, dy) < 36) g.globalAlpha *= 0.66;
         g.translate(-42, -56);
         g.scale(84 / 444, 84 / 444);
-        drawActor(g, images, mage, frame);
-        trim(g, p, anchors(mage, frame));
+        const upper = running && upperFrame(!!p.ready, p.swing?.time, p.swing?.stage);
+        const body = mage ? images.mage : images.hero_moves;
+        if (running && images.run_legs) {
+            const part = runPart(mage, frame, upper || 0, legFrame(b.timer));
+            drawRunner(g, body, images.run_legs, part, b.timer);
+            trim(g, p, part.anchors, mage);
+        } else {
+            const part = upper ? stride(mage, frame, upper) : undefined;
+            if (running) alignStep(g, mage, frame, !!part, 444);
+            if (part) drawStride(g, body, part);
+            else drawActor(g, images, mage, frame);
+            trim(g, p, part?.pose ?? anchors(mage, frame), mage);
+        }
         g.restore();
         g.textAlign = 'center';
         g.textBaseline = 'middle';

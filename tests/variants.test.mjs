@@ -106,7 +106,10 @@ test('冰爆扩大预警，熔芯原地锁圈，龙骨两次独立蓄力', () =>
 });
 test('跨区增援采用新区域，已有个体不改写，序列化恢复一致', () => {
     const a = make(1);
+    const resident = a.enemies.find((e) => e.variant === 1);
+    assert.ok(resident);
     a.player = centerOf(6, 0);
+    Object.assign(resident, { x: a.player.x + 100, y: a.player.y });
     run(a, 6000);
     assert.ok(a.enemies.some((e) => e.variant === 1));
     assert.ok(a.enemies.some((e) => e.variant === 3));

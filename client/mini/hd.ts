@@ -1,0 +1,425 @@
+import type { Host } from './host.ts';
+
+type Entry = {
+    group?: string;
+    path: string;
+    bytes: number;
+    crc: number;
+    w: number;
+    h: number;
+};
+export type Pack = {
+    music?: string[];
+    base: string;
+    files: Record<string, Entry>;
+};
+type Reply<T> = { success: (v: T) => void; fail: () => void };
+type Disk = {
+    readFileSync(path: string): ArrayBuffer;
+    copyFileSync(from: string, to: string): void;
+    readdirSync(path: string): string[];
+    unlinkSync(path: string): void;
+};
+type Device = Host & {
+    hdPreview?: string;
+    splitPreview?: boolean;
+    loadSubpackage?(options: {
+        name: string;
+        success: () => void;
+        fail: () => void;
+    }): unknown;
+    env?: { USER_DATA_PATH: string };
+    getFileSystemManager?(): Disk;
+    getNetworkType?(options: Reply<{ networkType: string }>): void;
+    downloadFile?(
+        options: Reply<{ statusCode: number; tempFilePath: string }> & {
+            url: string;
+        },
+    ): { abort?(): void } | void;
+    onNetworkStatusChange?(fn: (v: { networkType: string }) => void): void;
+    onMemoryWarning?(fn: () => void): void;
+};
+type Images = Record<string, HTMLImageElement>;
+function makeTable() {
+    const CRC = new Uint32Array(256);
+    for (let i = 0; i < 256; i++) {
+        let n = i;
+        for (let j = 0; j < 8; j++) n = (n >>> 1) ^ (n & 1 ? 0xedb88320 : 0);
+        CRC[i] = n;
+    }
+    return CRC;
+}
+const CRC = /* @__PURE__ */ makeTable();
+function valid(disk: Disk, path: string, f: Entry) {
+    try {
+        const data = new Uint8Array(disk.readFileSync(path));
+        if (data.length !== f.bytes) return false;
+        let n = -1;
+        for (let i = 0; i < data.length; i++)
+            n = (n >>> 8) ^ CRC[(n ^ data[i]) & 255];
+        return ~n >>> 0 === f.crc;
+    } catch {
+        return false;
+    }
+}
+function attempt<T>(
+    start: (ok: (value: T) => void, fail: () => void) => void,
+    ms = 12000,
+) {
+    return new Promise<T>((resolve, reject) => {
+        const timer = setTimeout(reject, ms);
+        try {
+            start(
+                (value) => {
+                    clearTimeout(timer);
+                    resolve(value);
+                },
+                () => {
+                    clearTimeout(timer);
+                    reject();
+                },
+            );
+        } catch (e) {
+            clearTimeout(timer);
+            reject(e);
+        }
+    });
+}
+
+export class Hd {
+    mode = 0;
+    wifi = true;
+    open = false;
+    saved = true;
+    private low = false;
+    private limited = false;
+    private paused = false;
+    private key: string;
+    private original: Images = {};
+    private images?: Images;
+    private wanted: string[] = [];
+    private failed = new Set<string>();
+    private busy = false;
+    private waiting = false;
+    private scene = '';
+    private prefix = '';
+    private disk?: Disk;
+    private task: { abort?(): void } | void = undefined;
+    private epoch = 0;
+    private ready = new Set<string>();
+    private pending = new Map<string, Promise<void>>();
+    private unavailable = new Set<string>();
+    private musicRequested = false;
+    private async allowNetwork(epoch: number) {
+        if (epoch !== this.epoch || this.waiting || this.paused) throw Error();
+        if (this.wifi) {
+            const net = await attempt<string>(
+                (ok, fail) =>
+                    this.device.getNetworkType!({
+                        success: (r) => ok(r.networkType),
+                        fail,
+                    }),
+                2500,
+            );
+            if (epoch !== this.epoch) throw Error();
+            if (net !== 'wifi') {
+                this.waiting = true;
+                throw Error();
+            }
+        }
+    }
+    private async requestGroup(name: string, epoch: number) {
+        if (this.ready.has(name)) return;
+        if (this.unavailable.has(name) || !this.device.loadSubpackage)
+            throw Error();
+        const prior = this.pending.get(name);
+        if (prior) return prior;
+        const job = (async () => {
+            await this.allowNetwork(epoch);
+            if (epoch !== this.epoch) throw Error();
+            try {
+                await attempt<void>((success, fail) =>
+                    this.device.loadSubpackage!({ name, success, fail }),
+                );
+                this.ready.add(name);
+            } catch (e) {
+                if (epoch === this.epoch) this.unavailable.add(name);
+                throw e;
+            }
+        })();
+        this.pending.set(name, job);
+        try {
+            await job;
+        } finally {
+            if (this.pending.get(name) === job) this.pending.delete(name);
+        }
+    }
+    track(name: string) {
+        if (!this.pack.music?.includes(name)) return name;
+        if (this.ready.has('music')) return name;
+        if (!this.musicRequested && !this.paused) {
+            this.musicRequested = true;
+            void this.requestGroup('music', this.epoch).then(
+                () => this.redraw(),
+                () => {},
+            );
+        }
+        return 'bgfield';
+    }
+    soundPath(name: string) {
+        const track = this.track(name);
+        return (
+            (this.pack.music?.includes(track) ? 'packs/music/' : '') +
+            'assets/' +
+            track +
+            '.mp3'
+        );
+    }
+    private device: Device;
+    private pack: Pack;
+    private redraw: () => void;
+    private resize: () => void;
+    constructor(
+        device: Device,
+        pack: Pack,
+        platform: string,
+        redraw: () => void,
+        resize: () => void,
+    ) {
+        this.device = device;
+        this.pack = pack;
+        this.redraw = redraw;
+        this.resize = resize;
+        this.key = 'endless-realm.mini.' + platform + '.hd.v1';
+        try {
+            const settings = JSON.parse(
+                String(device.getStorageSync(this.key)),
+            );
+            if ([0, 1, 2, 3].includes(settings.mode)) this.mode = settings.mode;
+            this.wifi = settings.wifi !== false;
+        } catch {}
+        try {
+            const info = device.getSystemInfoSync() as {
+                benchmarkLevel?: number;
+                pixelRatio: number;
+            };
+            this.low =
+                !device.hdPreview &&
+                !device.splitPreview &&
+                (info.pixelRatio < 1.5 ||
+                    (Number(info.benchmarkLevel) > 0 &&
+                        Number(info.benchmarkLevel) < 10));
+        } catch {}
+        try {
+            if (device.env?.USER_DATA_PATH && device.getFileSystemManager) {
+                this.disk = device.getFileSystemManager();
+                const root = device.env.USER_DATA_PATH + '/';
+                this.prefix = root + 'erhd_';
+                const keep = new Set(
+                    Object.values(pack.files).map((f) => 'erhd_' + f.path),
+                );
+                for (const file of this.disk.readdirSync(root))
+                    if (
+                        /^erhd_[a-z_]+_[a-f0-9]{16}\.webp$/.test(file) &&
+                        !keep.has(file)
+                    )
+                        this.disk.unlinkSync(root + file);
+            }
+        } catch {}
+        device.onNetworkStatusChange?.(() => this.reset());
+        device.onMemoryWarning?.(() => {
+            this.limited = true;
+            this.reset();
+            this.resize();
+        });
+    }
+    get quality() {
+        return this.limited ? 1 : this.mode || (this.low ? 1 : 2);
+    }
+    private get noSource() {
+        return !this.device.loadSubpackage && !this.device.hdPreview && !this.disk;
+    }
+    get status() {
+        if (!this.saved) return '设置仅本次有效';
+        if (this.limited) return '内存不足，已切换流畅';
+        if (this.quality === 1) return '使用本地基础画面';
+        if (this.noSource) return '当前环境使用基础画面';
+        if (!this.pack.base && !this.device.hdPreview && !this.pack.music)
+            return '未配置资源地址，使用本地图';
+        if (this.busy) return '正在加载高清资源';
+        if (this.waiting) return '等待 Wi-Fi · 继续使用已有图片';
+        if (this.failed.size) return '部分使用基础图 · 可重新选择重试';
+        return this.device.hdPreview || this.device.splitPreview
+            ? '本地高清预览'
+            : '高清资源就绪';
+    }
+    dpr(ratio: number) {
+        return Math.min(ratio, [2, 1.5, 2, 3][this.quality]);
+    }
+    attach(images: Images) {
+        this.original = { ...images };
+        this.images = images;
+    }
+    change(mode: number, wifi: boolean) {
+        this.mode = mode;
+        this.wifi = wifi;
+        try {
+            this.device.setStorageSync(
+                this.key,
+                JSON.stringify({ mode, wifi }),
+            );
+            this.saved = true;
+        } catch {
+            this.saved = false;
+        }
+        this.reset();
+        this.resize();
+    }
+    suspend(value: boolean) {
+        this.paused = value;
+        this.open = false;
+        this.reset();
+    }
+    private reset() {
+        this.epoch++;
+        this.task?.abort?.();
+        this.failed.clear();
+        this.unavailable.clear();
+        this.musicRequested = false;
+        this.pending.clear();
+        this.waiting = false;
+        this.scene = '';
+        this.wanted = [];
+        if (this.images) Object.assign(this.images, this.original);
+        if (!this.paused) this.redraw();
+    }
+    update(scene: string, mage: boolean, drillKind?: string) {
+        if (!this.images || this.paused || this.quality === 1 || this.noSource) return;
+        const key = scene + Number(mage) + (drillKind ?? '');
+        if (this.scene === key) return;
+        this.scene = key;
+        const names =
+            scene === 'bag'
+                ? ['wardrobe_garden', 'wardrobe_items', 'hero_states']
+                : scene === 'guide'
+                  ? this.guideAssets(drillKind, mage)
+                  : scene === 'roster'
+                    ? ['hero_states']
+                    : [
+                          mage ? 'mage' : 'hero_moves',
+                          'hero_states',
+                          'creature_states',
+                          'creatures',
+                          'boss_states',
+                          'bosses',
+                          'flora',
+                          'bridge',
+                          'turf',
+                      ];
+        this.wanted = names.filter(
+            (n) => this.pack.files[n] && this.original[n],
+        );
+        for (const name in this.pack.files)
+            if (!this.wanted.includes(name) && this.original[name])
+                this.images[name] = this.original[name];
+        void this.pump();
+    }
+    // 图鉴翻页只用插画。进入小场景才补本职业和当前招式，普通果冻沿用主包表情。
+    private guideAssets(kind: string | undefined, mage: boolean) {
+        const names = ['guide_book'];
+        if (!kind) return names;
+        if (kind === 'king' || kind === 'elder' || kind === 'queen')
+            names.push('boss_states');
+        else if (kind !== 'jelly') names.push('creature_states');
+        names.push(mage ? 'mage' : 'hero_moves');
+        return names;
+    }
+    private async pump() {
+        if (this.busy || !this.images) return;
+        this.busy = true;
+        for (;;) {
+            const name = this.wanted.find(
+                (n) =>
+                    !this.failed.has(n) && this.images![n] === this.original[n],
+            );
+            if (!name) break;
+            const epoch = this.epoch;
+            try {
+                const image = await this.load(this.pack.files[name], epoch);
+                if (epoch === this.epoch && this.wanted.includes(name)) {
+                    this.images[name] = image;
+                    this.redraw();
+                }
+            } catch {
+                if (epoch === this.epoch) this.failed.add(name);
+            } finally {
+                this.task = undefined;
+            }
+        }
+        this.busy = false;
+        this.redraw();
+    }
+    private async load(f: Entry, epoch: number) {
+        const d = this.device;
+        const decode = (path: string) =>
+            attempt<HTMLImageElement>((ok, fail) => {
+                const img = d.createImage();
+                img.onload = () =>
+                    img.width === f.w && img.height === f.h ? ok(img) : fail();
+                img.onerror = fail;
+                img.src = path;
+            });
+        if (d.hdPreview) return decode(d.hdPreview + f.path);
+        if (f.group) {
+            try {
+                await this.requestGroup(f.group, epoch);
+                if (epoch !== this.epoch) throw Error();
+                return await decode('packs/' + f.group + '/assets/' + f.path);
+            } catch {
+                // 已有七牛缓存仍可离线使用。平台分包成功时不发 CDN 请求。
+                if (epoch !== this.epoch) throw Error();
+            }
+        }
+        const disk = this.disk,
+            target = this.prefix + f.path;
+        if (disk && valid(disk, target, f)) {
+            try {
+                return await decode(target);
+            } catch {
+                try {
+                    disk.unlinkSync(target);
+                } catch {}
+            }
+        }
+        if (!this.pack.base || !d.downloadFile || !disk) throw Error();
+        await this.allowNetwork(epoch);
+        if (epoch !== this.epoch) throw Error();
+        let path: string;
+        try {
+            path = await attempt<string>((ok, fail) => {
+                this.task = d.downloadFile!({
+                    url: this.pack.base + f.path,
+                    success: (r) =>
+                        r.statusCode === 200 && r.tempFilePath
+                            ? ok(r.tempFilePath)
+                            : fail(),
+                    fail,
+                });
+            });
+        } catch {
+            this.task?.abort?.();
+            throw Error();
+        }
+        if (epoch !== this.epoch || !valid(disk, path, f)) throw Error();
+        const image = await decode(path);
+        if (epoch === this.epoch) {
+            try {
+                disk.unlinkSync(target);
+            } catch {}
+            try {
+                disk.copyFileSync(path, target);
+            } catch {}
+        }
+        return image;
+    }
+}

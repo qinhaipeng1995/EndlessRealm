@@ -1,7 +1,18 @@
 import { RULES } from './battle.ts';
 
 export const WAVES = {
-    version: 8,
+    version: 11,
+    pursuit: { distance: 640, minAgeMs: 2500, unseenMs: 1700 },
+    // 战区压力由区块坐标确定，与当前参与者的等级和装备无关。
+    growth: {
+        normalPerWave: 0.095,
+        bossPerWave: 0.17,
+        bossPerPressure: 0.12,
+        outerHeavyPerPressure: 0.03,
+        outerExtraLimit: 14,
+        outerExtraBatch: 2,
+        outerBudgetMs: 4200,
+    },
     swarm: { spacing: 30, speed: 24 },
     introFullBatches: 2,
     introTailMinimumMs: 2000,
@@ -96,7 +107,7 @@ export const WAVES = {
         },
     ],
     fightMs: 30000,
-    restMs: 2400,
+    restMs: 4000,
     cadence: [
         { until: 1, ms: 6000 },
         { until: 3, ms: 3000 },
@@ -106,7 +117,10 @@ export const WAVES = {
     ],
     leash: 450,
     warningLimit: 3,
-    maxCount: RULES.maxCount,
+    waveLimit: RULES.maxCount,
+    // 两批满编怪物外，首领有一个专用席位。
+    activeLimit: RULES.maxCount * 2,
+    maxCount: RULES.maxCount * 2 + 1,
     bossEvery: RULES.bossEvery,
     leaders: ['king', 'elder', 'queen'],
     rage: {

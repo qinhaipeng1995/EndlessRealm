@@ -3,6 +3,7 @@ import { nearbyDrops } from '../shared/drops.ts';
 import { WAVES } from '../configs/waves.ts';
 import { damageToEnemy } from '../shared/waves.ts';
 import { GEAR } from '../configs/equipment.ts';
+import { pathToFileURL } from 'node:url';
 
 const step = 50,
     seconds = 600;
@@ -32,7 +33,7 @@ function movement(b, active, travel) {
     }
     return { x, y };
 }
-function simulate(active, seed, job, travel = false) {
+export function simulate(active, seed, job, travel = false, observe) {
     const initialSeed = seed;
     const random = Math.random;
     Math.random = () =>
@@ -91,6 +92,7 @@ function simulate(active, seed, job, travel = false) {
                 b.wear();
                 stats.sword ??= t;
             }
+            observe?.(b, t);
             const id = b.front + '/' + b.wave;
             if (b.enemies.some((e) => e.boss)) {
                 if (!byArea.has(id)) {
@@ -143,6 +145,7 @@ function simulate(active, seed, job, travel = false) {
         Math.random = random;
     }
 }
+if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
 for (const k of Object.keys(WAVES.monsters))
     console.log(
         k,
@@ -160,3 +163,4 @@ for (const seed of process.argv.length > 2
             [true, true],
         ])
             console.log(JSON.stringify(simulate(active, seed, job, travel)));
+}

@@ -31,13 +31,14 @@ async function fixture(t) {
     }
     await restart();
     sql = new DatabaseSync(db);
-    async function request(who, op = 'poll') {
+    async function request(who, op = 'poll', input = {}) {
         const res = await fetch(server.url + '/party', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
                 ...place,
                 ...who,
+                ...input,
                 op,
                 ticket: tickets.get(who),
             }),
@@ -80,7 +81,13 @@ function checkLocal(battle, key) {
 
 test('账号房分头探索，两地怪潮独立推进，空区暂停，服务重启后各自恢复', async (t) => {
     const { request, restart, tick } = await fixture(t);
-    tick(WAVES.fightMs + WAVES.restMs + 500);
+    // 持续绕出生点移动，避免静止失去经验和升级回复。
+    const duration = WAVES.fightMs + WAVES.restMs + 500;
+    for(let ms=0; ms<duration; ms+=250){
+        await request(a,'move',{seq:ms+1,x:Math.cos(ms/625),y:Math.sin(ms/625)});
+        tick(Math.min(250,duration-ms));
+    }
+    await request(a,'move',{seq:duration+1,x:0,y:0});
     await request(b, 'join');
     tick(100);
     const first = await request(a);

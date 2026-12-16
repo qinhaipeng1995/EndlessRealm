@@ -5,20 +5,28 @@ import { PartyLink } from '../client/partyLink.ts';
 import { miniTransport } from '../client/mini/transport.ts';
 import { hitHud, choosing } from '../client/mini/hud.ts';
 
-test('好友战斗升级不中断走位，点开可暂存，单机仍暂停', () => {
+test('单机与组队选卡均不中断走位，主动转职才展开面板', () => {
     const b = new Battle();
     b.level = 2;
     b.points = 1;
     const s = { online: '123456', paused: false, stick: null, notice: '' };
     assert.equal(choosing(b, s), false);
     assert.equal(hitHud(335, 232, b, s), 'pick');
+    for (const online of ['123456', undefined]) {
+        s.online = online;
+        s.strip = true;
+        assert.equal(choosing(b, s), false);
+        assert.equal(hitHud(69, 640, b, s), 0);
+        assert.equal(hitHud(195, 640, b, s), 1);
+        assert.equal(hitHud(321, 640, b, s), 2);
+        s.strip = false;
+        assert.equal(hitHud(195, 640, b, s), null);
+    }
+    b.level = 15;
+    assert.equal(hitHud(335, 283, b, s), 'promote');
     s.picking = true;
-    assert.equal(hitHud(195, 244, b, s), 0);
-    assert.equal(hitHud(195, 560, b, s), 'later');
-    s.online = undefined;
-    s.picking = false;
     assert.equal(choosing(b, s), true);
-    assert.equal(hitHud(195, 560, b, s), null);
+    assert.equal(hitHud(195, 560, b, s), 'later');
 });
 test(
     '联机提交后丢包沿用同一编号，退出不会再轮询或重复结算',

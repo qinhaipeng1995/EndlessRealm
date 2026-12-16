@@ -1,12 +1,14 @@
+import { reaction, view as actionView } from './actionPolish.ts';
 import { regionForm } from './regionForm.ts';
 import { wildParts } from './wildModels.ts';
 import { deepParts } from './deepModels.ts';
 import * as T from 'three';
-import { RULES } from '../configs/battle.ts';
+import { WAVES } from '../configs/waves.ts';
 import type { Enemy, EnemyKind } from '../shared/waves.ts';
 import type { Point } from '../shared/battle.ts';
 import { Parts } from './modelParts.ts';
 import { jellyParts } from './models.ts';
+import { candyJelly, jellyResponse } from './careerJelly.ts';
 import { beastParts } from './beastModels.ts';
 import { bossParts } from './bossModels.ts';
 import { turtle, spirit } from './spiritModels.ts';
@@ -17,7 +19,7 @@ const GLAZE = new T.MeshPhongMaterial({
     specular: 0x49404d,
 });
 function batch(parts: Parts) {
-    const mesh = new T.InstancedMesh(parts.finish(), GLAZE, RULES.maxCount);
+    const mesh = new T.InstancedMesh(parts.finish(), GLAZE, WAVES.maxCount);
     mesh.count = 0;
     mesh.frustumCulled = false;
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
@@ -56,7 +58,7 @@ export function makeEnemy(kind: EnemyKind, form = 0) {
 }
 
 type Shadow = (index: number, x: number, z: number, size: number) => void;
-export function enemyScene(scene: T.Scene, shadow: Shadow) {
+export function enemyScene(scene: T.Scene, shadow: Shadow, trial = false) {
     const batches = new Map<EnemyKind | number, T.InstancedMesh[]>();
     const transform = new T.Object3D(),
         joint = new T.Object3D(),
@@ -69,15 +71,18 @@ export function enemyScene(scene: T.Scene, shadow: Shadow) {
             for (const mesh of meshes) mesh.count = 0;
         let count = 0;
         for (const e of enemies) {
+            if (e.ranged) continue;
             const x = e.x - player.x,
                 y = e.y - player.y;
             if (e.hp <= 0 || Math.abs(x) > 275 || Math.abs(y) > 440) continue;
             const kind = e.kind;
-            const form = regionForm(e),
-                key = form || kind;
+            const form = regionForm(e);
+            const candy = trial && kind === 'jelly' && !form;
+            const hurt = e.flash > 55;
+            const key = candy ? (hurt ? -2 : -1) : form || kind;
             let meshes = batches.get(key);
             if (!meshes) {
-                meshes = makeEnemy(kind, form);
+                meshes = candy ? [batch(candyJelly(hurt))] : makeEnemy(kind, form);
                 batches.set(key, meshes);
                 scene.add(...meshes);
             }
@@ -90,7 +95,7 @@ export function enemyScene(scene: T.Scene, shadow: Shadow) {
                   ? 1.28
                   : kind === 'sprinter'
                     ? 0.83
-                    : 1;
+                    : candy ? 1.13 : 1;
             const phase =
                 t * (flying ? 7 : heavy ? 5 : kind === 'sprinter' ? 10 : 6) +
                 e.id * 4;
@@ -114,23 +119,27 @@ export function enemyScene(scene: T.Scene, shadow: Shadow) {
                   : Math.max(0, stride) *
                     (kind === 'sprinter' ? 9 : 4) *
                     (1 - charge);
+            const spring = candy ? jellyResponse(e.flash) : 0;
             const squash =
                 1 -
-                0.23 * hit -
+                (candy ? 0.26 * spring : 0.23 * hit) -
                 0.16 * charge +
                 0.07 * melee +
                 (heavy ? 0 : stride * 0.045);
             const z = (y - 1.5 + size * (flying ? 22 : e.boss ? 17 : 14)) / 0.6;
-            shadow(++count, x, z, size * (flying ? 41 : 52));
+            shadow(++count, x, z, size * (flying ? 41 : candy ? 59 : 52));
             const aimX = e.warning ? e.warning.x - e.x : -x;
             const aimY = e.warning ? e.warning.y - e.y : -y;
             const yaw =
                 Math.atan2(aimX, Math.abs(aimY) + 38) *
                 (kind === 'shell' ? 0.72 : 0.55);
+            const push = 9 * spring / Math.max(1, Math.hypot(x,y));
+            const motion = reaction(e, t * 1000, x > 0 ? -1 : 1, enemies.length > 24, player);
+            const offset = actionView.reduced || e.warning ? 0 : motion.offset;
             transform.position.set(
-                x + hit * Math.sin(e.flash * 0.12) * size * 2,
-                hop * size,
-                z,
+                x + offset + (candy ? x * push : 0),
+                (candy ? hop * 0.55 - 3 : hop) * size + (actionView.reduced ? 0 : 0.25 * motion.lift) + Math.max(0,-spring)*10,
+                z + y * push / 0.6,
             );
             transform.rotation.set(
                 (e.boss ? -0.46 : kind === 'shell' ? -0.22 : -0.35) +
@@ -138,7 +147,7 @@ export function enemyScene(scene: T.Scene, shadow: Shadow) {
                     0.16 * hit +
                     0.28 * melee,
                 yaw,
-                stride * 0.05,
+                stride * 0.05 - Math.sign(x)*spring*0.28,
             );
             transform.scale.set(
                 size / Math.sqrt(squash),
@@ -151,6 +160,7 @@ export function enemyScene(scene: T.Scene, shadow: Shadow) {
                 1 + hit * 1.3 - charge * 0.16,
                 1 + hit * 1.48 - charge * 0.21,
             );
+            if (candy) color.setRGB(1 + hit * 0.22, 1 + hit * 0.36, 1 + hit * 0.25);
             for (let i = 0; i < meshes.length; i++) {
                 const mesh = meshes[i];
                 if (i) {

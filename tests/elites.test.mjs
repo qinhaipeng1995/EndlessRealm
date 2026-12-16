@@ -29,6 +29,7 @@ function attack(a, affix) {
     const e = a.enemies[0];
     a.enemies.splice(1);
     Object.assign(e, {
+        arrival: 0,
         affix,
         elite: true,
         kind: 'guard',
@@ -136,7 +137,7 @@ test('好友房读档和创建者离线后保留双星两处落点，空房冻�
 test('第二波分批投放，存档恢复不重复，清场补怪不超过上限，时钟保持 30 秒', () => {
     const a = arena(2);
     const first = a.enemies.length;
-    advance(a, 1450);
+    advance(a, 100);
     assert.equal(a.enemies.length, first);
     advance(a, 50);
     assert.equal(a.enemies.length, first + 2);
@@ -147,7 +148,7 @@ test('第二波分批投放，存档恢复不重复，清场补怪不超过上�
     assert.deepEqual(JSON.stringify(a), JSON.stringify(copy));
     assert.equal(a.enemies.length, first + 3);
     assert.equal(a.waves.splitSize, undefined);
-    for (let t = 3000; t < 30000; t += 50) {
+    for (let t = 1650; t < 30000; t += 50) {
         a.enemies.length = 0;
         stepWaves(a, 50);
     }
