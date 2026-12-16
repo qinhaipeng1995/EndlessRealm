@@ -1,0 +1,16 @@
+node_modules/
+.test-*
+*.log
+server/.mini-party.sqlite*
+/build/
+/client/play.js
+/*.zip
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.sqlite*
+project.private.config.json
+

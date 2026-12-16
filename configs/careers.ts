@@ -1,0 +1,15 @@
+export const CAREERS = {
+    version: 1,
+    drain: 4,
+    slamRadius: 84,
+    spinBonus: 2000,
+    blades: 3,
+    bladePower: 4500,
+    bladeRange: 245,
+    freezeMs: 320,
+    stormBonus: 3000,
+    meteorBonus: 12,
+    petRange: 235,
+    petPower: 7000,
+    evolvedPetPower: 9500,
+};

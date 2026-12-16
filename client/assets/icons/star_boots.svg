@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96" stroke-linejoin="round" stroke-linecap="round" role="img">
+    <title>星砂靴</title>
+    <defs>
+        <linearGradient id="main" x1="22%" x2="76%" y1="3%" y2="97%">
+            <stop stop-color="#f3caff"/><stop offset=".5" stop-color="#a775f7"/><stop offset="1" stop-color="#5f36b9"/>
+        </linearGradient>
+        <linearGradient id="deep" x1="22%" x2="76%" y1="3%" y2="97%">
+            <stop stop-color="#a596ff"/><stop offset=".5" stop-color="#644ab6"/><stop offset="1" stop-color="#382366"/>
+        </linearGradient>
+        <linearGradient id="trim" x1="22%" x2="76%" y1="3%" y2="97%">
+            <stop stop-color="#fffaca"/><stop offset=".5" stop-color="#ffca4d"/><stop offset="1" stop-color="#e08026"/>
+        </linearGradient>
+        <linearGradient id="gem" x1="22%" x2="76%" y1="3%" y2="97%">
+            <stop stop-color="#fff8cc"/><stop offset=".5" stop-color="#ff8ed0"/><stop offset="1" stop-color="#cd308c"/>
+        </linearGradient>
+        <linearGradient id="light" x1="22%" x2="76%" y1="3%" y2="97%">
+            <stop stop-color="#fffaff"/><stop offset=".5" stop-color="#ffd8f7"/><stop offset="1" stop-color="#b391ef"/>
+        </linearGradient>
+    </defs>
+    <path fill="url(#main)" d="M12 16L44 19L37 52Q56 47 58 67L19 73Q12 72 13 61L18 37Z" stroke="#522a75" stroke-width="2.8"/>
+    <path fill="url(#deep)" d="M12 62L52 59L54 70L15 74Z" stroke="#522a75" stroke-width="2.8"/>
+    <path fill="url(#light)" d="M8 13L46 16L42 32L14 29Z" stroke="#522a75" stroke-width="2.8"/>
+    <g transform="translate(23 31) scale(0.59)">
+        <path fill="url(#trim)" d="M0 -20 L7 -7 L20 -4 L10 6 L12 19 L0 13 L-12 19 L-10 6 L-20 -4 L-7 -7 Z" stroke="#522a75" stroke-width="3.5"/>
+        <circle cx="0" cy="1" r="7" fill="url(#gem)" stroke="#ffefa5" stroke-width="2"/>
+        <circle cx="-2" cy="-2" r="2.7" fill="white" stroke="none" stroke-width="0"/>
+    </g>
+    <path fill="url(#deep)" d="M46 32L78 26L70 60Q89 58 90 78L47 86Q38 79 44 65L51 50Z" stroke="#522a75" stroke-width="2.8"/>
+    <path fill="url(#main)" d="M42 77Q53 55 70 60Q89 58 90 78Z" stroke="#522a75" stroke-width="2.8"/>
+    <path fill="url(#trim)" d="M43 76L90 71L90 82L44 87Z" stroke="#522a75" stroke-width="2.8"/>
+    <path fill="url(#light)" d="M41 29L83 21L78 43L47 49Z" stroke="#522a75" stroke-width="2.8"/>
+    <g transform="translate(59 44) scale(0.78)">
+        <path fill="url(#trim)" d="M0 -20 L7 -7 L20 -4 L10 6 L12 19 L0 13 L-12 19 L-10 6 L-20 -4 L-7 -7 Z" stroke="#522a75" stroke-width="3.5"/>
+        <circle cx="0" cy="1" r="7" fill="url(#gem)" stroke="#ffefa5" stroke-width="2"/>
+        <circle cx="-2" cy="-2" r="2.7" fill="white" stroke="none" stroke-width="0"/>
+    </g>
+    <path fill="none" d="M73 64L80 66" stroke="#fff" stroke-width="3"/>
+</svg>

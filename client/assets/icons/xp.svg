@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96" stroke-linejoin="round" stroke-linecap="round" role="img">
+    <title>经验晶体</title>
+    <defs>
+        <linearGradient id="xp-green" x1="22%" y1="0%" x2="78%" y2="100%">
+            <stop stop-color="#ddff91"/>
+            <stop offset=".52" stop-color="#68ea4d"/>
+            <stop offset="1" stop-color="#0bab78"/>
+        </linearGradient>
+    </defs>
+    <path fill="url(#xp-green)" stroke="#029770" stroke-width="3" d="M48 5L77 34L71 64L48 91L25 64L19 34Z"/>
+    <path fill="#d5ffb4" d="M20 34L48 7L37 38Z"/>
+    <path fill="#a0fa4c" d="M48 7L76 34L59 38Z"/>
+    <path fill="#16c983" d="M37 38L25 63L48 89Z"/>
+    <path fill="#019e88" d="M59 38L71 63L48 89Z"/>
+    <path fill="#c3ff70" d="M37 38L59 38L48 89Z"/>
+    <path fill="#fff" d="M33 23L37 12L40 23L51 27L40 30L37 43L33 30L22 27Z"/>
+    <path fill="#43c997" d="M77 51L80 41L83 51L92 54L83 57L80 67L77 57L68 54ZM12 54L15 47L17 54L23 56L17 58L15 65L12 58L6 56Z"/>
+</svg>

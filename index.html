@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="zh-CN">
+    <meta charset="utf-8" /><meta
+        name="viewport"
+        content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"
+    /><title>无尽荒境 · 晨曦谷</title>
+    <link rel="stylesheet" href="client/party.css" />
+    <link rel="stylesheet" href="client/worlds.css" />
+    <link rel="stylesheet" href="client/vault.css" />
+    <link rel="stylesheet" href="client/camp.css" />
+    <style>
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+        body {
+            margin: 0;
+            height: 100dvh;
+            background: radial-gradient(ellipse at top, #b6dfd9, #254f50);
+            display: grid;
+            place-items: center;
+            font:
+                bold 16px system-ui,
+                'Microsoft YaHei';
+            color: white;
+            overflow: hidden;
+        }
+        main {
+            position: relative;
+            width: min(100vw, 56.28dvh);
+            aspect-ratio: 390/693;
+            container-type: inline-size;
+            box-shadow: 0 0 90px #15353480;
+            touch-action: none;
+            overflow: hidden;
+            background: center/cover url(client/assets/meadow.webp);
+        }
+        main > canvas,
+        #veil {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+        }
+        button {
+            font: inherit;
+            color: inherit;
+            cursor: pointer;
+            border: 0;
+            background: transparent;
+            padding: 0;
+        }
+        #status,
+        #location,
+        #settings,
+        #hint,
+        #later,
+        #bag,
+        #toast {
+            position: absolute;
+            text-shadow:
+                0 1px 4px #163e3c,
+                0 1px 9px #122b3088;
+            font-size: 4cqw;
+        }
+        #status {
+            left: 2%;
+            top: 2%;
+            display: flex;
+            align-items: center;
+            gap: 1.3cqw;
+            font-size: 3.6cqw;
+        }
+        .portrait {
+            width: 16cqw;
+            height: 16cqw;
+            flex-shrink: 0;
+            border-radius: 50%;
+            background: #68d9d1 url(client/assets/hero.webp) 56% 30% / 245%;
+        }
+        #face.mage,
+        .portrait.mage {
+            background: #cdbafa url(client/assets/mage.webp) 5% 10% / 710%;
+        }
+        .skills {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 2cqw;
+        }
+        .skills div {
+            background: #f0fcff;
+            color: #205662;
+            border-radius: 4cqw;
+            padding: 3cqw;
+        }
+        .skills img {
+            width: 10cqw;
+            float: left;
+        }
+        #face {
+            width: 11.5cqw;
+            height: 11.5cqw;
+            border: 2px solid white;
+            border-radius: 50%;
+            background: #68d9d1 url(client/assets/hero.webp) 56% 30% / 245%;
+        }
+        i {
+            display: block;
+            background: #173d487d;
+            height: 1.85cqw;
+            border-radius: 10px;
+            margin-top: 1cqw;
+            width: 16cqw;
+            box-shadow: 0 0 2px #233f48;
+        }
+        b {
+            display: block;
+            height: 100%;
+            border-radius: 10px;
+            background: linear-gradient(#bcff7d, #55d647);
+            transition: width 0.15s;
+        }
+        #xp {
+            background: linear-gradient(#8deaff, #36a2ea);
+        }
+        #location,
+        #hint,
+        #toast {
+            left: 50%;
+            transform: translateX(-50%);
+            white-space: nowrap;
+            pointer-events: none;
+        }
+        #location {
+            top: 3%;
+            left: 53%;
+        }
+        #hint {
+            bottom: 6%;
+            font-size: 4.5cqw;
+        }
+        #toast {
+            top: 9.7%;
+            font-size: 3.8cqw;
+            background: #184e51cc;
+            border-radius: 4cqw;
+            padding: 0.7cqw 2cqw;
+            max-width: 46cqw;
+        }
+        #toast:empty {
+            display: none;
+        }
+        #settings {
+            right: 1%;
+            top: 1%;
+            width: 12cqw;
+            height: 12cqw;
+            font-size: 7cqw;
+        }
+        #stick {
+            position: absolute;
+            left: 6%;
+            bottom: 14%;
+            border-radius: 50%;
+            width: 23cqw;
+            height: 23cqw;
+            display: grid;
+            place-items: center;
+            background: #ffffff45;
+            border: 1px solid #fff9;
+            box-shadow: 0 3px 10px #25423630;
+            pointer-events: none;
+            backdrop-filter: blur(4px);
+        }
+        #thumb {
+            border-radius: 50%;
+            width: 10cqw;
+            height: 10cqw;
+            border: 1px solid white;
+            background: #ffffffa0;
+            box-shadow: 0 2px 8px #273a3645;
+        }
+        #bag,
+        #later {
+            padding: 2cqw 3cqw;
+            border-radius: 6cqw;
+            background: #17474799;
+            font-size: 3.5cqw;
+            top: 10%;
+        }
+        #bag {
+            left: 3%;
+        }
+        #later {
+            right: 3%;
+        }
+        [hidden] {
+            display: none !important;
+        }
+        #veil {
+            display: grid;
+            place-items: center;
+            background: #0c34365c;
+            backdrop-filter: blur(4px);
+        }
+        section {
+            text-align: center;
+            width: 88%;
+            font-size: 4cqw;
+        }
+        h1 {
+            margin: 0 0 2cqw;
+            font-size: 8cqw;
+            text-shadow: 0 2px 6px #255354;
+        }
+        p {
+            margin: 0 0 6cqw;
+            text-shadow: 0 1px 4px #154440;
+        }
+        section button {
+            display: block;
+            background: linear-gradient(#fffffff7, #f1fffaee);
+            color: #245255;
+            border-radius: 5cqw;
+            margin: 3cqw auto;
+            padding: 4cqw;
+            width: 100%;
+            box-shadow:
+                0 4px 0 #abcfc4,
+                0 6px 16px #23484445;
+            border: 1px solid white;
+            font-size: 4.7cqw;
+        }
+        section button:active {
+            transform: translateY(2px);
+        }
+        section .go {
+            background: linear-gradient(#51e5c9, #039d99);
+            color: white;
+            border-color: #80f8e0;
+            box-shadow: 0 4px #087b7a;
+        }
+        small {
+            display: block;
+            font-size: 3.45cqw;
+            font-weight: 500;
+            margin-top: 1cqw;
+        }
+        .card {
+            text-align: left;
+            display: flex;
+            align-items: center;
+            gap: 3cqw;
+        }
+        .card span:first-child {
+            font-size: 8cqw;
+        }
+    </style>
+    <link href="client/pickup.css" rel="stylesheet" />
+    <link href="client/gear.css" rel="stylesheet" />
+    <link href="client/map.css" rel="stylesheet" />
+    <style>
+        #clock,
+        #map {
+            position: absolute;
+            font-size: 3.5cqw;
+            color: white;
+            text-shadow: 0 1px 4px #123e39;
+        }
+        #clock {
+            top: 6.6%;
+            left: 53%;
+            transform: translateX(-50%);
+        }
+        #map {
+            right: 3%;
+            top: 17%;
+            padding: 2cqw 3cqw;
+            border-radius: 6cqw;
+            background: #17474799;
+        }
+        #hint {
+            pointer-events: none;
+        }
+        #awaken {
+            position: absolute;
+            right: 7%;
+            bottom: 15%;
+            width: 18cqw;
+            aspect-ratio: 1;
+            border-radius: 50%;
+            border: 2px solid white;
+            background: radial-gradient(#009ca5, #26e4cd);
+            box-shadow: 0 0 20px #93fff2;
+            text-shadow: 0 1px 3px #104056;
+        }
+        #awaken:disabled {
+            background: #19465aad;
+            box-shadow: none;
+        }
+        .card img {
+            width: 14cqw;
+            height: 14cqw;
+            vertical-align: middle;
+        }
+        #bag img {
+            width: 7cqw;
+            vertical-align: middle;
+            margin-right: 1cqw;
+        }
+        #bag {
+            padding: 1.1cqw 2.4cqw;
+        }
+    </style>
+    <main>
+        <canvas width="780" height="1386"></canvas>
+        <div id="status">
+            <button id="face" aria-label="切换角色"></button>
+            <div>
+                <div id="level">Lv.1</div>
+                <i><b id="hp"></b></i><i><b id="xp"></b></i>
+            </div>
+        </div>
+        <div id="location">晨曦谷 · 第1波</div>
+        <button id="settings" aria-label="暂停与设置">⚙</button>
+        <div id="stick"><div id="thumb"></div></div>
+        <div id="hint">拖动摇杆移动</div>
+        <div id="toast"></div>
+        <button hidden id="later"></button
+        ><button hidden id="bag">
+            <img src="client/assets/icons/bag.svg" alt="" />背包
+        </button>
+        <div id="clock"></div>
+        <button id="camp" hidden>进入营地</button>
+        <button id="map" hidden>地图</button>
+        <button id="awaken" aria-label="觉醒" hidden></button>
+        <button id="pickup" hidden aria-live="polite">
+            <img alt="" /><span><strong></strong><small></small></span><em></em>
+        </button>
+        <div id="veil" hidden><section></section></div>
+    </main>
+    <script src="client/play.js"></script>
+</html>

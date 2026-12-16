@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96" stroke-linejoin="round" stroke-linecap="round" role="img">
+    <title>护甲</title>
+    <defs>
+        <linearGradient id="armor-amber" x1="22%" y1="0%" x2="78%" y2="100%">
+            <stop stop-color="#fffcca"/>
+            <stop offset=".52" stop-color="#ffc137"/>
+            <stop offset="1" stop-color="#cd640e"/>
+        </linearGradient>
+        <linearGradient id="armor-sea" x1="22%" y1="0%" x2="78%" y2="100%">
+            <stop stop-color="#9bffee"/>
+            <stop offset=".52" stop-color="#12cfbd"/>
+            <stop offset="1" stop-color="#038090"/>
+        </linearGradient>
+        <linearGradient id="armor-sky" x1="22%" y1="0%" x2="78%" y2="100%">
+            <stop stop-color="#ffffff"/>
+            <stop offset=".52" stop-color="#d4f7ff"/>
+            <stop offset="1" stop-color="#7199d6"/>
+        </linearGradient>
+        <linearGradient id="armor-blue" x1="22%" y1="0%" x2="78%" y2="100%">
+            <stop stop-color="#9ffaff"/>
+            <stop offset=".52" stop-color="#249cf9"/>
+            <stop offset="1" stop-color="#2946bd"/>
+        </linearGradient>
+        <linearGradient id="armor-night" x1="22%" y1="0%" x2="78%" y2="100%">
+            <stop stop-color="#6787bf"/>
+            <stop offset=".52" stop-color="#365288"/>
+            <stop offset="1" stop-color="#23284e"/>
+        </linearGradient>
+    </defs>
+    <path fill="url(#armor-night)" d="M19 39L33 13H63L77 39L66 84H30Z"/>
+    <path fill="url(#armor-sky)" stroke="#476999" stroke-width="2" d="M17 36L30 16Q48 38 66 16L79 36L68 74L48 87L28 74Z"/>
+    <path fill="url(#armor-sea)" d="M22 38L48 55L74 38L66 62L48 72L30 62Z"/>
+    <path fill="#fff" d="M23 31L48 44L73 31L48 53Z"/>
+    <path fill="url(#armor-amber)" stroke="#a66c22" stroke-width="2" d="M26 66L48 76L70 66L69 76L48 88L27 76Z"/>
+    <path fill="url(#armor-sky)" stroke="#436ba3" stroke-width="2" d="M5 42Q7 16 28 15Q33 31 24 48ZM91 42Q89 16 68 15Q63 31 72 48Z"/>
+    <path fill="url(#armor-amber)" d="M5 34L27 41L24 49L4 43ZM91 34L69 41L72 49L92 43Z"/>
+    <path fill="none" stroke="url(#armor-sea)" stroke-width="10" d="M30 14Q48 34 66 14"/>
+    <path fill="url(#armor-blue)" stroke="#ffdb76" stroke-width="4" d="M48 31L59 44L48 59L37 44Z"/>
+    <path fill="#fff" d="M48 35V47L40 44Z"/>
+</svg>

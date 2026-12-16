@@ -1,0 +1,71 @@
+#camp {
+    position: absolute;
+    bottom: 23%;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 2.6cqw 5cqw;
+    border-radius: 9cqw;
+    background: linear-gradient(#ffefab, #ffc553);
+    color: #75421e;
+    box-shadow: 0 1cqw #a86e2d;
+    white-space: nowrap;
+}
+.camp-panel {
+    background: linear-gradient(150deg, #e4fff8, #b2e9dd);
+    padding: 4cqw;
+    border-radius: 7cqw;
+    border: 2px solid white;
+    box-shadow: 0 1.5cqw #478f90;
+    color: #16585c;
+    max-height: 164cqw;
+    overflow: auto;
+    touch-action: pan-y;
+}
+.camp-panel header {
+    display: flex;
+    align-items: center;
+    gap: 4cqw;
+    text-align: left;
+    font-size: 5.8cqw;
+}
+.camp-icon {
+    display: block;
+    flex: none;
+    width: 13cqw;
+    aspect-ratio: 1;
+    background: url(assets/camp.webp) 0 0/200% 200%;
+}
+.camp-icon.merchant {
+    background-position: 100% 100%;
+    width: 20cqw;
+}
+.camp-icon.quest {
+    background-position: 0 100%;
+}
+.camp-icon.portal {
+    background-position: 100% 0;
+}
+.camp-note {
+    padding: 2.2cqw 2cqw;
+    white-space: pre-line;
+    font-size: 3.55cqw;
+    line-height: 1.6;
+}
+#veil .camp-panel button:not(.go) {
+    display: flex;
+    align-items: center;
+    gap: 3cqw;
+    text-align: left;
+    padding: 2.6cqw;
+    margin: 2.4cqw 0;
+    line-height: 1.35;
+}
+#veil .camp-panel .go {
+    margin-bottom: 1cqw;
+}
+.camp-scroll {
+    max-height: 90cqw;
+    overflow: auto;
+    touch-action: pan-y;
+    padding: 1cqw 0;
+}

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96" stroke-linejoin="round" stroke-linecap="round" role="img">
+    <title>烈焰环</title>
+    <defs>
+        <linearGradient id="fire-amber" x1="22%" y1="0%" x2="78%" y2="100%">
+            <stop stop-color="#fffcca"/>
+            <stop offset=".52" stop-color="#ffc137"/>
+            <stop offset="1" stop-color="#cd640e"/>
+        </linearGradient>
+        <linearGradient id="fire-fire" x1="22%" y1="0%" x2="78%" y2="100%">
+            <stop stop-color="#ffdf5a"/>
+            <stop offset=".52" stop-color="#ff641e"/>
+            <stop offset="1" stop-color="#e11b43"/>
+        </linearGradient>
+    </defs>
+    <path fill="url(#fire-fire)" stroke="#ee5818" stroke-width="2" d="M15 60Q2 47 17 29Q17 38 23 38C19 18 55 25 45 6Q68 11 61 28Q70 26 71 18Q85 29 75 44Q86 40 84 34C97 62 69 76 56 70C85 52 62 42 45 46Q23 51 26 69Z"/>
+    <path fill="url(#fire-amber)" d="M23 53C19 32 55 34 53 18Q60 26 52 35Q60 38 68 31L63 42Q82 44 81 60C76 36 34 43 26 64Z"/>
+    <path fill="url(#fire-fire)" d="M78 46C110 78 20 98 8 66Q2 53 14 46Q7 58 23 63C49 71 83 61 78 46Z"/>
+    <path fill="#ffe982" d="M12 56Q35 81 84 54Q57 79 24 68Z"/>
+    <path fill="#ff7e19" d="M30 83Q51 85 60 77Q55 89 30 83M10 36Q5 30 16 18Q12 25 10 36"/>
+    <path fill="white" d="M41 55L44 46L47 55L55 58L47 60L44 68L41 60L33 58Z"/>
+</svg>

@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="zh-CN">
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>晨曦谷 · 本机好友世界联调</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            margin: 0;
+            min-height: 100dvh;
+            display: grid;
+            place-items: center;
+            background: #eef7ef;
+            color: #245755;
+            font: 600 15px system-ui;
+        }
+        main {
+            width: min(100%, 51dvh, 430px);
+            text-align: center;
+        }
+        h1 {
+            margin: 5px 0;
+            font-size: 21px;
+        }
+        canvas {
+            background: url(/meadow.png) center/cover;
+            width: 100%;
+            border-radius: 24px;
+            touch-action: none;
+            display: block;
+            cursor: crosshair;
+            box-shadow: 0 8px 30px #19443f20;
+        }
+        button,
+        a {
+            color: #17625b;
+            background: white;
+            padding: 10px 14px;
+            border-radius: 22px;
+            border: none;
+            text-decoration: none;
+            font: inherit;
+            cursor: pointer;
+        }
+        button:disabled {
+            opacity: 0.55;
+        }
+        #claim {
+            background: #0a887d;
+            color: white;
+        }
+        nav {
+            display: flex;
+            justify-content: center;
+            gap: 6px;
+            margin: 8px 0;
+        }
+        p {
+            margin: 8px 0;
+        }
+    </style>
+    <main>
+        <h1>晨曦谷 · 本机联调</h1>
+        <nav id="seats"></nav>
+        <p id="info">选择席位，另开窗口选择不同席位</p>
+        <canvas width="780" height="1386"></canvas>
+        <p id="tip">点击地面移动，靠近果冻王自动攻击</p>
+        <nav>
+            <button id="leave" disabled>离开</button>
+            <button id="claim" disabled>暂无掉落</button>
+            <a href="/" target="_blank" rel="noopener">新开窗口</a>
+        </nav>
+    </main>
+    <script type="module">
+        const el = (id) => document.getElementById(id);
+        const field = document.querySelector('canvas'),
+            g = field.getContext('2d');
+        g.scale(2, 2);
+        g.textAlign = 'center';
+        g.font = 'bold 15px system-ui';
+        const hero = new Image(),
+            jelly = new Image();
+        hero.src = '/hero.png';
+        jelly.src = '/jelly.png';
+        let current,
+            seq = 0;
+        function draw(state, id) {
+            const b = state.boss;
+            g.clearRect(0, 0, 390, 693);
+            g.drawImage(jelly, b.x - 63, b.y - 63, 126, 126);
+            g.fillStyle = '#673837';
+            g.fillRect(b.x - 52, b.y - 60, 104, 8);
+            g.fillStyle = '#ff7652';
+            g.fillRect(b.x - 52, b.y - 60, (104 * b.hp) / b.max, 8);
+            g.fillStyle = '#263948';
+            g.fillText('果冻王 ' + b.hp + ' / ' + b.max, b.x, b.y - 66);
+            for (const p of state.players) {
+                if (p.cooldown > 400) {
+                    g.strokeStyle = '#e3ffff';
+                    g.lineWidth = 5;
+                    g.beginPath();
+                    g.moveTo(p.x, p.y);
+                    g.lineTo(b.x, b.y);
+                    g.stroke();
+                }
+                g.drawImage(hero, p.x - 44, p.y - 44, 88, 88);
+                g.fillStyle = p.id === id ? '#06726a' : '#43517d';
+                g.fillRect(p.x - 29, p.y - 55, 58, 20);
+                g.fillStyle = 'white';
+                g.fillText(
+                    p.id + ' 号' + (p.id === id ? ' · 我' : ''),
+                    p.x,
+                    p.y - 40,
+                );
+            }
+            el('info').textContent =
+                '第 ' +
+                state.wave +
+                ' 波　' +
+                state.players.length +
+                ' 人在线　我的金币 ' +
+                state.gold;
+            el('claim').textContent = state.drop
+                ? '领取 ' + state.drop + ' 金币'
+                : '暂无掉落';
+            el('claim').disabled = !state.drop;
+        }
+        function detach(message) {
+            current = null;
+            g.clearRect(0, 0, 390, 693);
+            el('leave').disabled = el('claim').disabled = true;
+            el('claim').textContent = '暂无掉落';
+            el('info').textContent = message;
+            for (const button of el('seats').children) button.disabled = false;
+        }
+        async function request(c, op, args = {}) {
+            const response = await fetch('/room', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    op,
+                    id: c.id,
+                    ticket: c.ticket,
+                    ...args,
+                }),
+                keepalive: op === 'leave',
+                signal: AbortSignal.timeout(3500),
+            });
+            if (!response.ok) throw Error('连接失效，请选择席位重新进入');
+            return response.json();
+        }
+        async function loop(c) {
+            if (current !== c) return;
+            try {
+                const command = c.next ?? ['poll'];
+                c.next = null;
+                const data = await request(c, ...command);
+                if (current !== c) return;
+                if (data.ticket) c.ticket = data.ticket;
+                c.dropWave = data.dropWave;
+                el('leave').disabled = false;
+                draw(data, c.id);
+                setTimeout(() => loop(c), 90);
+            } catch {
+                if (current === c) detach('连接中断或席位被接替，请重选');
+            }
+        }
+        for (let id = 1; id <= 4; id++) {
+            const button = document.createElement('button');
+            button.textContent = id === 1 ? '房主' : '队友 ' + id;
+            button.onclick = () => {
+                current = { id, next: ['join'] };
+                for (const b of el('seats').children) b.disabled = true;
+                loop(current);
+            };
+            el('seats').append(button);
+        }
+        field.onpointerdown = (e) => {
+            if (!current?.ticket || current.next?.[0] === 'claim') return;
+            const r = field.getBoundingClientRect();
+            current.next = [
+                'move',
+                {
+                    seq: ++seq,
+                    x: (390 * (e.clientX - r.left)) / r.width,
+                    y: (693 * (e.clientY - r.top)) / r.height,
+                },
+            ];
+        };
+        el('claim').onclick = () => {
+            if (current?.ticket)
+                current.next = ['claim', { dropWave: current.dropWave }];
+        };
+        function leave() {
+            if (current?.ticket) request(current, 'leave').catch(() => {});
+            detach('已离开，请选择席位进入');
+        }
+        el('leave').onclick = leave;
+        window.addEventListener('pagehide', leave);
+    </script>
+</html>

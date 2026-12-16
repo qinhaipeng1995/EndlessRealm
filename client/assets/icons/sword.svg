@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96" stroke-linejoin="round" stroke-linecap="round" role="img">
+    <title>晨风剑</title>
+    <defs>
+        <linearGradient id="sword-amber" x1="22%" y1="0%" x2="78%" y2="100%">
+            <stop stop-color="#fffcca"/>
+            <stop offset=".52" stop-color="#ffc137"/>
+            <stop offset="1" stop-color="#cd640e"/>
+        </linearGradient>
+        <linearGradient id="sword-sea" x1="22%" y1="0%" x2="78%" y2="100%">
+            <stop stop-color="#9bffee"/>
+            <stop offset=".52" stop-color="#12cfbd"/>
+            <stop offset="1" stop-color="#038090"/>
+        </linearGradient>
+        <linearGradient id="sword-sky" x1="22%" y1="0%" x2="78%" y2="100%">
+            <stop stop-color="#ffffff"/>
+            <stop offset=".52" stop-color="#d4f7ff"/>
+            <stop offset="1" stop-color="#7199d6"/>
+        </linearGradient>
+    </defs>
+    <path stroke="#733823" stroke-width="13" d="M16 80L37 59"/>
+    <path stroke="#139ba5" stroke-width="9" d="M16 80L37 59"/>
+    <path stroke="#78fadd" stroke-width="3" d="M19 72L24 77M25 66L30 71"/>
+    <path fill="url(#sword-sky)" stroke="#4984ab" stroke-width="3" d="M28 53L70 11L88 8L85 26L43 68Z"/>
+    <path fill="#fff" d="M29 53L70 13L86 10L35 59Z"/>
+    <path fill="url(#sword-sea)" d="M36 61L78 19L70 32L43 59Z"/>
+    <path fill="url(#sword-amber)" stroke="#b36721" stroke-width="2" d="M19 58Q12 56 19 47C26 36 34 45 40 56C51 62 60 70 49 77Q40 84 38 77Q45 70 31 65Q27 52 19 58Z"/>
+    <rect x="28" y="50" width="18" height="18" rx="4" transform="rotate(45 37 59)" fill="url(#sword-sea)" stroke="#ffec8e" stroke-width="4"/>
+    <circle cx="15" cy="81" r="8" fill="url(#sword-amber)" stroke="#b36721" stroke-width="2"/>
+    <path fill="white" d="M49 25L52 14L55 25L66 28L55 31L52 42L49 31L38 28Z"/>
+</svg>

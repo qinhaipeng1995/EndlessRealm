@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>晨曦谷 · 小游戏本地触控预览</title>
+<style>
+    html,body {margin:0;height:100%;background:#112c33;overflow:hidden}
+    body {display:grid;place-items:center}
+    canvas {display:block;height:100%;width:min(100vw,56.25vh);touch-action:none;user-select:none}
+</style>
+<canvas></canvas>
+<script>
+    const surface=document.querySelector('canvas');
+    const textures=/*TEXTURES*/{};
+    const slot=new URLSearchParams(location.search).get('player');
+    const seat=location.protocol==='http:' && /^[1-4]$/.test(slot)?Number(slot):1;
+    const prefix=seat===1?'browser-only.':'browser-only.p'+seat+'.';
+    function readLocal(key){
+        const value=localStorage.getItem(prefix+key);
+        if(value!==null || location.protocol!=='http:' || !key.endsWith('.party.v1'))return value;
+        const group='browser-only.room.'+key;
+        const room=localStorage.getItem(group)||String(Math.floor(100000+Math.random()*900000));
+        localStorage.setItem(group,room);
+        return JSON.stringify({seat,room});
+    }
+    const wx={
+        createCanvas:()=>surface,
+        createInnerAudioContext(){
+            const sound=new Audio();
+            const stop=()=>{sound.pause();sound.currentTime=0};
+            return {
+                set src(path){sound.src=textures[path]||path},
+                play(){sound.currentTime=0;return sound.play()},
+                stop,
+                onError(fn){sound.onerror=fn},
+                destroy(){sound.onerror=null;sound.pause();sound.removeAttribute('src');sound.load()}
+            };
+        },
+        createImage:()=>{
+            const img=new Image();
+            const set=Object.getOwnPropertyDescriptor(HTMLImageElement.prototype,'src').set;
+            Object.defineProperty(img,'src',{set(path){set.call(img,textures[path]||path)}});
+            return img;
+        },
+        getSystemInfoSync:()=>({windowWidth:surface.clientWidth,windowHeight:surface.clientHeight,pixelRatio:devicePixelRatio}),
+        getStorageSync:readLocal,
+        setStorageSync:(k,v)=>localStorage.setItem(prefix+k,v),
+        onWindowResize:fn=>addEventListener('resize',fn),
+        onHide:fn=>{addEventListener('pagehide',fn);document.addEventListener('visibilitychange',()=>{if(document.hidden)fn()})},
+        onShow:fn=>{addEventListener('pageshow',fn);document.addEventListener('visibilitychange',()=>{if(!document.hidden)fn()})}
+    };
+    const tt=wx;
+    if(location.protocol==='http:' && location.hostname==='127.0.0.1'){
+        wx.request=opts=>{
+            const controller=new AbortController();
+            fetch('/party',{method:opts.method,headers:opts.header,body:JSON.stringify(opts.data),
+                keepalive:opts.data.op==='leave',signal:controller.signal})
+                .then(async r=>opts.success({statusCode:r.status,data:await r.json()})).catch(opts.fail);
+            return {abort:()=>controller.abort()};
+        };
+    }
+    for(const [name,event] of Object.entries({Start:'pointerdown',Move:'pointermove',End:'pointerup',Cancel:'pointercancel'})){
+        wx['onTouch'+name]=fn=>surface.addEventListener(event,e=>{
+            if(name==='Start')surface.setPointerCapture(e.pointerId);
+            const r=surface.getBoundingClientRect();
+            fn({changedTouches:[{identifier:e.pointerId,clientX:e.clientX-r.left,clientY:e.clientY-r.top}]});
+        });
+    }
+</script>
+<script>/*GAME*/</script>
+</html>

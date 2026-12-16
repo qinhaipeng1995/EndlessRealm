@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-CN">
+    <meta charset="utf-8" /><meta
+        name="viewport"
+        content="width=device-width"
+    /><title>晨曦谷 · 界面样板</title>
+    <style>
+        body {
+            margin: 4% auto;
+            max-width: 1160px;
+            padding: 0 4%;
+            font: 16px system-ui;
+            color: #235452;
+            background: #f0f8f4;
+        }
+        h1 {
+            font-size: clamp(24px, 5vw, 42px);
+            margin: 0;
+        }
+        p {
+            margin: 8px 0 30px;
+        }
+        main {
+            display: grid;
+            gap: 26px;
+            grid-template-columns: repeat(
+                auto-fit,
+                minmax(min(280px, 100%), 1fr)
+            );
+        }
+        a {
+            font-weight: 700;
+            color: inherit;
+            text-decoration: none;
+        }
+        img {
+            width: 100%;
+            border-radius: 24px;
+            display: block;
+            margin-bottom: 10px;
+            box-shadow: 0 6px 17px #25593524;
+        }
+        p a {
+            float: right;
+        }
+    </style>
+    <h1>晨曦谷 · 界面样板</h1>
+    <p><a href="../index.html">试玩第一波 ↗</a>概念设计　/　点击看原图</p>
+    <main>
+        <a href="art/first-wave.png"
+            ><img src="art/first-wave.png" alt="first-wave" />01　初入晨曦谷</a
+        >
+        <a href="art/inventory.png"
+            ><img src="art/inventory.png" alt="inventory" />02　角色背包</a
+        >
+        <a href="art/upgrade.png"
+            ><img src="art/upgrade.png" alt="upgrade" />03　技能三选一</a
+        >
+        <a href="art/town.png"
+            ><img src="art/town.png" alt="town" />04　晨曦之城</a
+        >
+        <a href="art/map.png"
+            ><img src="art/map.png" alt="map" />05　世界地图</a
+        >
+        <a href="art/forge.png"
+            ><img src="art/forge.png" alt="forge" />06　铁匠铺</a
+        >
+    </main>
+</html>

@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96" stroke-linejoin="round" stroke-linecap="round" role="img">
+    <title>晨风星杖</title>
+    <defs>
+        <linearGradient id="amber" x1="16%" x2="75%" y1="0%" y2="100%">
+            <stop stop-color="#fffbd2"/><stop offset=".53" stop-color="#ffc239"/><stop offset="1" stop-color="#dc770b"/>
+        </linearGradient>
+        <linearGradient id="aqua" x1="20%" x2="80%" y2="95%">
+            <stop stop-color="#cafffd"/><stop offset=".48" stop-color="#27d8f4"/><stop offset="1" stop-color="#3455da"/>
+        </linearGradient>
+        <linearGradient id="grip">
+            <stop stop-color="#573897"/><stop offset=".38" stop-color="#bc8cef"/><stop offset="1" stop-color="#533093"/>
+        </linearGradient>
+    </defs>
+    <g transform="rotate(41 48 48)" stroke="#522d6b" stroke-width="2.8">
+        <rect x="43" y="30" width="10" height="60" rx="4" fill="url(#grip)"/>
+        <path d="M41 79h14l-1 8-6 6-6-6Z" fill="url(#amber)"/>
+        <path d="M43 58l10-4m-10 13 10-4m-10 13 10-4" stroke="#ffd769"/>
+        <path d="M25 23q3 15 23 15t23-15q4 20-17 23v4H42v-4Q21 43 25 23Z" fill="url(#amber)"/>
+        <path d="M48-4 55 9 70 12 60 24 62 39 48 32 34 39 36 24 26 12 41 9Z" fill="url(#amber)"/>
+        <path d="M48 6l5 9 9 2-7 6 2 8-9-4-9 4 2-8-7-6 9-2Z" fill="url(#aqua)" stroke="#fefada" stroke-width="1.8"/>
+        <path d="M48 11l-3 7-5 1" stroke="white" fill="none"/>
+        <circle cx="48" cy="43" r="5" fill="url(#aqua)"/>
+    </g>
+    <path d="M33 10l2 6 6 2-6 2-2 6-2-6-6-2 6-2ZM79 50l2 7 7 2-7 2-2 7-2-7-7-2 7-2Z" fill="#fffbd7" stroke="#ffd255" stroke-width="1.5"/>
+</svg>

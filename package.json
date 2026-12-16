@@ -1,0 +1,40 @@
+{
+  "devDependencies": {
+    "esbuild": "^0.25.12",
+    "playwright-core": "^1.56.1",
+    "prettier": "^3.6.2",
+    "typescript": "^5.9.3"
+  },
+  "type": "module",
+  "scripts": {
+    "bake:mini": "node tools/bake-mini.mjs && node tools/bake-mini-gear.mjs",
+    "build:mini": "tsc && node tools/build-mini.mjs",
+    "check:mini": "npm run build:mini && node tests/mini-ui.mjs && node tests/mini-party-ui.mjs",
+    "build": "tsc && esbuild client/main.ts --bundle --minify --outfile=client/play.js",
+    "patrol": "node tests/patrol.mjs",
+    "pace": "node tests/pace.mjs",
+    "check:edge": "node tests/ui.mjs && node tests/adventure.mjs && node tests/mage.mjs && node tests/camp-ui.mjs",
+    "party:pace": "node tests/party-pace.mjs",
+    "party": "node server/party.mjs",
+    "build:art": "node tools/encode-art.mjs",
+    "build:regions": "node tools/bake-regions.mjs",
+    "check:regions": "node tests/region-ui.mjs",
+    "check:elites": "node tests/elite-ui.mjs",
+    "check:ruins": "node tests/ruin-ui.mjs",
+    "check:fronts": "node tests/front-ui.mjs",
+    "check:enemies": "node tests/enemy-ui.mjs",
+    "check:biomes": "node tests/biome-ui.mjs",
+    "check:pickup": "node tests/pickup-ui.mjs && node tests/pickup-party.mjs",
+    "check:art": "node tests/art-ui.mjs",
+    "check:effects": "node tests/effects-ui.mjs",
+    "check:realms": "node tests/realm-ui.mjs",
+    "check:wear": "node tests/outfit-atlas.mjs && node tests/wear-ui.mjs && node tests/mage-model.mjs",
+    "check:party": "node tests/party-ui.mjs",
+    "trial": "node server/sync.mjs",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "dependencies": {
+    "@types/three": "^0.180.0",
+    "three": "^0.180.0"
+  }
+}

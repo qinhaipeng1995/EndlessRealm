@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96" stroke-linejoin="round" stroke-linecap="round" role="img">
+    <title>护盾</title>
+    <defs>
+        <linearGradient id="shield-amber" x1="22%" y1="0%" x2="78%" y2="100%">
+            <stop stop-color="#fffcca"/>
+            <stop offset=".52" stop-color="#ffc137"/>
+            <stop offset="1" stop-color="#cd640e"/>
+        </linearGradient>
+        <linearGradient id="shield-sea" x1="22%" y1="0%" x2="78%" y2="100%">
+            <stop stop-color="#9bffee"/>
+            <stop offset=".52" stop-color="#12cfbd"/>
+            <stop offset="1" stop-color="#038090"/>
+        </linearGradient>
+        <linearGradient id="shield-sky" x1="22%" y1="0%" x2="78%" y2="100%">
+            <stop stop-color="#ffffff"/>
+            <stop offset=".52" stop-color="#d4f7ff"/>
+            <stop offset="1" stop-color="#7199d6"/>
+        </linearGradient>
+    </defs>
+    <path fill="url(#shield-sky)" stroke="#357e9b" stroke-width="3" d="M48 6Q63 19 85 19L83 48Q79 74 48 90Q17 74 13 48L11 19Q33 19 48 6Z"/>
+    <path fill="url(#shield-sea)" stroke="#169293" stroke-width="3" d="M48 17Q61 26 76 27L74 47Q70 67 48 80Q26 67 22 47L20 27Q35 26 48 17Z"/>
+    <path fill="#2066aa" opacity=".5" d="M48 18Q63 28 75 28L73 47Q69 66 48 79Z"/>
+    <path fill="url(#shield-amber)" stroke="#fff9cf" stroke-width="2" d="M48 24L54 40L68 46L54 52L48 69L42 52L28 46L42 40Z"/>
+    <path fill="#fff" d="M48 28V46H31L43 41Z"/>
+</svg>

@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96" stroke-linejoin="round" stroke-linecap="round" role="img">
+    <title>金币</title>
+    <defs>
+        <linearGradient id="coin-amber" x1="22%" y1="0%" x2="78%" y2="100%">
+            <stop stop-color="#fffcca"/>
+            <stop offset=".52" stop-color="#ffc137"/>
+            <stop offset="1" stop-color="#cd640e"/>
+        </linearGradient>
+        <linearGradient id="coin-gold" x1="22%" y1="0%" x2="78%" y2="100%">
+            <stop stop-color="#ffef84"/>
+            <stop offset=".52" stop-color="#f99e1a"/>
+            <stop offset="1" stop-color="#a44712"/>
+        </linearGradient>
+    </defs>
+    <g transform="rotate(24 48 48)">
+        <ellipse cx="51" cy="48" rx="36" ry="42" fill="url(#coin-gold)" stroke="#c06c16" stroke-width="2"/>
+        <path stroke="#b55e1c" stroke-width="3" d="M73 24L79 24M79 36H85M80 48H86M78 61H84M72 73H78"/>
+        <ellipse cx="44" cy="48" rx="35" ry="41" fill="url(#coin-amber)" stroke="#ffea84" stroke-width="2"/>
+        <ellipse cx="44" cy="48" rx="27" ry="32" fill="url(#coin-gold)" stroke="#d78215" stroke-width="3"/>
+        <path fill="url(#coin-amber)" stroke="#ce7415" stroke-width="2" d="M44 22L51 39L65 47L51 55L44 74L36 56L23 48L36 40Z"/>
+        <path fill="#fff4ac" d="M44 25V48H25L37 41Z"/>
+        <path fill="none" stroke="#fffbe0" stroke-width="4" d="M15 37Q22 15 39 13"/>
+    </g>
+    <path fill="#fff" d="M68 20L71 8L74 20L84 23L74 26L71 36L68 26L57 23Z"/>
+</svg>

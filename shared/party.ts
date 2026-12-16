@@ -1,0 +1,281 @@
+import { mergeBossRecords } from './bossRecords.ts';
+import {
+    linkFronts,
+    frontKey,
+    frontGroups,
+    attach,
+    capture,
+    freshFront,
+    type Fronts,
+} from './fronts.ts';
+import { Battle, distance, type Point } from './battle.ts';
+import { stepTeamWaves, createWaves, stepWaves } from './waves.ts';
+import { safePoint } from './navigation.ts';
+import { restoreGear } from './equipment.ts';
+import { restoreDrops } from './drops.ts';
+import { restoreLost, onDeath } from './lost.ts';
+import { createWorld } from './world.ts';
+import type { BaseJob } from '../configs/skills.ts';
+
+export type Party = {
+    version: 1;
+    seed: number;
+    tick: number;
+    fronts: Fronts;
+    members: Record<number, Battle>;
+};
+export type PartyInput = Point & { rescue?: boolean };
+export const TEAM = {
+    size: 4,
+    down: 15000,
+    channel: 3000,
+    radius: 68,
+    shield: 3000,
+} as const;
+export function createParty(seed: number): Party {
+    if (!Number.isSafeInteger(seed)) throw Error('世界种子无效');
+    return { version: 1, seed: seed >>> 0, tick: 0, fronts: {}, members: {} };
+}
+function checkSeat(seat: number) {
+    if (!Number.isInteger(seat) || seat < 1 || seat > TEAM.size)
+        throw Error('席位超出范围');
+}
+// 仅共享地形探索、波次和敌人，个人目标点及领过的宝箱不能跟随队友。
+function share(member: Battle, arena: Battle) {
+    member.world.explored = arena.world.explored;
+    member.front = arena.front;
+    member.waves = arena.waves;
+    member.wave = arena.wave;
+    member.enemies = arena.enemies;
+}
+export function addMember(p: Party, seat: number, job: BaseJob) {
+    checkSeat(seat);
+    if (p.members[seat]) return p.members[seat];
+    if (job !== '法师' && job !== '剑士') throw Error('职业无效');
+    const b = new Battle(job);
+    b.world = createWorld(p.seed);
+    const host = Object.values(p.members)[0];
+    if (host) {
+        // 优先分开出生，避免多位玩家在同一个位置互相遮挡。
+        const players = Object.values(p.members);
+        const points = [
+            [-64, 0],
+            [72, 0],
+            [0, -89],
+            [0, 92],
+            [-84, 82],
+            [84, 82],
+        ].map(([x, y]) =>
+            safePoint(b.world, { x: host.player.x + x, y: host.player.y + y }),
+        );
+        b.player =
+            points.find((t) =>
+                players.every((p) => distance(t, p.player) > 60),
+            ) ?? points[0];
+        share(b, host);
+        b.started = host.started;
+    } else {
+        b.enemies = [];
+        b.waves = createWaves();
+        stepWaves(b, 0);
+    }
+    linkFronts(b, p.fronts);
+    p.members[seat] = b;
+    return b;
+}
+export function restoreParty(raw: unknown): Party {
+    const saved = raw as Party;
+    if (
+        saved?.version !== 1 ||
+        !saved.members ||
+        !Number.isSafeInteger(saved.tick) ||
+        saved.tick < 0
+    )
+        throw Error('队伍存档损坏');
+    const result = createParty(saved.seed);
+    result.tick = saved.tick;
+    result.fronts = structuredClone(saved.fronts ?? {});
+    let arena: Battle | undefined;
+    for (const [key, state] of Object.entries(saved.members)) {
+        const seat = Number(key);
+        checkSeat(seat);
+        if (
+            String(seat) !== key ||
+            state.world?.seed !== result.seed ||
+            !Array.isArray(state.enemies) ||
+            !state.waves ||
+            !Number.isFinite(state.player?.x) ||
+            !Number.isFinite(state.player?.y) ||
+            !Number.isFinite(state.hp) ||
+            state.hp < 0 ||
+            !Array.isArray(state.ranks) ||
+            state.ranks.length !== 3 ||
+            ![
+                '剑士',
+                '法师',
+                '御剑使',
+                '血怒战士',
+                '元素术士',
+                '星界召唤师',
+            ].includes(state.job)
+        )
+            throw Error('角色存档异常');
+        const b = new Battle();
+        for (const k of Object.keys(b)) {
+            if (Object.hasOwn(state, k))
+                Reflect.set(b, k, structuredClone(Reflect.get(state, k)));
+        }
+        if (
+            !Number.isFinite(b.downMs) ||
+            b.downMs < 0 ||
+            b.downMs > TEAM.down ||
+            !Number.isFinite(b.rescueMs) ||
+            b.rescueMs < 0 ||
+            b.rescueMs >= TEAM.channel ||
+            (b.hp > 0 && b.downMs > 0)
+        )
+            throw Error('救援记录异常');
+        b.bossRecords = mergeBossRecords(state.bossRecords);
+        b.inventory = restoreGear(state.inventory);
+        b.drops = restoreDrops(state.drops, b.inventory, b.world);
+        b.lost = restoreLost(state.lost, b.inventory, b.drops);
+        if (!arena) arena = b;
+        else b.world.explored = arena.world.explored;
+        if (b.front && result.fronts[b.front])
+            attach(b, b.front, result.fronts[b.front]);
+        else if (arena !== b) share(b, arena);
+        linkFronts(b, result.fronts);
+        result.members[seat] = b;
+    }
+    return result;
+}
+function clearHelp(b: Battle) {
+    b.rescueMs = 0;
+    b.rescuerSeat = 0;
+}
+function fail(b: Battle) {
+    clearHelp(b);
+    b.downMs = 0;
+    onDeath(b.lost, b.inventory, b.player);
+    b.checkpoint++;
+}
+type Online = { seat: number; b: Battle; input: PartyInput };
+function assist(members: Battle[], online: Online[], ms: number) {
+    const used = new Set<number>();
+    for (const b of members) {
+        if (!b.downMs) continue;
+        const remaining = Math.min(ms, b.downMs);
+        b.downMs -= remaining;
+        const helper =
+            online.some((o) => o.b === b) &&
+            online.find(
+                (o) =>
+                    o.b.hp > 0 &&
+                    o.input.rescue === true &&
+                    !used.has(o.seat) &&
+                    distance(o.b.player, b.player) <= TEAM.radius,
+            );
+        if (!helper) clearHelp(b);
+        else {
+            used.add(helper.seat);
+            if (helper.seat !== b.rescuerSeat) clearHelp(b);
+            b.rescuerSeat = helper.seat;
+            b.rescueMs += remaining;
+        }
+        if (b.rescueMs >= TEAM.channel) {
+            clearHelp(b);
+            b.hp = Math.ceil(b.maxHealth / 2);
+            b.downMs = 0;
+            b.shield = TEAM.shield;
+            b.checkpoint++;
+        } else if (!b.downMs) fail(b);
+    }
+}
+function simulate(p: Party, members: Battle[], online: Online[], ms: number) {
+    const first = members[0];
+    if (!first.front) {
+        first.front = frontKey(first.player);
+        p.fronts[first.front] ??= capture(first);
+    }
+    const live: Battle[] = [];
+    for (const { b, input } of online) {
+        if (b.hp <= 0) continue;
+        b.started = true;
+        b.advanceActor(ms, input);
+        live.push(b);
+    }
+    if (!live.length) {
+        assist(members, online, ms);
+        return;
+    }
+    const groups = frontGroups(live);
+    for (const [key, group] of groups) {
+        const state = (p.fronts[key] ??= freshFront(group[0], key, group));
+        for (const b of group) attach(b, key, state);
+        const arena = group[state.waves.batch % group.length];
+        const hits = stepTeamWaves(
+            arena,
+            ms,
+            group.map((b) => b.player),
+        );
+        p.fronts[key] = capture(arena);
+        for (const [i, b] of group.entries()) {
+            attach(b, key, p.fronts[key]);
+            b.takeHit(hits[i]);
+        }
+    }
+    // 在本步已存在的倒地记录上推进救援；新倒地的成员从下一步起倒计时。
+    assist(members, online, ms);
+    for (const b of live) {
+        if (b.hp) continue;
+        b.clearCast();
+        b.awakened = 0;
+        b.effects = [];
+        if (live.some((peer) => peer.hp > 0)) {
+            b.downMs = TEAM.down;
+            b.checkpoint++;
+        } else fail(b);
+    }
+    for (const [key, group] of groups) {
+        const credits = group.map((b) => b.inventory.kills);
+        for (const b of group) {
+            if (!b.hp) continue;
+            attach(b, key, p.fronts[key]);
+            b.act(group);
+            p.fronts[key] = capture(b);
+        }
+        for (const [i, b] of group.entries()) {
+            if (!b.hp) continue;
+            b.settle(ms, b.inventory.kills - credits[i]);
+            if (b.world.waypoint && distance(b.player, b.world.waypoint) < 25)
+                delete b.world.waypoint;
+        }
+    }
+    for (const b of members) {
+        const key = b.front || frontKey(b.player);
+        if (p.fronts[key]) attach(b, key, p.fronts[key]);
+    }
+}
+export function tickParty(
+    p: Party,
+    ms: number,
+    inputs: Record<number, PartyInput>,
+) {
+    if (!Number.isFinite(ms) || ms <= 0) return;
+    const members = Object.values(p.members);
+    const online: Online[] = [];
+    for (const [key, b] of Object.entries(p.members)) {
+        const seat = Number(key),
+            input = inputs[seat];
+        if (!input || !Number.isFinite(input.x) || !Number.isFinite(input.y))
+            continue;
+        online.push({ seat, b, input });
+    }
+    if (!online.length) return;
+    p.tick++;
+    while (ms > 0) {
+        const dt = Math.min(ms, 50);
+        simulate(p, members, online, dt);
+        ms -= dt;
+    }
+}

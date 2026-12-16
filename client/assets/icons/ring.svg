@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96" stroke-linejoin="round" stroke-linecap="round" role="img">
+    <title>戒指</title>
+    <defs>
+        <linearGradient id="ring-amber" x1="22%" y1="0%" x2="78%" y2="100%">
+            <stop stop-color="#fffcca"/>
+            <stop offset=".52" stop-color="#ffc137"/>
+            <stop offset="1" stop-color="#cd640e"/>
+        </linearGradient>
+        <linearGradient id="ring-gold" x1="22%" y1="0%" x2="78%" y2="100%">
+            <stop stop-color="#ffef84"/>
+            <stop offset=".52" stop-color="#f99e1a"/>
+            <stop offset="1" stop-color="#a44712"/>
+        </linearGradient>
+        <linearGradient id="ring-violet" x1="22%" y1="0%" x2="78%" y2="100%">
+            <stop stop-color="#eaa8ff"/>
+            <stop offset=".52" stop-color="#9870ff"/>
+            <stop offset="1" stop-color="#4926c7"/>
+        </linearGradient>
+    </defs>
+    <ellipse cx="47" cy="53" rx="26" ry="32" fill="none" stroke="#b65a14" stroke-width="15" transform="rotate(35 47 53)"/>
+    <ellipse cx="45" cy="51" rx="26" ry="32" fill="none" stroke="url(#ring-amber)" stroke-width="13" transform="rotate(35 45 51)"/>
+    <path fill="none" stroke="#fff6be" stroke-width="3" d="M19 63Q22 76 34 78"/>
+    <path fill="url(#ring-gold)" d="M38 31L41 15L68 10L84 23L79 50L56 52Z"/>
+    <path fill="url(#ring-violet)" stroke="#ffe681" stroke-width="3" d="M39 25L51 8L76 10L86 30L65 50Z"/>
+    <path fill="#d6a8ff" d="M39 25L51 8L57 23L65 50Z"/>
+    <path fill="#ac86fc" d="M57 23L76 10L86 30Z"/>
+    <path fill="#fff" d="M51 8L75 11L57 14L42 24Z"/>
+    <path fill="#ffdc63" d="M22 17L26 5L29 17L40 20L29 23L26 35L22 23L11 20Z"/>
+</svg>
