@@ -24,14 +24,10 @@ import { drawStarPets, drawStarShot } from './starArt.ts';
 import { drawSites } from './guide.ts';
 import type { Battle, Point } from '../../shared/battle.ts';
 import { CHUNK_SIZE, regionAt, centerOf } from '../../shared/world.ts';
-import {
-    GRID,
-    propAt,
-    riverIndex,
-    riverX,
-} from '../../shared/navigation.ts';
+import { GRID, propAt, riverIndex, riverX } from '../../shared/navigation.ts';
 import { drawLandmarks } from './landmarkArt.ts';
 import { drawBrook } from './brook.ts';
+import { drawRoad } from './road.ts';
 import { enemySpec, type Enemy } from '../../shared/waves.ts';
 import { drawChainArt } from './chainArt.ts';
 import { drawElementRing } from './elementRings.ts';
@@ -103,7 +99,8 @@ function ground(g: Pen, b: Battle, images: Atlas) {
                 520,
             );
         }
-    drawBrook(g,b,images);
+    drawRoad(g, b, images);
+    drawBrook(g, b, images);
     if (Math.abs(p.x - 195) < 422 && Math.abs(p.y - 345) < 900)
         g.drawImage(images.meadow, -17, -19, 424, 730);
     const col = Math.floor(p.x / GRID),
@@ -120,6 +117,11 @@ function ground(g: Pen, b: Battle, images: Atlas) {
                 continue;
             g.save();
             g.translate(x, y);
+            g.save();
+            g.translate(-size * 0.09, -size * 0.085);
+            g.scale(size * 0.47, size * 0.14);
+            dot(g, 0, 0, 1, 'rgba(35,63,37,.12)');
+            g.restore();
             if (flip) g.scale(-1, 1);
             const art = biomeSprite(w, prop);
             if (art) {
@@ -247,7 +249,15 @@ function monster(
     const form = regionForm(e),
         bossAtlas = e.kind === 'elder' || e.kind === 'queen',
         jelly = e.kind === 'jelly' && !form;
-    const w = e.boss ? 111 : e.elite ? 75 : e.kind === 'sprinter' ? 45 : jelly ? 62 : 57,
+    const w = e.boss
+            ? 111
+            : e.elite
+              ? 75
+              : e.kind === 'sprinter'
+                ? 45
+                : jelly
+                  ? 62
+                  : 57,
         towards = e.x > p.x ? -1 : 1,
         face =
             e.warning?.type === 'dash'
@@ -428,14 +438,9 @@ export function drawField(
     );
     const face = b.facing;
     const hurt = hurtAge(b);
-    const idx = moving ? runFrame(walk.phase) : actorFrame(
-        b.hp <= 0,
-        !!b.pending,
-        arc?.time,
-        moving,
-        time,
-        hurt,
-    );
+    const idx = moving
+        ? runFrame(walk.phase)
+        : actorFrame(b.hp <= 0, !!b.pending, arc?.time, moving, time, hurt);
     const recoil = idx === HURT ? Math.sin((hurt * Math.PI) / 150) : 0;
     const pose = movingPose(b, walk, idx === DOWN ? undefined : arc);
     const size = idx >= IDLE ? 98 : 106;
@@ -447,7 +452,8 @@ export function drawField(
         p.y + pose.y + 28 - lift - pose.lift,
     );
     g.scale(face, 1);
-    if (moving) g.rotate(lean(!!b.pending, arc?.time, arc?.stage) * walk.weight);
+    if (moving)
+        g.rotate(lean(!!b.pending, arc?.time, arc?.stage) * walk.weight);
     g.translate(-size * 0.5, -size * (idx >= IDLE ? 0.935 : 0.91));
     g.scale(size / 444, size / 444);
     drawActor(g, images, b.isMage, idx);

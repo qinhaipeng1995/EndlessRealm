@@ -1,6 +1,5 @@
 import type { Battle } from '../../shared/battle.ts';
 import {
-    CHANNEL,
     bridgeBand,
     bridgeSlope,
     bridgeY,
@@ -25,22 +24,10 @@ function pool(
     y: number,
     side: number,
 ) {
-    // 水面半径与端点碰撞一致，绿色软岸延伸到草地。河身在上层覆盖半个源头。
     g.save();
     g.translate(x, y);
     g.scale(1, side);
-    const edge = CHANNEL + 14;
-    g.beginPath();
-    g.arc(0, 0, edge, 0, Math.PI * 2);
-    g.clip();
-    g.drawImage(image, -64, -72, 128, 144);
-    const bank = g.createRadialGradient(0, 0, CHANNEL - 5, 0, 0, edge);
-    bank.addColorStop(0, 'rgba(26,102,76,0)');
-    bank.addColorStop(0.32, 'rgba(31,110,66,.6)');
-    bank.addColorStop(0.62, '#88b432');
-    bank.addColorStop(1, '#b2d74d');
-    g.fillStyle = bank;
-    g.fillRect(-edge, -edge, 2 * edge, 2 * edge);
+    g.drawImage(image, 0, side > 0 ? 0 : 128, 256, 128, -64, -0.5, 128, 64);
     g.restore();
 }
 
@@ -61,7 +48,7 @@ export function drawBrook(
         for (const y of ENDS) {
             const x = riverX(seed, i, y);
             if (Math.abs(x - p.x) < 345 && Math.abs(y - p.y) < HALF_VIEW + 60)
-                pool(g, images.brook, x, y, y === SOUTH ? -1 : 1);
+                pool(g, images.headwater, x, y, y === SOUTH ? -1 : 1);
         }
     }
     const shear = typeof g.transform === 'function';

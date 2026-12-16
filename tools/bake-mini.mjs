@@ -9,7 +9,12 @@ const browser = await chromium.launch({ channel: 'msedge', headless: true });
 try {
     const page = await browser.newPage();
     for (const name of MINI.assets) {
-        if (['gear', 'ruin', 'land', 'spring', 'chests'].includes(name)) continue;
+        if (
+            ['gear', 'ruin', 'land', 'spring', 'chests', 'headwater'].includes(
+                name,
+            )
+        )
+            continue;
         if (process.argv.length > 2 && !process.argv.slice(2).includes(name))
             continue;
         const stateSheet = name.endsWith('_states');
@@ -181,6 +186,11 @@ try {
                     feather(0, h, 0.079);
                 }
                 if (name === 'brook') feather(w, 0, 0.18);
+                if (name === 'turf') {
+                    // 同一草地覆盖晨曦谷四周，降低黄绿色饱和度使过渡更柔和。
+                    g.fillStyle = 'rgba(196,214,153,.43)';
+                    g.fillRect(0, 0, w, h);
+                }
                 return c.toDataURL('image/webp', 0.93);
             },
             {
@@ -195,6 +205,61 @@ try {
         if (bytes.toString('ascii', 8, 12) !== 'WEBP') throw Error(name);
         await writeFile(dir + name + '.webp', bytes);
         console.log(name, bytes.length);
+    }
+    if (
+        process.argv.length === 2 ||
+        process.argv.some((n) => n === 'brook' || n === 'headwater')
+    ) {
+        const source = await readFile(dir + 'brook.webp');
+        const url = await page.evaluate(
+            async (src) => {
+                const img = new Image();
+                img.src = src;
+                await img.decode();
+                const canvas = document.createElement('canvas');
+                canvas.width = 256;
+                canvas.height = 288;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0);
+                const stream = ctx.getImageData(0, 0, 256, 288).data;
+                canvas.height = 256;
+                const caps = ctx.createImageData(256, 256);
+                // 两处断流端的纹理纵坐标与河流镜像周期对齐。将岸边绕半圆展开，水面保持连续。
+                for (let side = 0; side < 2; side++)
+                    for (let v = 0; v < 128; v++)
+                        for (let u = 0; u < 256; u++) {
+                            const x = u - 127.5,
+                                y = v + 0.5,
+                                radius = Math.hypot(x, y);
+                            if (radius >= 127.5) continue;
+                            const edge = Math.max(
+                                0,
+                                Math.min(1, (radius - 44) / 28),
+                            );
+                            const blend = edge * edge * (3 - 2 * edge);
+                            const dx =
+                                x * (1 - blend) + Math.sign(x) * radius * blend;
+                            const dy =
+                                y * (1 - blend) +
+                                Math.atan2(y, Math.abs(x)) * radius * blend;
+                            const sy = side === 0 ? Math.abs(4 - dy) : 94 + dy;
+                            const offset =
+                                (Math.round(sy) * 256 +
+                                    Math.round(127.5 + dx)) *
+                                4;
+                            const dest = ((side * 128 + v) * 256 + u) * 4;
+                            for (let c = 0; c < 4; c++)
+                                caps.data[dest + c] = stream[offset + c];
+                        }
+                ctx.putImageData(caps, 0, 0);
+                return canvas.toDataURL('image/webp', 0.94);
+            },
+            'data:image/webp;base64,' + source.toString('base64'),
+        );
+        await writeFile(
+            dir + 'headwater.webp',
+            Buffer.from(url.split(',')[1], 'base64'),
+        );
     }
     if (process.argv.length === 2 || process.argv.includes('land')) {
         const turf = await readFile('client/assets/turf.webp');

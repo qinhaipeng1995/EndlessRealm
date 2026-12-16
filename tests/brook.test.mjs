@@ -39,7 +39,10 @@ function trace(x, y, shear = true) {
         },
         drawImage(image, ...args) {
             if (image === 'bridge') bridges.push(state);
-            else if (args.length === 4) pools.push(state);
+            else if (image === 'headwater') {
+                assert.equal(args[1], state.y === -290 ? 0 : 128);
+                pools.push(state);
+            }
             else {
                 const [, sy, , sh, , , , dh] = args;
                 assert.ok(sy >= 0 && sh > 0 && sy + sh <= 288);
@@ -52,7 +55,7 @@ function trace(x, y, shear = true) {
     drawBrook(
         g,
         { player, world: { seed } },
-        { brook: 'brook', bridge: 'bridge' },
+        { brook: 'brook', headwater: 'headwater', bridge: 'bridge' },
     );
     assert.deepEqual(player, { x, y });
     assert.equal(depth, 0);

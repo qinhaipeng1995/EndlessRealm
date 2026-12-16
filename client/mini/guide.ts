@@ -11,6 +11,7 @@ import { ruinAt, ruinStage, type Ruin } from '../../shared/ruins.ts';
 import { regionAt, type Position } from '../../shared/world.ts';
 import { navigator } from '../../shared/route.ts';
 import { label, pill } from './hud.ts';
+import { landmarkAt } from '../../shared/landmarks.ts';
 
 type Pen = CanvasRenderingContext2D;
 const INK = 'rgba(14,54,74,.84)';
@@ -25,7 +26,7 @@ class Guide {
     front = '';
     banner = '';
     until = 0;
-    camps: Camp[] = [];
+    camps: (Camp & { shift: number })[] = [];
     ruins: Ruin[] = [];
     route = navigator();
     next?: Position;
@@ -62,7 +63,24 @@ class Guide {
         for (let i = this.cx - 1; i <= this.cx + 1; i++)
             for (let j = this.cy - 2; j <= this.cy + 2; j++) {
                 const c = campAt(w, i, j);
-                if (c) this.camps.push(c);
+                if (c) {
+                    // 只按初始地标布局让位，领奖后营地不会跳回原处。
+                    const site = landmarkAt(
+                        { seed: w.seed, explored: {} },
+                        i,
+                        j,
+                    );
+                    let shift = 0;
+                    if (
+                        site &&
+                        Math.abs(site.x - c.x) < 96 &&
+                        site.y - c.y < 78 &&
+                        site.y - c.y > -102
+                    ) {
+                        shift = site.x < c.x ? 45 : -45;
+                    }
+                    this.camps.push({ ...c, shift });
+                }
                 const r = ruinAt(w, i, j);
                 if (r && !this.ruins.includes(r)) this.ruins.push(r);
             }
@@ -166,12 +184,18 @@ export function drawSites(
                 'rgba(53,214,171,.11)',
                 close ? '#94fff0' : 'rgba(227,255,224,.65)',
             );
-            tile(g, images.camp, 2, 0, c.x, c.y, 95);
-            tile(g, images.camp, 2, 1, c.x + 58, c.y + 8, 48);
-            if (!w.completed?.[c.key])
-                tile(g, images.camp, 2, 2, c.x - 42, c.y + 8, 36);
-            tile(g, images.camp, 2, 3, c.x - 18, c.y + 14, 39);
-            if (!quiet && !close) badge(g, c.name, c.x, c.y - 93);
+            const x = c.x + c.shift;
+            tile(g, images.camp, 2, 0, x, c.y, c.shift ? 76 : 95);
+            if (c.shift) {
+                tile(g, images.camp, 2, 1, x, c.y + 28, 39);
+            } else {
+                tile(g, images.camp, 2, 1, c.x + 58, c.y + 8, 48);
+                if (!w.completed?.[c.key])
+                    tile(g, images.camp, 2, 2, c.x - 42, c.y + 8, 36);
+                tile(g, images.camp, 2, 3, c.x - 18, c.y + 14, 39);
+            }
+            if (!quiet && !close && Math.abs(x - p.x) < 149)
+                badge(g, c.name, x, c.y - 93);
         }
     const q = patrolInfo(w);
     if (q && !q.done && dist(q.target, p) < 775) {

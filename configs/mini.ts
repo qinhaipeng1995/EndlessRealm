@@ -21,6 +21,7 @@ export const MINI = {
         'region_forms',
         'turf',
         'brook',
+        'headwater',
         'bridge',
         'flora',
         'gear',
