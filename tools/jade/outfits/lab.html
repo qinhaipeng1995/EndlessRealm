@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>御剑使 · 三套八槽试穿</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f6f3ed;color:#24433f;font:14px/1.5 "Microsoft YaHei",sans-serif}
+main{max-width:1430px;margin:auto;padding:18px 3vw 24px}
+header,.line,figcaption,nav{display:flex;gap:6px;align-items:center;justify-content:space-between}
+h1{font:600 24px/1.3 SimSun,serif;margin:0}
+small,footer{font-size:12px;color:#657871}
+header{margin-bottom:14px}
+section{display:grid;grid-template-columns:1fr 322px;gap:18px;align-items:start}
+article{min-width:0}
+#pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#pair.solo{grid-template-columns:1fr;max-width:520px;margin:auto}
+figure{margin:0;border-radius:16px;overflow:hidden;background:radial-gradient(ellipse,#fbf6ed,#e3d6d1)}
+figcaption{padding:10px 14px;background:#e6e9e0;font-size:13px}
+#plate figcaption{background:#ede5d9}
+img,canvas{display:block;width:100%;aspect-ratio:780/930}
+canvas{touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+aside{background:#fffdf8;padding:14px;border-radius:16px;border:1px solid #e5ddce}
+button{font:inherit;color:#294640;border:1px solid #dfddd4;background:#fffdf8;min-height:36px;border-radius:9px;cursor:pointer;padding:4px 9px;white-space:nowrap}
+button:hover{border-color:#638076}
+button[aria-pressed=true],#play{background:#1e6157;border-color:transparent;color:white}
+#parts{display:grid;grid-template-columns:35px repeat(4,1fr);gap:6px;align-items:center;font-size:13px;margin:12px 0}
+#parts [data-suit="0"][aria-pressed=true],#suits :first-child[aria-pressed=true]{background:#315c98}
+#parts [data-suit="1"][aria-pressed=true],#suits :nth-child(2)[aria-pressed=true]{background:#704b96}
+#parts [data-suit="2"][aria-pressed=true],#suits :last-child[aria-pressed=true]{background:#4c7434}
+nav button,#poses button{flex:1}
+#poses{display:flex;gap:6px;flex:1}
+#angles,#controls{margin:10px 0}
+#controls{text-align:center}
+#angles button{padding:3px}
+input{accent-color:#23665b;min-width:0;flex:1}
+#frameText{width:68px;text-align:right;font-variant-numeric:tabular-nums}
+footer{padding-top:10px}
+@media(max-width:1020px){section{grid-template-columns:1fr}main{max-width:850px}aside{padding:12px}}
+@media(max-width:540px){
+    main{padding:12px 9px}h1{font-size:19px}body{font-size:13px}header{flex-wrap:wrap;margin-bottom:9px}
+    header nav{width:100%}button{padding:3px 5px}#pair,.line,nav,#poses{gap:4px}
+    figcaption{padding:6px 5px;font-size:11px}#angles{font-size:12px}#angles button{padding:0}
+    section{gap:10px}#parts{gap:5px}aside{padding:9px}small,footer{font-size:11px}figure{border-radius:10px}
+    #controls{flex-wrap:wrap;row-gap:8px}#poses{flex:1 0 80%}#play{flex:1}
+    #frame{flex:1 0 65%}
+}
+</style>
+<main>
+<header>
+<div><h1>御剑使 · 八槽试穿</h1><small>无尽荒境　/　JV01　B01–03　独立模型验收</small></div>
+<nav><button id="compare">原稿对照</button><button id="clay">白模</button><button id="high">高清</button><button id="low">轻量</button></nav>
+</header>
+<section>
+<article>
+<div id="pair">
+<figure id="plate"><figcaption><b>审定稿</b><span id="tag"></span></figcaption><img alt="所选整套的正面审定稿"></figure>
+<figure><figcaption><b>实时模型</b><span id="readout"></span></figcaption><canvas width="780" height="930"></canvas></figure>
+</div>
+<nav id="angles"></nav>
+<div class="line" id="controls"><button id="play">播放</button>
+<div id="poses"><button data-frame="1">站姿</button><button data-frame="13">持剑</button><button data-frame="25">举剑</button><button data-frame="55">跑步</button></div>
+<input id="frame" type="range" min="1" max="73" value="13" aria-label="逐帧"><span id="frameText"></span></div>
+<small role="status" id="status"></small>
+</article>
+<aside>
+<nav id="suits"></nav>
+<div id="parts"></div>
+<nav><button id="mix">混搭示例</button><button id="bare">全部卸下</button><button id="reset">恢复整套</button></nav>
+<footer>上衣包含肩饰、腰扣和双飘带。单件替换时，左图保留上次选择的整套原稿。</footer>
+</aside>
+</section>
+</main>
+<script src="lab.js"></script>
+</html>

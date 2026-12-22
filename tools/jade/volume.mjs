@@ -1,3 +1,4 @@
+import {jadeMaterial,elevatedView} from './light.mjs'
 import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js'
@@ -6,15 +7,20 @@ document.querySelector('main').append(r.domElement)
 r.setSize(960,960,false)
 c.position.set(0,0,700)
 c.lookAt(0,0,0)
+elevatedView(c)
 s.environment=new T.PMREMGenerator(r).fromScene(new RoomEnvironment()).texture
 s.environmentIntensity=.42
 for(const [x,y,z,p] of [[-300,480,370,1.65],[100,250,-230,3.6],[240,100,250,.42]]){
 const l=new T.DirectionalLight(0xffeddf,p);l.position.set(x,y,z);s.add(l)}
 const data=Uint8Array.from(atob(window.jade),a=>a.charCodeAt(0))
-const {scene:h}=await new GLTFLoader().parseAsync(data.buffer,'')
+const {scene:h,animations}=await new GLTFLoader().parseAsync(data.buffer,'')
 s.add(h)
-const clay=new T.MeshStandardMaterial({color:0xffeddc,side:T.DoubleSide})
-h.traverse(o=>{if(o.isMesh)o.material=new T.MeshBasicMaterial({map:o.material.map,side:T.DoubleSide})})
+const mixer=new T.AnimationMixer(h)
+for(const clip of animations)mixer.clipAction(clip).play()
+const eyelid=h.getObjectByName('Lids')
+document.body.dataset.rig=[h.getObjectByName('Face').skeleton.bones.length,animations[0].duration].join('/')
+const clay=new T.MeshStandardMaterial({color:0xa9a5a2,roughness:.84,side:T.DoubleSide})
+h.traverse(o=>{if(o.isMesh)o.material=jadeMaterial(o)})
 let yaw=0,drag,auto=false,t=0,live=false
 const canvas=r.domElement
 document.querySelector("input").oninput=e=>document.querySelector("img").style.opacity=e.target.value/100
@@ -25,7 +31,15 @@ document.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{
 if(i<4){auto=false;yaw=[0,-.28,1.57,Math.PI][i]}
 if(i===4)auto=!auto
 if(i===5)s.overrideMaterial=s.overrideMaterial?null:clay
-if(i===6)live=!live
+if(i===6){live=!live;if(!live)t=0}
+if(i===8){live=false;t=t===2.23?0:2.23}
+if(i===9||i===10){auto=false;yaw=i===9?-Math.PI/2:Math.PI/4}
+if(i===11){
+    const level=b.textContent==='平视检查'
+    c.updateProjectionMatrix()
+    if(!level)elevatedView(c)
+    b.textContent=level?'恢复俯角':'平视检查'
+}
 if(i===7)for(const key of ['Blade','Grip','Hilt']){const o=h.getObjectByName(key);o.visible=!o.visible}
 })
 let prev=0
@@ -35,10 +49,9 @@ if(live)t+=dt
 if(auto)yaw+=dt*.7
 h.rotation.y=yaw
 
-h.getObjectByName('Ponytail').rotation.z=.016*Math.sin(2*t)
-h.getObjectByName('Scarf').rotation.z=.018*Math.sin(2*t)
-for(const o of h.children)if(o.name.startsWith('Eye')&&!o.name.includes('_'))o.scale.y=1-.95*Math.max(0,1-Math.abs(t%4-3)*10)
-h.scale.y=1+.004*Math.sin(t*2)
+mixer.setTime(t)
+document.body.dataset.blink=eyelid.morphTargetInfluences[0].toFixed(3)
+document.body.dataset.motion=h.getObjectByName('Tip').quaternion.x.toFixed(5)
 r.render(s,c)
 document.body.dataset.tris=r.info.render.triangles
 })

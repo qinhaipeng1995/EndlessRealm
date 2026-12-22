@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>青玉白袍 · 御剑使 R2 造型审稿</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;max-width:1440px;padding:22px;background:#f4f1eb;color:#143f3e;font:15px/1.6 "Microsoft YaHei",sans-serif}
+h1,h2,h3,p,figure{margin:0}h1,h2,h3{font-family:"STSong","SimSun",serif;letter-spacing:.075em}
+h1{font-size:30px}h2{font-size:22px}header, .options, .bar, nav{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+header{padding:0 0 16px;border-bottom:1px solid #cfcbc1}
+small,header p,.note{color:#566960;font-size:13px}
+button{cursor:pointer;background:transparent;color:inherit;border:0;border-radius:24px;padding:7px 16px;font:inherit;white-space:nowrap}
+button[aria-pressed=true]{background:#145751;color:white}
+button:focus-visible{outline:2px solid #c48131}
+nav{background:#fffdf8;gap:1px;border-radius:30px;padding:3px;flex-wrap:nowrap}
+a{color:#145751;text-underline-offset:4px}
+section{padding:16px 0}
+#compare{background:#f4f1eb}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}
+.grid.side{grid-template-columns:repeat(4,minmax(0,1fr))}
+figure{background:#e1d7d2;border-radius:14px;overflow:hidden}
+figcaption{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:12px 15px 4px;font-weight:bold}
+figure:nth-child(3){background:#d3e7de}
+figure:last-child:not(:nth-child(3)){background:#e3e3da}
+.box{position:relative;aspect-ratio:780/930;overflow:hidden}
+.box img{position:absolute;left:0;top:0;width:100%}
+.box .ref{width:229%;top:4.13%;left:var(--x);clip-path:inset(0 var(--r) 0 var(--l))}
+label{display:flex;gap:10px;align-items:center}
+input{accent-color:#145751;width:min(42vw,320px)}
+output{width:44px}
+main{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;max-width:1200px;margin:14px auto}
+article{background:linear-gradient(170deg,#faf3df,#fffdf7 56%,#eae0cb);border:1px solid #ddd1b7;border-radius:16px;position:relative;aspect-ratio:390/693;container-type:inline-size;isolation:isolate}
+article .bar{position:absolute;top:4%;left:6%;right:6%;font-size:3.25cqw}
+article b{letter-spacing:.1em;color:#916023;font:600 4cqw Georgia,serif}
+article h3{position:absolute;top:9%;left:6%;font-size:6.4cqw}
+article:before{content:"";position:absolute;top:19%;left:5.5%;width:89%;aspect-ratio:1;border-radius:50%;background:linear-gradient(158deg,#b9e0d6,#f9f2dd);outline:1px solid #d8c59d;outline-offset:6px;z-index:-1}
+article:after{content:"";position:absolute;top:75%;height:3.6%;left:26%;width:55%;background:radial-gradient(ellipse,#53361a65,transparent 68%);filter:blur(3px);z-index:-1}
+article:nth-child(n+2):after{top:71.35%}
+article img{position:absolute;left:0;top:13.7%;width:100%}
+article nav{position:absolute;top:80%;left:50%;transform:translateX(-50%);font-size:3.45cqw}
+article button{padding:1.3cqw 3.55cqw}
+article p{position:absolute;left:6%;width:88%;top:88%;font-size:3.45cqw;border-top:1px solid #ccbc99;padding-top:2cqw}
+.fail{position:absolute;top:43%;width:100%;text-align:center}
+details{border-top:1px solid #cfcbc1;padding:12px 0}
+summary{cursor:pointer}
+details img{width:100%}
+@media(max-width:850px){
+    body{padding:12px;font-size:14px}
+    h1{font-size:23px}h2{font-size:19px}
+    header{justify-content:center;text-align:center}
+    .options{justify-content:center;width:100%}
+    button{padding:6px 12px}
+    .grid,.grid.side{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+    .grid:not(.side) figure:first-child{grid-column:1/3;width:66%;justify-self:center}
+    figcaption{padding:8px 8px 0;font-size:12px}figcaption small{font-size:11px}
+    main{grid-template-columns:1fr;max-width:440px}
+    .bar{justify-content:center}
+    article .bar{justify-content:space-between}
+    .note{font-size:12px}
+    #poses .bar.controls{position:sticky;top:0;background:#f4f1eb;z-index:4;padding:6px}
+}
+</style>
+<header>
+<div><h1>御剑使 · 青玉白袍</h1><p>JV01　/　A 批 R2　·　Blender 姿态概念稿，非游戏实机</p></div>
+<div class="options"><a href="#poses">看九个机位 ↓</a><nav class="material"><button>彩模</button><button>白模</button></nav></div>
+</header>
+<section id="compare">
+<div class="bar"><h2>站姿对照 · 轮廓与衣褶</h2><nav id="angle"><button>正面</button><button>侧面</button><button>背面</button></nav></div>
+<div class="grid">
+<figure><figcaption>原三视图<small>造型基准</small></figcaption><div class="box"><img class="ref" src="reference.png" alt="三视原稿"></div></figure>
+<figure><figcaption>R1<small>上版</small></figcaption><div class="box"><img id="prior" alt="上一版站姿"></div></figure>
+<figure><figcaption>R2<small id="caption"></small></figcaption><div class="box"><img id="current" alt="本版站姿"><img class="ref" id="mix" style="opacity:0" src="reference.png" alt=""></div></figure>
+<figure id="bare"><figcaption>R2<small>隐藏飘带</small></figcaption><div class="box"><img id="clear" alt="隐藏飘带检查肩线"></div></figure>
+</div>
+<div class="bar"><label>叠加到 R2 <input type="range" min="0" max="100" value="0"><output>0%</output></label>
+<span class="note">按身高近似对齐。侧面原稿未画出飘带，最右图供检查肩颈与袖腕。</span></div>
+</section>
+<section id="poses">
+<div class="bar controls"><h2>姿态审稿</h2><div class="options"><nav id="version"><button>R1</button><button>R2</button></nav><nav class="material"><button>彩模</button><button>白模</button></nav></div></div>
+<main></main>
+<p class="note">同一机位可切换版本和材质。握剑手为固定姿态，服装尚未拆分。九个机位为独立定姿，未验证连续动作。</p>
+</section>
+<details><summary>完整原三视图</summary><img src="reference.png" alt="青玉白袍完整原三视图"></details>
+<script>
+const $=selector=>document.querySelector(selector)
+const views=[
+    ['站姿与轮廓','对照马尾上卷、下巴与围巾的间距，转到背面查看两条飘带的翻边。',[['正面',1],['侧面',2],['背面',3],['斜前',4]]],
+    ['持剑与握点','查看护腕与掌根的衔接、四指握柄和剑刃角度。',[['正面',5],['斜前',6]]],
+    ['屈膝与举剑','检查剑刃与侧脸的距离、袍摆抬起的高度及两靴着地位置。',[['侧面',7],['正面',8],['斜后',9]]]
+]
+let version=1,angle=1,material=0
+const mode=()=>material?'clay':'pose'
+const file=(revision,frame)=>(revision?'':'../a1/')+mode()+'_000'+frame+'.png'
+function bind(nav,action){
+    const buttons=[...nav.children]
+    buttons.forEach((button,i)=>button.onclick=()=>action(i))
+    return i=>buttons.forEach((b,j)=>b.setAttribute('aria-pressed',i===j))
+}
+function show(img,path){
+    if(!img.nextElementSibling?.classList.contains('fail')){
+        img.insertAdjacentHTML('afterend','<div class="fail" hidden>当前图片未载入</div>')
+        img.onerror=()=>{img.hidden=true;img.nextElementSibling.hidden=false}
+        img.onload=()=>{img.hidden=false;img.nextElementSibling.hidden=true}
+    }
+    img.src=path
+}
+const cards=views.map(([title,note,angles],i)=>{
+    const card=document.createElement('article')
+    card.innerHTML='<div class="bar"><b></b><span></span></div><h3>'+title+'</h3><img><nav></nav><p>'+note+'</p>'
+    $('main').append(card)
+    const nav=card.querySelector('nav')
+    nav.innerHTML=angles.map(([name])=>'<button>'+name+'</button>').join('')
+    let selected=0
+    const active=bind(nav,j=>{selected=j;paint()})
+    function paint(){
+        const [name,id]=angles[selected]
+        active(selected)
+        card.querySelector('b').textContent='A0'+(i+1)+'　/　R'+(version+1)
+        card.querySelector('span').textContent=(material?'白模':'彩模')+' · 姿态概念稿'
+        const img=card.querySelector('img')
+        img.alt=title+' · '+name
+        show(img,file(version,id))
+    }
+    return paint
+})
+const selectAngle=bind($('#angle'),i=>{angle=i;compare()})
+const selectVersion=bind($('#version'),i=>{version=i;refresh()})
+const selectMaterial=[...document.querySelectorAll('.material')].map(nav=>bind(nav,i=>{material=i;refresh()}))
+function compare(){
+    const [x,l,r]=[[-.16,0,65],[-61.2,35,38],[-134.5,65,0]][angle]
+    for(const [key,n] of Object.entries({x,l,r}))$('#compare').style.setProperty('--'+key,n+'%')
+    $('.grid').classList.toggle('side',angle===1)
+    $('#bare').hidden=angle!==1
+    $('#caption').textContent=material?'精修白模':'精修彩模'
+    show($('#prior'),file(0,angle+1))
+    show($('#current'),file(1,angle+1))
+    show($('#clear'),'side_'+mode()+'.png')
+    selectAngle(angle)
+}
+function refresh(){
+    selectVersion(version)
+    selectMaterial.forEach(fn=>fn(material))
+    cards.forEach(fn=>fn())
+    compare()
+}
+$('input').oninput=e=>{
+    $('#mix').style.opacity=e.target.value/100
+    $('output').textContent=e.target.value+'%'
+}
+refresh()
+</script>
+</html>

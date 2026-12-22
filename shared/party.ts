@@ -223,6 +223,7 @@ function simulate(p: Party, members: Battle[], online: Online[], ms: number) {
             group.map((b) => b.player),
             sources,
             online.map((o) => o.b.player),
+            group,
         );
         p.fronts[key] = capture(arena);
         for (const [i, b] of group.entries()) {

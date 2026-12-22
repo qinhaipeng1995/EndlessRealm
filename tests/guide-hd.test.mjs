@@ -11,7 +11,7 @@ function setup(platform, network = 'wifi', missing = false) {
         images = {};
     for (const [group, list] of Object.entries({
         guide: ['guide_book'],
-        monsters: ['boss_states', 'creature_states'],
+        monsters: ['boss_states', 'creature_states', 'region_forms'],
         heroes: ['mage', 'hero_moves', 'hero_states'],
     })) {
         for (const n of list) {
@@ -48,6 +48,52 @@ function setup(platform, network = 'wifi', missing = false) {
     return { groups, decoded, images, events, hd };
 }
 for (const platform of ['wx', 'tt']) {
+    test(platform + ' 地域怪延迟解码，试炼切换职业和内存告警回退', async () => {
+        const { hd, decoded, groups, images, events } = setup(platform);
+        hd.update('field', false, undefined, [], [{}]);
+        await tick();
+        assert.equal(images.region_forms.width, 64);
+        hd.update('field', false, undefined, [], [{ variant: 4 }]);
+        await tick();
+        assert.equal(images.region_forms.width, 256);
+        hd.update('field', false, undefined, [], []);
+        assert.equal(images.region_forms.width, 256);
+        hd.update('guide', false);
+        await tick();
+        assert.equal(images.region_forms.width, 64);
+        hd.update('guide', true, 'region');
+        await tick();
+        assert.equal(images.region_forms.width, 256);
+        assert.equal(images.hero_states.width, 256);
+        assert.equal(images.mage.width, 256);
+        assert.equal(images.hero_moves.width, 64);
+        assert.equal(groups.filter((k) => k === 'monsters').length, 1);
+        assert.equal(decoded.filter((k) => k === 'region_forms').length, 2);
+        events.memory();
+        assert.equal(images.region_forms.width, 64);
+    });
+    test(
+        platform + ' 混合职业队伍同包补图，离队释放，内存不足回退',
+        async () => {
+            const { hd, groups, images, events } = setup(platform);
+            hd.update('field', false, undefined, [{ job: '剑士' }]);
+            await tick();
+            assert.equal(images.mage.width, 64);
+            hd.update('field', false, undefined, [{ job: '法师' }]);
+            await tick();
+            assert.equal(images.mage.width, 256);
+            assert.equal(images.hero_moves.width, 256);
+            assert.equal(groups.filter((x) => x === 'heroes').length, 1);
+            hd.update('field', false);
+            assert.equal(images.mage.width, 64);
+            hd.update('field', true, undefined, [{ job: '剑士' }]);
+            await tick();
+            assert.equal(images.hero_moves.width, 256);
+            events.memory();
+            assert.equal(images.hero_moves.width, 64);
+            assert.equal(images.mage.width, 64);
+        },
+    );
     test(
         platform +
             ' 静态手册只加载书页，演示按职业与招式补图，离开释放并复用已下载的包',

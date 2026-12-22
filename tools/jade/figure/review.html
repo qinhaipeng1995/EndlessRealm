@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>御剑使 · R5 实时校对</title>
+<style>
+*{box-sizing:border-box}
+body{max-width:1370px;margin:auto;padding:18px;background:#102929;color:#fff4db;font:16px system-ui}
+header,nav,section{display:flex;align-items:center;gap:10px}
+nav,header{flex-wrap:wrap;margin:10px 0 16px}
+header{justify-content:space-between}
+h1{font-size:24px;margin:0}
+a{color:#ffd881}button{border:1px solid #669485;border-radius:8px;background:#173b34;color:inherit;padding:8px 13px;cursor:pointer;font:inherit}
+button[aria-pressed=true]{background:#ffdfa1;color:#123c33}
+figure{margin:0;flex:1;min-width:0}
+figcaption{padding:7px 0;color:#cde4dc}
+figure div,canvas{background:#dfd5d1;position:relative;overflow:hidden;width:100%;aspect-ratio:1;display:block;border-radius:14px}
+canvas{touch-action:none;cursor:grab;background:radial-gradient(#f7eee7,#d4c9c4)}
+img{position:absolute;max-width:none}
+input{accent-color:#efbd68}
+#overlay{opacity:0;pointer-events:none}#mix{width:min(40vw,280px);vertical-align:middle}
+p{font-size:14px;color:#cde4dc}label{cursor:pointer}
+@media(max-width:620px){body{padding:12px}section{display:block}button{font-size:14px;padding:6px 9px}nav{gap:6px}}
+</style>
+<header><h1>御剑使 · R5 实时校对</h1><a href="index.html">进入装备页 →</a></header>
+<nav id="poses"><button>持剑</button><button>空手正面</button><button>空手侧面</button><button>空手背面</button></nav>
+<section>
+<figure><figcaption>原效果图</figcaption><div><img id="art" alt="原始造型参考"></div></figure>
+<figure><figcaption id="caption">正在载入</figcaption><div id="preview"><canvas width="960" height="960"></canvas><img id="overlay" alt=""></div></figure>
+</section>
+<nav id="angles"></nav>
+<label><input id="pitch" type="checkbox" checked> 轻微俯视</label>
+<label><input id="hide" type="checkbox"> 空手校对时隐藏飘带</label>
+<label>　原稿叠加 <input type="range" id="mix" min="0" max="100" value="0"> <output id="value">0%</output></label>
+<p>拖动右侧模型可转身。原稿固定，选择上方视图可恢复对应机位。</p>
+<script src="review.js"></script>
+</html>

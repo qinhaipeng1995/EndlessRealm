@@ -1,3 +1,5 @@
+import { WAVES } from '../../configs/waves.ts';
+import { regionForm } from '../regionForm.ts';
 import { FEEDBACK } from '../../configs/feedback.ts';
 import { ELITES } from '../../configs/elites.ts';
 import type { Battle, Point } from '../../shared/battle.ts';
@@ -77,6 +79,33 @@ function target(b: Battle) {
     return best;
 }
 
+export function regionalAdvice(e: Enemy, warning: boolean, p: Point) {
+    switch (regionForm(e)) {
+        case 1:
+            return Math.hypot(e.x - p.x, e.y - p.y) >
+                WAVES.regions[1].burstRange
+                ? '加速扑近'
+                : '推荐元素';
+        case 2:
+            return e.restored ? '回复已用' : '半血回血';
+        case 3:
+            return warning ? '走出冰爆圈' : '推荐物理';
+        case 4:
+            return warning ? '拉开躲喷火' : '推荐物理';
+        case 5:
+            return warning
+                ? e.followUp
+                    ? '一冲 · 侧移'
+                    : '二冲 · 侧移'
+                : e.followUp
+                  ? '还有一冲'
+                  : '推荐元素';
+        case 6:
+            return '紫盾用元素';
+        case 7:
+            return '蓝盾用物理';
+    }
+}
 export function drawCombatCues(g: CanvasRenderingContext2D, b: Battle) {
     if (!b.started || !b.hp) return;
     const e = target(b);
@@ -94,18 +123,20 @@ export function drawCombatCues(g: CanvasRenderingContext2D, b: Battle) {
             : '';
     const name = prefix ? prefix + '·' + spec.name : spec.name;
     const warning = nearbyWarning(e, b.player) ? e.warning : undefined;
-    const advice = warning
-        ? (affix?.hint ?? WARNINGS[warning.type])
-        : Math.abs(spec.physical - spec.elemental) < FEEDBACK.defenseGap &&
-            !e.boss
-          ? '拉开距离'
-          : spec.physical > spec.elemental
-            ? '推荐元素'
-            : spec.elemental > spec.physical
-              ? '推荐物理'
-              : e.boss
-                ? '留意震地'
-                : '拉开距离';
+    const advice =
+        regionalAdvice(e, !!warning, b.player) ??
+        (warning
+            ? (affix?.hint ?? WARNINGS[warning.type])
+            : Math.abs(spec.physical - spec.elemental) < FEEDBACK.defenseGap &&
+                !e.boss
+              ? '拉开距离'
+              : spec.physical > spec.elemental
+                ? '推荐元素'
+                : spec.elemental > spec.physical
+                  ? '推荐物理'
+                  : e.boss
+                    ? '留意震地'
+                    : '拉开距离');
     // 避开 y87 开始的巡查标签，右侧留给背包。
     g.save();
     g.textAlign = 'center';

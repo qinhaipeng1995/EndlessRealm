@@ -13,7 +13,14 @@ export const WAVES = {
         outerExtraBatch: 2,
         outerBudgetMs: 4200,
     },
-    swarm: { spacing: 30, speed: 24 },
+    swarm: {
+        version: 2,
+        passes: 3,
+        speed: 190,
+        // 开阔地按可见轮廓让位，过桥时只保留碰撞半径。
+        outline: { jelly: 22, normal: 21, sprinter: 17, heavy: 24, elite: 28, boss: 40 },
+        radius: { jelly: 14, normal: 17, sprinter: 15, heavy: 22, elite: 25, boss: 38 },
+    },
     introFullBatches: 2,
     introTailMinimumMs: 2000,
     introThinAt: 1,

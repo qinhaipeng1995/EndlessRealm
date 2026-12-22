@@ -21,7 +21,7 @@ const root = split
           ? 'build/guide_current'
           : 'build/guide';
 const base = split
-    ? 'build/integration_15_8_4'
+    ? 'build/integration_15_9_1'
     : stable
       ? 'build/integration_15_8_1'
       : release
@@ -34,15 +34,10 @@ if (split) {
     for (const dir of ['build/hd/cdn', 'build/subpackages/base']) {
         cpSync(join(base, dir), join(root, dir), { recursive: true });
     }
-    for (const platform of ['wx', 'tt']) {
-        const previous = join(root, 'build/mini', platform);
-        if (existsSync(previous)) {
-            const { renameSync } = await import('node:fs');
-            renameSync(
-                previous,
-                join(root, 'previous-' + platform + '-' + Date.now()),
-            );
-        }
+    const previous = join(root, 'build/mini');
+    if (existsSync(previous)) {
+        const { renameSync } = await import('node:fs');
+        renameSync(previous, join(root, 'previous-mini-' + Date.now()));
     }
 }
 for (const entry of [
@@ -62,18 +57,82 @@ for (const file of [
     'tests/guide-drill.test.mjs',
     'client/mini/assets/guide_book.webp',
 ])
-    cpSync(file, join(root, file));
-if (split) cpSync('client/mini/hd.ts', join(root, 'client/mini/hd.ts'));
+    cpSync(
+        join(
+            !existsSync(join(base, 'configs/ranged.ts'))
+                ? 'build/integration_15_9_1'
+                : '.',
+            file,
+        ),
+        join(root, file),
+    );
+if(existsSync(join(base,'configs/ranged.ts')))cpSync('client/mini/regionTrial.ts',join(root,'client/mini/regionTrial.ts'));
+if (split) {
+    for (const file of [
+        'shared/battle.ts',
+        'shared/survival.ts',
+        'shared/waves.ts',
+        'configs/ranged.ts',
+        'tools/pack-guide.mjs',
+        'tests/guide-ranged.test.mjs',
+    ])
+        cpSync(file, join(root, file));
+    mkdirSync(join(root, 'docs/art'), { recursive: true });
+    for (const name of [
+        'monster_common',
+        'monster_region',
+        'monster_moves',
+        'elite_guide_concept',
+        'monster_ranged',
+    ]) {
+        const file = 'docs/art/' + name + '.png';
+        cpSync(file, join(root, file));
+    }
+    cpSync(
+        join(base, 'server/traveler.mjs'),
+        join(root, 'server/traveler.mjs'),
+    );
+    const raw = join(root, 'build/hd/raw'),
+        cdn = join(root, 'build/hd/cdn');
+    mkdirSync(raw, { recursive: true });
+    for (const [name, file] of Object.entries(
+        JSON.parse(readFileSync(join(cdn, 'manifest.json'), 'utf8')),
+    )) {
+        cpSync(join(cdn, file.path), join(raw, name + '.webp'));
+    }
+    for (const args of [[], ['--hd']])
+        execFileSync(process.execPath, ['tools/pack-guide.mjs', ...args], {
+            cwd: root,
+            stdio: 'inherit',
+        });
+    const hdTool = readFileSync('tools/build-hd.mjs', 'utf8');
+    writeFileSync(join(root, 'tools/guide-manifest.mjs'), hdTool);
+    execFileSync(process.execPath, ['tools/guide-manifest.mjs', '--reuse','--manifest-only'], {
+        cwd: root,
+        stdio: 'inherit',
+    });
+    cpSync('client/mini/hd.ts', join(root, 'client/mini/hd.ts'));
+    cpSync('tests/guide-hd.test.mjs', join(root, 'tests/guide-hd.test.mjs'));
+    const test = join(root, 'tests/mini-ui.mjs');
+    const runDrill =
+        /        await screenshot\('chief'\);[\s\S]+?(?=        await chooseAt\(238, 103\);)/;
+    const checks = readFileSync('tests/mini-ui.mjs', 'utf8').match(
+        runDrill,
+    )?.[0];
+    if (!checks || !runDrill.test(readFileSync(test, 'utf8')))
+        throw Error('请核对分包演示测试入口');
+    writeFileSync(test, readFileSync(test, 'utf8').replace(runDrill, checks));
+}
 const config = join(root, 'configs/mini.ts');
 const src = readFileSync(config, 'utf8');
 if (!src.includes("'guide_book'"))
     writeFileSync(config, src.replace("'meadow',", "'meadow','guide_book',"));
-const run = () =>
+const run = (reuse = false) =>
     execFileSync(
         process.execPath,
         [
             'tools/build-mini.mjs',
-            ...(split ? ['--public-split', '--reuse'] : []),
+            ...(split ? ['--public-split', ...(reuse ? ['--reuse'] : [])] : []),
         ],
         {
             cwd: root,
@@ -142,7 +201,9 @@ try {
         .replace(
             'let bestiary: Bestiary | undefined;',
             `let bestiary: Bestiary | undefined = new Bestiary();
-            if(globalThis.guideExample){
+            if(globalThis.rangedExample){
+                bestiary.touch(236,330);bestiary.touch(195,565);bestiary.touch(195,284);bestiary.touch(195,560);
+            }else if(globalThis.guideExample){
                 bestiary.touch(154,108);
                 bestiary.touch(195,476);
                 bestiary.touch(195,284);
@@ -173,6 +234,14 @@ try {
             join(root, platform === 'wx' ? 'index.html' : 'tt.html'),
             html,
         );
+        if (split && platform === 'wx')
+            writeFileSync(
+                join(root, 'ranged.html'),
+                html.replace(
+                    '<script>',
+                    '<script>globalThis.rangedExample=true;',
+                ),
+            );
         if (platform === 'wx')
             writeFileSync(
                 join(root, 'drill.html'),
@@ -195,4 +264,4 @@ try {
 } finally {
     writeFileSync(path, original);
 }
-run();
+run(true);

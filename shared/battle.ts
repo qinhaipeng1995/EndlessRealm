@@ -77,7 +77,7 @@ export class Battle {
     wave = 1;
     hp: number = R.introHP;
     downMs = 0;
-    defeat: { enemy: string; move: NonNullable<Enemy['strike']>['type']; amount: number } | null = null;
+    defeat: { enemy: string; move: NonNullable<Enemy['strike']>['type'] | NonNullable<Enemy['ranged']>; amount: number } | null = null;
     #sources: Enemy[] = [];
     rescueMs = 0;
     rescuerSeat = 0;
@@ -827,10 +827,11 @@ export class Battle {
         if (!(damage > 0 && this.shield <= 0 && this.hurt <= 0 && this.hp > 0)) return;
         const before = this.hp;
         this.receive(damage);
-        if (!this.hp && source?.strike)
+        const move = source?.ranged ?? source?.strike?.type;
+        if (!this.hp && source && move)
             this.defeat = {
                 enemy: enemySpec(source).name,
-                move: source.strike.type,
+                move,
                 amount: before - this.hp,
             };
     }

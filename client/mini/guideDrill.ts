@@ -5,6 +5,8 @@ import { ELITES } from '../../configs/elites.ts';
 import type { BaseJob } from '../../configs/skills.ts';
 import { escapeRay } from './bossEscape.ts';
 import { MINI } from '../../configs/mini.ts';
+import { RANGED } from '../../configs/ranged.ts';
+import type { Shooter } from '../../shared/enemyProjectiles.ts';
 
 const STILL = { x: 0, y: 0 },
     NORTH = { x: 0, y: -1 },
@@ -37,6 +39,10 @@ export class GuideDrill {
     readonly trail: Float32Array;
     samples = 0;
     feedback = '';
+    readonly shooter?: Shooter;
+    private finishAt?: number;
+    fired = false;
+    readonly launch: { x: number; y: number; angle: number };
     get held() {
         return this.pointer !== undefined;
     }
@@ -63,46 +69,74 @@ export class GuideDrill {
         this.pointer = undefined;
         this.input.x = this.input.y = 0;
     }
-    constructor(job: BaseJob, elite: boolean, index: number, rage = false) {
-        this.rage = !elite && rage;
+    constructor(
+        job: BaseJob,
+        elite: boolean,
+        index: number,
+        rage = false,
+        shooter?: Shooter,
+    ) {
+        this.shooter = shooter;
+        this.rage = !shooter && !elite && rage;
         this.job = job;
         this.index = index;
         this.elite = elite;
         const kind = WAVES.leaders[index];
         const move = ELITES.moves[ELITES.rotation[index]];
-        this.name = elite ? move.name : WAVES.monsters[kind].name;
-        this.duration = elite ? move.warning : WAVES.attacks[kind].warning;
+        this.name = shooter
+            ? RANGED[shooter].name
+            : elite
+              ? move.name
+              : WAVES.monsters[kind].name;
+        this.duration = shooter
+            ? RANGED[shooter].cast + RANGED.duration
+            : elite
+              ? move.warning
+              : WAVES.attacks[kind].warning;
         this.trail = new Float32Array(
             2 * (1 + Math.ceil(this.duration / STEP)),
         );
         this.battle = this.spawn();
+        const attacker = this.battle.enemies[0];
+        this.launch = {
+            x: attacker.x,
+            y: attacker.y,
+            angle: attacker.cast?.angle ?? 0,
+        };
         // 首领可有多个安全出口，演示必须沿战斗层给出的箭头移动。
         const twin = elite && ELITES.rotation[index] === 'twin';
         this.path = escapeRay(this.battle) ?? (twin ? EAST : NORTH);
-        this.direction = elite
-            ? twin
-                ? '向右离开两个落点'
-                : '向上移出红圈'
-            : kind === 'queen'
-              ? '沿箭头斜走，穿过星落间隙'
-              : '沿青色箭头移出红圈';
+        this.direction = shooter
+            ? shooter === 'bean'
+                ? '横向移出种子的飞行路线'
+                : '避开中线，留意两侧月牙'
+            : elite
+              ? twin
+                  ? '向右离开两个落点'
+                  : '向上移出红圈'
+              : kind === 'queen'
+                ? '沿箭头斜走，穿过星落间隙'
+                : '沿青色箭头移出红圈';
         this.initial = { ...this.battle.player };
     }
     private spawn() {
         const b = new Battle(this.job, 2026);
         b.started = true;
         b.waves.wave = b.wave = 1;
-        b.waves.phase = this.elite ? 'fight' : 'boss';
+        b.waves.phase = this.elite || this.shooter ? 'fight' : 'boss';
         b.waves.batch = 100;
-        const kind = this.elite
-            ? (['jelly', 'guard', 'sprinter'] as const)[this.index]
-            : WAVES.leaders[this.index];
+        const kind = this.shooter
+            ? 'jelly'
+            : this.elite
+              ? (['jelly', 'guard', 'sprinter'] as const)[this.index]
+              : WAVES.leaders[this.index];
         const enemy: Enemy = {
             id: 1,
             x: b.player.x - 132,
             y: b.player.y,
             kind,
-            boss: !this.elite,
+            boss: !this.elite && !this.shooter,
+            ranged: this.shooter,
             elite: this.elite,
             affix: this.elite ? ELITES.rotation[this.index] : undefined,
             hp: this.rage ? Math.floor(WAVES.rage.hpThreshold / 100) : 100,
@@ -116,11 +150,23 @@ export class GuideDrill {
         stepWaves(b, 1);
         return b;
     }
+    get flightMs() {
+        return this.shooter
+            ? Math.max(
+                  0,
+                  Math.min(
+                      RANGED.duration,
+                      (this.finishAt ?? this.elapsed) -
+                          RANGED[this.shooter].cast,
+                  ),
+              )
+            : 0;
+    }
     get elapsed() {
         return this.battle.timer;
     }
     get resolved() {
-        return this.elapsed >= this.duration;
+        return this.finishAt !== undefined || this.elapsed >= this.duration;
     }
     replay(manual = false) {
         this.release();
@@ -130,6 +176,8 @@ export class GuideDrill {
         this.samples = 0;
         if (manual) this.record();
         this.feedback = '';
+        this.finishAt = undefined;
+        this.fired = false;
         this.dodging = false;
         this.hit = false;
         this.playing = !manual;
@@ -161,13 +209,15 @@ export class GuideDrill {
         while (this.debt >= STEP && this.playing) {
             this.debt -= STEP;
             const b = this.battle;
-            if (this.elapsed >= this.duration + HOLD) {
+            if (this.elapsed >= (this.finishAt ?? this.duration) + HOLD) {
                 if (this.dodging || this.manual) {
                     this.playing = false;
                     break;
                 }
                 this.dodging = true;
                 this.hit = false;
+                this.finishAt = undefined;
+                this.fired = false;
                 this.battle = this.spawn();
                 continue;
             }
@@ -178,7 +228,15 @@ export class GuideDrill {
                 this.manual ? this.input : moving ? this.path : STILL,
             );
             if (this.manual && !this.feedback) this.record();
+            // 首次命中或整轮飞行结束后保留结算画面，防止第二轮蓄力混入。
+            if (this.shooter && this.finishAt !== undefined) continue;
             const damage = stepWaves(b, STEP);
+            if (this.shooter) {
+                const flying = !!b.waves.shots?.length;
+                this.fired ||= flying;
+                if (damage || (!b.enemies[0]?.cast && !flying))
+                    this.finishAt = this.elapsed;
+            }
             if (damage) {
                 this.hit = true;
                 b.takeHit(damage);
@@ -190,11 +248,17 @@ export class GuideDrill {
                     mark &&
                     Math.hypot(b.player.x - mark.x, b.player.y - mark.y) >
                         mark.radius;
-                this.feedback = !this.hit
-                    ? '白线是你的路线，终点在圈外'
-                    : secondary
-                      ? '走进了相邻红圈，试试斜移'
-                      : this.direction;
+                this.feedback = this.shooter
+                    ? this.hit
+                        ? this.direction
+                        : this.fired
+                          ? '白线是你的路线，已避开飞行弹'
+                          : '离开视野，怪物停止蓄力'
+                    : !this.hit
+                      ? '白线是你的路线，终点在圈外'
+                      : secondary
+                        ? '走进了相邻红圈，试试斜移'
+                        : this.direction;
             }
         }
     }

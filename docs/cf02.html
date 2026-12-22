@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>晨曦谷 · 荆棘眠花 · CF02 R1</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#102f34;font-family:system-ui;color:#eaffee;text-align:center}main{margin:auto;width:min(100%,390px)}canvas{display:block;width:100%}nav{display:flex;gap:4px;padding:10px 6px}button{flex:1;border:none;padding:10px 0;border-radius:13px;background:#264b51;color:white;font-weight:bold}button[aria-pressed=true]{background:#ffdf86;color:#3a310f}p{font-size:13px;margin:0 12px 12px;line-height:1.65}
+</style>
+<main><canvas width="780" height="1386" aria-label="荆棘眠花陷阱手机比例分镜"></canvas>
+<nav><button>引诱</button><button>侧移</button><button>反制</button><button>误踩</button><button>让路</button></nav>
+<p id="note" aria-live="polite"></p></main>
+<script>
+const canvas=document.querySelector('canvas'),g=canvas.getContext('2d');
+g.scale(2,2);
+const art={},buttons=[...document.querySelectorAll('button')];
+const notes=[
+    '花苞先亮，玩家把冲锋手引向它。金色虚线只用于审稿。',
+    '冲锋方向已锁定，向下侧移。青色箭头只用于审稿。',
+    '冲锋手撞开花苞，硬直 1.6 秒。角色会继续自动攻击。',
+    '误踩后移动减速 25%，持续 0.8 秒。仍能走位和觉醒，不扣血。',
+    '附近有首领预警时花苞闭合，不能触发。锁定目标断线时也取消本次组合。'
+];
+function text(s,x,y,size,color='#fff'){
+    g.font='bold '+size+'px system-ui';g.fillStyle=color;g.textAlign='center';g.textBaseline='middle';g.fillText(s,x,y);
+}
+function pill(x,y,w,h,col){
+    g.fillStyle=col;g.beginPath();g.roundRect(x,y,w,h,h/2);g.fill();
+}
+function disc(x,y,r,fill,line,width=2){
+    g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fillStyle=fill;g.fill();g.lineWidth=width;g.strokeStyle=line;g.stroke();
+}
+function sprite(name,col,row,n,m,x,y,size){
+    const img=art[name],w=img.width/n,h=img.height/m;
+    pill(x-size*.27,y-5,size*.54,10,'#28462d50');
+    g.drawImage(img,col*w,row*h,w,h,x-size/2,y-size*.88,size,size);
+}
+function flower(x,y,closed,spent){
+    g.save();g.translate(x,y);
+    if(!closed&&!spent){g.setLineDash([7,4]);disc(0,0,32,'#ffb13d66','#fff5a5',3);g.setLineDash([])}
+    for(let k=0;k<8;k++){
+        g.rotate(Math.PI/4);g.beginPath();g.ellipse(0,-11,7,14,0,0,7);
+        g.fillStyle=k%2?'#537729':'#84b82c';g.fill();g.strokeStyle='#355831';g.lineWidth=1.5;g.stroke();
+    }
+    if(!spent){
+        for(let k=0;k<6;k++){
+            g.rotate(Math.PI/3);disc(0,closed?-4:-10,9,closed?'#9ac64a':'#ff9357',closed?'#537729':'#ac4a26');
+        }
+        disc(0,0,9,closed?'#508333':'#ffd854','#fff3ab');
+        text(closed?'·':'!',0,1,15,'#713829');
+    }
+    g.restore();
+}
+function draw(i){
+    const success=i===2,miss=i===3,quiet=i===4;
+    const px=[268,262,247,191,282][i],py=[345,432,425,350,432][i];
+    buttons.forEach((b,k)=>b.setAttribute('aria-pressed',k===i));
+    document.querySelector('#note').textContent=notes[i];
+    g.drawImage(art.turf,0,0,390,390);g.drawImage(art.turf,0,390,390,390);
+    g.drawImage(art.meadow,-17,-19,424,730);
+    for(const [x,y] of [[55,205],[331,234],[96,474],[340,486],[65,422],[308,550]])sprite('creatures',0,0,3,2,x,y,49);
+    pill(16,22,130,42,'#103c45db');text('Lv.12',54,43,16);pill(83,39,52,7,'#8ded84');
+    pill(151,22,165,42,'#103c45db');text('晨曦谷 · 第 6 波',234,43,16);
+    disc(352,43,20,'#103c45db','#ffffff60');text('Ⅱ',352,43,17);
+    if(i<2){
+        pill(80,314,212,62,'#d534273e');
+        g.lineWidth=3;g.strokeStyle='#c83c2a';g.stroke();
+        g.setLineDash([7,6]);g.beginPath();g.moveTo(89,345);g.lineTo(280,345);g.strokeStyle='#fff0a7';g.stroke();g.setLineDash([]);
+        text('❯❯',137,345,19);
+    }
+    if(quiet)disc(141,336,98,'#dc493e55','#e04737',4);
+    flower(191,345,quiet,success||miss);
+    const x=success?191:79;
+    sprite('creatures',0,1,3,2,x,345,78);
+    if(success||miss){
+        for(let n=0;n<5;n++){
+            g.save();g.translate(191,345);g.rotate(n*1.26);
+            g.beginPath();g.ellipse(0,-32,6,13,.55,0,7);g.fillStyle='#98d633';g.fill();g.strokeStyle='#426820';g.lineWidth=2;g.stroke();g.restore();
+        }
+    }
+    if(success)text('✦ ★ ✦',191,260,22,'#ffec69');
+    sprite('hero_states',0,0,3,2,px,py,98);
+    if(i===1){g.beginPath();g.moveTo(306,330);g.lineTo(306,415);g.lineTo(295,400);g.moveTo(306,415);g.lineTo(317,400);g.strokeStyle='#087c70';g.lineWidth=6;g.stroke()}
+    pill(76,136,238,40,'#103841ea');text(['引它冲向眠花','方向锁定 · 向下躲','缠住了！趁机攻击','误踩眠花 · 短暂减速','首领蓄力 · 眠花休眠'][i],195,156,17,'#fff3cb');
+    pill(115,209,160,29,'#173338d9');text(['花苞即将开放','冲锋倒计时 0.8 秒','硬直 1.6 秒','减速 0.8 秒','走出红圈'][i],195,224,14);
+    disc(72,566,49,'#ffffff30','#ffffff90');disc(72,i===1?593:566,20,'#ffffffb0','#fff');
+    disc(315,566,47,'#123345de','#ffdb73',4);text('觉醒',315,559,19);text('100%',315,580,13,'#ffe791');
+    pill(36,645,318,32,'#103841db');text('CF02-0'+(i+1)+'  R1  ·  概念分镜  ·  非实机',195,661,14);
+}
+Promise.all(['hero_states','creatures','turf','meadow'].map(async n=>{
+    const img=art[n]=new Image();img.src='../build/integration_15_9_2/build/mini/wx/assets/'+n+'.webp';await img.decode();
+})).then(()=>{buttons.forEach((b,i)=>b.onclick=()=>draw(i));draw(0);document.body.dataset.ready='1'});
+</script>
+</html>

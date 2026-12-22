@@ -19,6 +19,7 @@ export const MINI = {
         'hero',
         'hero_moves',
         'run_legs',
+        'cloth_fit',
         'hero_states',
         'mage',
         'jelly_faces',

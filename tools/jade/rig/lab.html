@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>青玉白袍 · 可动模型验收</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;padding:20px;max-width:1180px;background:#f5f1e7;color:#1a443f;font:15px/1.5 "Microsoft YaHei",sans-serif}
+header,.line,nav{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+header{padding:0 0 12px;border-bottom:1px solid #d3c8ae}
+h1,h2,p{margin:0}h1,h2{font-family:SimSun,serif;letter-spacing:.09em}
+h1{font-size:26px}h2{font-size:18px;margin:16px 0 8px}
+small,p{font-size:13px;color:#50665e}strong{color:#865624;letter-spacing:.06em}
+main{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:18px;margin:16px 0}
+#pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+figure{margin:0;position:relative;overflow:hidden;background:linear-gradient(#ebdfd6,#e4d9d1);border-radius:16px}
+figure:last-child{background:linear-gradient(150deg,#cde5d9,#f2ebdc)}
+figcaption{padding:14px 15px 0;display:flex;justify-content:space-between;align-items:center}
+canvas,img{display:block;width:100%;height:auto;aspect-ratio:780/930;position:relative;z-index:1;object-fit:contain}
+canvas{cursor:grab;touch-action:none}canvas:active{cursor:grabbing}
+button,label{background:#fffdf7;border:1px solid #d6cfba;border-radius:12px;color:inherit;padding:7px 13px;font:inherit;cursor:pointer}
+button[aria-pressed=true],label:has(:checked){background:#17584f;color:#fff;border-color:#17584f}
+input{accent-color:#b28136;margin:0;vertical-align:middle}
+input[type=range]{width:100%;margin:12px 0}
+label{display:flex;align-items:center;gap:8px}
+#parts,#poses{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}
+#parts label{justify-content:center}
+#parts{margin:10px 0}
+#angles{margin:10px 0;display:grid;grid-template-columns:repeat(8,1fr);gap:5px}
+#angles button{padding:6px 0}
+#views{display:grid;grid-template-columns:repeat(9,1fr);gap:4px}
+#views button{font-size:14px;padding:6px 1px}
+#status{margin-top:12px}
+aside{padding:4px 14px 14px;border:1px solid #dbd1bc;background:#efe9da;border-radius:16px}
+#pair.solo{grid-template-columns:1fr;max-width:435px;margin:auto}
+[hidden]{display:none!important}
+@media(max-width:850px){body{padding:10px;font-size:14px}main{grid-template-columns:1fr;gap:6px;margin-top:10px}
+h1{font-size:21px}header{justify-content:center;text-align:center}#angles{grid-template-columns:repeat(4,1fr)}
+figcaption{padding:8px 7px 0;font-size:12px}small{font-size:11px}
+#parts{grid-template-columns:repeat(3,1fr)}button,label{padding:6px 9px}#parts label{gap:3px}aside{padding:4px 8px 10px}h2{margin:8px 0}}
+</style>
+<header><div><h1>御剑使 · 青玉白袍</h1><p>JV01 A　/　独立模型验收　·　不写入游戏存档</p></div>
+<nav><button id="high">高清</button><button id="low">轻量</button><button id="clay">白模</button><button id="compare">对照</button></nav></header>
+<main>
+<section>
+<div id="pair">
+<figure id="plate"><figcaption><strong>R2 审定稿</strong><small id="tag"></small></figcaption><img alt="对应定姿原稿" src="../a2/pose_0001.png"></figure>
+<figure><figcaption><strong>实时模型</strong><small id="readout"></small></figcaption><canvas width="780" height="930"></canvas></figure>
+</div>
+<nav id="angles"></nav><p>拖动模型可转身。选择下方机位可与原稿同角度核对。</p>
+<nav id="views" style="margin:10px 0"></nav>
+</section>
+<aside><h2>动作与握点</h2><div id="poses">
+<button data-frame="1">站姿</button><button data-frame="13">持剑</button><button data-frame="25">屈膝举剑</button><button data-frame="55">跑步循环</button></div>
+<input id="frame" aria-label="动作帧" type="range" min="1" max="73" value="1" step="1">
+<div class="line"><button id="play">播放</button><span id="frameText"></span><button id="reset">复位</button></div>
+<h2>部件拆装</h2><div id="parts"></div>
+<div class="line"><button id="wear">穿回整套</button><button id="bare">仅看内衬</button></div>
+<p id="status" role="status">正在加载模型…</p>
+</aside>
+</main>
+<p>本页用于检查模型、握点与内衬。动作和拆装互相独立，隐藏武器会保留当前手势。左侧为最近所选审定机位，转身或播放后角度和姿态可能不同。</p>
+<script src="lab.js"></script></html>

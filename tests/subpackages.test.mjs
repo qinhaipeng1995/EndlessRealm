@@ -5,6 +5,7 @@ import { setImmediate as tick } from 'node:timers/promises';
 import { Hd } from '../client/mini/hd.ts';
 
 const root = 'build/subpackages/';
+const output = process.env.TEST_PUBLIC_SPLIT==='1'?'build/mini/':root;
 const json = (path) => JSON.parse(readFileSync(root + path));
 const files = json('qiniu/manifest.json');
 const f = files.hero_states;
@@ -13,8 +14,8 @@ const music = ['bgcamp', 'bgfieldb', 'bgfieldc', 'bgfieldd', 'bgboss'];
 
 for (const platform of ['wx', 'tt']) {
     test(platform + ' 六个资源包、主包和资源一致性', () => {
-        const dir = root + platform + '/';
-        const packs = json(platform + '/game.json').subPackages;
+        const dir = output + platform + '/';
+        const packs = JSON.parse(readFileSync(dir+'game.json')).subPackages;
         assert.deepEqual(packs.map((p) => p.name).sort(), [
             'guide',
             'heroes',
@@ -25,7 +26,7 @@ for (const platform of ['wx', 'tt']) {
         ]);
         for (const pack of packs)
             assert.ok(statSync(dir + pack.root + 'game.js').isFile());
-        assert.equal(Object.keys(files).length, 13);
+        assert.equal(Object.keys(files).length, files.region_forms ? 14 : 13);
         for (const [name, entry] of Object.entries(files)) {
             const b = readFileSync(
                 dir + 'packs/' + entry.group + '/assets/' + entry.path,
@@ -51,8 +52,9 @@ for (const platform of ['wx', 'tt']) {
                 main += info.size;
         }
         assert.ok(main < 3000000 && total < 20000000);
-        assert.equal(main, json(platform + '-sizes.json').main);
-        assert.equal(total, json(platform + '-sizes.json').total);
+        const sizes=JSON.parse(readFileSync(output+platform+'-sizes.json'));
+        assert.equal(main,sizes.main);
+        assert.equal(total,sizes.total);
     });
 
     function setup(opts = {}) {

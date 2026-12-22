@@ -3,6 +3,7 @@ import { RULES } from '../configs/battle.ts';
 import { movingPose, gait, lean } from './motion.ts';
 import { monsterMotion } from './mini/monsterMotion.ts';
 import type { Enemy } from '../shared/waves.ts';
+import { openingFrame, openingLift } from './awakening.ts';
 import { MOTION } from '../configs/motion.ts';
 
 // 接地、承重、蹬离、腾空，后半周交换支撑腿。
@@ -71,6 +72,10 @@ export function contact(b: Battle, walk: ReturnType<typeof gait>, arc?: Effect) 
                 break;
         }
     }
+    if (b.awakened && view.round >= 5 && !view.reduced && !arc && !b.pending &&
+        !b.effects.some(f => f.kind === 'hurt' && f.time < 150)) {
+        pose.lift += openingLift(b) * (1 - walk.weight * 0.65);
+    }
     const drift = view.round >= 4 && !view.reduced ?
         Math.sin(walk.phase*Math.PI/(2*MOTION.stepMs)-1.6)*0.038*walk.weight
         + walk.lag*0.7 - angle*0.24 + Math.sin(b.timer/410)*0.018*(1-walk.weight) : 0;
@@ -78,6 +83,9 @@ export function contact(b: Battle, walk: ReturnType<typeof gait>, arc?: Effect) 
 }
 
 export function gesture(b: Battle, arc: Effect | undefined, base: number) {
+    if (b.awakened && view.round >= 5 && !view.reduced && !arc && !b.pending &&
+        !b.effects.some(f => f.kind === 'hurt' && f.time < 150))
+        return openingFrame(b) || base;
     if (view.round < 5 || view.reduced || !arc || arc.time >= 235 || b.hp<=0) return base;
     const t = arc.time;
     switch (b.job) {

@@ -22,8 +22,13 @@ function nextTip(b: Battle, index: number, rank: number) {
 
 export class SkillBook {
     private selected = 2;
-    constructor(_b: Battle) {}
-    touch(x: number, y: number): 'close' | number | undefined {
+    private readonly advanced: boolean;
+    constructor(b: Battle) {
+        this.advanced = !b.novice;
+    }
+    touch(x: number, y: number): 'close' | 'career' | number | undefined {
+        if (this.advanced && x >= 23 && x <= 367 && y >= 65 && y <= 135)
+            return 'career';
         if (Math.abs(x - 288) <= 29 && Math.abs(y - 35) <= 22) {
             const i = this.selected;
             return (
@@ -66,11 +71,11 @@ export class SkillBook {
             advanced
                 ? advanced[0]
                 : R.promotionAt + ' 级转职 · ' + b.branches.join(' 或 '),
-            195,
+            advanced ? 162 : 195,
             87,
             15,
             PAPER,
-            318,
+            advanced ? 255 : 318,
         );
         const ready = b.level >= R.awakenAt && advanced;
         label(
@@ -89,12 +94,16 @@ export class SkillBook {
                       ' 级觉醒 · ' +
                       (advanced ? advanced[1] + ' · ' : '') +
                       '击杀蓄能，满后手动释放',
-            195,
+            advanced ? 162 : 195,
             113,
             13,
             '#ffe59a',
-            321,
+            advanced ? 255 : 321,
         );
+        if (advanced) {
+            pill(g, 298, 78, 60, 44, 14, '#ffe59a');
+            label(g, '试招', 328, 100, 16, INK);
+        }
         const tile = (index: number, x: number, y: number) => {
             const [name, evo, , asset] = info(b, index);
             const rank = ranks[index],

@@ -1,6 +1,6 @@
 import { Battle } from './battle.ts';
 import { RULES } from '../configs/battle.ts';
-import { SKILLS, type BaseJob } from '../configs/skills.ts';
+import { SKILLS, type BaseJob, type Career } from '../configs/skills.ts';
 
 const DUMMIES = [
     [80, 0],
@@ -23,7 +23,15 @@ export class SkillTrial {
     healed = 0;
     readonly skill: number;
     readonly tier: number;
-    constructor(job: BaseJob, skill: number, tier: number) {
+    private readonly careerTrial: boolean;
+    constructor(
+        job: BaseJob,
+        skill: number,
+        tier: number,
+        career?: Career,
+        awaken = false,
+    ) {
+        this.careerTrial = !!career;
         this.skill = skill;
         this.tier = tier;
         const b = (this.battle = Battle.practice(job, skill));
@@ -34,6 +42,13 @@ export class SkillTrial {
         else b.ranks[skill] = rank;
         const combo = SKILLS.combos.find((c) => c.active === skill);
         if (combo && tier === 2) b.extras[combo.passive - 3] = 1;
+        if (career) {
+            b.level = RULES.awakenAt;
+            b.promote(career);
+            if (b.job !== career || skill !== 2) throw Error('演示职业不匹配');
+            b.energy = RULES.chargeMax;
+            if (awaken) b.awaken();
+        }
         b.started = true;
         b.hp = b.maxHealth - 10;
         b.enemies = DUMMIES.map(([dx, dy], i) => ({
@@ -67,7 +82,12 @@ export class SkillTrial {
                 : this.skill === 2
                   ? RULES.windup + (combo ? 40 * Math.ceil(interval / 20) : 0)
                   : 0;
-        if (b.timer <= 20 + Math.ceil(duration / 20) * 20) b.act();
+        if (
+            this.careerTrial
+                ? b.timer <= RULES.rageTime
+                : b.timer <= 20 + Math.ceil(duration / 20) * 20
+        )
+            b.act();
         for (const f of b.effects) {
             if (f.time) continue;
             if (f.kind === 'hit') {
@@ -76,6 +96,6 @@ export class SkillTrial {
             }
             this.healed += f.heal ?? 0;
         }
-        return b.timer >= duration + 1000;
+        return b.timer >= (this.careerTrial ? RULES.rageTime : duration) + 1000;
     }
 }

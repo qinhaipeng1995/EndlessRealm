@@ -7,7 +7,70 @@ import { existsSync } from 'node:fs';
 const publicSplit = !split && !process.argv.includes('--hd') && !process.argv.includes('--audio-preview') && existsSync('build/mini/wx/packs');
 const hd = !publicSplit && (split || process.argv.includes('--hd'));
 const shots = split ? 'build/subpackages/' : hd ? 'build/hd/' : '';
-const server = await startPartyServer();
+const awake=process.argv.includes('--awake');
+const platformUnderTest=process.argv.includes('--awake-tt')?'tt':'wx';
+const jobs=['血怒战士','元素术士','御剑使','星界召唤师'];
+const outfits = process.argv.includes('--outfits');
+if (outfits && !awake) throw Error('穿戴联机测试需要同时启用 --awake');
+// 三种完整套装，第四席复用晨风并通过不同强化和品质区分。
+function expectedLook(seat) {
+    return {
+        sets: Array(8).fill((seat - 1) % 3),
+        glow: [0, 5, 10, 12][seat - 1],
+        qualities: Array.from({ length: 8 }, (_, slot) => 2 + ((slot + seat - 1) % 4)),
+    };
+}
+function verifyLooks(peers) {
+    assert.equal(peers.length, 3);
+    for (const peer of peers) {
+        assert.deepEqual(peer.look, expectedLook(peer.seat));
+        for (const key of ['inventory', 'worn', 'items', 'gold', 'cards', 'stones'])
+            assert.ok(!(key in peer), '队友快照不应携带个人资产 ' + key);
+    }
+}
+async function fixture(){
+    const {DatabaseSync}=await import('node:sqlite');
+    const {createParty,addMember}=await import('../shared/party.ts');
+    const {RULES}=await import('../configs/battle.ts');
+    const {splitTraveler}=await import('../server/traveler.mjs');
+    const {mkdtempSync}=await import('node:fs');
+    const db=mkdtempSync('build/awake-fixture-')+'/world.sqlite';
+    const initial=await startPartyServer({db});
+    await initial.close();
+    const sql=new DatabaseSync(db);
+    try{
+        for(const [i,job] of jobs.entries()){
+            const base=i%2?'法师':'剑士';
+            const b=addMember(createParty(91),1,base);
+            b.level=RULES.awakenAt;
+            b.promote(job);
+            assert.equal(b.job,job);
+            b.energy=RULES.chargeMax;
+            if (outfits) {
+                const { createGear } = await import('../shared/equipment.ts');
+                const gear = createGear(true, true);
+                const look = expectedLook(i + 1);
+                gear.items = look.sets.map((set, slot) => ({
+                    ...gear.items[0],
+                    id: slot + 1,
+                    slot,
+                    set,
+                    quality: look.qualities[slot],
+                    plus: slot === 0 ? look.glow : 0,
+                }));
+                gear.next = gear.items.length + 1;
+                gear.worn = gear.items.map((item) => item.id);
+                gear.revision++;
+                b.inventory = gear;
+                b.hp = b.maxHealth;
+            }
+            const {hero}=splitTraveler(b);
+            sql.prepare('INSERT INTO travelers VALUES(?,?,?)').run(platformUnderTest+':77111'+(i+1)+':'+base,platformUnderTest+':314159',JSON.stringify(hero));
+        }
+    }finally{sql.close()}
+    return startPartyServer({db});
+}
+const server=await (awake?fixture():startPartyServer());
 const room = '314159';
 const errors = [];
 let browser;
@@ -137,7 +200,7 @@ try {
         hasTouch: true,
     });
     const players = await Promise.all(
-        [1, 2, 3, 4].map((seat) => prepare(seat)),
+        [1, 2, 3, 4].map((seat) => prepare(seat,platformUnderTest)),
     );
     const [host, friend] = players;
     await host.page.screenshot({ path: shots + '.test-mini_party_lobby.png' });
@@ -155,7 +218,41 @@ try {
             [1, 2, 3, 4].filter((s) => s !== index + 1),
         );
     }
-    assert.equal(full[0].peers.filter((p) => p.job === '法师').length, 2);
+    if(awake){
+        if (outfits) {
+            for (const state of full) verifyLooks(state.peers);
+            await Promise.all(players.map(async ({ page, seat }) => {
+                await frame(page);
+                await page.screenshot({ path: 'build/' + platformUnderTest + '_outfit_' + seat + '.png' });
+            }));
+        }
+        for(const state of full) for(const peer of state.peers){
+            assert.equal(peer.job,jobs[peer.seat-1]);
+            assert.equal(peer.awakened,undefined);
+        }
+        await Promise.all(players.map(async({page})=>{
+            const [result]=await Promise.all([
+                watch(page,'act',s=>s.battle.awakened>0&&s.battle.energy===0),
+                page.mouse.click(318,542)
+            ]);
+            assert.ok(result.tick>0);
+        }));
+        const active=await Promise.all(players.map(({page})=>watch(page,'move',s=>
+            s.peers.length===3&&s.peers.every(p=>p.awakened>0))));
+        if (outfits) for (const state of active) verifyLooks(state.peers);
+        await Promise.all(players.map(async({page,seat})=>{
+            await frame(page);
+            await page.screenshot({path:'build/'+platformUnderTest+'_wake_'+seat+'.png'});
+        }));
+        await Promise.all(players.map(async({page},i)=>{
+            await watch(page,'move',s=>s.peers.length===3&&s.peers.every(p=>
+                p.awakened>0&&p.awakened<active[i].peers.find(a=>a.seat===p.seat).awakened));
+            await watch(page,'move',s=>s.battle.awakened===0&&s.peers.length===3&&s.peers.every(p=>p.awakened===undefined));
+        }));
+        await frame(host.page);
+        await host.page.screenshot({path:'build/'+platformUnderTest+'_wake_end.png'});
+        console.log('四职业同步觉醒、队友倒计时与结束清理通过');
+    }else assert.equal(full[0].peers.filter((p) => p.job === '法师').length, 2);
     await walk(host.page);
     const moved = await watch(friend.page, 'move', (s) =>
         s.peers.some((p) => p.seat === 1 && p.player.x > full[0].x + 8),
@@ -187,15 +284,27 @@ try {
     const rejoined = await join(host);
     assert.ok(rejoined.tick >= remaining.tick);
     assert.deepEqual(rejoined.peers.map((p) => p.seat).sort(), [2, 3, 4]);
+    if (outfits) {
+        verifyLooks(rejoined.peers);
+        verifyLooks((await watch(friend.page, 'move', s => s.peers.length === 3)).peers);
+        await frame(friend.page);
+        await friend.page.screenshot({ path: 'build/' + platformUnderTest + '_outfit_rejoin.png' });
+    }
     await Promise.all([
         watch(host.page, 'leave'),
         host.page.evaluate(() => dispatchEvent(new Event('pagehide'))),
     ]);
     await host.page.evaluate(() => dispatchEvent(new Event('pageshow')));
     await frame(host.page);
-    assert.equal((await join(host)).peers.length, 3);
+    const resumed = await join(host);
+    assert.equal(resumed.peers.length, 3);
+    if (outfits) {
+        verifyLooks(resumed.peers);
+        verifyLooks((await watch(friend.page, 'move', s => s.peers.length === 3)).peers);
+        console.log(platformUnderTest + ' 四席八槽、强化品质、觉醒、离队重入与前后台外观同步通过');
+    }
     for (const p of players) assert.equal(await solo(p.page), p.save);
-    const tt = await prepare(1, 'tt');
+    const tt = await prepare(1, platformUnderTest==='wx'?'tt':'wx');
     assert.equal((await join(tt)).peers.length, 0);
     assert.equal((await watch(tt.page, 'move')).peers.length, 0);
     assert.equal((await watch(friend.page, 'move')).peers.length, 3);

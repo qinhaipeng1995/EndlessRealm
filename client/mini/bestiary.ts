@@ -1,7 +1,9 @@
 import { WAVES as W } from '../../configs/waves.ts';
+import { RANGED } from '../../configs/ranged.ts';
 import { ELITES } from '../../configs/elites.ts';
 import { BIOMES } from '../../shared/world.ts';
 import { label, pill } from './hud.ts';
+import { RegionTrial } from './regionTrial.ts';
 import { GuideDrill } from './guideDrill.ts';
 import { drawField } from './field.ts';
 type Pen = CanvasRenderingContext2D;
@@ -28,13 +30,24 @@ const TIPS = {
     elder: '三处落点连成直线，垂直于裂隙移动',
     queen: '星落由三处增至五处，从空隙穿过',
 };
+const SHOOTERS = ['bean', 'bat'] as const;
 const COMMON = ['jelly', 'sprinter', 'shell', 'spark', 'ram', 'guard'] as const;
 const PAGES: Entry[][] = [
-    COMMON.map((kind) => ({
-        stats: W.monsters[kind],
-        area: '普通怪潮',
-        hint: TIPS[kind],
-    })),
+    [
+        ...COMMON.map((kind) => ({
+            stats: W.monsters[kind],
+            area: '普通怪潮',
+            hint: TIPS[kind],
+        })),
+        ...SHOOTERS.map((k) => ({
+            stats: RANGED[k],
+            area: '第 ' + RANGED.firstWave[k] + ' 波起',
+            hint:
+                k === 'bean'
+                    ? '种子直射，向侧面躲开'
+                    : '扇形三连，留意两侧月牙',
+        })),
+    ],
     W.leaders.map((kind, i) => ({
         stats: W.monsters[kind],
         area: '第 ' + (i + 1) * W.bossEvery + ' 波首现',
@@ -106,7 +119,19 @@ function picture(
     );
     g.restore();
 }
+const ORDER = [0, 1, 6, 2, 3, 4, 7, 5];
+function slot(page: number, i: number) {
+    return page === 0
+        ? {
+              x: 72 + 82 * (i % 4),
+              y: 209 + 121 * Math.floor(i / 4),
+              index: ORDER[i],
+              width: 76,
+          }
+        : { x: X(i), y: Y(i), index: i, width: 100 };
+}
 function tile(page: number, i: number) {
+    if (page === 0 && i >= 6) return [320 + (i - 6) * 132, 1200, 130, 130];
     return [
         (page === 2 ? 480 : 0) + (i % 3) * 160,
         504 + Math.floor(i / 3) * 160,
@@ -161,21 +186,41 @@ function details(g: Pen, entry: Entry, y: number, dual: boolean) {
 // 只在练习结算展示上一击的范围。坐标与战斗判定一致，避免把残影当作下一次预警。
 function review(g: Pen, d: GuideDrill) {
     const mark = d.target;
-    if (!mark) return;
+    if (!mark && !d.shooter) return;
     const p = d.battle.player;
     g.save();
     g.translate(195 - p.x, 345 - p.y);
-    for (let i = -1; i < (mark.extras?.length ?? 0); i++) {
-        const q = i < 0 ? mark : mark.extras![i];
-        const inside = d.hit && Math.hypot(p.x - q.x, p.y - q.y) <= mark.radius;
-        g.beginPath();
-        g.arc(q.x, q.y, mark.radius, 0, Math.PI * 2);
-        g.fillStyle = inside ? 'rgba(227,60,32,.22)' : 'rgba(223,79,33,.09)';
-        g.fill();
-        g.lineWidth = inside ? 4 : 2;
-        g.strokeStyle = inside ? '#ba342a' : 'rgba(170,63,37,.76)';
-        g.stroke();
+    if (d.shooter && d.fired) {
+        const spec = RANGED[d.shooter],
+            dist = (spec.velocity * d.flightMs) / 1000;
+        g.strokeStyle = '#b74a31';
+        g.lineWidth = 3;
+        for (const offset of spec.spread) {
+            const { x, y, angle } = d.launch;
+            g.beginPath();
+            g.moveTo(x, y);
+            g.lineTo(
+                x + dist * Math.cos(angle + offset),
+                y + dist * Math.sin(angle + offset),
+            );
+            g.stroke();
+        }
     }
+    if (mark)
+        for (let i = -1; i < (mark.extras?.length ?? 0); i++) {
+            const q = i < 0 ? mark : mark.extras![i];
+            const inside =
+                d.hit && Math.hypot(p.x - q.x, p.y - q.y) <= mark.radius;
+            g.beginPath();
+            g.arc(q.x, q.y, mark.radius, 0, Math.PI * 2);
+            g.fillStyle = inside
+                ? 'rgba(227,60,32,.22)'
+                : 'rgba(223,79,33,.09)';
+            g.fill();
+            g.lineWidth = inside ? 4 : 2;
+            g.strokeStyle = inside ? '#ba342a' : 'rgba(170,63,37,.76)';
+            g.stroke();
+        }
     g.lineCap = g.lineJoin = 'round';
     g.beginPath();
     g.moveTo(d.initial.x, d.initial.y);
@@ -199,7 +244,10 @@ export class Bestiary {
     private page = 0;
     private selected = 0;
     private expanded = false;
-    drill?: GuideDrill;
+    drill?: GuideDrill | RegionTrial;
+    get regionTrial() {
+        return this.drill instanceof RegionTrial ? this.drill : undefined;
+    }
     touch(x: number, y: number, mage = false, id = 0): 'close' | undefined {
         if (this.drill?.held) return;
         if (Math.abs(x - 342) <= 24 && Math.abs(y - 47) <= 25) return 'close';
@@ -219,6 +267,16 @@ export class Bestiary {
             this.expanded = false;
             return;
         }
+        if (this.drill instanceof RegionTrial) {
+            if (x >= 43 && x <= 347 && y >= 190 && y <= 517)
+                this.drill.begin(id, x, y);
+            else if (Math.abs(y - 555) <= 24) {
+                if (Math.abs(x - 94) <= 48) this.drill = undefined;
+                else if (Math.abs(x - 195) <= 48 || Math.abs(x - 296) <= 48)
+                    this.drill = new RegionTrial(this.selected + 1, x > 245);
+            }
+            return;
+        }
         if (this.drill) {
             if (
                 this.drill.manual &&
@@ -232,6 +290,7 @@ export class Bestiary {
             }
             if (
                 !this.drill.elite &&
+                !this.drill.shooter &&
                 Math.abs(y - 169) <= 22 &&
                 Math.abs(x - 291) <= 57
             ) {
@@ -253,11 +312,31 @@ export class Bestiary {
             return;
         }
         if (this.expanded) {
-            if (this.page % 2 && x >= 46 && x <= 344 && y >= 153 && y <= 309) {
+            if (
+                this.page === 2 &&
+                x >= 117 &&
+                x <= 273 &&
+                y >= 153 &&
+                y <= 309
+            ) {
+                this.drill = new RegionTrial(this.selected + 1, mage);
+                return;
+            }
+            const shooter =
+                this.page === 0 ? SHOOTERS[this.selected - 6] : undefined;
+            if (
+                (this.page % 2 || shooter) &&
+                x >= 46 &&
+                x <= 344 &&
+                y >= 153 &&
+                y <= 309
+            ) {
                 this.drill = new GuideDrill(
                     mage ? '法师' : '剑士',
                     this.page === 3,
-                    this.selected,
+                    shooter ? this.selected - 6 : this.selected,
+                    false,
+                    shooter,
                 );
                 return;
             }
@@ -274,11 +353,16 @@ export class Bestiary {
                     this.expanded = true;
                 }
         } else {
-            for (let i = 0; i < 6; i++)
-                if (Math.abs(x - X(i)) <= 53 && Math.abs(y - Y(i)) <= 58) {
-                    this.selected = i;
+            for (let i = 0; i < PAGES[this.page].length; i++) {
+                const cell = slot(this.page, i);
+                if (
+                    Math.abs(x - cell.x) <= cell.width / 2 + 3 &&
+                    Math.abs(y - cell.y) <= 58
+                ) {
+                    this.selected = cell.index;
                     return;
                 }
+            }
             if (Math.abs(x - 195) < 164 && y >= 404 && y <= 599)
                 this.expanded = true;
         }
@@ -339,7 +423,8 @@ export class Bestiary {
             if (on) label(g, '★', x - 23, 108, 17, '#ffcf3a');
             label(g, name, x + (on ? 9 : 0), 108, 17, on ? '#ffffff' : INK);
         }
-        if (this.drill) this.showDrill(g, images, this.drill);
+        if (this.drill instanceof RegionTrial) this.drill.draw(g, images);
+        else if (this.drill) this.showDrill(g, images, this.drill);
         else if (this.expanded) this.detail(g, a);
         else if (this.page % 2) this.rows(g, a);
         else this.grid(g, a);
@@ -347,14 +432,21 @@ export class Bestiary {
     }
     private grid(g: Pen, a: HTMLImageElement) {
         const cards = PAGES[this.page];
-        for (const [i, e] of cards.entries()) {
-            const x = X(i),
-                y = Y(i),
+        for (let n = 0; n < cards.length; n++) {
+            const { x, y, index: i, width: w } = slot(this.page, n),
                 on = i === this.selected;
-            frame(g, x - 50, y - 55, 100, 110, on);
-            picture(g, a, tile(this.page, i), x - 48, y - 53, 96, 85);
-            label(g, e.stats.name, x, y + 43, 14, INK, 94);
-            if (on) label(g, '✦', x + 38, y - 42, 22, '#ffdb46');
+            frame(g, x - w / 2, y - 55, w, 110, on);
+            picture(
+                g,
+                a,
+                tile(this.page, i),
+                x - w / 2 + 2,
+                y - 53,
+                w - 4,
+                this.page === 0 ? 76 : 85,
+            );
+            label(g, cards[i].stats.name, x, y + 40, 14, INK, w - 4);
+            if (on) label(g, '✦', x + w / 2 - 12, y - 42, 22, '#ffdb46');
         }
         const e = cards[this.selected];
         frame(g, 33, 403, 324, 193);
@@ -375,7 +467,9 @@ export class Bestiary {
                       ' · 元素防御 ' +
                       blue.elemental +
                       '   详情 ›'
-                : '查看减伤与攻击建议  ›',
+                : this.page === 0 && this.selected >= 6
+                  ? '查看弹道与走位练习  ›'
+                  : '查看减伤与攻击建议  ›',
             195,
             580,
             14,
@@ -444,7 +538,7 @@ export class Bestiary {
     }
     private showDrill(g: Pen, images: Atlas, d: GuideDrill) {
         frame(g, 35, 148, 320, 440);
-        if (d.elite)
+        if (d.elite || d.shooter)
             label(
                 g,
                 d.name + (d.manual ? '  ·  走位练习' : '  ·  走位演示'),
@@ -493,7 +587,13 @@ export class Bestiary {
             ? d.hit
                 ? '受到伤害'
                 : '成功避开'
-            : '预警 ' + ((d.duration - d.elapsed) / 1000).toFixed(1) + ' 秒';
+            : d.shooter
+              ? d.fired
+                  ? '飞行中'
+                  : '蓄力 ' +
+                    ((RANGED[d.shooter].cast - d.elapsed) / 1000).toFixed(1) +
+                    ' 秒'
+              : '预警 ' + ((d.duration - d.elapsed) / 1000).toFixed(1) + ' 秒';
         if (d.manual) {
             const failed = d.resolved && d.hit;
             pill(g, 43, 446, 304, 82, 22, failed ? '#ffe1c8' : '#daf1e7');
@@ -545,7 +645,11 @@ export class Bestiary {
             );
             label(
                 g,
-                d.dodging ? d.direction : '观察红圈，下一遍演示躲避',
+                d.dodging
+                    ? d.direction
+                    : d.shooter
+                      ? '观察虚线，下一遍演示躲避'
+                      : '观察红圈，下一遍演示躲避',
                 195,
                 509,
                 16,
@@ -562,7 +666,8 @@ export class Bestiary {
     private detail(g: Pen, a: HTMLImageElement) {
         const i = this.selected,
             elite = this.page === 3,
-            boss = this.page === 1;
+            boss = this.page === 1,
+            shooter = this.page === 0 ? SHOOTERS[i - 6] : undefined;
         const e = PAGES[this.page]?.[i],
             m = ELITES.moves[ELITES.rotation[i]];
         pill(g, 25, 133, 340, 465, 22, '#f7e7cc');
@@ -580,9 +685,16 @@ export class Bestiary {
             elite || boss ? 298 : 156,
             156,
         );
-        if (elite || boss) {
+        if (elite || boss || shooter || this.page === 2) {
             pill(g, 122, 265, 146, 38, 19, 'rgba(0,75,71,.91)');
-            label(g, '▶  看走位演示', 195, 284, 16, '#fff');
+            label(
+                g,
+                this.page === 2 ? '▶  地域试炼' : '▶  看走位演示',
+                195,
+                284,
+                16,
+                '#fff',
+            );
         }
         label(g, elite ? m.name : e.stats.name, 195, 335, 22, INK);
         label(g, elite ? m.hint : e.hint, 195, 366, 15, TEAL, 305);
@@ -632,19 +744,61 @@ export class Bestiary {
                     14,
                     INK,
                 );
-            } else if (this.page === 2 && i === 5) {
-                const blue = W.regions[6].alternate;
+            } else if (shooter) {
+                const spec = RANGED[shooter];
                 label(
                     g,
-                    '半血后加速 · 蓝盾物防 ' +
-                        blue.physical +
-                        ' · 元素防御 ' +
-                        blue.elemental,
+                    e.area +
+                        ' · 蓄力 ' +
+                        spec.cast / 1000 +
+                        ' 秒 · ' +
+                        spec.spread.length +
+                        ' 枚',
                     195,
-                    407,
-                    14,
+                    408,
+                    15,
                     INK,
                 );
+            } else if (this.page === 2) {
+                const t = W.regions[i + 1]!;
+                label(
+                    g,
+                    e.area + ' · 地域额外经验 +' + t.xp,
+                    195,
+                    396,
+                    15,
+                    INK,
+                );
+                if (t.kind === 'guard') {
+                    const blue = t.alternate;
+                    label(
+                        g,
+                        '半血后加速 · 蓝盾物防 ' +
+                            blue.physical +
+                            ' · 元素防御 ' +
+                            blue.elemental,
+                        195,
+                        420,
+                        14,
+                        INK,
+                    );
+                } else {
+                    const spec =
+                        'pattern' in t
+                            ? '预警 ' +
+                              t.pattern.warning / 1000 +
+                              ' 秒 · 半径 ' +
+                              t.pattern.radius +
+                              ('followUp' in t ? ' · 连冲两次' : '')
+                            : 'heal' in t
+                              ? '半血回复 ' +
+                                t.heal / 100 +
+                                '% 最大生命 · 限一次'
+                              : '远处移速提高 ' +
+                                (t.burstSpeed - 10000) / 100 +
+                                '%';
+                    label(g, spec, 195, 420, 14, TEAL);
+                }
             } else label(g, e.area, 195, 408, 16, INK);
             details(g, e, 457, this.page === 2 && i === 5);
         }

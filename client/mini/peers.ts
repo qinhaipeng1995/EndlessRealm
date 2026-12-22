@@ -1,8 +1,10 @@
+import { hasCape } from '../cape.ts';
+import { openingLift, peerCrest, peerOpening } from '../awakening.ts';
 import type { Peer } from '../partyView.ts';
-import { cloth } from '../cloth.ts';
+import { drawPeerWear } from './wear.ts';
 import { alignStep, drawStride, stride, upperFrame } from '../stride.ts';
 import { drawRunner, legFrame, runPart } from '../runner.ts';
-import { lean, runFrame } from '../motion.ts';
+import { applyPeerImpact, lean, runFrame } from '../motion.ts';
 import { anchors, drawActor, actorFrame } from './heroPose.ts';
 import { distance, type Battle } from '../../shared/battle.ts';
 import { isMage } from '../../shared/equipment.ts';
@@ -11,7 +13,6 @@ import { label, pill } from './hud.ts';
 
 type Pen = CanvasRenderingContext2D;
 const SEATS = ['#59ebce', '#c7a8ff', '#ffbd6c', '#b4ef69'];
-const SETS = ['#59edff', '#c18bff', '#65eea6'];
 const BASE = 'rgba(12,51,68,.83)';
 const RED = '#ff8990';
 const TAU = Math.PI * 2;
@@ -85,46 +86,12 @@ function attack(g: Pen, p: Peer) {
     }
     g.restore();
 }
-// 仅读取公开外观，兼容未携带品质的快照。
-function trim(g: Pen, p: Peer, pose: number[], mage: boolean) {
-    if (!p.look) return;
-    const { sets, glow } = p.look;
-    for(let slot=4;slot>=0;slot--) cloth(g,slot,sets[slot],p.look.qualities?.[slot]??0,pose,mage);
-    g.save();
-
-    if (sets[0] >= 0) {
-        g.lineCap = 'round';
-        g.lineWidth = 13 + Math.min(10, glow);
-        g.beginPath();
-        g.moveTo(pose[0], pose[1]);
-        g.lineTo(pose[2], pose[3]);
-        g.strokeStyle = glow >= 10 ? '#ffe066' : SETS[sets[0]];
-        g.stroke();
-        g.lineWidth = 5;
-        g.strokeStyle = 'white';
-        g.stroke();
-    }
-    for (let i = 2; i < 8; i++) {
-        if (sets[i] < 0) continue;
-        const j = i * 2 + (i > 4 ? 4 : 2);
-        g.fillStyle = SETS[sets[i]];
-        g.strokeStyle = '#fff0a6';
-        g.lineWidth = 4;
-        for (let k = j; k <= j + (i === 4 ? 2 : 0); k += 2) {
-            g.beginPath();
-            g.arc(pose[k], pose[k + 1], i < 4 ? 16 : 10, 0, TAU);
-            g.fill();
-            g.stroke();
-        }
-    }
-    g.restore();
-}
-
 export function drawPeers(
     g: Pen,
     b: Battle,
     peers: Peer[],
     images: Record<string, HTMLImageElement>,
+    quiet = false,
 ) {
     for (const p of peers) {
         const dx = p.player.x - b.player.x,
@@ -133,14 +100,20 @@ export function drawPeers(
         const color = tint(p),
             down = p.hp <= 0;
         const mage = isMage(p.job);
-        const running = p.moving && !down;
-        const frame = running ? runFrame(b.timer) : actorFrame(
-            down,
-            !!p.ready,
-            p.swing?.time,
-            p.moving,
-            b.timer,
-        );
+        const running = (p.walk ? p.walk.weight > 0.01 : p.moving) && !down;
+        const phase = p.walk?.phase ?? b.timer;
+        const start = peerOpening(p, quiet);
+        const frame = running
+            ? runFrame(phase)
+            : start ||
+              actorFrame(
+                  down,
+                  !!p.ready,
+                  p.swing?.time,
+                  running,
+                  phase,
+                  p.hurtMs,
+              );
         g.save();
         g.translate(p.player.x, p.player.y);
         attack(g, p);
@@ -157,28 +130,81 @@ export function drawPeers(
         g.restore();
         g.save();
         g.scale(p.facing < 0 ? -1 : 1, 1);
+        if (start) g.translate(0, -openingLift(p) * (running ? 0.35 : 1));
+        applyPeerImpact(g, p, running);
         if (running) g.rotate(lean(!!p.ready, p.swing?.time, p.swing?.stage));
 
         if (down || Math.hypot(dx, dy) < 36) g.globalAlpha *= 0.66;
         g.translate(-42, -56);
         g.scale(84 / 444, 84 / 444);
-        const upper = running && upperFrame(!!p.ready, p.swing?.time, p.swing?.stage);
+        const upper =
+            running &&
+            (start || upperFrame(!!p.ready, p.swing?.time, p.swing?.stage));
+        const cape = hasCape(images.cloth_fit, p.look?.sets?.[2]);
+        const clock = quiet || down ? undefined : b.timer;
         const body = mage ? images.mage : images.hero_moves;
         if (running && images.run_legs) {
-            const part = runPart(mage, frame, upper || 0, legFrame(b.timer));
-            drawRunner(g, body, images.run_legs, part, b.timer);
-            trim(g, p, part.anchors, mage);
+            const part = runPart(mage, frame, upper || 0, legFrame(phase));
+            drawRunner(
+                g,
+                body,
+                images.run_legs,
+                part,
+                phase,
+                p.walk?.lag ?? 0,
+                0,
+                cape,
+            );
+            drawPeerWear(
+                g,
+                p.look,
+                part.anchors,
+                mage,
+                images.cloth_fit,
+                clock,
+                phase,
+            );
         } else {
             const part = upper ? stride(mage, frame, upper) : undefined;
             if (running) alignStep(g, mage, frame, !!part, 444);
             if (part) drawStride(g, body, part);
-            else drawActor(g, images, mage, frame);
-            trim(g, p, part?.pose ?? anchors(mage, frame), mage);
+            else drawActor(g, images, mage, frame, cape);
+            drawPeerWear(
+                g,
+                p.look,
+                part?.pose ?? anchors(mage, frame),
+                mage,
+                images.cloth_fit,
+                clock,
+                running ? phase : undefined,
+            );
         }
         g.restore();
+        g.restore();
+    }
+}
+
+export function drawPeerLabels(
+    g: Pen,
+    b: Battle,
+    peers: Peer[],
+    quiet: boolean,
+) {
+    for (const p of peers) {
+        const dx = p.player.x - b.player.x,
+            dy = p.player.y - b.player.y;
+        if (Math.abs(dx) > 230 || Math.abs(dy) > 450) continue;
+        const down = p.hp <= 0,
+            color = tint(p);
+        const active = !down && !!p.awakened;
+        // 起始站位里有一名队友在本人正下方，名牌改放脚下以避开本人。
+        const below = Math.abs(dx) < 55 && dy > 36 && dy < 100;
+        g.save();
+        g.translate(p.player.x, p.player.y + (below ? 100 : -16));
         g.textAlign = 'center';
         g.textBaseline = 'middle';
         pill(g, -27, -63, 54, 24, 12, BASE);
+        if (active) peerCrest(g, p, 15, -51, quiet);
         label(
             g,
             down
@@ -186,7 +212,7 @@ export function drawPeers(
                     ? '救 ' + seconds(p.downMs)
                     : '待复活'
                 : p.seat + '号',
-            0,
+            active ? -10 : 0,
             -54,
             12,
             color,
@@ -194,9 +220,9 @@ export function drawPeers(
         );
         meter(
             g,
-            -18,
+            active ? -21 : -18,
             -47,
-            36,
+            active ? 22 : 36,
             down ? p.rescueMs / TEAM.channel : p.hp / p.maxHealth,
             color,
         );
@@ -237,7 +263,10 @@ export function drawTeam(
             dy = p.player.y - b.player.y;
         const far = Math.abs(dx) > 174 || Math.abs(dy) > 260;
         const color = tint(p);
-        pill(g, 9, y, 118, 32, 12, BASE);
+        // 近处只需席位、职业与生命，留出左上方队友的头顶标记。
+        const compact = !far && p.hp > 0;
+        const width = compact ? (p.job.length >= 4 ? 98 : 82) : 118;
+        pill(g, 9, y, width, 32, 12, BASE);
         label(g, p.seat + '号', 28, y + 13, 12, color);
         label(
             g,
@@ -248,18 +277,18 @@ export function drawTeam(
                   : far
                     ? Math.round(Math.hypot(dx, dy) / 10) + ' 米'
                     : p.job,
-            73,
+            compact ? (width + 42) / 2 : 73,
             y + 13,
             12,
             '#fff',
-            60,
+            compact ? width - 38 : 60,
         );
         if (far) arrow(g, 114, y + 14, Math.atan2(dy, dx), color);
         meter(
             g,
             19,
             y + 22,
-            96,
+            width - 22,
             p.downMs ? p.rescueMs / TEAM.channel : p.hp / p.maxHealth,
             color,
         );

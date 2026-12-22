@@ -29,6 +29,18 @@ for(const [width,height] of [[390,693],[320,568],[390,844]]){
     await p.locator('.gear-grid button').first().tap()
     await p.locator('[data-action=toggle]').tap()
     assert.ok(await p.locator('.gear-grid').isVisible())
+    await p.screenshot({path:dir+height+'-changed.png'})
+    assert.equal(await model.getAttribute('data-sets'),'2,0,0,0,0,0,0,0')
+    if(height===693){
+        await p.emulateMedia({reducedMotion:'no-preference'})
+        await p.reload()
+        await model.waitFor()
+        const first=await model.screenshot()
+        await p.waitForTimeout(870)
+        const second=await model.screenshot()
+        assert.notDeepEqual(first,second)
+        await p.screenshot({path:dir+'moving.png'})
+    }
     assert.deepEqual(errors,[])
     await p.close()
 }

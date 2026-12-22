@@ -1,8 +1,46 @@
 # 无尽荒境项目执行规范
 
+2026-12-22　GIT01 由本会话负责项目归档，独立素材目录 assets/characters/jv01，登记范围为版本库文档、Git 属性和现有项目增量。build/dev16/JV01 只读，不切换公共包。
+
+## 全项目先审后开发（2026-12-17 起）
+
+2026-12-17 ER16-B 用户回复“可以，继续”，B01～B06 v1 通过。隔离接续 build/dev16/ER16-A/candidate 到 build/dev16/ER16-B，甲种与事务专项负责 shared、configs、server，小游戏专项负责 mini 背包和操作接线，造型专项负责护甲绘制与外观，统筹负责网页、掉落反馈、集成、测试与 C/D 审稿。仅在 B 副本合入运行代码，不改公共包。掉率、区域和晶石经济仍等 D 组与数值审批。
+
+[ER16-A 独立验收](docs/dev16_acceptance.md) 已完成。合入以 build/dev16/ER16-A/baseline 核差，保留同区 group 入参、两份 tactics.ts、swarm 轮廓和远程 firstWave 配置。candidate 为扩展专项验证，禁止整包回写。[B 组六稿](docs/dev16_b.html) 待审。
+
+dev.16 统筹会话登记为 ER16，负责 [审图与任务台账](docs/dev16.md)、文档、数值复核及 docs/art/dev16/ 概念图。原基线 dev.15.9.1，公共整合现接续 dev.15.9.2，保留各独立候选。此登记不占用公共发布。
+
+ER16-A 已获 A01～03 v1 审批。避让专项占用 shared/swarm.ts 和 configs/waves.ts 的 swarm 配置，战术专项负责 shared/waves.ts 与 shared、configs 的 tactics.ts，统筹在 shared/party.ts 传入队员等级，验收使用 tools/build-dev16-a.mjs、tests/dev16-* 和 build/dev16/ER16-A/。B 组仅设计，不改装备数值或运行代码。
+
+所有会话今后涉及玩家体验的改动，先提交手机比例效果图及关键交互状态，纯数值变更先提交新旧对照表。按模块记录用户明确批准的图号、修订号、数值范围和日期，未批只做分析、设计与数值模拟。计划确认、任务分配、生成图片均不代表审图通过。重大布局、外观或交互变化须重新送审。
+
+专项先登记负责人、任务号、隔离目录和共享文件范围，按待设计 → 效果图待审 → 已批准 → 开发中 → 独立验收 → 待整合 → 已发布推进。开发后以同场景实机截图对照批准稿，注明未测项。只由登记的发布会话局部整合，禁止并发替换公共包。
+
+[职业试招与觉醒验收](docs/party_awake.md)已完成独立候选。合入时保留 shared/skillTrial.ts、mini/skills.ts、demo.ts、start.ts 的职业试招和服务端可选 awakened 字段。build/party_awake 基于 dev.15.9.1 合入图鉴和队友动作，不覆盖公共包。
+
+[队友动作验收](docs/peer_motion.md)已完成独立候选验证。整合需保留服务端可选 hurtMs 与客户端双端生效的动作和画质更新。
+
 ## 公共构建与高清分包
 
-青玉白袍总览与模型登记 dev.15.9.1，由本会话在 build/integration_15_9_1 接续 dev.15.9 详情版，保留高清六分包与详情交互，仅合入网页总览、立体服装和相应测试。等待详情版交接后再切换，不覆盖其他专项。
+CF01-PUB 于 2026-12-17 完成用户授权的 [dev.15.9.2 公共发布](docs/release_15_9_2.md)，发布占用已解除。后续从 build/integration_15_9_2 局部整合。保留八槽穿戴、cloth_fit.webp、披风遮罩、主包回退和六分包。ER16-A 保留独立。CF02 陷阱仅限 docs/cf02* 设计送审。
+
+披风动态专项 CF01 由本会话负责，接续 build/cloth_fit，在 build/cape_flow 独立验证。范围为 client/runner.ts、mini/heroPose、field、peers、wear、clothFit、披风遮罩、试衣间和相关测试。保留原图和公共构建。[CF01 R1](docs/cape_flow.md)获用户明确发布指令，已合入 dev.15.9.2。
+
+立体穿戴专项从 build/party_wear 接续，在 build/cloth_fit 验收。复用 client/tailoring.ts 模型烘焙服装图，调整 mini/wear、peers、field、host 和 configs/mini.ts，旧图缺失回退。保留公共构建。
+
+联机穿戴专项从 build/field_stream 接续，独立验收 build/party_wear。修改 client/cloth.ts、client/mini/wear.ts、peers.ts、tests/mini-party-ui.mjs，复用已公开的 look 字段，不新增角色资产同步。
+
+高清调度专项从 build/region_party 接续，在 build/field_stream 验收。范围为 client/mini/hd.ts、tests/field-stream.test.mjs、tests/atlas-budget.mjs 与 tools/build-field-stream.mjs，不替换公共构建。
+
+地域怪专项接续 build/party_awake，在 build/region_party 验收。使用 tools/bake-regions.mjs、build-hd.mjs、subpackages.mjs，客户端地域怪贴图、战斗提示、命中特效、致命招式和图鉴。保留公共目录与旧清单兼容。
+
+四职业觉醒专项在 build/party_awake 接续 build/peer_motion，范围为 client/awakening.ts、actionPolish.ts、partyLink.ts、partyView.ts、mini/peers.ts、field.ts、hud.ts 觉醒按钮、main.ts 和 server/party.mjs 的觉醒状态。保留公共包。
+
+队友动作专项基于 dev.15.9.1，在 build/peer_motion 合并图鉴候选验证。范围为 client/motion.ts、partyView.ts、partyLink.ts、mini/peers.ts、mini/hd.ts 和 start.ts 的队友传参、server/party.mjs 的受击时间。公共包不切换。
+
+远程图鉴专项使用 tools/pack-guide.mjs、build-guide.mjs、mini/bestiary.ts、guideDrill.ts、shared/battle.ts 与 survival.ts 的致命来源分支，新增插画放原图集空位。基于 dev.15.9.1 在 build/guide_split 验收，不切公共包。合入需重新烘焙图鉴高清和基础图。
+
+dev.15.9.1 [青玉白袍总览](docs/wardrobe_jade_concept.md)已切换公共测试。已交接 dev.15.9.2，保留 dev.15.9 详情与高清六分包、JADE_ORDER、网页总览、立体服装、金线云纹及 tests/wardrobe-jade.mjs。历史 build/integration_15_9 为早期试作，不用作发行基线。
 
 dev.15.9 [装备详情](docs/release_15_9.md)已切换公共测试，交接 dev.15.9.1。接续 build/integration_15_9_detail，保留 bag、fitting、host.safeExtra、JADE_ORDER 及双端详情回归。build/integration_15_9 为早期试作，禁止回写。
 

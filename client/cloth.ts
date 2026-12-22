@@ -49,7 +49,8 @@ export function cloth(
     if (slot === 2) {
         g.save();
         const cape = g.createLinearGradient(0, -24, 0, 56);
-        cape.addColorStop(0, mid);
+        cape.addColorStop(0, light);
+        cape.addColorStop(0.24, mid);
         cape.addColorStop(0.52, shade);
         cape.addColorStop(1, mid);
         g.fillStyle = cape;
@@ -64,6 +65,13 @@ export function cloth(
         g.closePath();
         g.fill();
         if (quality >= 3) g.stroke();
+        g.beginPath();
+        g.moveTo(-128, -19);
+        g.bezierCurveTo(-80, -50, -71, -6, -24, -12);
+        g.quadraticCurveTo(-46, -6, -85, -23);
+        g.quadraticCurveTo(-107, -29, -128, -19);
+        g.fillStyle = '#ffffff52';
+        g.fill();
         if (set === 1 && quality >= 2) {
             g.fillStyle = light;
             for (let k = 0; k < 5; k++) {
@@ -90,14 +98,20 @@ export function cloth(
         const w = slot === 2 ? 37 : quality >= 3 ? 54 : 43;
         const grad = g.createLinearGradient(-w, 0, w, 0);
         grad.addColorStop(0, shade);
-        grad.addColorStop(0.62, mid);
+        grad.addColorStop(0.29, mid);
+        grad.addColorStop(0.42, shade);
+        grad.addColorStop(0.68, mid);
+        grad.addColorStop(0.77, mid);
         grad.addColorStop(1, shade);
         g.fillStyle = grad;
         g.beginPath();
         g.moveTo(-27, -4);
         g.quadraticCurveTo(0, 7, 23, -4);
-        g.lineTo(w, h - 6);
-        g.quadraticCurveTo(0, h + 11, -w, h);
+        g.quadraticCurveTo(25, h * 0.42, w, h - 9);
+        g.quadraticCurveTo(w + 1, h + 1, w - 13, h + 2);
+        g.quadraticCurveTo(0, h + 12, -w + 8, h);
+        g.quadraticCurveTo(-w - 4, h - 2, -w, h - 8);
+        g.quadraticCurveTo(-28, h * 0.48, -27, -4);
         g.closePath();
         g.fill();
         g.stroke();
@@ -105,8 +119,8 @@ export function cloth(
             g.strokeStyle = light;
             g.beginPath();
             g.moveTo(-19, 0);
-            g.lineTo(0, h * 0.72);
-            g.lineTo(16, 0);
+            g.quadraticCurveTo(-14, h * 0.48, 0, h * 0.72);
+            g.quadraticCurveTo(14, h * 0.48, 16, 0);
             g.stroke();
         }
     }

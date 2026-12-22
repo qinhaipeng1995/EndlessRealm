@@ -1,5 +1,6 @@
 export const RANGED = {
-    version: 1,
+    version: 2,
+    firstWave: {bean: 3, bat: 6},
     limit: 5,
     charging: 2,
     cap: 18,

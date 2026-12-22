@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>青玉白袍 · 御剑使造型审稿</title>
+<style>
+*{box-sizing:border-box}
+:root{color:#193d38;background:#eae7de;font:15px/1.6 "Microsoft YaHei",sans-serif}
+body{margin:0 auto;max-width:1260px;padding:20px}
+header,footer{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+header{padding-bottom:18px}
+h1,h2,p{margin:0}
+h1,h2{font-family:"STSong","SimSun",serif}
+h1{font-size:27px;letter-spacing:2px}
+header p,footer{font-size:13px;color:#46615c}
+button{font:inherit;color:inherit;border:0;cursor:pointer;background:transparent;border-radius:30px;padding:7px 16px}
+button[aria-pressed=true]{background:#185c54;color:white}
+button:focus-visible{outline:3px solid #d58423}
+.switch,nav{display:flex;border-radius:40px;background:#fffaf0;padding:3px}
+main{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+article{position:relative;isolation:isolate;aspect-ratio:390/693;background:linear-gradient(#f5efde,#fffaf0 30%,#fbf7eb 72%,#e4dac3);overflow:hidden;container-type:inline-size;border-radius:16px;box-shadow:0 5px 16px #1f353012}
+.heading{position:absolute;top:4%;left:6%;right:6%;display:flex;align-items:center;justify-content:space-between;font-size:3.1cqw;letter-spacing:.12em}
+.heading b{font-family:Georgia,serif;font-size:4cqw;color:#855c2b;letter-spacing:.08em}
+h2{position:absolute;top:9%;left:6%;font-size:6.7cqw;letter-spacing:.08em;line-height:1.2}
+.disc{position:absolute;width:89%;aspect-ratio:1;border-radius:50%;top:18%;left:5.5%;background:linear-gradient(160deg,#c1e4da,#fbf6e6 90%);border:1px solid #c2cfb3;outline:1px solid #d7ccac;outline-offset:5px;z-index:-1}
+.disc:after{content:"";position:absolute;inset:6%;border-radius:50%;border:1px dashed #ffffffa6}
+article img{position:absolute;width:100%;top:13.7%;left:0;z-index:1}
+.ground{position:absolute;top:76.2%;left:25%;width:55%;height:3.6%;border-radius:50%;background:radial-gradient(ellipse,#5a3a1b69,transparent 68%);filter:blur(3px)}
+article:nth-child(2) .ground{top:71.65%}
+article:nth-child(3) .ground{top:70.9%}
+article:first-child .ground{top:75%}
+article nav{position:absolute;top:80%;left:50%;transform:translateX(-50%);white-space:nowrap;z-index:2;font-size:3.5cqw;box-shadow:0 2px 6px #71552912}
+article button{padding:1.4cqw 3.5cqw}
+article p{position:absolute;top:88%;left:6%;width:88%;font-size:3.5cqw;border-top:1px solid #c5b99c;padding-top:2cqw}
+.fail{position:absolute;top:42%;left:12%;right:12%;text-align:center}
+footer{margin:18px 0}
+details{margin:12px 0;background:#fffaf0;padding:12px 16px;border-radius:12px}
+summary{cursor:pointer}
+details img{display:block;width:100%;margin-top:12px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:12px auto;max-width:900px}
+.box{position:relative;aspect-ratio:780/930;overflow:hidden;background:#dfd4ce;border-radius:12px}
+.box img{position:absolute;inset:0;width:100%;height:auto;margin:0;border-radius:0}
+.box .ref{width:229%;top:4.13%;left:var(--x);clip-path:inset(0 var(--r) 0 var(--l))}
+.refnav{display:flex;justify-content:center;gap:5px}
+#compare{text-align:center;margin-top:20px}
+#compare input{width:min(42vw,340px);accent-color:#185c54;vertical-align:middle}
+@media(max-width:780px){body{padding:10px}main{grid-template-columns:1fr;max-width:480px;margin:auto}header{justify-content:center;text-align:center;position:sticky;top:0;background:#eae7de;z-index:5;padding:8px;gap:6px}header p{display:none}h1{font-size:19px}}
+</style>
+<header><div><h1>御剑使 · 青玉白袍</h1><p>JV01　/　A 批　·　Blender 姿态概念稿，非游戏实机画面</p></div>
+<div class="switch"><button aria-pressed="true">彩模</button><button aria-pressed="false">白模</button></div></header>
+<main></main>
+<footer>点击角度切换对应机位。持剑手使用独立握姿，服装仍与身体相连。<span>画面仅供审图，未加载游戏存档。</span></footer>
+<section id="compare">
+<h2 style="position:static;font-size:21px;margin:10px">原稿对照 · 站姿</h2>
+<div class="refnav"><button>正面</button><button>侧面</button><button>背面</button></div>
+<div class="pair">
+<div>原三视图<div class="box"><img class="ref" src="reference.png" alt="原稿"></div></div>
+<div>本轮彩模<div class="box"><img id="neutral" src="pose_0001.png" alt="本轮站姿"><img class="ref" id="mix" style="opacity:0" src="reference.png" alt=""></div></div>
+</div>
+<label>原稿叠加　<input type="range" min="0" max="100" value="0">　<output>0%</output></label>
+</section>
+<details><summary>查看完整原三视图</summary><img src="reference.png" alt="青玉白袍正面、侧面及背面原稿"></details>
+<details><summary>拆装与动作检查范围</summary>
+<p>发冠与头发、外袍与裤装仍需拆开，卸装后的内衬需要补面。固定握剑手用于看握点，正式换装还需要开掌到握拳的动作。</p>
+<p>身形、手腕与屈膝是本轮送审范围。骨骼和关节权重为定姿试验。动作过渡、混穿、低画质回退和真机战斗留到独立开发验收。</p>
+</details>
+<script>
+const data=[
+    ['站姿与轮廓','侧面看马尾、下巴与护腕的间距，背面看发尾和两条飘带。',[['正面',1],['侧面',2],['背面',3],['斜前',4]]],
+    ['持剑与握点','检查四指与剑柄的接触、护手朝向及袖口与手腕的衔接。',[['正面',5],['斜前',6]]],
+    ['屈膝与举剑','检查前膝与袍摆、靴底高度和剑刃到脸部的距离。',[['侧面',7],['正面',8],['斜后',9]]]
+]
+let clay=false
+const cards=data.map(([title,note,views],i)=>{
+    const card=document.createElement('article')
+    card.innerHTML='<div class="heading"><b>A0'+(i+1)+'　/　R1</b><span>御剑使　·　概念稿</span></div><h2>'+title+'</h2><div class="disc"></div><div class="ground"></div><img><div class="fail" hidden>此机位未载入，请检查配套渲染文件。</div><nav></nav><p>'+note+'</p>'
+    document.querySelector('main').append(card)
+    const img=card.querySelector('img')
+    let selected=0
+    function paint(index=selected){
+        selected=index
+        const [angle,id]=views[index]
+        const mode=clay?'白模':'彩模'
+        img.hidden=false
+        card.querySelector('.fail').hidden=true
+        img.alt=title+' · '+angle+mode
+        img.src=(clay?'clay':'pose')+'_000'+id+'.png'
+        card.querySelector('.heading span').textContent=mode+' · 姿态概念稿'
+        card.querySelectorAll('button').forEach((btn,j)=>btn.setAttribute('aria-pressed',j===index))
+    }
+    img.onerror=()=>{img.hidden=true;card.querySelector('.fail').hidden=false}
+    views.forEach(([angle],j)=>{
+        const btn=document.createElement('button')
+        btn.textContent=angle
+        btn.onclick=()=>paint(j)
+        card.querySelector('nav').append(btn)
+    })
+    paint()
+    return paint
+})
+const toggles=document.querySelectorAll('.switch button')
+toggles.forEach((btn,i)=>btn.onclick=()=>{
+    clay=i===1
+    toggles.forEach((item,j)=>item.setAttribute('aria-pressed',i===j))
+    cards.forEach(paint=>paint())
+})
+const compare=document.querySelector('#compare')
+const directions=compare.querySelectorAll('button')
+function compareView(i){
+    const [offset,left,right]=[[-.16,1,65],[-61.2,35,38],[-133.75,65,1]][i]
+    for(const [name,n] of Object.entries({x:offset,l:left,r:right}))compare.style.setProperty('--'+name,n+'%')
+    directions.forEach((button,j)=>button.setAttribute('aria-pressed',i===j))
+    document.querySelector('#neutral').src='pose_000'+(i+1)+'.png'
+}
+directions.forEach((btn,i)=>btn.onclick=()=>compareView(i))
+compareView(0)
+compare.querySelector('input').oninput=e=>{
+    document.querySelector('#mix').style.opacity=e.target.value/100
+    compare.querySelector('output').textContent=e.target.value+'%'
+}
+</script>
+</html>

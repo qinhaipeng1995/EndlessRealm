@@ -3,7 +3,7 @@ import { MOTION } from '../configs/motion.ts';
 import type { Battle, Effect } from '../shared/battle.ts';
 import { attackPose } from './attackArt.ts';
 
-class Gait {
+export class Gait {
     x = 0;
     y = 0;
     time = -Infinity;
@@ -24,7 +24,15 @@ export function gait(b: Battle) {
         state = new Gait();
         gaits.set(b, state);
     }
-    const dt = b.timer - state.time;
+    return advanceGait(state, b, b.timer);
+}
+
+export function advanceGait(
+    state: Gait,
+    b: Pick<Battle, 'player' | 'hp' | 'facing'>,
+    now: number,
+) {
+    const dt = now - state.time;
     const { x, y } = b.player;
     const travel = Math.hypot(x - state.x, y - state.y);
     if (dt < 0 || dt > 250 || travel > 80 || b.hp <= 0) {
@@ -51,7 +59,7 @@ export function gait(b: Battle) {
         const goal = state.turn * 0.09 + (target - state.weight) * 0.08;
         state.lag += (goal - state.lag) * (1 - Math.exp(-dt / 65));
     } else return state;
-    state.time = b.timer;
+    state.time = now;
     state.face = b.facing;
     state.x = x;
     state.y = y;
@@ -97,4 +105,11 @@ export function lean(ready: boolean, swing?: number, stage = 1, left = 0) {
     }
     const amplitude = stage === 2 ? 0.09 : 0.13;
     return amplitude * Math.sin(Math.PI * progress) - 0.055 * (1 - progress) ** 3;
+}
+
+export function applyPeerImpact(g: CanvasRenderingContext2D, peer: {hp:number;hurtMs?:number}, running: boolean) {
+    if (peer.hp <= 0 || peer.hurtMs === undefined || peer.hurtMs >= 150) return;
+    const recoil = Math.sin((peer.hurtMs * Math.PI) / 150);
+    g.translate(-(running ? 2 : 4) * recoil, 0);
+    g.rotate(-0.075 * recoil);
 }

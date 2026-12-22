@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>御剑使 · 八向造型校对</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f1e9;color:#173c38;font:16px/1.6 system-ui,sans-serif}
+main{max-width:1080px;padding:clamp(12px,3vw,34px);margin:auto}
+header,nav,footer{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+h1{font-size:clamp(24px,4vw,36px);margin:0;letter-spacing:.04em}small{font-size:13px;color:#45605b;letter-spacing:.06em}
+a{color:#166a62;text-underline-offset:4px}nav{gap:4px;display:grid;grid-template-columns:repeat(8,1fr);margin:18px 0 12px}
+button{cursor:pointer;border:1px solid #bcc7ba;background:transparent;border-radius:7px;padding:10px 4px;color:#174c44;font:inherit}
+button[aria-pressed=true],button:hover{background:#154942;color:#fff;border-color:#154942}
+#pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;touch-action:pan-y;user-select:none}
+figure{margin:0;min-width:0}figcaption{text-align:center;padding:5px;font-size:14px}
+.frame{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:#7b8588}
+.frame img{position:absolute;display:block;pointer-events:none;width:100%}
+#art{background:#e3d7d2}
+#art div{position:absolute;width:79.8%;height:79.8%;top:12.68%;overflow:hidden}
+#art img{width:400%;height:200%}
+.line{position:absolute;left:0;right:0;border-top:1px dashed #11564f94;display:none}
+.guides .line{display:block}#body .line{border-color:#fff9}
+h2{font-size:21px;margin:16px 0 4px}p{margin:4px 0 12px}
+summary{cursor:pointer;font-weight:600;padding:12px 0}details{border-top:1px solid #cbcfc1}details img{display:block;width:100%}
+#sheet{display:grid;grid-template-columns:repeat(4,1fr);background:#7b8588;color:white}
+#sheet figcaption{color:white;font-size:13px}#sheet a{display:block}footer{padding:16px 0;font-size:14px}
+@media(max-width:640px){nav{grid-template-columns:repeat(4,1fr);font-size:14px}#sheet{grid-template-columns:1fr 1fr}figcaption{font-size:12px}label,footer,body{font-size:14px}#pair{gap:4px}h2{font-size:18px}}
+</style>
+<main>
+<header><div><small>JV01　/　R1　 ·　造型概念稿　待审</small><h1>御剑使 · 八视图</h1></div>
+<label><input id="guide" type="checkbox"> 标出发顶与鞋底</label></header>
+<nav aria-label="方向"></nav>
+<div id="pair">
+<figure><div class="frame" id="art"><div><img alt="青玉白袍彩色概念参考" src="art/dev16/jv01/jade_eight_r1.png"></div><i class="line" style="top:14.84%"></i><i class="line" style="top:88.82%"></i></div><figcaption>彩色设定 · 近似角度</figcaption></figure>
+<figure><div class="frame" id="body"><img alt="同一白模平视正交渲染" id="model"><i class="line" style="top:14.84%"></i><i class="line" style="top:88.82%"></i></div><figcaption>Blender 白模 · 固定角度</figcaption></figure>
+</div>
+<header><h2 id="label"></h2><div><button id="prev" aria-label="上一视图">　←　</button> <button id="next" aria-label="下一视图">　→　</button></div></header>
+<p id="note"></p>
+<p><small>左右滑动或按方向键换面。两栏按发顶和鞋底近似对齐。以原三视图定造型，白模用于检查空间关系。此页为静态设计对照。</small></p>
+<details open><summary>彩色八视图 · 点击放大</summary><a href="art/dev16/jv01/jade_eight_r1.png"><img alt="八个角度的彩色参考" src="art/dev16/jv01/jade_eight_r1.png"></a></details>
+<details open><summary>正交白模 · 点击查看单张</summary><div id="sheet"></div></details>
+<details><summary>原始三视图</summary><img src="art/jade_turnaround.png" alt="用户提供的原稿"></details>
+<footer><a href="art/dev16/jv01/eight_r1.blend" download>八机位 Blender 设计稿</a><a href="art/dev16/jv01/hand.png">握拳特写</a><a href="art/dev16/jv01/hair.png">发束特写</a><a href="../build/jade_volume/profile.html">上轮试穿白模</a></footer>
+</main>
+<script>
+const $=id=>document.getElementById(id)
+const labels=['正面','右前斜','朝右','右后斜','背面','左后斜','朝左','左前斜']
+const checks=['看头身比例、腰扣和衣摆。白模的领口留白偏小，刘海还需分束。','看眉骨和鼻尖是否被刘海遮住，马尾与飘带在这个方向展开最宽。','看额头到下巴的弧度、耳朵和鬓发。白模耳朵偏小，侧发还偏整齐。','马尾与围巾朝镜头延伸，投影缩短。检查根部，避免为了对齐彩稿把发尾横向拉长。','看后脑发旋、围巾结和后摆开衩。白模留出了后摆开口，发束之间的层次仍需柔化。','看衣摆背面的厚度与头发层次。两条飘带应从同一处后领引出。','看另一侧的耳朵、手腕、衣摆弧线和靴底，确认两脚在同一平面。','马尾与围巾退到身后，部分轮廓自然被遮挡。彩稿的飘带方向有变化，建模需固定根部。']
+let current=0,x
+const url=i=>'art/dev16/jv01/turn_'+String(i*45).padStart(3,'0')+'.png'
+labels.forEach((label,i)=>{
+    const btn=document.createElement('button')
+    btn.textContent=i*45+'°'
+    btn.onclick=()=>show(i)
+    document.querySelector('nav').append(btn)
+    $('sheet').insertAdjacentHTML('beforeend','<figure><a href="'+url(i)+'"><img alt="'+label+'" src="'+url(i)+'"></a><figcaption>'+i*45+'° '+label+'</figcaption></figure>')
+})
+function show(i){
+    current=(i+8)%8
+    document.querySelectorAll('nav button').forEach((b,j)=>b.setAttribute('aria-pressed',String(j===current)))
+    const a=document.querySelector('#art img')
+    a.parentElement.style.left=(50-[257,699,1119,1567,213,629,1083,1522].map((x,i)=>(x-443.5*(i%4))*79.8/443.5)[current])+'%'
+    a.style.left=-(current%4)*100+'%'
+    a.style.top=current<4?'0':'-100%'
+    $('model').src=url(current)
+    $('label').textContent=current*45+'°　'+labels[current]
+    $('note').textContent=checks[current]
+}
+$('prev').onclick=()=>show(current-1)
+$('next').onclick=()=>show(current+1)
+$('guide').onchange=e=>$('pair').classList.toggle('guides',e.target.checked)
+$('pair').onpointerdown=e=>{x=e.clientX;$('pair').setPointerCapture(e.pointerId)}
+$('pair').onpointerup=e=>{if(Math.abs(x-e.clientX)>32)show(current+Math.sign(x-e.clientX))}
+document.onkeydown=e=>{if(e.key==='ArrowLeft')show(current-1);if(e.key==='ArrowRight')show(current+1)}
+show(0)
+</script></html>

@@ -4,6 +4,7 @@ export type Travel = { type: 'switch'; room: string; seat: number };
 export type Place = { room: string; seat: number; lost: number };
 type Action = Command | VaultCommand | Travel;
 import { Battle, type Point } from '../shared/battle.ts';
+import { Gait, advanceGait } from './motion.ts';
 import type { Peer } from './partyView.ts';
 import type { Command } from '../shared/partyActions.ts';
 export type Room = {
@@ -66,7 +67,7 @@ export class PartyLink {
     peers: Peer[] = [];
     #from: Point = { x: 0, y: 0 };
     #to: Point = { x: 0, y: 0 };
-    #other = new Map<number, { from: Point; to: Point }>();
+    #other = new Map<number, { from: Point; to: Point; hurtMs?: number; awakened?: number }>();
     #last = 0;
     #next?: ActionRequest;
     #done?: (message: string) => void;
@@ -167,12 +168,19 @@ export class PartyLink {
         this.#other.clear();
         for (const peer of s.peers) {
             const prev = this.peers.find((p) => p.seat === peer.seat);
+            // 倒地、复活与远距离位移直接落点，禁止把传送插值成跑步。
+            const carry = !first && prev && (prev.hp > 0) === (peer.hp > 0) &&
+                Math.hypot(peer.player.x - prev.player.x, peer.player.y - prev.player.y) <= 64;
+            peer.walk = carry && prev.walk ? prev.walk : advanceGait(new Gait(), peer, this.#last);
             this.#other.set(peer.seat, {
-                from: prev?.player ?? peer.player,
+                from: carry ? prev.player : peer.player,
+                hurtMs: peer.hurtMs,
+                awakened: peer.awakened,
                 to: peer.player,
             });
         }
-        this.peers = s.peers;
+        // 成员退出重入后，席位顺序不随请求到达顺序变化。
+        this.peers = s.peers.sort((a,b)=>a.seat-b.seat);
         this.notify(b, first);
     }
     interpolate(now = this.transport.now()) {
@@ -181,6 +189,10 @@ export class PartyLink {
         for (const peer of this.peers) {
             const c = this.#other.get(peer.seat)!;
             peer.player = blend(c.from, c.to, p);
+            if (peer.walk) advanceGait(peer.walk, peer, now);
+            const elapsed = Math.max(0, now - this.#last);
+            if (c.hurtMs !== undefined) peer.hurtMs = c.hurtMs + elapsed;
+            if (c.awakened !== undefined) peer.awakened = Math.max(0, c.awakened - elapsed);
         }
     }
     get battle() {

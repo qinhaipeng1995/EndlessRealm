@@ -1,5 +1,29 @@
 # 无尽荒境 · EndlessRealm
 
+[下载御剑使 3D 人物素材](assets/characters/jv01/README.md) · 四套造型，每套含高清、轻量、战斗 GLB 和 Blender 源文件。
+
+当前公共测试版 [dev.15.9.2](docs/release_15_9_2.md) · [触控试玩](build/mini/晨曦谷-触控试玩.html) · [荆棘眠花设计审稿](docs/cf02.html)
+
+[披风与肩饰试衣间](build/cape_flow/outfits.html)可勾选待机动效，或点跑动查看披风摆幅。[手机比例截图与验证记录](docs/cape_flow.md)
+
+[战场立体试衣间](build/cloth_fit/outfits.html)可查看两职业三套服饰、混搭及六档品质。[实现与双端验收](docs/cloth_fit.md)
+
+[离线套装试衣间](build/party_wear/outfits.html)可查看两职业三套装备的五种动作，切换本人、队友视角或卸装。[双端联机穿戴验收](docs/party_wear.md)
+
+[开局分包候选](docs/field_stream.md)可用[微信模拟](build/field_stream/build/mini/mini-wx.html)或[抖音模拟](build/field_stream/build/mini/mini-tt.html)体验。初始果冻使用主包表情，人物与地形优先。
+
+[六种地域怪离线试玩](build/region_party/regions.html)可切换剑士和法师，按住拖动走位。[分包数据与验收](docs/region_party.md)记录双端独立候选的体积和测试范围。
+
+[四职业离线试招](build/party_awake/trial.html)支持常态和觉醒对照。游戏内转职后进入暂停菜单，打开技能图鉴并选择「试招」。[多人觉醒与验收](docs/party_awake.md)已合入独立候选。
+
+[队友动作演示](build/peer_motion/poses.html)已支持时间条。独立候选合入远程图鉴与双职业队友动作，见[验收记录](docs/peer_motion.md)。
+
+[远程怪图鉴与走位练习](docs/guide_book.md)已在独立候选中验证。[直接练习躲月牙](build/guide_split/ranged.html)或[打开图鉴](build/guide_split/index.html)。公共测试包保持原版。
+
+## V0.9.0-dev.15.9.1 · 青玉白袍公共测试版
+
+[定稿与运行图对照](docs/wardrobe_jade_compare.html) · [直接试穿](build/integration_15_9_1/build/wardrobe/trial/index.html#jade) · [公共触控试玩](build/mini/晨曦谷-触控试玩.html) · [微信](endless-wx-v0.9.0-dev15.9.1.zip) · [抖音](endless-tt-v0.9.0-dev15.9.1.zip) · [本机四人](endless-mini-party-v0.9.0-dev15.9.1.zip)
+
 ## V0.9.0-dev.15.9 · 装备详情公共测试版
 
 [公共触控试玩](build/mini/晨曦谷-触控试玩.html) · [微信](endless-wx-v0.9.0-dev15.9.zip) · [抖音](endless-tt-v0.9.0-dev15.9.zip) · [本机四人](endless-mini-party-v0.9.0-dev15.9.zip) · [发行验收](docs/release_15_9.md)

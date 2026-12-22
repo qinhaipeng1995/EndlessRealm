@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>青玉白袍 · M2 造型校对</title>
+<style>
+body{margin:0 auto;background:#102421;color:#fff3db;font:16px system-ui;max-width:1080px;padding:12px}
+h1{font-size:22px;margin:8px 0}section{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+canvas,img{width:100%;display:block;border-radius:10px}canvas{touch-action:none;cursor:grab;background:radial-gradient(#f4ede2,#c4b9b1)}
+nav{display:flex;gap:5px;flex-wrap:wrap;margin:12px 0}button{flex:1 0 10%;border:none;padding:10px 0;border-radius:6px;background:#284840;color:inherit;font:inherit}
+button[aria-pressed=true]{background:#89dfc8;color:#0d322c}p{margin:9px 0;color:#c6ded4}
+@media(max-width:640px){section{grid-template-columns:1fr}button{flex-basis:20%}canvas{max-height:59vh;object-fit:contain}}
+</style>
+<h1>青玉白袍　/　M2</h1>
+<label><input type="checkbox" checked>显示飘带</label>　<output>正在加载</output>
+<nav></nav>
+<section><div><p>实时模型 · 拖动转身</p><canvas></canvas></div>
+<div><p>上版 M1 · 对应最近的 45° 机位</p><img id="old" src="../m1/silk_0001.png" alt="上版"></div></section>
+<p>原三视图</p><img src="../m1/reference.png" alt="原三视图">
+<script src="turn.js"></script></html>

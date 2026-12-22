@@ -1,3 +1,4 @@
+import {clipCape} from './cape.ts';
 import { LEGS, legFrame } from './legCycle.ts';
 import { SWORD, WIZARD } from './wearPoses.ts';
 import { MOTION } from '../configs/motion.ts';
@@ -57,7 +58,7 @@ function flowing(
 
 export function drawRunner(
     g: Pen, body: HTMLImageElement, legs: HTMLImageElement,
-    part: ReturnType<typeof compose>, phase: number, lag = 0, tilt = 0,
+    part: ReturnType<typeof compose>, phase: number, lag = 0, tilt = 0, cape=false,
 ) {
     const { dx, dy, waistX, waistY, pose, step, mage } = part;
     const w = (body.naturalWidth || body.width) / 4;
@@ -80,15 +81,18 @@ export function drawRunner(
     g.closePath();
     g.clip();
     g.translate(waistX, waistY); g.rotate(tilt); g.translate(dx-waistX, dy-waistY);
+    if(cape)clipCape(g,mage,pose);
     const sway = 0.065 * Math.sin(phase * Math.PI / (2 * MOTION.stepMs) - 0.8) + lag;
     flowing(g, body, pose % 4 * w, Math.floor(pose / 4) * h, w, h, mage, sway, false);
     g.restore();
 }
 
-export function drawRest(g: Pen, atlas: HTMLImageElement, mage: boolean, time: number, drift = 0) {
+export function drawRest(g: Pen, atlas: HTMLImageElement, mage: boolean, time: number, drift = 0,cape=false) {
     const w = atlas.width / 3, h = atlas.height / 2;
     const breath = Math.sin(time * 0.003);
+    if(cape){g.save();clipCape(g,mage,8);}
     flowing(g, atlas, 0, mage ? h : 0, w, h, mage, breath * 0.04 + drift, true);
+    if(cape)g.restore();
     // 两次眨眼之间留出不同的间隔，按暂停时冻结的表现时钟播放。
     const t = time % 7100;
     const blink = Math.min(Math.abs(t - 2240), Math.abs(t - 6390));

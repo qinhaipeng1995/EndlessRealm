@@ -127,6 +127,9 @@ function snapshot(room, seat, time, error = '', compact = false) {
             swing: b.effects.find(
                 (f) => (f.kind === 'arc' || f.kind === 'star') && f.time < 250,
             ),
+            // 只发送已结算的受击年龄，换装改变生命上限不触发受击。
+            awakened: b.hp > 0 && b.awakened > 0 ? b.awakened : undefined,
+            hurtMs: b.effects.find((f) => f.kind === 'hurt' && f.time < 150)?.time,
             ready: !!b.pending,
             moving:
                 b.hp > 0 &&

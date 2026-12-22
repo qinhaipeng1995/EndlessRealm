@@ -1,3 +1,4 @@
+import {hasCape} from '../cape.ts';
 import { drawShooter, drawVolley } from '../ranged.ts';
 import { anchors as stateAnchors } from './heroPose.ts';
 import { view, gesture, shoulders, contact, reaction, depart, observe, beat } from '../actionPolish.ts';
@@ -9,6 +10,7 @@ import { drawRunner, drawRest, legFrame, runPart } from '../runner.ts';
 import { careerOrbit } from '../careerArt.ts';
 import { bossPose } from './bossPhase.ts';
 import { drawBossEscape } from './bossEscape.ts';
+import {drawRegionSignal} from './regionSignal.ts';
 import { drawEnemyStrike } from './enemyStrike.ts';
 import {
     actorFrame,
@@ -22,7 +24,7 @@ import {
 import { drawGroundLoot } from './lootArt.ts';
 import { drawSlash } from './slash.ts';
 import { drawImpact } from './impact.ts';
-import { drawPeers } from './peers.ts';
+import { drawPeerLabels, drawPeers } from './peers.ts';
 import type { Peer } from '../partyView.ts';
 import { biomeSprite } from '../biomeArt.ts';
 import { drawWearPose } from './wear.ts';
@@ -328,7 +330,7 @@ function monster(
         pose >= 0
             ? pose
             : form
-              ? (form - 1) * 4 + regionPose(e, time, false)
+              ? (form - 1) * 4 + regionPose(e, time, view.reduced || quiet)
               : jelly
                 ? e.flash > 0
                     ? 1
@@ -363,6 +365,7 @@ function monster(
         offset,
         quiet,
     );
+    if(form===1||form===2)drawRegionSignal(g,e,form,w,lift,face,p,time,quiet||view.reduced);
     if (e.boss) drawBossAura(g, e, time, lift);
     if (e.hp < e.max || e.elite || e.boss || e.warning) {
         const width = e.boss ? 86 : 36,
@@ -473,7 +476,7 @@ export function drawField(
     budget.begin(quiet);
     if (!view.clean) effects(g, b, false, quiet);
     if (b.awakened > 0 && typeof g.ellipse === 'function')
-        drawAwakening(g, b, time, quiet);
+        drawAwakening(g, b, time, quiet || view.reduced);
     for (const e of b.enemies) {
         const w = e.warning;
         if (!w) continue;
@@ -495,7 +498,7 @@ export function drawField(
         for (const f of b.effects) if (f.kind === 'burst')
             depart(g, f, e => monster(g, e, p, images, time, true));
     }
-    if (peers) drawPeers(g, b, peers, images);
+    if (peers) drawPeers(g, b, peers, images, quiet || view.reduced);
     drawHeading(g, b, quiet);
     const walk = gait(b);
     const moving = walk.weight > 0.01;
@@ -524,22 +527,24 @@ export function drawField(
     g.scale(size / 444, size / 444);
     const upper = moving && gesture(b, arc, upperFrame(!!b.pending, arc?.time, arc?.stage));
     const body = b.isMage ? images.mage : images.hero_moves;
+    const coat=b.inventory.worn[2];
+    const cape=!!coat && hasCape(images.cloth_fit,b.inventory.items.find(item=>item.id===coat&&item.slot===2)?.set);
     let anchors: number[] | undefined;
     if (moving && images.run_legs) {
         const part = runPart(b.isMage, idx, upper || 0, legFrame(walk.phase));
-        drawRunner(g, body, images.run_legs, part, walk.phase, walk.lag + pose.drift, pose.twist);
+        drawRunner(g, body, images.run_legs, part, walk.phase, walk.lag + pose.drift, pose.twist,cape);
         anchors = shoulders(part.anchors, pose.twist, pose.drift);
     } else if (idx === IDLE) {
-        drawRest(g, images.hero_states, b.isMage, time, pose.drift);
+        drawRest(g, images.hero_states, b.isMage, time, pose.drift,cape);
     } else {
         const part = upper ? stride(b.isMage, idx, upper) : undefined;
         if (moving) alignStep(g, b.isMage, idx, !!part, 444);
         if (part) drawStride(g, body, part);
-        else drawActor(g, images, b.isMage, idx);
+        else drawActor(g, images, b.isMage, idx,cape);
         anchors = part && shoulders(part.pose, 0, pose.drift);
     }
     if (!anchors && pose.drift) anchors = shoulders(stateAnchors(b.isMage, idx), 0, pose.drift);
-    if (b.inventory.worn.some(Boolean)) drawWearPose(g, b, idx, undefined, anchors);
+    if (b.inventory.worn.some(Boolean)) drawWearPose(g, b, idx, undefined, anchors, images.cloth_fit,quiet||view.clean||view.reduced||b.hp<=0?undefined:b.timer,moving?walk.phase:undefined);
     g.restore();
     if (b.shield > 0 || b.awakened > 0) {
         g.strokeStyle = b.shield > 0 ? '#adfff6' : '#ffd364';
@@ -550,12 +555,15 @@ export function drawField(
     }
     if (!view.clean) drawStarPets(g, b, quiet);
     if (!view.clean) careerOrbit(g, b, quiet);
-    for (const e of b.enemies) if (e.strike) drawEnemyStrike(g, e, quiet);
+    for (const e of b.enemies) if (e.strike) drawEnemyStrike(g, e, quiet || view.reduced);
     if (!view.clean) effects(g, b, true, quiet, showsFull);
+    if(peers)drawPeerLabels(g,b,peers,quiet||view.reduced);
     drawVolley(g,b);
     // 绘制在角色和我方技能之上，避免落点倒计时被装扮、雷电或同伴遮住。
     for (const e of b.enemies) {
         const mark = e.warning;
+        if(e.variant===5 && e.kind==='ram' && !e.boss && e.hp>0 && (mark||e.followUp))
+            drawRegionSignal(g,e,5,e.elite?75:57,0,Math.sign((mark?.x??p.x)-e.x)||1,p,time,quiet);
         if (!mark || e.hp <= 0) continue;
         const { radius: r, left, total } = mark;
         for (let i = -1; i < (mark.extras?.length ?? 0); i++) {

@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { crc32 } from 'node:zlib';
 import { createHash } from 'node:crypto';
 
@@ -22,6 +22,7 @@ if (!process.argv.includes('--reuse')) {
     for (const [tool, ...args] of [
         ['bake-mini', ...names],
         ['bake-wardrobe'],
+        ['bake-regions'],
         ['pack-guide'],
     ])
         execFileSync(
@@ -36,6 +37,7 @@ for (const name of [
     'wardrobe_garden',
     'wardrobe_items',
     'guide_book',
+    ...(existsSync(root + 'raw/region_forms.webp') ? ['region_forms'] : []),
 ]) {
     const b = readFileSync(root + 'raw/' + name + '.webp');
     if (b.toString('ascii', 8, 16) !== 'WEBPVP8X') throw Error(name);
@@ -54,5 +56,7 @@ writeFileSync(
     root + 'cdn/manifest.json',
     JSON.stringify(files, null, 4) + '\n',
 );
-process.argv.push('--hd');
-await import('./build-mini.mjs');
+if (!process.argv.includes('--manifest-only')) {
+    process.argv.push('--hd');
+    await import('./build-mini.mjs');
+}

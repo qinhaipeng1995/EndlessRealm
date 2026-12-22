@@ -1,3 +1,4 @@
+import { clipCape } from '../cape.ts';
 import { SWORD, WIZARD } from '../wearPoses.ts';
 import type { Battle } from '../../shared/battle.ts';
 
@@ -64,6 +65,7 @@ export function drawActor(
     images: Record<string, HTMLImageElement>,
     mage: boolean,
     frame: number,
+    cape = false,
 ) {
     const state = frame >= IDLE;
     const img = state
@@ -75,5 +77,10 @@ export function drawActor(
         h = img.height / 2;
     const col = state ? frame - IDLE : frame % 4;
     const row = state ? Number(mage) : Math.floor(frame / 4);
+    if (cape) {
+        g.save();
+        clipCape(g, mage, frame);
+    }
     g.drawImage(img, col * w, row * h, w, h, 0, 0, 444, 444);
+    if (cape) g.restore();
 }

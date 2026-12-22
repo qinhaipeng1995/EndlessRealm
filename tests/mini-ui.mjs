@@ -201,8 +201,8 @@ try {
         if(split || publicSplit){
             await waitHd('flora');
             const groups=await p.evaluate(()=>window.loadedPacks);
-            for(const group of ['heroes','monsters','terrain'])assert.equal(groups.filter(n=>n===group).length,1);
-            for(const group of ['guide','wardrobe'])assert.ok(!groups.includes(group));
+            for(const group of ['heroes','terrain'])assert.equal(groups.filter(n=>n===group).length,1);
+            for(const group of ['guide','wardrobe','monsters'])assert.ok(!groups.includes(group));
         }
         await screenshot('game');
         await fire('Hide');
@@ -272,8 +272,13 @@ try {
         await chooseAt(195, 349);
         await hasLabel('石壳长老');
         await screenshot('chief');
+        await p.evaluate(() => (window.hdDrawn = {}));
         await chooseAt(195,284);
-        await step(276);
+        await waitHd('boss_states');
+        if(split||publicSplit)assert.equal(await p.evaluate(()=>window.loadedPacks.filter(n=>n==='monsters').length),1);
+        await step(146);
+        await waitHd('hero_moves');
+        await step(130);
         await hasLabel('受到伤害');
         await hasLabel('成功避开');
         assert.equal(await p.evaluate(()=>!!window.pending),false);
@@ -306,6 +311,10 @@ try {
         await hasLabel('受到伤害');
         assert.equal(await p.evaluate((k)=>window.storage[k],key),raw);
         await chooseAt(238, 103);
+        if(process.argv.includes('--regions')){
+            const {checkRegions}=await import('./region-trial-ui.mjs');
+            await checkRegions({p,chooseAt,fire,step,waitHd,hasLabel,screenshot});
+        }
         await chooseAt(307, 281);
         await hasLabel('蓝盾物防 8');
         await screenshot('void');
@@ -390,6 +399,28 @@ try {
                 await chooseAt(195, 412);
                 await chooseAt(335, 283); if (base === '法师') await screenshot('branches');
                 await chooseAt(195, 300 + i * 107);
+                await chooseAt(357,33);
+                const stored=await p.evaluate(k=>window.storage[k],key);
+                await chooseAt(125,481);
+                await hasLabel('试招');
+                await screenshot('career_card');
+                await chooseAt(327,100);
+                await hasLabel('职业试招');
+                await step(17);
+                await screenshot('trial_'+(base==='法师'?'mage':'sword')+i);
+                await chooseAt(308,614);
+                await hasLabel('继续');
+                await chooseAt(108,506);
+                await hasLabel('常态攻击');
+                await chooseAt(i===0?282:108,100);
+                await chooseAt(282,506);
+                await p.evaluate(()=>window.labels=[]);
+                await step(10);
+                await hasLabel('不消耗角色能量');
+                await chooseAt(348,35);
+                await chooseAt(348,35);
+                assert.equal(await p.evaluate(k=>window.storage[k],key),stored);
+                await chooseAt(195,412);
                 await chooseAt(318, 542);
                 await step(10);
                 await screenshot(

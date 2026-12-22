@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>无尽荒境 · 补给与区域评审</title>
+<style>
+    *{box-sizing:border-box}
+    body{background:#f8f5e9;color:#1c4038;margin:0;font:16px/1.7 system-ui,"Microsoft YaHei",sans-serif}
+    main{max-width:1100px;margin:auto;padding:clamp(14px,3vw,42px)}
+    header,nav,section div{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+    header{font-size:14px;letter-spacing:2px;justify-content:space-between}
+    a{color:#296953;text-underline-offset:4px}
+    h1{margin:12px 0 16px;font-size:clamp(24px,4vw,38px)}
+    button{color:inherit;background:transparent;font:inherit;cursor:pointer;border:1px solid #a0bbae;border-radius:22px;padding:6px 12px}
+    nav button{flex:1 0 auto}
+    button[aria-pressed=true]{background:#165646;color:white;border-color:#165646}
+    article{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:5%;margin:24px auto}
+    article>a{text-align:center;line-height:0}
+    img{max-width:100%;max-height:74vh;border-radius:18px;box-shadow:0 12px 32px #243f3322}
+    strong{color:#915a18}
+    h2{font-size:26px;margin:8px auto}
+    output{display:block;padding:18px;background:#e0ecd9;border-radius:16px;margin:14px auto;min-height:96px}
+    footer,small{font-size:14px;color:#4b685c}
+    @media(max-width:720px){article{display:block}article>a{display:block;margin-bottom:16px}img{max-height:59vh}nav{display:grid;grid-template-columns:repeat(3,1fr)}button{font-size:14px;padding:6px}section div{gap:4px}}
+</style>
+<main>
+    <header><b>无尽荒境　/　DEV.16</b><span>概念稿 V1 · 待审</span></header>
+    <h1>药品、晶石与区域探索</h1>
+    <nav aria-label="选择概念图"></nav>
+    <article>
+        <a id="full"><img></a>
+        <section>
+            <strong></strong><h2></h2><p></p>
+            <div aria-label="查看交互说明"></div>
+            <output></output>
+            <small>点图放大。按钮切换设计说明，图中示例数据不影响存档。</small>
+        </section>
+    </article>
+    <footer><a href="dev16_gear.md">装备设计</a>　<a href="dev16_economy.md">掉率与收益</a>　<a href="dev16_b.html">装备分镜</a></footer>
+</main>
+<script>
+    const codes = ['C01','C02','C03','D01','D02','D03','D04'];
+    const panels = [
+        ['药品','三个规格，三类增益','用颜色与瓶身图案同时区分。红心回复生命，橙拳、蓝盾、绿羽分别代表力量、坚韧与疾风。',{
+            '生命药水':'小、中、大分别回复最大生命的 15%、30%、50%，共用 20 秒冷却。',
+            '增益药剂':'力量加攻击 12% 持续 30 秒，坚韧加防御 20% 持续 30 秒，疾风加移速 10% 持续 20 秒。共享 60 秒冷却。',
+            '掉落':'普通、精英、首领每次击杀分别有 0.3%、2%、15% 概率掉药。与装备、晶石分别判断。'
+        }],
+        ['低血量','右手喝药，左手继续移动','生命降到 35% 及以下时出现。示例生命 268/1000，中瓶只能补到 568，因而有大瓶时推荐大瓶。',{
+            '点按':'使用能将生命补到 60% 的最小规格；没有合适规格就取库存中最大的一瓶。全程手动。',
+            '长按':'向上展开现有三种生命药，选中后使用。松开到空白处取消。觉醒按原有解锁等级显示。',
+            '冷却或缺药':'冷却时图标覆盖倒计时，缺药仅短提示，倒地、满血或冷却中不扣药。恢复到 50% 以上收起。'
+        }],
+        ['药品包','补给单独堆叠','一类最多 99 瓶，不占用 40 个装备位。图中药瓶造型与名称以 C01 为准，增益统一叫力量、坚韧、疾风药剂。',{
+            '选中':'展示当前库存、实际效果与共享冷却。满血仅禁用生命药，增益药正常判断。',
+            '使用':'扣除一瓶并同步倒计时。增益生效后显示剩余时间，切换场景、重连不重置。',
+            '库存满':'保留地面药品，显示短提示。使用腾出空间后可再拾取。'
+        }],
+        ['强化','强化前能看清代价','原强化石改名晶石，旧余额等量继承。保留强化上限 +15、失败不毁装与连续失败四次后必成。',{
+            '原方案':'每三档一次消耗 1、2、3、4、5 颗。含保底从 +0 到 +15 平均约需 95.72 颗。',
+            '拟调整':'每三档一次消耗 2、4、8、15、30 颗。含保底平均约需 431.35 颗。图中 +7 到 +8 需 8 颗，实际成功率按配置。',
+            '建议':'新手区普通怪晶石产出同时会降至原来十分之一。建议先保留旧消耗测一轮，再决定高阶成本。材料不足时禁用强化并显示缺口。'
+        }],
+        ['七区地图','越级可以探索，出发前知晓风险','展示七种生态与目标等级。地图仍按世界种子生成，插画中的相对位置不固定。',{
+            '前期':'晨曦谷 1～10 级，装备从 3 级起。幽暗森林 10～20，遗忘墓地 20～30。',
+            '中期':'冰封峡谷 30～45，熔岩山脉 45～60。装备等级按真实等级上下浮动两级，再限制在区域装备范围内。',
+            '后期':'龙骨荒原 60～80，无尽深渊 80～100。展示已探索与可传送范围，未解锁的传送点只允许导航。'
+        }],
+        ['进入详情','同一目的地，三种风险提示','以幽暗森林为例。入口显示推荐等级、装备范围、普通怪晶石率与地域图鉴发现进度。',{
+            '适合':'13 级进入幽暗森林，绿色提示适合探索。普通怪晶石 3%，精英 13%，首领保底 4 颗。',
+            '越级':'8 级去幽暗森林，低于最低建议等级 2 级，橙色提醒，可继续。',
+            '危险':'8 级去遗忘墓地，低于最低建议等级 12 级，红色警告。允许冒险，原有传送条件仍适用。'
+        }],
+        ['地域怪','外观提示地域，出生区决定奖励','七区怪物为造型方向示意，现有技能和实际配置以图鉴为准。切换区域不改变已出生怪的掉落档位。',{
+            '生命倍率':'按七区顺序为 1、1.20、1.45、1.75、2.10、2.50、3.00。',
+            '攻击倍率':'按七区顺序为 1、1.10、1.22、1.36、1.52、1.70、1.90。替换旧地域增幅，保留波次和精英倍率。',
+            '晶石':'普通怪每区从 2% 递增至 8%，每次 1 颗。精英依次 10%、13%、16%、20%、24%、28%、32%，每次 2 颗。首领保底 3、4、5、6、8、10、12 颗。'
+        }]
+    ];
+    const find = selector => document.querySelector(selector);
+    function tabs(container, names, action, selected = 0) {
+        container.replaceChildren();
+        names.forEach((name, i) => {
+            const button = document.createElement('button');
+            button.textContent = name;
+            button.onclick = () => {
+                for (const item of container.children) item.setAttribute('aria-pressed', String(item === button));
+                action(i);
+            };
+            container.append(button);
+        });
+        container.children[selected].click();
+    }
+    tabs(find('nav'), panels.map(([name], i) => codes[i] + ' ' + name), i => {
+        const [, title, intro, states] = panels[i];
+        const code = codes[i];
+        find('strong').textContent = code + '　/　审核重点';
+        find('h2').textContent = title;
+        find('p').textContent = intro;
+        find('img').alt = title;
+        find('img').src = find('#full').href = 'art/dev16/' + code.toLowerCase() + '_v1.png';
+        tabs(find('section div'), Object.keys(states), j => find('output').textContent = Object.values(states)[j]);
+    }, Math.max(0, codes.indexOf(location.hash.slice(1))));
+</script>
+</html>

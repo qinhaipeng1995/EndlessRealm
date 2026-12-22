@@ -637,7 +637,8 @@ export function drawHud(
             g.strokeStyle = '#ffe089';
             g.lineWidth = 5;
             g.stroke();
-            label(g, b.awakened ? '觉醒中' : '觉醒', 318, 534, 17);
+            const active = b.awakened > 0 && b.job !== '剑士' && b.job !== '法师';
+            label(g, active ? S.branches[b.job as keyof typeof S.branches][1] : '觉醒', 318, 534, active ? 14 : 17, '#fff', 62);
             label(
                 g,
                 b.awakened

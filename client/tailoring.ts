@@ -121,7 +121,7 @@ export function robe(
     const c =
             jade && set === 0
                 ? {
-                      main: 0xffecd1,
+                      main: 0xf7f1e1,
                       light: 0xfff9ec,
                       deep: 0x1a999a,
                       gem: 0x35e6bf,
@@ -148,35 +148,52 @@ export function robe(
     const count = set === 2 ? 8 : 5;
     for (let i = 0; i < count; i++) {
         const a = ((i + 0.5) * 2 * Math.PI) / count;
+        const cut: Surface = (u, v) => {
+            const theta =
+                a +
+                (u - 0.5) * ((2 * Math.PI) / count) * (1.29 - 0.27 * v) +
+                0.32 * (1 - v);
+            // 在原裁片上形成从腰间散开的褶，边缘保持原半径，滚边跟随同一曲面。
+            const arch = Math.sin(Math.PI * u);
+            const fold = arch * Math.cos(4 * Math.PI * u + 0.7 * v);
+            const r = 8.6 + v * (7 + arch * 1.6 + fold * 0.68) + (i % 2) * 0.5;
+            const tip =
+                set === 2
+                    ? 5 * Math.sin(Math.PI * u)
+                    : 1.7 * Math.sin(Math.PI * u);
+            return [
+                Math.sin(theta) * r,
+                -2 -
+                    v *
+                        ((mage ? 14 : jade ? 13 : 10) +
+                            tip -
+                            2.6 * Math.cos(theta)),
+                Math.cos(theta) * r * 0.78,
+            ];
+        };
         panel(
             p,
             i % 2 === 0 ? c.main : set === 3 ? c.light : c.deep,
-            (u, v) => {
-                const theta =
-                    a +
-                    (u - 0.5) * ((2 * Math.PI) / count) * (1.29 - 0.27 * v) +
-                    0.32 * (1 - v);
-                // 在原裁片上形成从腰间散开的褶，边缘保持原半径，滚边跟随同一曲面。
-                const arch = Math.sin(Math.PI * u);
-                const fold = arch * Math.cos(4 * Math.PI * u + 0.7 * v);
-                const r =
-                    8.6 + v * (7 + arch * 1.6 + fold * 0.68) + (i % 2) * 0.5;
-                const tip =
-                    set === 2
-                        ? 5 * Math.sin(Math.PI * u)
-                        : 1.7 * Math.sin(Math.PI * u);
-                return [
-                    Math.sin(theta) * r,
-                    -2 -
-                        v *
-                            ((mage ? 14 : jade ? 13 : 10) +
-                                tip -
-                                2.6 * Math.cos(theta)),
-                    Math.cos(theta) * r * 0.78,
-                ];
-            },
+            cut,
             q >= 1,
         );
+        if (jade && (i === 0 || i === count - 1)) {
+            // 金线沿裁片卷回，转身时纹样与褶皱保持同一深度。
+            const cloud: V[] = [];
+            for (const [u, v] of [
+                [0.08, 0.88],
+                [0.26, 0.78],
+                [0.44, 0.81],
+                [0.59, 0.68],
+                [0.76, 0.71],
+                [0.75, 0.82],
+                [0.64, 0.8],
+            ]) {
+                const [x, y, z] = cut(i ? 1 - u : u, v);
+                cloud.push([x * 1.021, y, z * 1.021]);
+            }
+            strand(p, GOLD, cloud, 0.3, 0.16);
+        }
     }
     if (q >= 3 && !jade)
         for (const s of [-1, 1]) {

@@ -4,7 +4,7 @@ import { RULES } from '../configs/battle.ts';
 type Pen = CanvasRenderingContext2D;
 const TAU = 2 * Math.PI;
 
-function crest(g: Pen, job: Battle['job']) {
+function crest(g: Pen, job: string) {
     g.beginPath();
     switch (job) {
         case '血怒战士':
@@ -66,14 +66,7 @@ export function drawAwakening(
 ): void {
     if (b.awakened <= 0 || !b.hp) return;
     const job = b.job;
-    const color =
-        job === '血怒战士'
-            ? '#ff7044'
-            : job === '御剑使'
-              ? '#34e6d0'
-              : job === '元素术士'
-                ? '#78c6ff'
-                : '#cb9aff';
+    const color = wakeColor(job);
     const age = Math.max(0, RULES.rageTime - b.awakened);
     // 飞剑与星兽已有独立环绕层，避免在头顶再叠一套同形图标。
     const companions = job === '星界召唤师' || job === '御剑使';
@@ -104,7 +97,9 @@ export function drawAwakening(
         const depth = -Math.cos(a);
         const t = Math.min(1, Math.max(0, (age - (i % 3) * 55) / 740));
         const pulse = Math.sin(Math.PI * t) ** 2;
-        const reach = radius + (companions ? 18 : 0) +
+        const reach =
+            radius +
+            (companions ? 18 : 0) +
             pulse * (job === '血怒战士' ? 38 : 19);
         const lift = job === '元素术士' ? 46 * (1 - t) ** 2 : 8 * pulse;
         const size = (0.68 + 0.16 * depth + 0.36 * pulse) * Math.min(1, 5 * t);
@@ -120,4 +115,108 @@ export function drawAwakening(
         g.restore();
     }
     g.restore();
+}
+
+function wakeColor(job: string) {
+    return job === '血怒战士'
+        ? '#ff7044'
+        : job === '御剑使'
+          ? '#34e6d0'
+          : job === '元素术士'
+            ? '#78c6ff'
+            : '#cb9aff';
+}
+type Waking = { hp: number; job: string; awakened?: number };
+const OPENING_MS = 480;
+// 分段取现有双职业动作图。移动时只替换上身，腿部和装备仍跟随步态。
+export function openingFrame(actor: Waking) {
+    if (!actor.awakened || actor.hp <= 0) return 0;
+    const age = RULES.rageTime - actor.awakened;
+    if (age < 0 || age >= OPENING_MS) return 0;
+    switch (actor.job) {
+        case '血怒战士':
+            return age < 150 ? 4 : age < 350 ? 6 : 5;
+        case '御剑使':
+            return age < 100 ? 5 : age < 290 ? 4 : 6;
+        case '元素术士':
+            return age < 130 ? 4 : age < 315 ? 5 : 6;
+        case '星界召唤师':
+            return age < 180 ? 5 : age < 360 ? 6 : 4;
+        default:
+            return 0;
+    }
+}
+
+export function openingLift(actor: Waking) {
+    const t = (RULES.rageTime - (actor.awakened ?? 0)) / OPENING_MS;
+    if (t <= 0 || t >= 1 || actor.hp <= 0) return 0;
+    const ease = Math.sin(t * Math.PI) ** 2;
+    switch (actor.job) {
+        case '血怒战士':
+            return -5 * ease;
+        case '御剑使':
+            return 6 * ease;
+        case '元素术士':
+            return 9 * ease;
+        case '星界召唤师':
+            return 5 * ease;
+        default:
+            return 0;
+    }
+}
+
+// 小纹章固定在名牌旁。战斗密集时收掉扩散星点，避免与地面预警混淆。
+export function peerCrest(
+    g: Pen,
+    actor: Waking,
+    x: number,
+    y: number,
+    quiet: boolean,
+) {
+    if (!actor.awakened || actor.hp <= 0 || actor.awakened > RULES.rageTime)
+        return;
+    const left = actor.awakened / RULES.rageTime;
+    if (!(left > 0)) return;
+    const color = wakeColor(actor.job);
+    g.save();
+    g.translate(x, y);
+    g.lineCap = g.lineJoin = 'round';
+    g.beginPath();
+    g.arc(0, 0, 12, 0, TAU);
+    g.fillStyle = '#103546';
+    g.fill();
+    g.beginPath();
+    g.arc(0, 0, 11, -Math.PI / 2, TAU * left - Math.PI / 2);
+    g.lineWidth = 2;
+    g.strokeStyle = color;
+    g.stroke();
+    const t = (RULES.rageTime - actor.awakened) / OPENING_MS;
+    if (!quiet && t < 1) {
+        g.fillStyle = '#fff0ad';
+        for (let i = 0; i < 4; i++) {
+            const a = (TAU * (i + 0.5)) / 4;
+            const r = 13 + 10 * t;
+            g.beginPath();
+            g.arc(Math.cos(a) * r, Math.sin(a) * r, 2 * (1 - t), 0, TAU);
+            g.fill();
+        }
+    }
+    g.scale(0.62, 0.62);
+    g.translate(0, 2);
+    g.fillStyle = color;
+    g.strokeStyle = '#faf9df';
+    g.lineWidth = 1.4;
+    crest(g, actor.job);
+    g.restore();
+}
+export function peerOpening(
+    actor: Waking & { swing?: unknown; ready?: boolean; hurtMs?: number },
+    quiet: boolean,
+) {
+    return !quiet &&
+        !actor.ready &&
+        !actor.swing &&
+        (actor.hurtMs ?? Infinity) >= 150
+        ? openingFrame(actor)
+        : 0;
 }

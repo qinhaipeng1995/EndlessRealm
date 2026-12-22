@@ -720,7 +720,7 @@ function draw() {
     drawHeading(ground, game, detail.quiet);
     if (!detail.quiet) pulse.draw(ground, game);
     if (ground !== g) ground.restore();
-    if (online) drawPeers(g, game, online.peers, now);
+    if (online) drawPeers(g, game, online.peers, now, detail.quiet);
     actors(g, game, input, now, !stage.hidden, detail);
     drawVolley(g,game);
     drawLost(g, game.lost, p);

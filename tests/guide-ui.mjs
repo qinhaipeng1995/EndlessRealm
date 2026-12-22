@@ -3,6 +3,10 @@ import { pathToFileURL } from 'node:url';
 import assert from 'node:assert/strict';
 import { WAVES } from '../configs/waves.ts';
 import { ELITES } from '../configs/elites.ts';
+import { RANGED } from '../configs/ranged.ts';
+const ranged =
+    process.argv.includes('--guide-split') ||
+    process.argv.includes('--current');
 const root = process.argv.includes('--guide-split')
     ? 'build/guide_split/'
     : process.argv.includes('--dev1581')
@@ -63,9 +67,19 @@ try {
                 path: root + platform + '_' + name + '.png',
             });
         const cards = [
-            ['jelly', 'sprinter', 'shell', 'spark', 'ram', 'guard'].map(
-                (k) => WAVES.monsters[k].name,
-            ),
+            (ranged
+                ? [
+                      'jelly',
+                      'sprinter',
+                      'bean',
+                      'shell',
+                      'spark',
+                      'ram',
+                      'bat',
+                      'guard',
+                  ]
+                : ['jelly', 'sprinter', 'shell', 'spark', 'ram', 'guard']
+            ).map((k) => (RANGED[k] ?? WAVES.monsters[k]).name),
             WAVES.leaders.map((k) => WAVES.monsters[k].name),
             WAVES.regions.filter(Boolean).map((t) => t.name),
             ELITES.rotation.map((k) => ELITES.moves[k].name),
@@ -76,8 +90,8 @@ try {
             for (const [i, name] of group.entries()) {
                 if (j % 2 === 0) {
                     await tap(
-                        85 + (i % 3) * 110,
-                        209 + Math.floor(i / 3) * 121,
+                        ranged && !j ? 72 + (i % 4) * 82 : 85 + (i % 3) * 110,
+                        209 + Math.floor(i / (ranged && !j ? 4 : 3)) * 121,
                     );
                     await check('物理防御');
                     await tap(195, 565);
@@ -90,6 +104,20 @@ try {
                         '范围半径 ' + ELITES.moves[ELITES.rotation[i]].radius,
                     );
                 if (i === 1) await shot('detail' + j);
+                if (ranged && !j && (i === 2 || i === 6)) {
+                    await shot('shooter' + i);
+                    await tap(195, 284);
+                    await check('第一遍');
+                    await check('观察虚线');
+                    await check('飞行中');
+                    await p.waitForTimeout(320);
+                    await shot('flight' + i);
+                    await check('受到伤害');
+                    await tap(195, 560);
+                    await check('按住拖动练习');
+                    await tap(94, 560);
+                    await check('返回图鉴');
+                }
                 if (j % 2) {
                     await tap(195, 284);
                     await check('第一遍');
@@ -163,7 +191,10 @@ try {
         }
         console.log(
             platform,
-            '四页、18 条详情、六种演示、后台恢复、受击与躲避、重播、翻页、关闭、存档隔离通过',
+            (ranged
+                ? '四页、20 条详情、八种演示'
+                : '四页、18 条详情、六种演示') +
+                '、后台恢复、受击与躲避、重播、翻页、关闭、存档隔离通过',
         );
         await p.goto(
             pathToFileURL(

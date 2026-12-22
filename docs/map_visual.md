@@ -1,5 +1,15 @@
 # 世界地图 · 晨曦谷沙盘
 
+## 战斗地图按钮与六分包
+
+[微信模拟](../build/map_button_15_9/.test-mini_wx_map_button.png) · [抖音模拟](../build/map_button_15_9/.test-mini_tt_map_button.png) · [六分包试玩](../build/map_button_15_9/build/mini/mini-wx.html)
+
+沿用 canExplore 和原触区。使用 tools/bake-map-button.mjs 将 [按钮原图](art/map_button_v1.png) 烘焙成 112 × 112 的 WebP，4,750 字节。战斗界面以 56 × 56 绘制，主包独立加载，失败回退旧图标。网页按钮保留地图替代文字。无存档、联机和导航规则变化。
+
+本轮 node tools/build-map.mjs 从 build/integration_15_9_detail 局部合入地图及按钮，输出 build/map_button_15_9，使用 --public-split 重新烘焙。两端各 2,990,659 字节主包，总计各 8,283,273 字节。主包剩余 9,341 字节，公共接续需重测。严格编译、8 项地图与入口测试、双端触控、无 DOM 回退、网页遗迹、四人重连通过。共享开发副本另有图鉴演示 pending 断言失败，未带入该分支。未测真机，未切换公共包。原地图专项 build/map_trial/build/mini 已同步 293 个文件并核对 SHA-256，旧副本在同级 mini_before_button。
+
+## 首轮地图记录
+
 [原稿](art/world_map_concept_v1.png) · [直接体验](../build/map_trial/map.html) · [运行截图](../build/map_trial/map.png) · [完整触控试玩](../build/map_trial/build/mini/mini-wx.html)
 
 触控版打开地图后，拖动平移，减加缩放，定位按钮回到角色。轻点已探索的地标或地面后确认目的地。保留近营、遗失箱、巡查、遗迹、首领战利品切换与清除导航。危险、波次和探索数来自本局。地图按真实河道、桥和出生地投影，草甸小径仅为装饰。多人沿用原有分区报告和个人掉落。没有新增存档字段、服务器命令或资产写入。

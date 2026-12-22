@@ -297,8 +297,10 @@ function start(host: Host & Partial<RequestHost> & AudioHost) {
         if (images) {
             hd?.update(
                 bag ? 'bag' : bestiary ? 'guide' : roster ? 'roster' : 'field',
-                b.isMage,
-                bestiary?.drill?.battle.enemies[0]?.kind,
+                bestiary?.regionTrial?.battle.isMage ?? b.isMage,
+                bestiary?.regionTrial ? 'region' : bestiary?.drill?.battle.enemies[0]?.kind,
+                link?.peers,
+                b.enemies,
             );
             mix?.scene(!!(camp || roster || map || book || bestiary), !!bag,
                 state.paused || !b.hp || !!lobby || !!link?.status, !!link && canRescue(b, link.peers));
@@ -521,6 +523,8 @@ function start(host: Host & Partial<RequestHost> & AudioHost) {
             } else {
                 const result = book.touch(x, y);
                 if (result === 'close') book = undefined;
+                else if (result === 'career' && b.job !== '法师' && b.job !== '剑士')
+                    demo = new SkillDemo(b.isMage ? '法师' : '剑士', 2, b.job);
                 else if (typeof result === 'number')
                     demo = new SkillDemo(b.isMage ? '法师' : '剑士', result);
             }

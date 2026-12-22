@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>无尽荒境 · 装备评审</title>
+<style>
+    *{box-sizing:border-box}
+    body{background:#f8f5e9;color:#1c4038;margin:0;font:16px/1.7 system-ui,"Microsoft YaHei",sans-serif}
+    main{max-width:1100px;margin:auto;padding:clamp(14px,3vw,42px)}
+    header,nav,section div{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+    header{font-size:14px;letter-spacing:2px;justify-content:space-between}
+    a{color:#296953;text-underline-offset:4px}
+    h1{margin:12px 0 16px;font-size:clamp(24px,4vw,38px)}
+    button{color:inherit;background:transparent;font:inherit;cursor:pointer;border:1px solid #a0bbae;border-radius:22px;padding:6px 12px}
+    nav button{flex:1 0 auto}
+    button[aria-pressed=true]{background:#165646;color:white;border-color:#165646}
+    article{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:5%;margin:24px auto}
+    article>a{text-align:center;line-height:0}
+    img{max-width:100%;max-height:74vh;border-radius:18px;box-shadow:0 12px 32px #243f3322}
+    strong{color:#915a18}
+    h2{font-size:26px;margin:8px auto}
+    output{display:block;padding:18px;background:#e0ecd9;border-radius:16px;margin:14px auto;min-height:96px}
+    footer,small{font-size:14px;color:#4b685c}
+    @media(max-width:720px){article{display:block}article>a{display:block;margin-bottom:16px}img{max-height:59vh}nav{display:grid;grid-template-columns:repeat(3,1fr)}button{font-size:14px;padding:6px}section div{gap:4px}}
+</style>
+<main>
+    <header><b>无尽荒境　/　DEV.16</b><span>概念稿 V1 · 待审</span></header>
+    <h1>装备掉落与穿戴</h1>
+    <nav aria-label="选择概念图"></nav>
+    <article>
+        <a id="full"><img></a>
+        <section>
+            <strong></strong><h2></h2><p></p>
+            <div aria-label="查看交互说明"></div>
+            <output></output>
+            <small>点图放大。按钮切换设计说明，图中示例数据不影响存档。</small>
+        </section>
+    </article>
+    <footer><a href="dev16_gear.md">装备设计</a>　<a href="dev16_economy.md">掉率与收益</a>　<a href="dev16_a.html">战斗分镜</a></footer>
+</main>
+<script>
+    const panels = [
+        ['掉落','一眼分清六种品质','用同一件靴子对照光效。标题和品质标签用于审稿，战斗不弹出整页。',{
+            '落地':'普通轻闪，精良微绿，稀有蓝柱，神器紫柱加专属提示音。',
+            '高品质':'传说以橙色扩散环为主，史诗为更高的金柱和短提示。连续拾取合并声音。',
+            '危险圈':'光柱与红圈交叠时降低光柱亮度，红色轮廓和预警音优先。'
+        }],
+        ['护甲','同一个角色，四种轮廓','固定角色、套装与品质，比较正面和侧面的材质、肩宽与衣摆。',{
+            '布甲与皮甲':'布甲靠符纹长袍和柔软衣摆辨认，皮甲靠贴身剪裁、皮带和缝线辨认。',
+            '轻甲与重甲':'轻甲保留青玉白袍与短护片，重甲强调金属护肩和厚护腿。',
+            '混穿':'头、上衣、下装、鞋独立选择。转身检查发束与肩甲、腰封与衣摆，旧装备保留原属性。'
+        }],
+        ['精通','职业擅长，仍能混穿','血怒战士重甲，御剑使轻甲，元素术士布甲，星界召唤师皮甲。',{
+            '三件':'● ● ● ○　3/4　每件仅增强该件的精通属性 5%。无对应属性时不虚报增益。',
+            '四件':'● ● ● ●　4/4　额外增加四件对应属性总和的 5%，不放大基础属性或附魔。',
+            '转职':'原装备留在身上，重新计算擅长甲种和实际属性变化。'
+        }],
+        ['背包','快捷操作放在背包底部','保留青玉白袍、八槽和每页五列三行，锻造入口收进更多。',{
+            '点选':'点装备打开属性比较。试穿和转身只改变预览，取消回到原页。',
+            '等级不足':'显示所需等级与当前等级，允许看外观，禁止确认穿戴。',
+            '下一步':'选择 B05 查看穿戴确认，或 B06 查看分解保护。'
+        }],
+        ['穿戴','先看整套收益，再确认','按综合、攻击或生存推荐。保留已锁定的穿戴件，同分优先维持原搭配。',{
+            '有提升':'显示替换部位、属性差值、破套和精通变化。确认后整套一次提交，留在原页。',
+            '无提升':'目前已是最佳搭配。确认按钮置灰，可切换推荐方向。',
+            '预览过期':'背包已变化，请重新比较。旧预览失效，不替换任何装备。'
+        }],
+        ['分解','先保护，再筛选','已穿、锁定、强化、保底中、附魔、新手首件及当前推荐装备均受保护。',{
+            '默认':'普通两件、精良一件，共返还 4 颗晶石。确认时只处理预览中的实例。',
+            '包含稀有':'再次确认是否分解稀有装备。神器及以上只能逐件处理。',
+            '空结果':'没有可分解装备。受保护项可查原因，确认按钮置灰。',
+            '到账':'一次结算，显示晶石到账数量并保持筛选条件。重复请求不重复返还。'
+        }]
+    ];
+    const find = selector => document.querySelector(selector);
+    function tabs(container, names, action, selected = 0) {
+        container.replaceChildren();
+        names.forEach((name, i) => {
+            const button = document.createElement('button');
+            button.textContent = name;
+            button.onclick = () => {
+                for (const item of container.children) item.setAttribute('aria-pressed', String(item === button));
+                action(i);
+            };
+            container.append(button);
+        });
+        container.children[selected].click();
+    }
+    tabs(find('nav'), panels.map(([name], i) => 'B0' + (i+1) + ' ' + name), i => {
+        const [, title, intro, states] = panels[i];
+        const code = 'B0' + (i+1);
+        find('strong').textContent = code + '　/　审核重点';
+        find('h2').textContent = title;
+        find('p').textContent = intro;
+        find('img').alt = title;
+        find('img').src = find('#full').href = 'art/dev16/' + code.toLowerCase() + '_v1.png';
+        tabs(find('section div'), Object.keys(states), j => find('output').textContent = Object.values(states)[j]);
+    }, /^#B0[1-6]$/.test(location.hash) ? Number(location.hash.at(-1))-1 : 0);
+</script>
+</html>

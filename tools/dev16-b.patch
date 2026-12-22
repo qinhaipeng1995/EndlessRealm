@@ -1,0 +1,3107 @@
+diff --git a/client/actors.ts b/client/actors.ts
+index a7bb444..e1051e4 100644
+--- a/client/actors.ts
++++ b/client/actors.ts
+@@ -442,7 +442,7 @@ export function actors(
+               : -1);
+         const face = b.facing;
+         const w = frame < 0 ? 123 : 106;
+-        const outfit = appearance(b.inventory);
++        const outfit = appearance(b.inventory, true);
+         const hurt = hurtAge(b);
+         const recoil = hurt < 150 ? Math.sin(hurt * Math.PI / 150) : 0;
+         pose.x -= (frame < 0 ? 5 : 2) * recoil * face;
+diff --git a/client/armorTrim.ts b/client/armorTrim.ts
+new file mode 100644
+index 0000000..ad89b3b
+--- /dev/null
++++ b/client/armorTrim.ts
+@@ -0,0 +1,96 @@
++import type { Armor } from '../shared/equipment.ts';
++
++// 同一组染色分别用于模型材质与 444 图格动作锚点，套装宝石、披风保留原色。
++export const ARMOR_TONES = {
++    cloth:   { main: 0xfff5df, deep: 0xf0d9b5, light: 0xfffdf7 },
++    leather: { main: 0x995835, deep: 0x532f29, light: 0xd69a58 },
++    light:   { main: 0xf2f6ec, deep: 0x228e85, light: 0x9de6c8 },
++    heavy:   { main: 0x43527a, deep: 0x222d51, light: 0xa0b6de },
++};
++const colors = new Map(Object.entries(ARMOR_TONES).map(([key, tone]) =>
++    [key, [tone.main, tone.deep, tone.light].map(n => '#' + n.toString(16).padStart(6, '0'))],
++));
++
++export function armorTrim(
++    g: CanvasRenderingContext2D,
++    slot: number,
++    armor: Armor | undefined,
++    pose: number[],
++    mage: boolean,
++) {
++    if (!armor || slot < 1 || slot > 4) return;
++    const [main, deep, light] = colors.get(armor)!;
++    const heavy = armor === 'heavy';
++    const leather = armor === 'leather';
++    g.save();
++    g.lineJoin = 'round';
++    g.lineWidth = heavy ? 4 : 3;
++    g.strokeStyle = '#edb659';
++    g.fillStyle = main;
++    if (slot === 1) {
++        g.translate(pose[4] - (mage ? 19 : 28), pose[5]);
++        g.rotate(0.45);
++        g.beginPath();
++        g.moveTo(-11, 2);
++        g.lineTo(-4, heavy ? -25 : -17);
++        g.lineTo(11, -2);
++        g.lineTo(0, 8);
++        g.closePath();
++        g.fill();
++        g.stroke();
++    } else if (slot === 2) {
++        g.translate(pose[6], pose[7]);
++        g.rotate(-0.3);
++        const w = heavy ? 42 : leather ? 27 : 31;
++        g.beginPath();
++        g.moveTo(-w, 10);
++        g.quadraticCurveTo(-w * 0.65, heavy ? -64 : -44, w * 0.86, 0);
++        g.lineTo(w * 0.72, 15);
++        g.quadraticCurveTo(0, 5, -w, 10);
++        g.fill();
++        g.stroke();
++        g.fillStyle = light;
++        g.beginPath();
++        g.arc(-8, -6, 7, 0, 7);
++        g.fill();
++        g.stroke();
++        if (leather || heavy) {
++            g.fillStyle = deep;
++            g.rotate(leather ? -0.75 : 0);
++            g.fillRect(-30, 14, 48, 9);
++            g.fillStyle = '#f5c968';
++            g.fillRect(0, 14, 6, 9);
++        }
++    } else if (slot === 3) {
++        g.translate(pose[8], pose[9]);
++        g.rotate(-0.1);
++        g.fillStyle = deep;
++        g.fillRect(-33, -6, 56, 12);
++        g.fillStyle = main;
++        g.beginPath();
++        g.moveTo(-17, 3);
++        g.lineTo(-23, armor === 'cloth' ? 49 : 27);
++        g.lineTo(-5, 36);
++        g.lineTo(7, 3);
++        g.closePath();
++        g.fill();
++        g.stroke();
++    } else {
++        for (let i = 10; i <= 12; i += 2) {
++            g.save();
++            g.translate(pose[i], pose[i + 1]);
++            g.rotate(i === 10 ? 0.32 : -0.15);
++            g.beginPath();
++            g.moveTo(-18, -10);
++            g.lineTo(15, -11);
++            g.lineTo(11, 3);
++            g.lineTo(-3, heavy ? 15 : 8);
++            g.lineTo(-17, 2);
++            g.closePath();
++            g.fill();
++            g.stroke();
++            g.restore();
++        }
++    }
++    g.restore();
++}
+diff --git a/client/dropGlow.ts b/client/dropGlow.ts
+new file mode 100644
+index 0000000..64176bc
+--- /dev/null
++++ b/client/dropGlow.ts
+@@ -0,0 +1,56 @@
++import type { Battle } from '../shared/battle.ts';
++import type { Piece } from '../shared/equipment.ts';
++import { GEAR } from '../configs/equipment.ts';
++
++export const LIGHT = ['#f0faff', '#85ffc6', '#8deaff', '#f2c0ff', '#ffc58a', '#ffed8f'];
++export const TINT = ['#c7d7e0', '#0ba97a', '#228de8', '#9a45eb', '#f66a26', '#f9ac08'];
++export const HEIGHT = [0, 0, 56, 74, 95, 118];
++
++export function pickupQuality(p: Piece) {
++    return p.quality === 5 ? '获得史诗' : GEAR.qualities[p.quality];
++}
++
++// 包含副圈与正在锁定方向的远程怪。可视范围外的普通攻击不打断拾取提示。
++export function lootDanger(b: Battle) {
++    const { x, y } = b.player;
++    for (const e of b.enemies) {
++        if (e.hp <= 0) continue;
++        if (e.cast && Math.abs(e.x - x) < 220 && Math.abs(e.y - y) < 390) return true;
++        const w = e.warning;
++        if (!w) continue;
++        const dx = 220 + w.radius, dy = 390 + w.radius;
++        if (e.boss || (Math.abs(w.x - x) <= dx && Math.abs(w.y - y) <= dy)) return true;
++        if (w.extras?.some(p => Math.abs(p.x - x) <= dx && Math.abs(p.y - y) <= dy))
++            return true;
++    }
++    return false;
++}
++
++// 普通只留脚下白色底托，精良轻微呼吸，传说橙环向外扩散。
++export function groundGlow(
++    g: CanvasRenderingContext2D, q: number, x: number, y: number,
++    timer: number, id: number, reduced: boolean,
++) {
++    if (q !== 0 && q !== 1 && q !== 4) return;
++    const phase = reduced ? 0.45 : (timer / 1250 + id * 0.27) % 1;
++    const pulse = Math.sin(phase * Math.PI);
++    g.save();
++    g.translate(x, y);
++    g.scale(1, 0.31);
++    g.beginPath();
++    g.arc(0, 0, q === 4 ? 23 + phase * 23 : q === 1 ? 19 + 3 * pulse : 14, 0, 2 * Math.PI);
++    if (q === 4) {
++        g.globalAlpha = 0.9 * (1 - phase);
++        g.strokeStyle = TINT[q];
++        g.lineWidth = 4;
++        g.stroke();
++    } else {
++        g.globalAlpha = q === 0 ? 0.45 : 0.48 + pulse * 0.3;
++        g.fillStyle = TINT[q];
++        g.fill();
++        g.lineWidth = 2;
++        g.strokeStyle = LIGHT[q];
++        g.stroke();
++    }
++    g.restore();
++}
+diff --git a/client/gear.css b/client/gear.css
+index 690bbcb..efe5ec7 100644
+--- a/client/gear.css
++++ b/client/gear.css
+@@ -862,3 +862,85 @@
+ body:has(#veil:not([hidden]) .gear-box.overview) {
+     background: #8da74c center / cover url(assets/wardrobe_garden.webp);
+ }
++.quick-bar, .quick-gear > div:not(.quick-list), .quick-list > div {
++    display: flex;
++    justify-content: space-between;
++    gap: 1.3cqw;
++    align-items: center;
++    margin: 1.1cqw 0;
++}
++#veil .gear-box .quick-bar button, #veil .quick-gear button, .quick-gear select {
++    flex: 1;
++    border-radius: 8cqw;
++    padding: 1.4cqw 0;
++    font: bold 3.6cqw/1.4 sans-serif;
++    min-height: 9cqw;
++    background: linear-gradient(#fffef5,#f7dfad);
++    border: 1px solid #d4aa5a;
++    box-shadow: inset 0 0 0 2px #fff8, 0 2px 3px #6b44162b;
++    color: #694423;
++}
++#veil .gear-box .quick-bar [data-cmd=auto], #veil .quick-gear [aria-pressed=true],
++#veil .quick-gear [data-cmd=confirmQuick] {
++    color: white;
++    background: linear-gradient(#8ed44a,#448e26);
++    text-shadow: 0 1px 2px #275f1b;
++}
++#veil .gear-box .quick-bar [data-cmd=bulk] {
++    background: linear-gradient(#ffcf66,#f5a32d);
++    color: #5b3005;
++}
++.quick-info {
++    font-size: 3.3cqw;
++    padding: 0.5cqw;
++    text-align: center;
++    border-radius: 5cqw;
++    color: #25482c;
++    background: #fff9dfdf;
++}
++.quick-gear {
++    width: min(94vw, 420px);
++    margin: auto;
++    padding: 4cqw;
++    max-height: 88dvh;
++    overflow: auto;
++    background: linear-gradient(#fffef4,#ffedcc);
++    color: #513914;
++    font: 600 clamp(13px,3.6cqw,17px)/1.65 sans-serif;
++    border: 3px solid #efca80;
++    border-radius: 24px;
++    box-shadow: inset 0 0 0 3px #fff8, 0 8px 32px #462f1655;
++    text-align: center;
++}
++.quick-gear::backdrop { background: #10262580 }
++.quick-gear strong { font-size: 1.35em }
++.quick-gear .quick-list {
++    max-height: 30dvh;
++    overflow-y: auto;
++    padding: 6px 10px;
++    border-radius: 10px;
++    background: #f2e1c6;
++    text-align: left;
++}
++.quick-list b { flex-shrink: 0; color: #326d26 }
++.quick-list .keep, .quick-list .keep b { color: #786e62; font-weight: 400 }
++.quick-gear .danger { color: #b13220 }
++#veil .quick-gear button:disabled { opacity: .55 }
++#veil .gear-item .armor-badge {
++    position: absolute;
++    right: 0;
++    bottom: 0;
++    padding: 0 .8cqw;
++    border-radius: 1.4cqw;
++    font: bold 2.8cqw/1.4 sans-serif;
++    color: white;
++    background: #17564e;
++}
++#veil .quick-gear b {
++    color: #276026;
++    background: none;
++    box-shadow: none;
++    padding: 0;
++    max-width: 55%;
++}
++#veil .quick-gear .keep b { color: #786e62 }
+diff --git a/client/gearPanel.ts b/client/gearPanel.ts
+index ed686aa..9445045 100644
+--- a/client/gearPanel.ts
++++ b/client/gearPanel.ts
+@@ -1,9 +1,11 @@
++import { applyQuick } from '../shared/loadout.ts';
++import { quickGear } from './quickGear.ts';
++import { armorName, mastery, masteryCount } from '../shared/equipment.ts';
+ import { wardrobe } from './outfit.ts';
+ import { JADE_ORDER, wardrobeCell } from './wardrobeItems.ts';
+ import { isUpgrade } from './gearUpgrade.ts';
+ import {
+     gearPreview,
+-    batchPreview,
+     type GearCommand,
+ } from '../shared/partyActions.ts';
+ import { GEAR as C } from '../configs/equipment.ts';
+@@ -17,8 +19,6 @@ import {
+     pieceStats,
+     quote,
+     transact,
+-    salvagePreview,
+-    salvageBatch,
+     type GearState,
+     type Piece,
+     type Action,
+@@ -145,7 +145,7 @@ const SET_EFFECTS = [
+     ['hp', 30],
+     ['defense', 15],
+ ] as const;
+-export function outfitPreview(state: GearState, p: Piece) {
++export function outfitPreview(state: GearState, p: Piece, job = '') {
+     const worn = state.worn.slice();
+     const removing = worn[p.slot] === p.id;
+     worn[p.slot] = removing ? 0 : p.id;
+@@ -166,8 +166,8 @@ export function outfitPreview(state: GearState, p: Piece) {
+         sets,
+         removing,
+         blocked: removing && bagSize(state) >= C.capacity,
+-        before: gearStats(state),
+-        after: gearStats({ ...state, worn }),
++        before: gearStats(state, job),
++        after: gearStats({ ...state, worn }, job),
+     };
+ }
+ type Outfit = ReturnType<typeof outfitPreview>;
+@@ -309,7 +309,7 @@ export function showGear(
+             if (filter === '武器') return piece.slot === 0;
+             if (filter === '防具') return piece.slot >= 1 && piece.slot <= 4;
+             if (filter === '首饰') return piece.slot >= 5;
+-            if (filter === '可提升') return isUpgrade(state, piece);
++            if (filter === '可提升') return isUpgrade(state, piece, job, level);
+             return true;
+         });
+         return list.sort(
+@@ -327,14 +327,12 @@ export function showGear(
+         : 0;
+     let confirmation: Action | null = null;
+     let notice = '';
+-    let bulk = false;
+     let showSets = false;
+     let card: Stat | undefined;
+     const mage = isMage(job);
+     const title = (p: Piece) => jobName(pieceName(p), job);
+     function render() {
+         root.classList.toggle('overview', !expanded);
+-        const safe = salvagePreview(state);
+         const revision = state.revision;
+         const bag = visibleItems();
+         const pages = Math.max(1, Math.ceil(bag.length / 15));
+@@ -343,7 +341,7 @@ export function showGear(
+             state.items.find((p) => p.id === selected) ?? state.items[0];
+         selected = current?.id;
+         if (expanded && selected) recent?.read(selected);
+-        const outfit = current && outfitPreview(state, current);
++        const outfit = current && outfitPreview(state, current, job);
+         function slot(p?: Piece, i?: number) {
+             if (!p)
+                 return (
+@@ -372,12 +370,13 @@ export function showGear(
+                 '% ' +
+                 Math.floor(cell / 5) * 20 +
+                 '%"></i>' +
+-                (i === undefined && isUpgrade(state, p)
++                (i === undefined && isUpgrade(state, p, job, level)
+                     ? '<b class="gear-up">↑</b>'
+                     : '') +
+                 (recent?.ids.has(p.id)
+                     ? '<em class="fresh-piece">新</em>'
+                     : '') +
++                (p.armor ? '<small class="armor-badge">' + armorName(p.armor)[0] + '</small>' : '') +
+                 (p.locked
+                     ? '<span class="gear-padlock" aria-label="已锁定"></span>'
+                     : '') +
+@@ -440,9 +439,6 @@ export function showGear(
+             '</select>' +
+             (!expanded && filter === '全部' ? '<span>整理</span>' : '') +
+             '</label>' +
+-            (safe.length >= 2 && (filter === '全部' || filter === '品质')
+-                ? '<button data-cmd="bulk">批量分解</button>'
+-                : '') +
+             (pages > 1
+                 ? '<button data-cmd="previous">‹</button>' +
+                   (page + 1) +
+@@ -453,7 +449,11 @@ export function showGear(
+             '</div>' +
+             '<div class="gear-grid">' +
+             Array.from({ length: 15 }, (_, i) => slot(shown[i])).join('') +
+-            '</div><div class="wardrobe-tip">点选装备查看详情 · 横拖角色转身</div>';
++            '</div>' + (current ? '<div class="quick-bar"><button data-cmd="auto">一键穿戴</button>' +
++            '<button data-cmd="bulk">快捷分解</button><button data-cmd="tools">更多操作</button></div>' : '') +
++            '<div class="quick-info" role="status"></div>';
++        root.querySelector('.quick-info')!.textContent = (!expanded && notice) ||
++            armorName(mastery(job)) + '精通 ' + masteryCount(state, job) + '/4 · 点选装备查看详情';
+         if (!bag.length)
+             root.querySelector<HTMLElement>('.gear-grid')!.dataset.empty =
+                 filter === '可提升'
+@@ -532,7 +532,7 @@ export function showGear(
+         );
+         if (options.length < 2) more = false;
+         const status =
+-            notice ||
++            (expanded && notice) || (!worn && p.level > level ? '需要 Lv.' + p.level + '，可试穿' : '') ||
+             (from && !worn
+                 ? '当前 · ' + title(from) + '　' + detail(from)
+                 : '');
+@@ -578,7 +578,7 @@ export function showGear(
+                         (a) =>
+                             '<button data-action="' +
+                             a +
+-                            (a === 'toggle' && outfit.blocked
++                            (a === 'toggle' && (outfit.blocked || (!worn && p.level > level))
+                                 ? '" disabled>'
+                                 : '">') +
+                             (a === 'toggle'
+@@ -614,34 +614,12 @@ export function showGear(
+                     labels[confirmation] +
+                     '</button><button data-cmd="cancel">取消</button></div></div></div>',
+             );
+-        if (bulk) {
+-            const stones = safe.reduce((n, p) => n + p.quality + 1, 0);
+-            root.insertAdjacentHTML(
+-                'beforeend',
+-                '<div class="gear-confirm"><div><strong>分解 ' +
+-                    safe.length +
+-                    ' 件 · 强化石 +' +
+-                    stones +
+-                    '</strong><div>仅未穿戴的普通和精良装备<br>保留锁定、有强化、保底或附魔的物品</div><div class="gear-list">' +
+-                    safe
+-                        .map(
+-                            (q) =>
+-                                C.qualities[q.quality] +
+-                                ' · ' +
+-                                title(q) +
+-                                '　' +
+-                                detail(q),
+-                        )
+-                        .join('<br>') +
+-                    '</div><div>分解后不能恢复</div><div class="gear-actions"><button data-cmd="recycle">确认分解</button><button data-cmd="cancel">取消</button></div></div></div>',
+-            );
+-        }
+         if (showSets)
+             root.insertAdjacentHTML(
+                 'beforeend',
+                 outfitDialog(outfit, title(p)),
+             );
+-        if (confirmation || bulk || showSets) {
++        if (confirmation || showSets) {
+             root.scrollTop = 0;
+             for (const child of root.children)
+                 if (
+@@ -653,7 +631,7 @@ export function showGear(
+                 '[data-cmd="cancel"]',
+             )?.focus();
+         }
+-        function sendGear(cmd: GearCommand) {
++        function sendGear(cmd: GearCommand, message = '装备已更新') {
+             pending = true;
+             root.setAttribute('aria-busy', 'true');
+             remote!(cmd, (snapshot, error) => {
+@@ -662,8 +640,7 @@ export function showGear(
+                 state = snapshot;
+                 confirmation = null;
+                 card = undefined;
+-                bulk = false;
+-                notice = error || '装备已更新';
++                notice = error || message;
+                 if (cmd.type === 'batch') expanded = true;
+                 if (!error && cmd.type === 'gear' && cmd.verb === 'toggle')
+                     success();
+@@ -688,7 +665,11 @@ export function showGear(
+                 (change ? ' · ' + change : '');
+         }
+         function commit(before: GearState) {
+-            if (onChange()) return true;
++            try {
++                if (onChange()) return true;
++            } catch {
++                // 保存回调失败时也恢复整套装备。
++            }
+             Object.assign(state, before);
+             notice = '保存失败，未应用本次操作';
+             return false;
+@@ -709,6 +690,10 @@ export function showGear(
+             if (pending || (action === 'toggle' && Date.now() < guardUntil))
+                 return;
+             notice = '';
++            if (cmd === 'tools') {
++                expanded = true;
++                more = true;
++            }
+             if (cmd === 'more') more = !more;
+             if (id || cmd === 'next' || cmd === 'previous') more = false;
+             if (cmd === 'sets' || cmd === 'totals') showSets = true;
+@@ -724,20 +709,17 @@ export function showGear(
+                 showSets = false;
+                 confirmation = null;
+                 card = undefined;
+-                bulk = false;
+             }
+-            if (cmd === 'bulk') bulk = true;
+-            if (cmd === 'recycle' && bulk) {
+-                if (remote) {
+-                    sendGear({ type: 'batch', preview: batchPreview(state) });
+-                    return;
+-                }
+-                const before = structuredClone(state);
+-                const count = salvageBatch(state, level, revision);
+-                notice = '已分解 ' + count + ' 件装备';
+-                expanded = true;
+-                bulk = false;
+-                if (count) commit(before);
++            if (cmd === 'auto' || cmd === 'bulk') {
++                quickGear(root, state, level, job, cmd === 'bulk', title, (quick, message) => {
++                    if (remote) return sendGear(quick, message);
++                    const before = structuredClone(state);
++                    const error = applyQuick(state, level, job, quick);
++                    if (error) notice = error;
++                    else if (commit(before)) notice = message;
++                    render();
++                });
++                return;
+             }
+             if (
+                 action === 'toggle' ||
+diff --git a/client/gearUpgrade.ts b/client/gearUpgrade.ts
+index 6f8ad67..6b329e7 100644
+--- a/client/gearUpgrade.ts
++++ b/client/gearUpgrade.ts
+@@ -2,11 +2,12 @@ import { GEAR } from '../configs/equipment.ts';
+ import { gearStats, type GearState, type Piece } from '../shared/equipment.ts';
+ 
+ // 只有全身至少一项提升且没有损失时才提示，混合收益交给玩家比较。
+-export function isUpgrade(state: GearState, piece: Piece) {
++export function isUpgrade(state: GearState, piece: Piece, job = '', level = Infinity) {
++    if (piece.level > level) return false;
+     const worn = state.worn.slice();
+     worn[piece.slot] = piece.id;
+-    const before = gearStats(state);
+-    const after = gearStats({ ...state, worn });
++    const before = gearStats(state, job);
++    const after = gearStats({ ...state, worn }, job);
+     return (
+         GEAR.affixes.every((key) => after[key] >= before[key]) &&
+         GEAR.affixes.some((key) => after[key] > before[key])
+diff --git a/client/lootView.ts b/client/lootView.ts
+index 4d0b5fc..7f6067f 100644
+--- a/client/lootView.ts
++++ b/client/lootView.ts
+@@ -4,16 +4,7 @@ import { nearbyDrops, type Drop } from '../shared/drops.ts';
+ import { comparePiece, pieceName, jobName } from '../shared/equipment.ts';
+ import { GEAR } from '../configs/equipment.ts';
+ 
+-const LIGHT = [
+-    '#e3f2f7',
+-    '#8affb6',
+-    '#80ecff',
+-    '#efbaff',
+-    '#ffbd83',
+-    '#ffe979',
+-];
+-const TINT = ['#82aab9', '#15c77b', '#179eff', '#a43bee', '#ff721e', '#ffb400'];
+-const HEIGHT = [34, 43, 56, 74, 95, 118];
++import { LIGHT, TINT, HEIGHT, groundGlow, lootDanger } from './dropGlow.ts';
+ const TAU = Math.PI * 2;
+ const icons: Record<string, HTMLImageElement> = {};
+ const beams: HTMLCanvasElement[] = [];
+@@ -249,14 +240,17 @@ function treasure(
+     const phase = time * 0.003 + d.id;
+     const r = warning ? 13 : 13 + q;
+     const height = warning ? 24 : accent ? HEIGHT[q] : Math.min(HEIGHT[q], 47);
+-    const y = d.y - r - 6 + Math.sin(phase) * 1.6;
++    const y = d.y - r - 6 + (q && !warning ? Math.sin(phase) * 1.6 : 0);
+     if (elapsed < 600) flare(g, d, q, elapsed);
+     g.globalAlpha = warning
+         ? 0.4
+         : accent
+           ? 0.94 + 0.06 * Math.sin(phase)
+           : 0.72;
+-    g.drawImage(beam(q), d.x - 40, d.y - height, 80, height + 14);
++    if (!warning) {
++        if (accent) groundGlow(g, q, d.x, d.y, time, d.id, !!motion?.matches);
++        if (q >= 2) g.drawImage(beam(q), d.x - 40, d.y - height, 80, height + 14);
++    }
+     g.globalAlpha = warning ? 0.75 : 1;
+     const half = (r * 44) / 36;
+     g.drawImage(badge(q), d.x - half, y - half, 2 * half, 2 * half);
+@@ -304,7 +298,7 @@ export function drawLoot(g: CanvasRenderingContext2D, game: Battle) {
+         right = left + g.canvas.width / m.a,
+         bottom = top + g.canvas.height / m.d;
+     const dense = list.length > 50;
+-    const warning = !!game.warning;
++    const warning = lootDanger(game);
+     const time = motion?.matches ? 0 : game.timer;
+     items.clear();
+     orbs.clear();
+@@ -455,7 +449,7 @@ export function drawLoot(g: CanvasRenderingContext2D, game: Battle) {
+                 GEAR.qualities[p.quality] +
+                 ' · ' +
+                 jobName(pieceName(p), game.job);
+-            const stats = focus ? comparePiece(game.inventory, p) : '';
++            const stats = focus ? comparePiece(game.inventory, p, game.job) : '';
+             const w =
+                     Math.max(
+                         g.measureText(title).width,
+diff --git a/client/main.ts b/client/main.ts
+index 312e122..bc27b8b 100644
+--- a/client/main.ts
++++ b/client/main.ts
+@@ -204,6 +204,7 @@ function command(cmd: Command, after?: () => void, gearReply?: (error?: string)
+         if (error) notice(error);
+         else {
+             if (cmd.type === 'gear') mix.gear(cmd.verb, game.inventory.worn.includes(cmd.id), true);
++            else if (cmd.type === 'quick') mix.ui(cmd.mode === 'recycle' ? 'salvage' : 'accept');
+             else if (cmd.type === 'batch') mix.ui('salvage');
+             else if (cmd.type === 'travel') mix.ui('travel');
+             if (cmd.type === 'turnIn') notice('巡查奖励已领取');
+diff --git a/client/mini/bag.ts b/client/mini/bag.ts
+index b5cfb45..2880665 100644
+--- a/client/mini/bag.ts
++++ b/client/mini/bag.ts
+@@ -1,8 +1,13 @@
+-import { batchPreview, gearPreview } from '../../shared/partyActions.ts';
++import { gearPreview } from '../../shared/partyActions.ts';
++import type { Quick } from '../../shared/loadout.ts';
++import { QuickBag } from './quickBag.ts';
+ import type { Battle } from '../../shared/battle.ts';
+ import { GEAR as C } from '../../configs/equipment.ts';
+ import {
+     bagSize,
++    armorName,
++    mastery,
++    masteryCount,
+     comparePiece,
+     gearStats,
+     jobName,
+@@ -11,7 +16,6 @@ import {
+     type Piece,
+     type Stat,
+ } from '../../shared/equipment.ts';
+-import { isUpgrade } from '../gearUpgrade.ts';
+ import { JADE_ORDER, wardrobeCell } from '../wardrobeItems.ts';
+ import { drawDressed } from './wear.ts';
+ import { icon } from './icon.ts';
+@@ -23,6 +27,7 @@ import type { RecentGear } from '../recentGear.ts';
+ 
+ type Tab = 0 | 1 | 2 | 3;
+ type Touch =
++    | 'outfit'
+     | 'close'
+     | 'fold'
+     | 'sort'
+@@ -65,6 +70,12 @@ function matches(p: Piece, tab: Tab) {
+ }
+ 
+ export class Bag {
++    private quick?: QuickBag;
++    private qualityFilter = -1;
++    private slotFilter = -1;
++    private job = '';
++    private level = -1;
++    quickMessage = '';
+     private buttons: Button[] = [];
+     private page = 0;
+     private tab: Tab = 0;
+@@ -113,6 +124,7 @@ export class Bag {
+         return false;
+     }
+     startTurn(id: number, x: number, y: number) {
++        if (this.quick) return false;
+         if (this.drag || this.repeatedTap(x, y)) return true;
+         if (
+             !this.more &&
+@@ -173,7 +185,7 @@ export class Bag {
+         return this.trying;
+     }
+     get idleEffects() {
+-        return (this.model || this.sparkling) && !this.more && !this.forge;
++        return (this.model || this.sparkling) && !this.more && !this.forge && !this.quick;
+     }
+     get animating() {
+         return Date.now() < this.flashUntil;
+@@ -213,6 +225,8 @@ export class Bag {
+         return b.inventory.items.find((p) => p.id === this.selected);
+     }
+     result(b: Battle, message: string) {
++        const quick = !!this.quickMessage;
++        this.quickMessage = '';
+         if (
+             this.delta &&
+             ['已穿戴', '已卸下', '装备已更新'].includes(message)
+@@ -223,6 +237,13 @@ export class Bag {
+         } else this.message = message;
+         this.delta = '';
+         this.trying = this.more = false;
++        if (quick && !this.expanded) {
++            const list = this.list(b);
++            this.page = Math.min(this.page, Math.max(0, Math.ceil(list.length / COUNT) - 1));
++            if (Math.floor(list.findIndex(item => item.id === this.selected) / COUNT) !== this.page)
++                this.selected = list[this.page * COUNT]?.id ?? (b.inventory.worn.find(Boolean) || 0);
++            return;
++        }
+         if (!this.item(b))
+             this.selected =
+                 this.list(b)[0]?.id ?? (b.inventory.worn.find(Boolean) || 0);
+@@ -233,9 +254,23 @@ export class Bag {
+         y: number,
+         b: Battle,
+         busy = false,
+-    ): 'close' | GearCommand | undefined {
++    ): 'close' | GearCommand | Quick | undefined {
+         if (this.repeatedTap(x, y)) return;
+         this.dismissed = undefined;
++        if (this.quick) {
++            if (busy) return;
++            const command = this.quick.touch(x, y, b);
++            if (!command) return;
++            this.quickMessage = command === 'cancel' ? '' : this.quick.success;
++            if (this.quick.mode === 'recycle') {
++                this.qualityFilter = this.quick.quality;
++                this.slotFilter = this.quick.slot;
++            }
++            this.quick = undefined;
++            this.buttons = [];
++            this.dismissed = { x, y, at: Date.now() };
++            return command === 'cancel' ? undefined : command;
++        }
+         const p = this.item(b);
+         const cmd = (action: GearCommand['action']): GearCommand => ({
+             action,
+@@ -287,6 +322,11 @@ export class Bag {
+             return;
+         }
+         this.more = this.trying = false;
++        if (a === 'outfit' || a === 'batch') {
++            this.quick = a === 'outfit' ? new QuickBag(b, 'balanced') :
++                new QuickBag(b, 'recycle', this.qualityFilter, this.slotFilter);
++            return;
++        }
+         if (typeof a === 'object') {
+             if ('item' in a) {
+                 this.expanded = true;
+@@ -334,15 +374,16 @@ export class Bag {
+                 this.message = '背包已满，腾出一格后才能卸下';
+                 return;
+             }
+-            this.delta = p ? comparePiece(b.inventory, p) : '';
++            if (p && p.level > b.level && b.inventory.worn[p.slot] !== p.id) {
++                this.message = '需要 Lv.' + p.level + ' · 当前 Lv.' + b.level;
++                return;
++            }
++            this.delta = p ? comparePiece(b.inventory, p, b.job) : '';
+             this.guardUntil = Date.now() + 450;
+             return cmd(a);
+         } else if (a === 'lock') return cmd(a);
+         else {
+-            this.preview =
+-                a === 'batch'
+-                    ? batchPreview(b.inventory)
+-                    : gearPreview(b.inventory, this.selected);
++            this.preview = gearPreview(b.inventory, this.selected);
+             this.forge = a;
+             this.card = undefined;
+         }
+@@ -475,20 +516,27 @@ export class Bag {
+             pill(g, 10, panelY, 370, paging ? 260 : 228, 24, '#ffffffde');
+             pill(g, 12, panelY + 2, 366, paging ? 256 : 224, 23, '#f7f7dce8');
+         }
+-        if (this.upgradeRevision !== inv.revision) {
++        if (this.upgradeRevision !== inv.revision || this.job !== b.job || this.level !== b.level) {
++            this.job = b.job;
++            this.level = b.level;
+             this.comparedId = -1;
+-            this.totals = gearStats(inv);
++            this.totals = gearStats(inv, b.job);
+             this.upgrades.clear();
+-            for (const item of inv.items)
+-                if (!inv.worn.includes(item.id) && isUpgrade(inv, item))
+-                    this.upgrades.add(item.id);
++            for (const item of inv.items) {
++                if (inv.worn.includes(item.id) || item.level > b.level) continue;
++                const worn = inv.worn.slice();
++                worn[item.slot] = item.id;
++                const next = gearStats({ ...inv, worn }, b.job);
++                if (C.affixes.every(k => next[k] >= this.totals[k]) &&
++                    C.affixes.some(k => next[k] > this.totals[k])) this.upgrades.add(item.id);
++            }
+             this.upgradeRevision = inv.revision;
+         }
+         if (p && this.comparedId !== p.id) {
+             this.comparedId = p.id;
+             const worn = inv.worn.slice();
+             worn[p.slot] = worn[p.slot] === p.id ? 0 : p.id;
+-            this.future = gearStats({ ...inv, worn });
++            this.future = gearStats({ ...inv, worn }, b.job);
+         }
+         const button = (
+             x: number,
+@@ -600,6 +648,9 @@ export class Bag {
+             if (p.locked) {
+                 pill(g, x + 6, y + 6, 18, 17, 6, INK);
+                 label(g, '锁', x + 15, y + 15, 11, PAPER);
++            } else if (p.armor) {
++                pill(g, x + 6, y + 6, 18, 17, 6, '#17564e');
++                label(g, armorName(p.armor)[0], x + 15, y + 15, 11, PAPER);
+             }
+             if (this.recent?.ids.has(p.id)) {
+                 pill(g, x + 5, y - 25, 20, 18, 7, '#bc4827');
+@@ -680,6 +731,11 @@ export class Bag {
+                 13,
+             );
+         const job = b.job + '  Lv.' + b.level;
++        if (wide) {
++            pill(g, 99, 78, 192, 22, 11, '#225942cc');
++            label(g, armorName(mastery(b.job)) + '精通 ' + masteryCount(inv, b.job) + '/4' +
++                (this.model ? ' · 横拖角色转身' : ''), 195, 89, 12, PAPER, 182);
++        }
+         if (p && wide) pill(g, 126, 44, 138, 30, 15, '#fffbe2');
+         if (p)
+             button(
+@@ -797,12 +853,25 @@ export class Bag {
+                     : 348 + Math.floor(i / 5) * 50,
+                 list[this.page * COUNT + i],
+             );
+-        if (pages > 1) {
++        if (wide) {
++            const jade = g.createLinearGradient(0, 651, 0, 689);
++            jade.addColorStop(0, '#82bf48');
++            jade.addColorStop(1, '#306c27');
++            button(paging ? 59 : 103, 670, paging ? 96 : 172, 38, '一键穿戴', 'outfit', jade, PAPER, 16);
++            button(paging ? 331 : 287, 670, paging ? 96 : 172, 38, '快捷分解', 'batch', '#ffe3a0', '#693d18', 16);
++            if (this.page) button(129, 670, 36, 37, '‹', 'previous', PAPER, INK, 20);
++            if (this.page + 1 < pages) button(261, 670, 36, 37, '›', 'next', PAPER, INK, 20);
++            if (unread) button(195, 670, 90, 36, '新装备 ×' + unread, 'unread', '#ffe08a', INK, 13);
++            else if (pages > 1) {
++                pill(g, 153, 654, 84, 32, 16, PAPER);
++                label(g, this.page + 1 + ' / ' + pages, 195, 670, 14, INK);
++            }
++        } else if (pages > 1) {
+             if (this.page) button(68, footer, 81, 36, '上一页', 'previous');
+             if (this.page + 1 < pages)
+                 button(322, footer, 81, 36, '下一页', 'next');
+         }
+-        if (unread) {
++        if (!wide && unread) {
+             const page = pages > 1 ? '   ' + (this.page + 1) + '/' + pages : '';
+             button(
+                 195,
+@@ -815,9 +884,9 @@ export class Bag {
+                 '#663c12',
+                 14,
+             );
+-        } else if (pages > 1)
++        } else if (!wide && pages > 1)
+             label(g, this.page + 1 + ' / ' + pages, 195, footer, 14, INK);
+-        else if (wide || !p) {
++        else if (!p) {
+             pill(g, 70, footer - 12, 250, 24, 12, '#fff9e6de');
+             label(
+                 g,
+@@ -893,12 +962,17 @@ export class Bag {
+                 pill(g, 231, titleY - 10, 48, 20, 10, TINT[p.quality]);
+                 label(g, C.qualities[p.quality], 255, titleY, 13, INK);
+                 label(g, 'Lv.' + p.level, 313, titleY, 14, INK, 58);
+-                const stats = pieceStats(p);
++                const outfit = inv.worn.slice();
++                outfit[p.slot] = p.id;
++                const trained = masteryCount({ ...inv, worn: outfit }, b.job);
++                const stats = pieceStats(p, b.job, trained === 4);
+                 const line = C.affixes
+                     .filter((k) => stats[k])
+                     .map((k) => C.labels[k] + ' +' + stats[k])
+                     .join('  ');
+-                const affix = p.amount
++                const affix = p.armor
++                    ? armorName(mastery(b.job)) + '精通 ' + trained + '/4'
++                    : p.amount
+                     ? C.labels[p.affix] + '词条 +' + C.units[p.affix] * p.amount
+                     : '无额外词条';
+                 const charm = p.enchant ? C.cards[p.enchant].name : '未附魔';
+@@ -1068,9 +1142,9 @@ export class Bag {
+                     actionY,
+                     222,
+                     buttonH,
+-                    worn && full ? '满包' : action,
++                    !worn && p.level > b.level ? '需要 Lv.' + p.level : worn && full ? '满包' : action,
+                     'toggle',
+-                    worn && full ? MUTED : jade,
++                    (worn ? full : p.level > b.level) ? MUTED : jade,
+                     PAPER,
+                     19,
+                 );
+@@ -1098,7 +1172,7 @@ export class Bag {
+                 547,
+                 105,
+                 40,
+-                '批量分解',
++                '快捷分解',
+                 'batch',
+                 '#ffe8d9',
+                 '#a54a31',
+@@ -1183,6 +1257,7 @@ export class Bag {
+             label(g, this.message, 195, statY, 14, PAPER, 215);
+         }
+         if (this.forge) drawForge(g, b, p, this.forge, this.card);
++        this.quick?.draw(g, b, images.wardrobe_items);
+         g.restore();
+     }
+ }
+diff --git a/client/mini/fitting.ts b/client/mini/fitting.ts
+index 033eff4..f8b5c26 100644
+--- a/client/mini/fitting.ts
++++ b/client/mini/fitting.ts
+@@ -69,8 +69,8 @@ export class Fitting {
+                 if (preview) {
+                     const worn = inv.worn.slice();
+                     worn[preview.slot] = worn[preview.slot] === id ? 0 : id;
+-                    this.look = appearance({ ...inv, worn });
+-                } else this.look = appearance(inv);
++                    this.look = appearance({ ...inv, worn }, true);
++                } else this.look = appearance(inv, true);
+             }
+             const side = (wide ? 278 : 185) + 8 * bounce;
+             g.translate(195 - side / 2, (wide ? 310 : 238) - side * 0.905);
+diff --git a/client/mini/forge.ts b/client/mini/forge.ts
+index d8a6d07..2062b3b 100644
+--- a/client/mini/forge.ts
++++ b/client/mini/forge.ts
+@@ -2,6 +2,7 @@ import { GEAR as C } from '../../configs/equipment.ts';
+ import type { Battle } from '../../shared/battle.ts';
+ import {
+     jobName,
++    masteryCount,
+     pieceName,
+     pieceStats,
+     quote,
+@@ -162,10 +163,13 @@ export function drawForge(
+         if (action === 'enhance') {
+             const key = C.main[p.slot];
+             const next = Math.min(C.enhanceOdds.length, p.plus + 1);
+-            const newStat = pieceStats({ ...p, plus: next })[key];
++            const wornIds = bag.worn.slice();
++            wornIds[p.slot] = p.id;
++            const full = masteryCount({ ...bag, worn: wornIds }, b.job) === 4;
++            const newStat = pieceStats({ ...p, plus: next }, b.job, full)[key];
+             line('+' + p.plus + '  →  +' + next, 269, 21, MINT);
+             line(
+-                C.labels[key] + '  ' + pieceStats(p)[key] + '  →  ' + newStat,
++                C.labels[key] + '  ' + pieceStats(p, b.job, full)[key] + '  →  ' + newStat,
+                 302,
+                 18,
+             );
+diff --git a/client/mini/gameAudio.ts b/client/mini/gameAudio.ts
+index 8afe331..2608b23 100644
+--- a/client/mini/gameAudio.ts
++++ b/client/mini/gameAudio.ts
+@@ -1,4 +1,5 @@
+ import type { AudioHost } from './tones.ts';
++import { lootDanger } from '../dropGlow.ts';
+ import type { Battle } from '../../shared/battle.ts';
+ import type { GearCommand } from './gearCommand.ts';
+ import type { Peer } from '../partyView.ts';
+@@ -11,6 +12,7 @@ type Voice = ReturnType<NonNullable<AudioHost['createInnerAudioContext']>> & {
+ };
+ type Slot = { voice: Voice; name: string; serial: number; gain: number };
+ const QUALITY = ['plain', 'green', 'blue', 'purple', 'gold', 'epic'];
++const LOOT_GAIN = [.29, .34, .4, .58, .65, .72];
+ const FIELDS = ['bgfield', 'bgfieldc', 'bgfieldb', 'bgfieldd'];
+ const TRACKS = [...FIELDS, 'bgcamp', 'bgboss'];
+ const GROUPS: Record<string, number> = {
+@@ -383,7 +385,8 @@ export class GameAudio {
+         }
+         if (quality !== undefined && this.levels[3] > 0) {
+             if (now >= this.lootUntil || quality > this.lootRank) {
+-                this.play('loot', QUALITY[quality] ?? 'plain', warning ? .26 : quality >= 3 ? .64 : .4);
++                this.play('loot', QUALITY[quality] ?? 'plain',
++                    lootDanger(b) ? .2 : LOOT_GAIN[quality] ?? .29);
+                 this.lootRank = quality;
+                 this.lootUntil = now + ([0,0,0,380,680,1200][quality] ?? 0);
+                 if (quality >= 3) this.priorityUntil = Math.max(this.priorityUntil, now + 520);
+diff --git a/client/mini/gearCommand.ts b/client/mini/gearCommand.ts
+index ce80501..17466f3 100644
+--- a/client/mini/gearCommand.ts
++++ b/client/mini/gearCommand.ts
+@@ -1,4 +1,6 @@
+ import type { Battle } from '../../shared/battle.ts';
++import { applyPartyAction } from '../../shared/partyActions.ts';
++import type { Quick } from '../../shared/loadout.ts';
+ import {
+     restoreGear,
+     salvageBatch,
+@@ -16,14 +18,26 @@ export type GearCommand = {
+ };
+ 
+ // 仅用于本地预览。视图只提供带版本的意图，联机须改由服务端校验与提交。
+-export function applyGear(b: Battle, c: GearCommand, save: () => boolean) {
++export function applyGear(b: Battle, c: GearCommand | Quick, save: () => boolean) {
+     const before = b.inventory;
+     const hp = b.hp;
+     if (!hp || b.points || !b.started) return '请先返回战场';
+-    if (before.revision !== c.revision) return '装备已变化，请重新选择';
++    if ('revision' in c && before.revision !== c.revision) return '装备已变化，请重新选择';
+     const next = restoreGear(before);
+     let message: string;
+-    if (c.action === 'batch') {
++    if ('type' in c) {
++        b.inventory = next;
++        try {
++            const error = applyPartyAction(b, c);
++            if (error) return error;
++        } finally {
++            b.inventory = before;
++            b.hp = hp;
++        }
++        message = c.mode === 'recycle'
++            ? '已分解 ' + (before.items.length - next.items.length) + ' 件 · 晶石 +' + (next.stones - before.stones)
++            : '已一键穿戴';
++    } else if (c.action === 'batch') {
+         const stones = next.stones;
+         const count = salvageBatch(next, b.level, c.revision);
+         if (!count) return '没有可批量分解的装备';
+diff --git a/client/mini/lootArt.ts b/client/mini/lootArt.ts
+index 2fadf43..e7d2a12 100644
+--- a/client/mini/lootArt.ts
++++ b/client/mini/lootArt.ts
+@@ -12,16 +12,7 @@ import { icon } from './icon.ts';
+ import { pill, label } from './hud.ts';
+ 
+ type Pen = CanvasRenderingContext2D;
+-const LIGHT = [
+-    '#f0faff',
+-    '#85ffc6',
+-    '#8deaff',
+-    '#f2c0ff',
+-    '#ffc58a',
+-    '#ffed8f',
+-];
+-const TINT = ['#85a8bf', '#0ba97a', '#228de8', '#9a45eb', '#f66a26', '#f9ac08'];
+-const HEIGHT = [34, 43, 56, 74, 95, 118];
++import { LIGHT, TINT, HEIGHT, groundGlow, lootDanger } from '../dropGlow.ts';
+ const PREFIX = ['', 'star_', 'jade_'];
+ const TAU = Math.PI * 2;
+ const dist = (a: Point, b: Point) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
+@@ -96,19 +87,20 @@ function badge(
+     d: Drop,
+     full: boolean,
+     danger: boolean,
++    reduced: boolean,
+     companion?: Drop,
+ ) {
+     const p = d.piece!,
+         q = p.quality,
+         h = HEIGHT[q];
+-    const t = b.timer / 215 + d.id;
+-    const float = danger ? 0 : 2.4 * Math.sin(t);
++    const t = reduced ? d.id : b.timer / 215 + d.id;
++    const float = danger || reduced || q === 0 ? 0 : 2.4 * Math.sin(t);
+     g.save();
+     g.translate(d.x, d.y);
+-    if (full || danger) {
++    if (full && !danger) groundGlow(g, q, 0, 0, b.timer, d.id, reduced);
++    if (full && !danger && q >= 2) {
+         g.save();
+-        if (danger) g.scale(1, 24 / h);
+-        g.globalAlpha = danger ? 0.23 : 0.57;
++        g.globalAlpha = 0.57;
+         g.fillStyle = beam(g, q);
+         g.beginPath();
+         g.moveTo(-18, -h);
+@@ -118,7 +110,7 @@ function badge(
+         g.fill();
+         g.fillRect(-6, -h, 12, h);
+         g.restore();
+-        if (!danger) {
++        if (!reduced) {
+             g.save();
+             g.scale(1, 0.26);
+             dot(g, 0, 0, 23, TINT[q]);
+@@ -199,7 +191,7 @@ function comparison(b: Battle, d: Drop) {
+         prior = {
+             id: p.id,
+             revision: b.inventory.revision,
+-            text: comparePiece(b.inventory, p),
++            text: comparePiece(b.inventory, p, b.job),
+         };
+         preferred.set(b, prior);
+     }
+@@ -308,16 +300,7 @@ export function drawGroundLoot(
+         drops = nearbyDrops(b.drops, p, 610);
+     if (!drops.length) return;
+     const dense = reduced || drops.length > 50 || b.enemies.length > FEEDBACK.crowd;
+-    const danger = b.enemies.some(
+-        (e) =>
+-            e.hp > 0 &&
+-            e.warning &&
+-            (e.boss ||
+-                dist(e.warning, p) < (e.warning.radius + 90) ** 2 ||
+-                e.warning.extras?.some(
+-                    (a) => dist(a, p) < (e.warning!.radius + 90) ** 2,
+-                )),
+-    );
++    const danger = lootDanger(b);
+     const cap = danger ? 8 : dense ? 12 : 18;
+     g.save();
+     for (const d of drops) {
+@@ -395,6 +378,7 @@ export function drawGroundLoot(
+             shown[i],
+             i < (dense ? 3 : 5),
+             danger,
++            reduced,
+             companions[i],
+         );
+     if (!danger && shown.length&&!b.effects?.some(f=>f.kind==='bounty'&&f.time<600)) drawTitles(g, b, dense ? 2 : 3, online);
+diff --git a/client/mini/quickBag.ts b/client/mini/quickBag.ts
+new file mode 100644
+index 0000000..a3db959
+--- /dev/null
++++ b/client/mini/quickBag.ts
+@@ -0,0 +1,239 @@
++import { GEAR as C } from '../../configs/equipment.ts';
++import type { Battle } from '../../shared/battle.ts';
++import { armorName, gearStats, jobName, mastery, masteryCount, pieceName, type Piece } from '../../shared/equipment.ts';
++import { quickPreview, recommend, recycleList, type Quick } from '../../shared/loadout.ts';
++import { wardrobeCell } from '../wardrobeItems.ts';
++import { label, pill } from './hud.ts';
++
++const INK = '#5b3c21', GREEN = '#377925', RED = '#a3321f', GOLD = '#e1ab54';
++const COLORS = ['#dde4e4', '#ade48e', '#92d4ff', '#d1a0f4', '#ffb373', '#ffe069'];
++const MODES = ['balanced', 'attack', 'survival'] as const;
++type Hit = { x: number; y: number; w: number; h: number; run: () => void };
++
++// 对金币变化保持预览，任何装备实例变化要求玩家重新比较。
++export class QuickBag {
++    private hits: Hit[] = [];
++    private command!: Quick;
++    private page = 0;
++    private hint = '';
++    private asking = false;
++    private slots = false;
++    private items: Piece[] = [];
++    private worn: number[] = [];
++    private revision = -1;
++    private stale = false;
++    private chosen = new Set<number>();
++    private stones = 0;
++    private rareCount = 0;
++    private result?: Quick | 'cancel';
++    mode: Quick['mode'];
++    quality: number;
++    slot: number;
++    constructor(b: Battle, mode: Quick['mode'], quality = -1, slot = -1) {
++        this.mode = mode;
++        this.quality = quality;
++        this.slot = slot;
++        this.refresh(b);
++    }
++    get success() {
++        return this.mode === 'recycle'
++            ? '已分解 ' + this.chosen.size + ' 件 · 晶石 +' + this.stones
++            : '已一键穿戴';
++    }
++    // -1 普通及精良，3 三档全选。
++    private refresh(b: Battle) {
++        this.page = 0;
++        this.hint = '';
++        this.asking = this.slots = this.stale = false;
++        const { inventory: s, level, job } = b;
++        this.revision = s.revision;
++        const rare = this.quality >= 2, q = this.quality === 3 ? -1 : this.quality;
++        this.command = {
++            type: 'quick', mode: this.mode, slot: this.slot, rare, quality: q,
++            preview: quickPreview(s, level, job, this.mode, rare, this.slot, q),
++        };
++        if (this.mode === 'recycle') {
++            const chosen = recycleList(s, level, job, rare, this.slot, q);
++            this.chosen = new Set(chosen.map((p) => p.id));
++            this.stones = chosen.reduce((sum, p) => sum + p.quality + 1, 0);
++            this.rareCount = chosen.filter((p) => p.quality === 2).length;
++            this.items = s.items.filter((p) => this.slot < 0 || p.slot === this.slot)
++                .sort((a, b) => Number(this.chosen.has(b.id)) - Number(this.chosen.has(a.id)));
++        } else {
++            this.worn = recommend(s, level, job, this.mode);
++            this.items = this.worn.flatMap((id, slot) =>
++                s.items.filter((p) => p.id === id && id !== s.worn[slot]));
++        }
++    }
++    private changed(b: Battle) {
++        const a = this.command;
++        return a.preview !== quickPreview(b.inventory, b.level, b.job, a.mode, a.rare, a.slot, a.quality);
++    }
++    touch(x: number, y: number, b: Battle) {
++        const hit = this.hits.find((h) => Math.abs(x - h.x) <= h.w / 2 && Math.abs(y - h.y) <= h.h / 2);
++        if (!hit) return;
++        this.hits = [];
++        if (!this.stale && this.changed(b)) {
++            this.stale = true;
++            return;
++        }
++        hit.run();
++        return this.result;
++    }
++    private reason(p: Piece, b: Battle) {
++        if (this.chosen.has(p.id)) return '已选 · 晶石 +' + (p.quality + 1);
++        if (p.id === 1) return '初始装备';
++        if (b.inventory.worn.includes(p.id)) return '已穿戴';
++        if (p.locked) return '已锁定';
++        if (p.plus) return '已强化';
++        if (p.fail) return '保底中';
++        if (p.enchant) return '已附魔';
++        if (p.quality > 2) return '仅限单件分解';
++        if (b.level < C.unlock.salvage) return C.unlock.salvage + ' 级开启';
++        if ((this.command.quality !== -1 && p.quality !== this.quality) ||
++            (p.quality === 2 && !this.command.rare)) return '未选该品质';
++        return '推荐装备';
++    }
++    draw(g: CanvasRenderingContext2D, b: Battle, atlas: HTMLImageElement) {
++        const s = b.inventory, recycle = this.mode === 'recycle';
++        if (s.revision !== this.revision) {
++            this.stale ||= this.changed(b);
++            this.revision = s.revision;
++        }
++        this.hits = [];
++        const text = (t: string, x: number, y: number, size = 14, color = INK, w = 326) =>
++            label(g, t, x, y, size, color, w);
++        const button = (t: string, x: number, y: number, w: number, run?: () => void,
++            active = false, h = 35, danger = false) => {
++            const grad = g.createLinearGradient(0, y - h / 2, 0, y + h / 2);
++            grad.addColorStop(0, active ? danger ? '#ef8842' : '#84ce32' : '#fffdf3');
++            grad.addColorStop(1, active ? danger ? RED : GREEN : '#f2dbb6');
++            pill(g, x - w / 2, y - h / 2 + 2, w, h, h / 2, '#c69c66');
++            pill(g, x - w / 2, y - h / 2, w, h, h / 2, run ? grad : '#ded9cb');
++            text(t, x, y, h >= 39 ? 17 : 14, run ? active ? '#fff' : INK : '#887f74', w - 9);
++            if (run) this.hits.push({ x, y, w, h, run });
++        };
++        const tile = (p: Piece, x: number, y: number, d: number, off = false) => {
++            const side = atlas.width / 5, n = wardrobeCell(p, b.isMage);
++            pill(g, x - d / 2, y - d / 2, d, d, 10, COLORS[p.quality]);
++            g.drawImage(atlas, n % 5 * side, Math.floor(n / 5) * side, side, side,
++                x - d / 2, y - d / 2, d, d);
++            if (off) pill(g, x - d / 2, y - d / 2, d, d, 10, '#71695988');
++        };
++        const cancel = () => { this.result = 'cancel'; };
++        const card = (y: number, h: number) => {
++            pill(g, 12, y + 4, 366, h, 25, '#51300c66');
++            pill(g, 12, y, 366, h, 25, GOLD);
++            pill(g, 15, y + 3, 360, h - 6, 22, '#fff3dd');
++        };
++        g.fillStyle = '#182b2999';
++        g.fillRect(-1500, -1500, 3390, 3693);
++        if (this.stale || this.asking) {
++            card(245, 166);
++            text(this.stale ? '背包已变化' : '再次确认分解', 195, 281, 20, RED);
++            text(this.stale ? '原预览已失效，请重新比较' :
++                '含稀有 ' + this.rareCount + ' 件，共 ' + this.chosen.size + ' 件，分解后无法找回', 195, 319);
++            button('取消', 111, 368, 128, cancel);
++            button(this.stale ? '重新预览' : '仍要分解', 270, 368, 145, () => {
++                if (this.stale) this.refresh(b);
++                else this.result = this.command;
++            }, true, 40, !this.stale);
++            return;
++        }
++        card(146, 410);
++        pill(g, 100, 129, 190, 44, 22, GOLD);
++        pill(g, 102, 131, 186, 40, 20, '#ffedc5');
++        text(recycle ? '快捷分解' : '一键穿戴', 195, 151, 21);
++        button('×', 347, 164, 36, cancel);
++        if (this.slots) {
++            text('筛选部位', 195, 211, 17);
++            ['全部部位', ...C.slots].forEach((name, i) =>
++                button(name, 87 + (i % 3) * 108, 272 + Math.floor(i / 3) * 62, 100, () => {
++                    this.slot = i - 1;
++                    this.refresh(b);
++                }, this.slot === i - 1, 42));
++            button('返回', 195, 487, 140, () => { this.slots = false; });
++            return;
++        }
++        const per = recycle ? 15 : 2;
++        const count = recycle ? this.chosen.size : this.items.length;
++        const pages = Math.max(1, Math.ceil(this.items.length / per));
++        const list = this.items.slice(this.page * per, (this.page + 1) * per);
++        if (pages > 1) {
++            const flip = (step: number) => {
++                this.page = (this.page + step + pages) % pages;
++                this.hint = '';
++            };
++            button('‹', 52, 455, 38, () => flip(-1));
++            button('›', 338, 455, 38, () => flip(1));
++        }
++        const page = pages > 1 ? '  ' + (this.page + 1) + '/' + pages : '';
++        if (recycle) {
++            ['普通', '精良', '稀有'].forEach((name, i) => {
++                const checked = this.quality === i || this.quality === 3 || (this.quality === -1 && i < 2);
++                button((checked ? '✓ ' : '') + name, 63 + 75 * i, 205, 71, () => {
++                    if (i === 2) this.quality = checked ? -1 : this.quality === -1 ? 3 : 2;
++                    else if (this.quality === i) this.quality = -1;
++                    else if (this.quality === -1 || this.quality === 3) this.quality = 1 - i;
++                    else this.quality = i;
++                    this.refresh(b);
++                }, checked);
++            });
++            button((C.slots[this.slot] ?? '全部部位') + ' ▾', 306, 205, 101, () => { this.slots = true; });
++            pill(g, 28, 233, 334, 167, 15, '#ecdabc');
++            list.forEach((p, i) => {
++                const x = 65 + (i % 5) * 65, y = 262 + Math.floor(i / 5) * 54;
++                const selected = this.chosen.has(p.id);
++                tile(p, x, y, 49, !selected);
++                pill(g, x + 6, y + 6, 20, 18, 7, selected ? GREEN : '#635951');
++                text(selected ? '✓' : '保', x + 16, y + 15, 12, '#fff');
++                this.hits.push({ x, y, w: 56, h: 51, run: () => {
++                    this.hint = '#' + p.id + ' ' + jobName(pieceName(p), b.job) + ' · ' + this.reason(p, b);
++                } });
++            });
++            if (!list.length) text('这个部位暂无装备', 195, 314);
++            text(this.hint || '点装备查看保护原因 · 分解后无法找回', 195, 418, 13);
++            text(count ? '已选 ' + count + ' 件    晶石 +' + this.stones + page :
++                '没有可分解装备' + page, 195, 455, 16, count ? GREEN : INK, 234);
++        } else {
++            MODES.forEach((mode, i) => button(['综合提升', '攻击优先', '生存优先'][i],
++                85 + 110 * i, 205, 104, () => { this.mode = mode; this.refresh(b); }, mode === this.mode));
++            const future = { ...s, worn: this.worn };
++            const before = gearStats(s, b.job), after = gearStats(future, b.job);
++            pill(g, 27, 232, 336, 100, 16, '#f0dfc4');
++            list.forEach((p, i) => {
++                const old = s.items.find((v) => v.id === s.worn[p.slot]);
++                const y = 257 + 49 * i;
++                if (old) tile(old, 52, y, 40);
++                text(old ? jobName(pieceName(old), b.job) : '空位', 128, y, 13, INK, 104);
++                text('→', 195, y, 19, GREEN);
++                tile(p, 232, y, 40);
++                text(jobName(pieceName(p), b.job), 307, y, 13, INK, 101);
++            });
++            if (!count) text('目前已是最佳搭配', 195, 282, 17);
++            C.affixes.forEach((key, i) => {
++                const diff = after[key] - before[key], x = 85 + 110 * i;
++                text(C.labels[key] + ' ' + (diff > 0 ? '+' : '') + diff,
++                    x, 350, 15, diff > 0 ? GREEN : diff < 0 ? RED : INK, 106);
++                text(before[key] + ' → ' + after[key], x, 372, 14, INK, 104);
++            });
++            const sets = C.sets.map((name, index) => {
++                const n = (ids: number[]) => s.items.filter((p) => p.set === index && ids[p.slot] === p.id).length;
++                const prev = n(s.worn), next = n(this.worn);
++                const lost = C.setBonus.some((v) => v <= prev && v > next);
++                return name + ' ' + prev + '→' + next + (lost ? '降档' : '');
++            });
++            text(sets.join('   '), 195, 399, 13);
++            text(armorName(mastery(b.job)) + '精通 ' + masteryCount(s, b.job) + '/4 → ' +
++                masteryCount(future, b.job) + '/4', 195, 422, 15, GREEN);
++            const locked = s.items.filter((p) => p.locked && s.worn.includes(p.id));
++            text((locked.length ? '保留锁定 ' + locked.map((p) => C.slots[p.slot]).join('、') :
++                '更换 ' + count + ' 件') + page, 195, 455, 13, INK, 224);
++        }
++        button('取消', 110, 514, 138, cancel, false, 42);
++        button(recycle ? '确认分解' : '确认穿戴', 272, 514, 157, count ? () => {
++            if (recycle && this.rareCount) this.asking = true;
++            else this.result = this.command;
++        } : undefined, true, 42);
++    }
++}
+diff --git a/client/mini/rewards.ts b/client/mini/rewards.ts
+index d8c21df..8d1bfed 100644
+--- a/client/mini/rewards.ts
++++ b/client/mini/rewards.ts
+@@ -1,5 +1,6 @@
+ import { Spoils } from './spoils.ts';
+ import { CombatPulse } from './combatPulse.ts';
++import { pickupQuality } from '../dropGlow.ts';
+ import type { Battle } from '../../shared/battle.ts';
+ import { RecentGear } from '../recentGear.ts';
+ import {
+@@ -157,10 +158,10 @@ export class Rewards {
+             }
+             this.signature = key;
+             this.title =
+-                GEAR.qualities[p.quality] +
++                pickupQuality(p) +
+                 ' · ' +
+                 jobName(pieceName(p), b.job);
+-            this.detail = comparePiece(b.inventory, p);
++            this.detail = comparePiece(b.inventory, p, b.job);
+             this.art = PREFIX[p.set] + jobIcon(p.slot, b.job);
+             this.quality = p.quality;
+         }
+diff --git a/client/mini/start.ts b/client/mini/start.ts
+index fb3933c..1ea348f 100644
+--- a/client/mini/start.ts
++++ b/client/mini/start.ts
+@@ -187,7 +187,10 @@ function start(host: Host & Partial<RequestHost> & AudioHost) {
+         const previousPlus = mix && command.type === 'gear' && command.verb === 'enhance'
+             ? b.inventory.items.find(p => p.id === command.id)?.plus : undefined;
+         link.send(command, (error) => {
+-            if (mix && command.type === 'gear') {
++            if (command.type === 'quick') {
++                mix?.gear(command.mode === 'recycle' ? 'batch' : 'toggle', true, !error);
++                if (!error) rewards.observe(b, false, false);
++            } else if (mix && command.type === 'gear') {
+                 const improved = command.verb !== 'enhance' || (previousPlus !== undefined &&
+                     b.inventory.items.some(p => p.id === command.id && p.plus > previousPlus));
+                 mix.gear(command.verb, b.inventory.worn.includes(command.id), !error && improved);
+@@ -196,7 +199,7 @@ function start(host: Host & Partial<RequestHost> & AudioHost) {
+                 rewards.equipped();
+             if (!error && command.type === 'travel') mix?.ui('travel');
+             if (!error && command.type === 'travel') rewards.observe(b, true);
+-            if (panel && panel === bag) panel.result(b, error || '装备已更新');
++            if (panel && panel === bag) panel.result(b, error || success || '装备已更新');
+             else if (error || success) notify(error || success);
+         });
+     }
+@@ -535,6 +538,16 @@ function start(host: Host & Partial<RequestHost> & AudioHost) {
+             const result = bag.touch(x, y, b, link?.busy);
+             if (trying !== bag.isTrying && !result) mix?.ui('fitting');
+             if (result === 'close') bag = undefined;
++            else if (result && 'type' in result) {
++                if (link) send(result, bag.quickMessage, bag);
++                else {
++                    const before = b.inventory;
++                    const message = applyGear(b, result, () => store.save(b));
++                    mix?.gear(result.mode === 'recycle' ? 'batch' : 'toggle', true, before !== b.inventory);
++                    rewards.observe(b, false, false);
++                    bag.result(b, message);
++                }
++            }
+             else if (result && link) {
+                 const { action, id, card, preview = '' } = result;
+                 send(
+diff --git a/client/mini/wear.ts b/client/mini/wear.ts
+index f6386b9..fa5960b 100644
+--- a/client/mini/wear.ts
++++ b/client/mini/wear.ts
+@@ -6,6 +6,7 @@ import type { Piece } from '../../shared/equipment.ts';
+ import { anchors, drawActor, IDLE } from './heroPose.ts';
+ import { drawClothFit } from './clothFit.ts';
+ import { cloth } from '../cloth.ts';
++import { armorTrim } from '../armorTrim.ts';
+ const OFFSETS = [0, 4, 6, 8, 10, 14, 16, 18];
+ const ORDER = [4, 2, 3, 1, 5, 7, 6, 0];
+ const SETS = [
+@@ -343,5 +344,6 @@ export function drawWearPose(
+             time,
+             step,
+         );
++        armorTrim(g, slot, item.armor, pose, mage);
+     }
+ }
+diff --git a/client/modelWear.ts b/client/modelWear.ts
+index b3cc1a7..eaf12c5 100644
+--- a/client/modelWear.ts
++++ b/client/modelWear.ts
+@@ -1,5 +1,7 @@
+ import * as T from 'three';
+ import type { Appearance } from '../shared/appearance.ts';
++import type { Armor } from '../shared/equipment.ts';
++import { ARMOR_TONES } from './armorTrim.ts';
+ import { GEAR } from '../configs/equipment.ts';
+ import { Parts } from './modelParts.ts';
+ import { FABRICS as COLORS, robe, drape, hairpin } from './tailoring.ts';
+@@ -69,13 +71,22 @@ function arm(
+     q: number,
+     mage: boolean,
+     jade: boolean,
++    armor?: Armor,
+ ) {
+     if (coat >= 0) {
+-        const c = COLORS[coat];
++        const c = armor ? ARMOR_TONES[armor] : COLORS[coat];
+         p.ball(jade ? 0xfff5e4 : c.main, 0, -3, 0, 5.42, 8.75, 5.42);
+         p.ball(c.deep, 0, -8.6, 0, 5.3, 3.4, 5.3);
+         p.ball(q >= 2 ? GOLD : c.light, 0, -10.8, 0, 5.1, 0.75, 5.1);
+-        if (!jade && side === (mage ? -1 : 1) && q >= 2) {
++        if (armor === 'heavy' || armor === 'light') {
++            const w = armor === 'heavy' ? 8.2 : 6.6;
++            p.ball(GOLD, side, -1, 0, w, 4, w);
++            p.ball(c.main, side, 0, 0, w - 0.15, w * 0.7, w - 0.15);
++            jewel(p, coat, side, 0, w - 0.2, 2.1);
++            if (armor === 'heavy') p.ball(c.light, 0, -6, 0, 6, 1, 6);
++        } else if (armor === 'leather') {
++            p.ball(c.light, 0, -2, 0, 5.7, 1.3, 5.7, side * 0.4);
++        } else if (!armor && !jade && side === (mage ? -1 : 1) && q >= 2) {
+             p.ball(GOLD, side, 0, 0, 6.55, 4.8, 6.35);
+             p.ball(c.deep, side, 0.75, 0, 6.62, 5.05, 6.45);
+             if (coat !== 1)
+@@ -134,17 +145,23 @@ function leg(
+     lower: number,
+     shoe: number,
+     jade: boolean,
++    pantsType?: Armor,
++    bootType?: Armor,
+ ) {
+     if (pants >= 0) {
+-        const c = COLORS[pants];
+-        p.ball(pants === 1 ? c.deep : 0xf2e6d3, 0, -4, 0, 5.5, 8.3, 5.6);
++        const c = pantsType ? ARMOR_TONES[pantsType] : COLORS[pants];
++        p.ball(pantsType ? c.main : pants === 1 ? c.deep : 0xf2e6d3, 0, -4, 0, 5.5, 8.3, 5.6);
++        if (pantsType === 'heavy' || pantsType === 'light') {
++            p.ball(GOLD, 0, -5, 4.9, 5.1, 4.9, 2);
++            p.ball(c.deep, 0, -5, 5.2, 4.6, 4.4, 2);
++        }
+         if (lower >= 1) p.ball(c.main, 0, -6, 0, 5.6, 1.4, 5.7);
+         if (lower >= 3) p.ball(GOLD, side * 4, -6, 3, 1, 1, 1);
+     }
+     if (boot >= 0) {
+-        const c = COLORS[boot];
++        const c = bootType ? ARMOR_TONES[bootType] : COLORS[boot];
+         const leather =
+-            boot === 0 ? 0x784830 : boot === 2 ? 0x465436 : 0x483254;
++            bootType ? c.main : boot === 0 ? 0x784830 : boot === 2 ? 0x465436 : 0x483254;
+         p.ball(leather, 0, -11, 0, 5.25, 6.5, 5.4);
+         p.ball(leather, 0, -14, 2, 5.3, 4.3, 7.6);
+         p.ball(0x352339, 0, -16.8, 2, 5.45, 1.85, 7.7);
+@@ -359,6 +376,7 @@ export function outfit(
+     let tier = 0;
+     const grades = Array<number>(8).fill(0);
+     const codes = Array<number>(8).fill(0);
++    const materials = Object.keys(ARMOR_TONES);
+     const arms = rig.arms.map((obj) => layer(obj));
+     const legs = rig.legs.map((obj) => layer(obj, enamel, 'leg'));
+     const glimmer = new T.Mesh(
+@@ -383,11 +401,13 @@ export function outfit(
+         for (let i = 0; i < slots.length; i++) {
+             const grade = look.qualities?.[i] ?? 0;
+             const set = look.sets[i];
+-            if (slots[i] === set && grades[i] === grade) continue;
++            const material = materials.indexOf(look.armor?.[i] ?? '') + 1;
++            const code = set < 0 ? 0 : 1 + set * 6 + grade + 32 * material;
++            if (codes[i] === code) continue;
+             changed = true;
+             slots[i] = set;
+             grades[i] = grade;
+-            codes[i] = set < 0 ? 0 : 1 + set * 6 + grade;
++            codes[i] = code;
+         }
+         if (!changed) return;
+         const counts = GEAR.sets.map(
+@@ -424,9 +444,17 @@ export function outfit(
+                     }
+             } else blade(p, weapon, grades[0]);
+         });
+-        crown(codes[1], (p) => hairpin(p, head, grades[1], mage));
+-        const jade = fitting && !mage && coat === 0;
+-        body(codes[2], (p) => robe(p, coat, grades[2], mage, jade));
++        const armor = look.armor;
++        crown(codes[1], (p) => {
++            hairpin(p, head, grades[1], mage);
++            const helmet = armor?.[1];
++            if (helmet) {
++                const w = helmet === 'heavy' ? 5 : 3.4;
++                p.ball(ARMOR_TONES[helmet].main, mage ? -14 : 12, mage ? 6 : 13, 15, w, w + 1, 1.7);
++            }
++        });
++        const jade = fitting && !mage && coat === 0 && !armor?.[2];
++        body(codes[2], (p) => robe(p, coat, grades[2], mage, jade, armor?.[2]));
+         cape(codes[2], (p) => drape(p, coat, grades[2], mage, jade));
+         pendant(codes[5], (p) => {
+             for (const s of SIDES)
+@@ -445,11 +473,12 @@ export function outfit(
+                     grades[2],
+                     mage,
+                     jade,
++                    armor?.[2],
+                 );
+                 if (codes[slot] && grades[slot] >= 3 && i)
+                     jewel(p, slots[slot], 0, -14, 6, 1.3);
+             });
+-            legs[i](codes[3] * 32 + codes[4], (p) =>
++            legs[i](codes[3] * 256 + codes[4], (p) =>
+                 leg(
+                     p,
+                     SIDES[i],
+@@ -458,6 +487,8 @@ export function outfit(
+                     grades[3],
+                     grades[4],
+                     fitting && !mage && boots === 0,
++                    armor?.[3],
++                    armor?.[4],
+                 ),
+             );
+         }
+diff --git a/client/outfit.ts b/client/outfit.ts
+index a2053b4..58fe521 100644
+--- a/client/outfit.ts
++++ b/client/outfit.ts
+@@ -2,6 +2,7 @@ import type { Appearance } from '../shared/appearance.ts';
+ import { appearance } from '../shared/appearance.ts';
+ import { dressingView } from './wardrobeScene.ts';
+ import { cloth } from './cloth.ts';
++import { armorTrim } from './armorTrim.ts';
+ import type { GearState, Piece } from '../shared/equipment.ts';
+ import { GEAR } from '../configs/equipment.ts';
+ type Pen = CanvasRenderingContext2D;
+@@ -153,6 +154,8 @@ function paint(g: Pen, mage: boolean, frame: number, look: Appearance, upper: nu
+         );
+         ornament(g, coat, shoulderX + 3, shoulderY + 1, 7);
+     }
++    if (look.armor) for (const slot of [4, 2, 3, 1])
++        armorTrim(g, slot, look.armor[slot], pose, mage);
+     if (necklace >= 0) ornament(g, necklace, neckX, neckY, 8 * scale);
+     if (bracelet >= 0) {
+         inlay(
+@@ -247,6 +250,7 @@ export function drawWear(
+         look.sets.join(',') +
+         ':' +
+         (look.qualities?.join(',') ?? '') +
++        ':' + (look.armor?.join(',') ?? '') +
+         ':' +
+         look.glow;
+     let layer = layers.get(key);
+@@ -268,7 +272,7 @@ export function wardrobe(
+     mage: boolean,
+     selected?: Piece,
+ ) {
+-    const look = appearance(state);
++    const look = appearance(state, true);
+     const image = new Image();
+     const label =
+         canvas.parentElement!.querySelector<HTMLElement>('.wear-label')!;
+@@ -279,12 +283,14 @@ export function wardrobe(
+     function show() {
+         const outfit = {
+             sets: [...look.sets],
++            armor: look.armor?.slice() ?? [],
+             qualities: look.qualities?.slice() ?? Array<number>(look.sets.length).fill(0),
+             glow: look.glow,
+         };
+         if (preview && selected) {
+             const removing = state.worn[selected.slot] === selected.id;
+             outfit.sets[selected.slot] = removing ? -1 : selected.set;
++            outfit.armor[selected.slot] = removing ? undefined : selected.armor;
+             outfit.qualities[selected.slot] = removing ? 0 : selected.quality;
+             if (!selected.slot) outfit.glow = removing ? 0 : selected.plus;
+         }
+diff --git a/client/pickup.ts b/client/pickup.ts
+index 725ab8c..0cf5198 100644
+--- a/client/pickup.ts
++++ b/client/pickup.ts
+@@ -1,6 +1,6 @@
+ import type { Battle } from '../shared/battle.ts';
+ import { comparePiece, jobName, pieceName } from '../shared/equipment.ts';
+-import { GEAR } from '../configs/equipment.ts';
++import { pickupQuality } from './dropGlow.ts';
+ import { gearIcon } from './gearPanel.ts';
+ 
+ import { RecentGear } from './recentGear.ts';
+@@ -45,9 +45,9 @@ export function pickupTray(button: HTMLElement, bag: HTMLElement) {
+                 }
+                 signature = key;
+                 const name = jobName(pieceName(p), b.job);
+-                const stats = comparePiece(b.inventory, p);
++                const stats = comparePiece(b.inventory, p, b.job);
+                 icon.src = 'client/assets/icons/' + gearIcon(p, b.job) + '.svg';
+-                title.textContent = GEAR.qualities[p.quality] + ' · ' + name;
++                title.textContent = pickupQuality(p) + ' · ' + name;
+                 detail.textContent = stats;
+                 action.textContent =
+                     recent.ids.size > 1 ? '查看 ' + count + ' 件 ›' : '查看 ›';
+diff --git a/client/quickGear.ts b/client/quickGear.ts
+new file mode 100644
+index 0000000..524a6cd
+--- /dev/null
++++ b/client/quickGear.ts
+@@ -0,0 +1,103 @@
++import { GEAR as C } from '../configs/equipment.ts';
++import { armorName, gearStats, mastery, masteryCount, type GearState, type Piece } from '../shared/equipment.ts';
++import { quickPreview, recommend, recycleList, type Quick } from '../shared/loadout.ts';
++
++const modes = { balanced: '综合提升', attack: '攻击优先', survival: '生存优先' };
++const option = (text: string, value: number, selected: number) =>
++    '<option value="' + value + '"' + (value === selected ? ' selected' : '') + '>' + text + '</option>';
++
++export function quickGear(
++    root: HTMLElement, s: GearState, level: number, job: string, recycle: boolean,
++    title: (p: Piece) => string, submit: (action: Quick, message: string) => void,
++) {
++    const modal = document.createElement('dialog');
++    modal.className = 'quick-gear';
++    root.append(modal);
++    let mode: Quick['mode'] = recycle ? 'recycle' : 'balanced';
++    let filter = -1, slot = -1;
++    const name = (id: number) => {
++        const p = s.items.find(item => item.id === id);
++        return p ? title(p) : '空';
++    };
++    function draw(confirming = false) {
++        const rare = filter >= 2;
++        const quality = filter === 3 ? -1 : filter;
++        const action: Quick = {
++            type: 'quick', mode, rare, slot, quality,
++            preview: quickPreview(s, level, job, mode, rare, slot, quality),
++        };
++        let html = '', disabled = false, message = '已一键穿戴', ask = false;
++        if (mode === 'recycle') {
++            const list = recycleList(s, level, job, rare, slot, quality);
++            const n = list.filter(p => p.quality === 2).length;
++            const total = list.reduce((sum, p) => sum + p.quality + 1, 0);
++            disabled = !list.length;
++            ask = n > 0;
++            message = '已分解 ' + list.length + ' 件装备 · 晶石 +' + total;
++            const reason = (p: Piece) => {
++                if (list.includes(p)) return '✓ +' + (p.quality + 1);
++                if (p.id === 1) return '首件';
++                if (s.worn.includes(p.id)) return '已穿戴';
++                if (p.locked) return '已锁定';
++                if (p.plus || p.fail || p.enchant) return '已培养';
++                if (p.quality > 2) return '仅单件';
++                if ((quality !== -1 && p.quality !== quality) || (!rare && p.quality === 2)) return '未选';
++                return '推荐保留';
++            };
++            html = confirming ? '<p class="danger">含稀有装备 ' + n + ' 件，分解后无法恢复</p>' :
++                '<div><select aria-label="品质" data-quality>' +
++                ['普通和精良','普通','精良','稀有','普通至稀有'].map((v,i) => option(v,i-1,filter)).join('') +
++                '</select><select aria-label="部位" data-slot>' +
++                ['全部部位', ...C.slots].map((v,i) => option(v,i-1,slot)).join('') + '</select></div>';
++            const items = confirming ? list : s.items.filter(p => slot === -1 || p.slot === slot)
++                .sort((a,b) => Number(list.includes(b)) - Number(list.includes(a)));
++            html += '<div class="quick-list">' + items.map(p =>
++                '<div class="' + (list.includes(p) ? 'pick' : 'keep') + '"><span>' +
++                C.qualities[p.quality] + ' · ' + title(p) + '</span><b>' + reason(p) + '</b></div>'
++            ).join('') + '</div><p>' + (disabled ? '没有可快捷分解的装备' :
++                '已选 ' + list.length + ' 件　晶石 ×' + total) + '</p>';
++        } else {
++            const worn = recommend(s, level, job, mode);
++            const next = { ...s, worn };
++            const oldStats = gearStats(s, job), stats = gearStats(next, job);
++            const count = (ids: number[], set: number) => s.items.filter(p => ids[p.slot] === p.id && p.set === set).length;
++            const changes = worn.map((id, i) => id === s.worn[i] ? '' :
++                '<div><span>' + name(s.worn[i]) + '</span> → <b>' + name(id) + '</b></div>').join('');
++            disabled = !changes;
++            html = '<div>' + Object.entries(modes).map(([key,text]) =>
++                '<button class="quick-mode" data-mode="' + key + '" aria-pressed="' + (mode === key) + '">' + text + '</button>'
++            ).join('') + '</div><div class="quick-list">' + (changes || '暂无可提升装备') + '</div>' +
++                C.affixes.map(k => '<div>' + C.labels[k] + '<b>' + oldStats[k] + ' → ' + stats[k] + '</b></div>').join('') +
++                C.sets.map((label,i) => '<div>' + label + '<b>' + count(s.worn,i) + ' 件 → ' + count(worn,i) + ' 件</b></div>').join('') +
++                '<div>' + armorName(mastery(job)) + '精通<b>' + masteryCount(s, job) + '/4 → ' + masteryCount(next, job) + '/4</b></div>' +
++                '<small>已保留锁定的穿戴件</small>';
++        }
++        modal.innerHTML = '<strong>' + (recycle ? '快捷分解' : '一键穿戴') + '</strong>' + html +
++            '<div><button data-cmd="cancel">取消</button><button data-cmd="confirmQuick"' +
++            (disabled ? ' disabled' : '') + '>' + (confirming ? '仍要分解' : recycle ? '确认分解' : '确认穿戴') + '</button></div>';
++        modal.onchange = e => {
++            const select = e.target as HTMLSelectElement;
++            if (select.hasAttribute('data-slot')) slot = Number(select.value);
++            else filter = Number(select.value);
++            draw();
++        };
++        modal.onclick = e => {
++            e.stopPropagation();
++            const button = (e.target as HTMLElement).closest('button');
++            if (!button || button.disabled) return;
++            if (button.dataset.mode) {
++                mode = button.dataset.mode as Quick['mode'];
++                draw();
++            } else if (button.dataset.cmd === 'cancel') { modal.close(); modal.remove(); }
++            else if (ask && !confirming) draw(true);
++            else {
++                modal.close();
++                modal.remove();
++                submit(action, message);
++            }
++        };
++    }
++    modal.onclose = () => modal.remove();
++    draw();
++    modal.showModal();
++}
+diff --git a/client/scene.ts b/client/scene.ts
+index 3a7ded2..a42f2a1 100644
+--- a/client/scene.ts
++++ b/client/scene.ts
+@@ -220,7 +220,7 @@ export function createScene(canvas: HTMLCanvasElement, mage = false, trial = fal
+         if (inventory !== b.inventory || revision !== b.inventory.revision) {
+             inventory = b.inventory;
+             revision = inventory.revision;
+-            h.dress(appearance(inventory));
++            h.dress(appearance(inventory, true));
+         }
+         h.shine(t);
+         dressJob(b);
+diff --git a/client/tailoring.ts b/client/tailoring.ts
+index 93a57cf..d98ca80 100644
+--- a/client/tailoring.ts
++++ b/client/tailoring.ts
+@@ -1,5 +1,7 @@
+ import * as T from 'three';
+ import { Parts } from './modelParts.ts';
++import type { Armor } from '../shared/equipment.ts';
++import { ARMOR_TONES } from './armorTrim.ts';
+ 
+ const GOLD = 0xe9b665;
+ export const FABRICS = [
+@@ -117,9 +119,11 @@ export function robe(
+     q: number,
+     mage: boolean,
+     jade = false,
++    armor?: Armor,
+ ) {
+     const c =
+-            jade && set === 0
++            armor ? { ...ARMOR_TONES[armor], gem: FABRICS[set].gem }
++            : jade && set === 0
+                 ? {
+                       main: 0xf7f1e1,
+                       light: 0xfff9ec,
+@@ -156,7 +160,8 @@ export function robe(
+             // 在原裁片上形成从腰间散开的褶，边缘保持原半径，滚边跟随同一曲面。
+             const arch = Math.sin(Math.PI * u);
+             const fold = arch * Math.cos(4 * Math.PI * u + 0.7 * v);
+-            const r = 8.6 + v * (7 + arch * 1.6 + fold * 0.68) + (i % 2) * 0.5;
++            const flare = armor === 'leather' ? 4 : armor === 'cloth' ? 9 : 7;
++            const r = 8.6 + v * (flare + arch * 1.6 + fold * 0.68) + (i % 2) * 0.5;
+             const tip =
+                 set === 2
+                     ? 5 * Math.sin(Math.PI * u)
+@@ -165,7 +170,8 @@ export function robe(
+                 Math.sin(theta) * r,
+                 -2 -
+                     v *
+-                        ((mage ? 14 : jade ? 13 : 10) +
++                        ((armor === 'cloth' ? 16 : armor === 'leather' ? 7 :
++                            armor ? 11 : mage ? 14 : jade ? 13 : 10) +
+                             tip -
+                             2.6 * Math.cos(theta)),
+                 Math.cos(theta) * r * 0.78,
+@@ -177,7 +183,7 @@ export function robe(
+             cut,
+             q >= 1,
+         );
+-        if (jade && (i === 0 || i === count - 1)) {
++        if ((jade || armor === 'cloth') && (i === 0 || i === count - 1)) {
+             // 金线沿裁片卷回，转身时纹样与褶皱保持同一深度。
+             const cloud: V[] = [];
+             for (const [u, v] of [
+diff --git a/configs/equipment.ts b/configs/equipment.ts
+index 8ba39a7..4462877 100644
+--- a/configs/equipment.ts
++++ b/configs/equipment.ts
+@@ -1,5 +1,20 @@
+ export const GEAR = {
+     version: 1,
++    armor: {
++        cloth: { name: '布甲', attack: 130, defense: 65, hp: 85 },
++        leather: { name: '皮甲', attack: 115, defense: 85, hp: 95 },
++        light: { name: '轻甲', attack: 100, defense: 105, hp: 100 },
++        heavy: { name: '重甲', attack: 85, defense: 130, hp: 120 },
++    },
++    masteryPercent: 5,
++    mastery: {
++        剑士: ['light', 'attack', 'defense'],
++        法师: ['cloth', 'attack'],
++        血怒战士: ['heavy', 'defense', 'hp'],
++        御剑使: ['light', 'attack'],
++        元素术士: ['cloth', 'attack'],
++        星界召唤师: ['leather', 'attack', 'hp'],
++    },
+     firstLevel: 3,
+     capacity: 40,
+     drop: 550,
+diff --git a/shared/appearance.ts b/shared/appearance.ts
+index b50e98b..e45a432 100644
+--- a/shared/appearance.ts
++++ b/shared/appearance.ts
+@@ -1,19 +1,31 @@
+ import { GEAR } from '../configs/equipment.ts';
+-import type { GearState } from './equipment.ts';
++import type { Armor, GearState } from './equipment.ts';
+ 
+-export type Appearance = { sets: number[]; glow: number; qualities?: number[] };
++export type Appearance = {
++    sets: number[];
++    glow: number;
++    qualities?: number[];
++    armor?: (Armor | undefined)[];
++};
+ 
+ // 每个快照都从实际穿戴生成独立的外观数据，避免把装备实例和背包传给队友。
+-export function appearance(s: GearState): Appearance {
++export function appearance(s: GearState, local = false): Appearance {
+     const sets = Array<number>(GEAR.slots.length).fill(-1);
+     let glow = 0;
+     let qualities: number[] | undefined;
++    let armor: Appearance['armor'];
+     for (const item of s.items) {
+         if (!item.id || s.worn[item.slot] !== item.id) continue;
+         sets[item.slot] = item.set;
+         qualities ??= Array<number>(sets.length).fill(0);
+         qualities[item.slot] = item.quality;
++        // 甲种只在本人战斗及试穿视图读取，公开快照仍只发送旧外观。
++        if (local && item.armor && item.slot >= 1 && item.slot <= 4) {
++            armor ??= Array(sets.length).fill(undefined);
++            armor![item.slot] = item.armor;
++        }
+         if (item.slot === 0) glow = item.plus;
+     }
++    if (armor) return { sets, glow, qualities, armor };
+     return qualities ? { sets, glow, qualities } : { sets, glow };
+ }
+diff --git a/shared/battle.ts b/shared/battle.ts
+index 6f7d4f7..bee5ab6 100644
+--- a/shared/battle.ts
++++ b/shared/battle.ts
+@@ -169,9 +169,14 @@ export class Battle {
+     inventory = createGear();
+     #stats = gearStats(this.inventory);
+     #revision = -1;
++    #statsJob = '';
++    #statsBag = this.inventory;
+     get stats() {
+-        if (this.#revision !== this.inventory.revision) {
+-            this.#stats = gearStats(this.inventory);
++        if (this.#revision !== this.inventory.revision ||
++            this.#statsJob !== this.job || this.#statsBag !== this.inventory) {
++            this.#stats = gearStats(this.inventory, this.job);
++            this.#statsJob = this.job;
++            this.#statsBag = this.inventory;
+             this.#revision = this.inventory.revision;
+         }
+         return this.#stats;
+@@ -288,7 +293,7 @@ export class Battle {
+         this.points--;
+     }
+     wear() {
+-        toggleWeapon(this.inventory);
++        toggleWeapon(this.inventory, this.level);
+     }
+     private chainCount = 0;
+     private chainUntil = 0;
+diff --git a/shared/equipment.ts b/shared/equipment.ts
+index 7590a0c..72ce36a 100644
+--- a/shared/equipment.ts
++++ b/shared/equipment.ts
+@@ -1,7 +1,21 @@
+ import { GEAR as C } from '../configs/equipment.ts';
+ export type Stat = keyof typeof C.units;
++export type Armor = keyof typeof C.armor;
++const armors = Object.keys(C.armor) as Armor[];
++const proficiency = (job: string) => Object.hasOwn(C.mastery, job)
++    ? C.mastery[job as keyof typeof C.mastery] : undefined;
++export const mastery = (job: string) => proficiency(job)?.[0];
++export const armorName = (armor?: Armor) => armor ? C.armor[armor].name : '';
++export function masteryCount(s: GearState, job: string) {
++    const armor = mastery(job);
++    if (!armor) return 0;
++    return s.items.reduce((n, p) => n + Number(
++        p.armor === armor && s.worn[p.slot] === p.id,
++    ), 0);
++}
+ type Stats = Record<Stat, number>;
+ export type Piece = {
++    armor?: Armor;
+     id: number;
+     uid?: string;
+     slot: number;
+@@ -107,6 +121,8 @@ export function restoreGear(
+                     uids.has(p.uid))) ||
+             ids.has(p.id) ||
+             !valid(p.slot, 7) ||
++            (p.armor !== undefined &&
++                (p.slot < 1 || p.slot > 4 || !armors.includes(p.armor))) ||
+             !valid(p.quality, 5) ||
+             !valid(p.level) ||
+             !valid(p.set, 2) ||
+@@ -135,10 +151,11 @@ export function restoreGear(
+ export const bagSize = (s: GearState) =>
+     s.items.length - s.worn.filter(Boolean).length;
+ export const pieceName = (p: Piece) =>
+-    C.sets[p.set] + C.pieces[p.slot] + (p.plus ? ' +' + p.plus : '');
++    C.sets[p.set] + (p.armor ? '·' + armorName(p.armor) : '') +
++    C.pieces[p.slot] + (p.plus ? ' +' + p.plus : '');
+ export const isMage = (job: string) =>
+     ['法师', '元素术士', '星界召唤师'].includes(job);
+-// 职业只改变客户端名称和外观，掉落、仓库和战斗沿用同一装备 ID。
++// 职业武器别名不改变装备 ID。
+ export function jobName(name: string, job: string) {
+     if (!isMage(job)) return name;
+     for (const set of C.sets)
+@@ -148,7 +165,7 @@ export function jobName(name: string, job: string) {
+ export const jobIcon = (slot: number, job: string) =>
+     slot === 0 && isMage(job) ? 'staff' : C.icons[slot];
+ const blank = (): Stats => ({ attack: 0, defense: 0, hp: 0 });
+-export function pieceStats(p: Piece) {
++export function pieceStats(p: Piece, job = '', full = false) {
+     const stats = blank();
+     stats[C.main[p.slot]] = Math.round(
+         ((C.values[p.slot] + Math.floor(p.level / 5)) *
+@@ -157,18 +174,57 @@ export function pieceStats(p: Piece) {
+             10000,
+     );
+     stats[p.affix] += C.units[p.affix] * p.amount;
++    if (p.armor) {
++        const ratio = C.armor[p.armor];
++        for (const k of C.affixes) stats[k] = Math.round(stats[k] * ratio[k] / 100);
++    }
+     if (p.enchant) stats[p.enchant] += C.cardPower * C.units[p.enchant];
++    // 单件详情展示该件的精通贡献。整套结算在 gearStats 中汇总后再取整。
++    if (job && p.armor) {
++        const bonus = masteryBonus(masteryBase(p, stats, job), full ? 4 : 1);
++        for (const k of C.affixes) stats[k] += bonus[k];
++    }
+     return stats;
+ }
+-export function gearStats(s: GearState) {
++// 仅擅长防具的指定属性参与精通；先排除固定附魔。
++export function masteryBase(p: Piece, part: Stats, job: string) {
++    const spec = proficiency(job);
++    const base = blank();
++    if (spec && spec[0] === p.armor) {
++        for (const k of C.affixes) {
++            if (spec.some((v) => v === k))
++                base[k] = part[k] - (p.enchant === k ? C.cardPower * C.units[k] : 0);
++        }
++    }
++    return base;
++}
++export function masteryBonus(base: Stats, trained: number) {
++    // 逐件 5% 与满四件额外 5% 按相同基数加算，最后取整，避免小额词条逐件丢失。
++    const percent = C.masteryPercent * (trained === 4 ? 2 : 1);
++    const bonus = blank();
++    for (const k of C.affixes) bonus[k] = Math.round(base[k] * percent / 100);
++    return bonus;
++}
++export function gearStats(s: GearState, job = '') {
++    const base = blank();
+     const stats = blank(),
+         counts = [0, 0, 0];
+     for (const p of s.items) {
+         if (s.worn[p.slot] !== p.id) continue;
+         counts[p.set]++;
+         const part = pieceStats(p);
++        if (p.armor) {
++            const trained = masteryBase(p, part, job);
++            for (const k of C.affixes) base[k] += trained[k];
++        }
+         for (const k of C.affixes) stats[k] += part[k];
+     }
++    const bonus = masteryBonus(base, masteryCount(s, job));
++    for (const k of C.affixes) stats[k] += bonus[k];
++    addSetStats(stats, counts);
++    return stats;
++}
++export function addSetStats(stats: Stats, counts: number[]) {
+     for (const n of counts) {
+         if (n >= C.setBonus[0]) stats.attack += 4;
+         if (n >= C.setBonus[1]) stats.hp += 30;
+@@ -207,16 +263,19 @@ export function rollLoot(
+         boss ? C.bossFloor : 0,
+         C.thresholds.findIndex((value) => value > roll),
+     );
++    // 细分原八个等概率区间，原部位与后续随机数序列保持不变。
++    const slotRoll = pick(8 * armors.length);
+     const p: Piece = {
+         ...first(),
+         id: s.next++,
+         level,
+         quality,
+-        slot: pick(8),
++        slot: Math.floor(slotRoll / armors.length),
+         set: pick(3),
+         affix: C.affixes[pick(3)],
+         amount: 1 + pick(quality + 1),
+     };
++    if (p.slot >= 1 && p.slot <= 4) p.armor = armors[slotRoll % armors.length];
+     return p;
+ }
+ // 历史一次性发奖接口，只供旧版兼容测试；战斗一律改用 spawnDrops。
+@@ -232,14 +291,14 @@ export function awardGear(
+     s.items.push(p);
+     return pieceName(p);
+ }
+-export function comparePiece(s: GearState, p: Piece) {
+-    const before = gearStats(s);
++export function comparePiece(s: GearState, p: Piece, job = '') {
++    const before = gearStats(s, job);
+     const worn = s.worn.slice();
+     worn[p.slot] = worn[p.slot] === p.id ? 0 : p.id;
+     const items = s.items.some((i) => i.id === p.id)
+         ? s.items
+         : [...s.items, p];
+-    const after = gearStats({ ...s, worn, items });
++    const after = gearStats({ ...s, worn, items }, job);
+     return (
+         C.affixes
+             .filter((k) => before[k] !== after[k])
+@@ -293,6 +352,7 @@ export function transact(
+             message = p.locked ? '已锁定，禁止分解' : '已解锁，可分解';
+             break;
+         case 'toggle':
++            if (!worn && level < p.level) return reject('穿戴等级不足');
+             if (worn && bagSize(s) >= C.capacity) return reject('背包已满');
+             s.worn[p.slot] = worn ? 0 : id;
+             break;
+@@ -363,9 +423,9 @@ export function transact(
+     s.revision++;
+     return { ok: true, message };
+ }
+-export function toggleWeapon(s: GearState) {
++export function toggleWeapon(s: GearState, level: number = C.firstLevel) {
+     const id = s.worn[0] || s.items.find((p) => p.slot === 0)?.id;
+-    if (id) transact(s, 1, s.revision, id, 'toggle');
++    if (id) transact(s, level, s.revision, id, 'toggle');
+ }
+ export function salvagePreview(s: GearState) {
+     return s.items.filter(
+diff --git a/shared/loadout.ts b/shared/loadout.ts
+new file mode 100644
+index 0000000..4a1c568
+--- /dev/null
++++ b/shared/loadout.ts
+@@ -0,0 +1,129 @@
++import { GEAR } from '../configs/equipment.ts';
++import {
++    addSetStats, mastery, masteryBase, masteryBonus, pieceStats, type GearState, type Piece,
++} from './equipment.ts';
++
++export type Mode = 'balanced' | 'attack' | 'survival';
++export type Quick = {
++    type: 'quick';
++    mode: Mode | 'recycle';
++    rare: boolean;
++    slot: number;
++    quality?: number;
++    preview: string;
++};
++const modes: Mode[] = ['balanced', 'attack', 'survival'];
++type Plan = {
++    worn: number[];
++    counts: number[];
++    trained: number;
++    base: ReturnType<typeof pieceStats>;
++    score: number;
++    changes: number;
++};
++
++function better(next: Plan, old?: Plan) {
++    return !old || next.score > old.score ||
++        (next.score === old.score && next.changes < old.changes);
++}
++
++export function recommend(s: GearState, level: number, job: string, mode: Mode): number[] {
++    const type = mastery(job);
++    // 分数统一乘五，比较时没有小数误差。
++    const score = (v: ReturnType<typeof pieceStats>) =>
++        v.attack * (mode === 'attack' ? 50 : 25) +
++        (v.defense * 10 + v.hp * 2) * (mode === 'survival' ? 2 : 1);
++    const choices = s.worn.map((id, slot) => {
++        const worn = s.items.find((p) => p.id === id);
++        if (worn?.locked) return [worn];
++        const list = s.items.filter((p) => p.slot === slot && (p.id === id || p.level <= level));
++        return list.length ? list : [undefined];
++    });
++    const zero = { attack: 0, defense: 0, hp: 0 };
++    let states = new Map<string, Plan>();
++    states.set('', { worn: [], counts: [0, 0, 0], score: 0, changes: 0, trained: 0, base: zero });
++    for (const [slot, options] of choices.entries()) {
++        const next = new Map<string, Plan>();
++        for (const p of options) {
++            const trained = Number(!!type && p?.armor === type);
++            const part = p ? pieceStats(p) : zero;
++            const points = score(part);
++            const extra = trained && p ? masteryBase(p, part, job) : zero;
++            const id = p?.id ?? 0;
++            for (const state of states.values()) {
++                const n = state.trained + trained;
++                const counts = state.counts.slice();
++                if (p) counts[p.set]++;
++                const base = trained ? {
++                    attack: state.base.attack + extra.attack,
++                    defense: state.base.defense + extra.defense,
++                    hp: state.base.hp + extra.hp,
++                } : state.base;
++                // 最后一件防具确定前，精通基数不同的组合仍有可能反超。
++                const key = slot < 4 ? [ ...counts, n, base.attack, base.defense, base.hp ].join(',')
++                    : counts.join(',');
++                const candidate = {
++                    worn: [...state.worn, id], counts, trained: n, base,
++                    score: state.score + points + (slot === 4 ? score(masteryBonus(base, n)) : 0),
++                    changes: state.changes + Number(id !== s.worn[slot]),
++                };
++                if (better(candidate, next.get(key))) next.set(key, candidate);
++            }
++        }
++        states = next;
++    }
++    let best: Plan | undefined;
++    for (const state of states.values()) {
++        state.score += score(addSetStats({ ...zero }, state.counts));
++        if (better(state, best)) best = state;
++    }
++    return best?.worn ?? s.worn.slice();
++}
++
++export function recycleList(
++    s: GearState, level: number, job: string, rare: boolean, slot: number, quality = -1,
++): Piece[] {
++    if (level < GEAR.unlock.salvage) return [];
++    const keep = new Set([1, ...s.worn, ...modes.flatMap((mode) => recommend(s, level, job, mode))]);
++    return s.items.filter((p) =>
++        !keep.has(p.id) && !p.locked && !p.plus && !p.fail && !p.enchant &&
++        p.quality <= (rare ? 2 : 1) && (quality === -1 || p.quality === quality) &&
++        (slot === -1 || p.slot === slot));
++}
++
++// 全包实例即装备版本，排除击杀自动增加的金币、材料与相关流水号。
++export function quickPreview(
++    s: GearState, level: number, job: string, mode: Quick['mode'],
++    rare: boolean, slot: number, quality = -1,
++): string {
++    return JSON.stringify([level, job, mode, rare, slot, quality, s.worn, s.items.map((p) => [
++        p.id, p.uid, p.slot, p.set, p.quality, p.level, p.plus, p.fail, p.affix,
++        p.amount, p.enchant, !!p.locked, p.armor,
++    ])]);
++}
++
++export function applyQuick(s: GearState, level: number, job: string, a: Quick): string {
++    if (s.revision === Number.MAX_SAFE_INTEGER) return '装备版本已达上限';
++    const q = a.quality === undefined ? -1 : a.quality;
++    if ((a.mode !== 'recycle' && !modes.includes(a.mode)) ||
++        typeof a.rare !== 'boolean' || !Number.isInteger(a.slot) || a.slot < -1 || a.slot > 7 ||
++        !Number.isInteger(q) || q < -1 || q > 2 || (q === 2 && !a.rare))
++        return '筛选条件无效';
++    if (quickPreview(s, level, job, a.mode, a.rare, a.slot, q) !== a.preview)
++        return '装备已变化，请重新确认';
++    if (a.mode === 'recycle') {
++        const list = recycleList(s, level, job, a.rare, a.slot, q);
++        if (!list.length) return '没有可快捷分解的装备';
++        const stones = list.reduce((sum, p) => sum + p.quality + 1, s.stones);
++        if (!Number.isSafeInteger(stones)) return '材料数量已达上限';
++        const removed = new Set(list);
++        s.items = s.items.filter((p) => !removed.has(p));
++        s.stones = stones;
++    } else {
++        const worn = recommend(s, level, job, a.mode);
++        if (worn.every((id, slot) => id === s.worn[slot])) return '暂无可提升装备';
++        s.worn = worn;
++    }
++    s.revision++;
++    return '';
++}
+diff --git a/shared/partyActions.ts b/shared/partyActions.ts
+index 8d0924e..0a19705 100644
+--- a/shared/partyActions.ts
++++ b/shared/partyActions.ts
+@@ -11,8 +11,10 @@ import {
+     type Stat,
+ } from './equipment.ts';
+ import { safePoint } from './navigation.ts';
++import { applyQuick, recycleList, type Quick } from './loadout.ts';
+ 
+ export type GearCommand =
++    | Quick
+     | { type: 'gear'; id: number; verb: Action; preview: string; card?: Stat }
+     | { type: 'batch'; preview: string };
+ export type Command =
+@@ -49,6 +51,11 @@ export function applyPartyAction(b: Battle, raw: unknown): string {
+     }
+     if (!b.hp) return '请先等待救援或复活';
+     switch (a.type) {
++        case 'quick': {
++            const issue = applyQuick(s, b.level, b.job, a);
++            if (!issue) b.hp = Math.min(b.hp, b.maxHealth);
++            return issue;
++        }
+         case 'learn': {
+             if (
+                 !b.points ||
+@@ -95,6 +102,9 @@ export function applyPartyAction(b: Battle, raw: unknown): string {
+         case 'batch':
+             if (!a.preview || batchPreview(s) !== a.preview)
+                 return '分解清单已变化，请重新确认';
++            // 旧客户端的清单没有排除推荐件。整批拒绝，避免与预览反馈不一致。
++            if (recycleList(s, b.level, b.job, false, -1).map((p) => p.id).join(',') !== a.preview)
++                return '含推荐装备，请改用快捷分解';
+             return salvageBatch(s, b.level, s.revision) ? '' : invalid;
+         case 'navigate': {
+             if (a.target === null) {
+diff --git a/shared/survival.ts b/shared/survival.ts
+index 2e60aa6..3df48cd 100644
+--- a/shared/survival.ts
++++ b/shared/survival.ts
+@@ -6,18 +6,18 @@ import type { Battle } from './battle.ts';
+ import { gearStats, type GearState, type Piece } from './equipment.ts';
+ 
+ // 仅比较穿戴前后的真实整套属性。保留攻击和现有防御，不替玩家取舍套装。
+-export function protectionOption(s: GearState, level: number) {
++export function protectionOption(s: GearState, level: number, job = '') {
+     if (level < GEAR.firstLevel) return;
+-    const base = gearStats(s);
++    const base = gearStats(s, job);
+     let best:
+         | { piece: Piece; hp: number; defense: number; score: number }
+         | undefined;
+     const worn = s.worn.slice();
+     for (const piece of s.items) {
+         const slot = piece.slot;
+-        if (worn[slot] === piece.id) continue;
++        if (piece.level > level || worn[slot] === piece.id) continue;
+         worn[slot] = piece.id;
+-        const next = gearStats({ ...s, worn });
++        const next = gearStats({ ...s, worn }, job);
+         worn[slot] = s.worn[slot];
+         const hp = next.hp - base.hp;
+         const defense = next.defense - base.defense;
+@@ -44,6 +44,8 @@ const cache = new WeakMap<
+     GearState,
+     {
+         revision: number;
++        level: number;
++        job: string;
+         pick: ReturnType<typeof protectionOption>;
+     }
+ >();
+@@ -59,10 +61,13 @@ export function protectionHint(b: Battle) {
+         return;
+     const inv = b.inventory;
+     let entry = cache.get(inv);
+-    if (!entry || entry.revision !== inv.revision) {
++    if (!entry || entry.revision !== inv.revision ||
++        entry.level !== b.level || entry.job !== b.job) {
+         entry = {
+             revision: inv.revision,
+-            pick: protectionOption(inv, b.level),
++            level: b.level,
++            job: b.job,
++            pick: protectionOption(inv, b.level, b.job),
+         };
+         cache.set(inv, entry);
+     }
+diff --git a/shared/vault.ts b/shared/vault.ts
+index 67bf747..a4c432c 100644
+--- a/shared/vault.ts
++++ b/shared/vault.ts
+@@ -50,6 +50,7 @@ export function vaultPreview(p: Piece): string {
+         p.amount,
+         p.enchant,
+         !!p.locked,
++        ...(p.armor ? [p.armor] : []),
+     ]);
+ }
+ 
+diff --git a/tests/adventure.mjs b/tests/adventure.mjs
+index 5f6f646..a8b7edb 100644
+--- a/tests/adventure.mjs
++++ b/tests/adventure.mjs
+@@ -48,9 +48,9 @@ try {
+     await p.locator('[data-do="exit"]').tap();
+     await p.locator('#bag').tap();
+     const before = await p.locator('.gear-box header span').innerText();
+-    await p.getByText('批量分解').tap();
++    await p.getByRole('button', {name:'快捷分解'}).tap();
+     await p.getByText('取消').tap();
+-    await p.getByText('批量分解').tap();
++    await p.getByRole('button', {name:'快捷分解'}).tap();
+     await p.getByText('确认分解').tap();
+     await p.getByText('已分解 3 件装备').waitFor();
+     const recycled = await p.evaluate(
+@@ -63,7 +63,7 @@ try {
+         before.replace(/\s/g, ''),
+         String(recycled.gold) + String(recycled.stones - 3),
+     );
+-    await p.getByRole('button', { name: '更多', exact: true }).tap();
++    await p.getByRole('button', { name: '更多操作', exact: true }).tap();
+     await p.getByText('强化', { exact: true }).tap();
+     await p.getByText('取消').tap();
+     await p.getByRole('button', { name: '返回战斗' }).tap();
+@@ -77,7 +77,7 @@ try {
+     assert.ok(s.player.x < -650);
+     assert.ok(s.inventory.stones >= recycled.stones);
+     assert.deepEqual(errors, []);
+-    console.log('Edge · 森林、地图、批量分解、强化预览、跨区移动 OK');
++    console.log('Edge · 森林、地图、快捷分解、强化预览、跨区移动 OK');
+ } finally {
+     await browser.close();
+ }
+diff --git a/tests/dev16-armor-render.test.mjs b/tests/dev16-armor-render.test.mjs
+new file mode 100644
+index 0000000..4157f32
+--- /dev/null
++++ b/tests/dev16-armor-render.test.mjs
+@@ -0,0 +1,73 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import { appearance } from '../shared/appearance.ts';
++import { makeHero } from '../client/models.ts';
++import { drawWearPose } from '../client/mini/wear.ts';
++
++function mixed() {
++    const items = ['cloth', 'heavy', 'leather', 'light'].map((armor, i) => ({
++        armor, id: i + 1, slot: i + 1, set: 0, quality: 3, plus: 0,
++    }));
++    return { items, worn: [0, 1, 2, 3, 4, 0, 0, 0] };
++}
++
++test('四甲在本地可混穿，队友公开快照仍仅含套装、主手强化与品质', () => {
++    const inv = mixed();
++    const local = appearance(inv, true);
++    assert.deepEqual(local.armor.slice(1, 5), ['cloth', 'heavy', 'leather', 'light']);
++    assert.deepEqual(Object.keys(appearance(inv)).sort(), ['glow', 'qualities', 'sets']);
++    for (const piece of inv.items) delete piece.armor;
++    assert.deepEqual(appearance(inv, true), appearance(inv));
++    assert.equal(local.armor[2], 'heavy');
++});
++
++for (const mage of [false, true]) {
++    const job = mage ? '法师' : '剑士';
++    test(job + '同品质同套装只换甲种，三维主衣、双肩、腿甲分别刷新', () => {
++        const hero = makeHero(mage, true);
++        const inv = mixed();
++        const lengths = [];
++        for (const armor of ['heavy', 'cloth', 'light', 'leather']) {
++            inv.items[1].armor = armor;
++            const coat = hero.body.geometry;
++            const shoulder = hero.arms[0].children.at(-1);
++            hero.dress(appearance(inv, true));
++            assert.notEqual(hero.body.geometry, coat);
++            assert.notEqual(hero.arms[0].children.at(-1), shoulder);
++            hero.body.geometry.computeBoundingBox();
++            lengths.push(hero.body.geometry.boundingBox.min.y);
++            const leg = hero.legs[0].children.at(-1);
++            const fitted = hero.body.geometry;
++            inv.items[2].armor = armor;
++            hero.dress(appearance(inv, true));
++            assert.notEqual(hero.legs[0].children.at(-1), leg);
++            assert.equal(hero.body.geometry, fitted);
++        }
++        assert.ok(lengths[1] < lengths[3]);
++    });
++    test(job + '战斗、图集降级和试穿均跟随四个部位，试穿不写档', () => {
++        const inventory = mixed();
++        const saved = structuredClone(inventory);
++        for (const sheet of [undefined, { width: 576, height: 576 }]) {
++            const draw = (preview) => {
++                const fills = [];
++                let depth = 0;
++                const pen = new Proxy({
++                    save() { depth++; },
++                    restore() { depth--; },
++                    fill() { fills.push(this.fillStyle); },
++                    createLinearGradient: () => ({ addColorStop() {} }),
++                }, { get: (o, k) => o[k] ?? (() => {}) });
++                drawWearPose(pen, { inventory, isMage: mage }, 0, preview, undefined, sheet);
++                assert.equal(depth, 0);
++                return fills;
++            };
++            const all = draw();
++            for (const [index, color] of ['#fff5df', '#43527a', '#995835', '#f2f6ec'].entries()) {
++                assert.ok(all.includes(color));
++                assert.ok(!draw(inventory.items[index]).includes(color));
++            }
++        }
++        assert.deepEqual(inventory, saved);
++    });
++}
+diff --git a/tests/dev16-gear.test.mjs b/tests/dev16-gear.test.mjs
+new file mode 100644
+index 0000000..9ad81ee
+--- /dev/null
++++ b/tests/dev16-gear.test.mjs
+@@ -0,0 +1,175 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import { mkdtemp, rm } from 'node:fs/promises';
++import { tmpdir } from 'node:os';
++import { join } from 'node:path';
++import { DatabaseSync } from 'node:sqlite';
++import { startPartyServer } from '../server/party.mjs';
++import { Battle } from '../shared/battle.ts';
++import { createParty, addMember } from '../shared/party.ts';
++import {
++    armorName, createGear, gearStats, mastery, masteryCount, pieceStats, restoreGear,
++    rollLoot, transact,
++} from '../shared/equipment.ts';
++import { recommend, recycleList, quickPreview } from '../shared/loadout.ts';
++import { applyPartyAction } from '../shared/partyActions.ts';
++import { vaultPreview } from '../shared/vault.ts';
++
++function add(s, slot, changes = {}) {
++    const p = { ...s.items[0], slot, id: s.next++, quality: 0, ...changes };
++    s.items.push(p);
++    return p;
++}
++function command(b, mode, rare = false, slot = -1, quality = -1) {
++    return {
++        type: 'quick', mode, rare, slot, quality,
++        preview: quickPreview(b.inventory, b.level, b.job, mode, rare, slot, quality),
++    };
++}
++
++test('八部位沿用同一随机序列，只有四防具获得甲种，旧档原样保留', () => {
++    const s = createGear(true, true);
++    assert.deepEqual(restoreGear(s), s);
++    for (let n = 0; n < 32; n++) {
++        const rolls = [0, 0, n / 32, 0, 0, 0];
++        const p = rollLoot(s, 5, true, () => rolls.shift());
++        assert.equal(p.slot, Math.floor(n / 4));
++        assert.equal(rolls.length, 0);
++        const armor = (n >= 4 && n < 20) ? ['布甲','皮甲','轻甲','重甲'][n % 4] : '';
++        assert.equal(armorName(p.armor), armor);
++        s.items.push(p);
++    }
++    assert.deepEqual(restoreGear(s), s);
++    assert.notEqual(vaultPreview(s.items[0]), vaultPreview({ ...s.items[0], armor: 'cloth' }));
++    s.items[0].armor = 'cloth';
++    assert.throws(() => restoreGear(s));
++    delete s.items[0].armor;
++    s.items[5].armor = 'silk';
++    assert.throws(() => restoreGear(s));
++});
++
++test('满精通按四件基数叠加，附魔与套装不放大，转职和同版本换包立即重算', () => {
++    const b = new Battle('法师');
++    b.level = 20;
++    const s = b.inventory = createGear(true, false);
++    for (let i = 1; i <= 4; i++) {
++        s.worn[i] = add(s, i, { armor: 'cloth', amount: 6, enchant: 'attack' }).id;
++    }
++    assert.equal(mastery('法师'), 'cloth');
++    assert.equal(masteryCount(s, b.job), 4);
++    assert.deepEqual(pieceStats(s.items[1]), { attack: 12, hp: 13, defense: 0 });
++    assert.equal(pieceStats(s.items[1], b.job, true).attack, 13);
++    assert.equal(b.stats.attack, 4 * 12 + 4 + Math.round(32 * 0.1));
++    const original = s.revision;
++    b.promote('星界召唤师');
++    assert.equal(b.stats.attack, 4 * 12 + 4);
++    assert.equal(s.revision, original);
++    b.inventory = createGear(true, true);
++    assert.equal(b.stats.attack, 12);
++});
++
++test('八槽推荐与穷举一致，预览保留锁定与同分原件，等级门槛不能绕过', () => {
++    const b = new Battle('剑士');
++    b.level = 20;
++    const s = b.inventory = createGear(true, true);
++    for (let i = 1; i < 8; i++) {
++        const armor = i <= 4 ? 'light' : undefined;
++        s.worn[i] = add(s, i, { armor, amount: 3, set: i % 3 }).id;
++        add(s, i, { armor: armor && 'heavy', affix: 'hp', amount: 4, set: 1 });
++    }
++    const locked = s.items[0];
++    const over = add(s, 0, { level: 21, quality: 5, plus: 15 });
++    const alt = add(s, 0, { quality: 5 });
++    locked.locked = true;
++    assert.equal(transact(s, b.level, s.revision, over.id, 'toggle').ok, false);
++    const copy = structuredClone(s);
++    for (const mode of ['balanced','attack','survival']) {
++        function score(worn) {
++            const { attack, defense, hp } = gearStats({ ...s, worn }, b.job);
++            return attack * (mode === 'attack' ? 50 : 25) +
++                (defense * 10 + hp * 2) * (mode === 'survival' ? 2 : 1);
++        }
++        const worn = recommend(s, b.level, b.job, mode);
++        assert.equal(worn[0], locked.id);
++        let best = 0;
++        for (let mask = 0; mask < 128; mask++) {
++            best = Math.max(best, score(s.worn.map((id, i) =>
++                i && (mask & (1 << (i - 1))) ? id + 1 : id)));
++        }
++        assert.equal(score(worn), best);
++    }
++    assert.deepEqual(s, copy);
++    locked.locked = false;
++    assert.equal(recommend(s, b.level, b.job, 'balanced')[0], alt.id);
++    const a = command(b, 'attack');
++    assert.equal(applyPartyAction(b, a), '');
++    assert.equal(s.revision, 1);
++    assert.ok(applyPartyAction(b, a));
++    add(s, 0, { quality: 5 });
++    assert.deepEqual(recommend(s, b.level, b.job, 'attack'), s.worn);
++});
++
++test('推荐、锁定、已养成和神器均受保护，失效预览、越界与重复确认不扣物品', () => {
++    const b = new Battle();
++    b.level = 20;
++    const s = b.inventory = createGear(true, true);
++    add(s, 1, { amount: 5 });
++    for (const traits of [{locked:true},{fail:1},{plus:1},{enchant:'hp'},{quality:3}])
++        add(s, 2, traits);
++    const rare = add(s, 1, { quality: 2, set: 1 });
++    const a = command(b, 'recycle', true, 1, 2);
++    const spare = add(s, 1);
++    assert.deepEqual(recycleList(s, b.level, b.job, false, -1), [spare]);
++    assert.deepEqual(recycleList(s, b.level, b.job, true, 1, 2), [rare]);
++    const copy = structuredClone(s);
++    assert.ok(applyPartyAction(b, a));
++    assert.ok(applyPartyAction(b, command(b, 'recycle', true, 8)));
++    assert.ok(applyPartyAction(b, command(b, 'recycle', false, 1, 2)));
++    assert.deepEqual(s, copy);
++    const ok = command(b, 'recycle', true, 1, 2);
++    s.gold++;
++    s.revision++;
++    assert.equal(applyPartyAction(b, ok), '');
++    assert.ok(applyPartyAction(b, ok));
++    assert.equal(s.stones, 3);
++    assert.ok(s.items.includes(spare));
++});
++
++test('好友房快捷分解并发重试和重启只入账一次', async (t) => {
++    const dir = await mkdtemp(join(tmpdir(), 'er16-gear-'));
++    const db = join(dir, 'room.sqlite');
++    let server = await startPartyServer({ db });
++    t.after(async () => {
++        await server.close();
++        await rm(dir, { recursive: true, force: true });
++    });
++    await server.close();
++    const party = createParty(51);
++    const b = addMember(party, 1, '剑士');
++    b.inventory = createGear(true, true);
++    b.level = 10;
++    add(b.inventory, 0);
++    const fixture = new DatabaseSync(db);
++    fixture.prepare('INSERT INTO rooms VALUES(?,?)').run('wx:314159', JSON.stringify(party));
++    fixture.close();
++    const action = command(b, 'recycle');
++    const request = async (op, ticket) => {
++        const res = await fetch(server.url + '/party', {
++            method: 'POST', headers: { 'Content-Type': 'application/json' },
++            body: JSON.stringify({ op, ticket, platform: 'wx', room: '314159', seat: 1,
++                requestId: 'quick-confirmed', action }),
++        });
++        assert.equal(res.status, 200);
++        return res.json();
++    };
++    for (let i = 0; i < 2; i++) {
++        if (i) await server.close();
++        server = await startPartyServer({ db });
++        const { ticket } = await request('join');
++        for (const res of await Promise.all([request('act', ticket), request('act', ticket)])) {
++            assert.equal(res.error, '');
++            assert.equal(res.battle.inventory.stones, 1);
++            assert.equal(res.battle.inventory.items.length, 1);
++        }
++    }
++});
+diff --git a/tests/dev16-loot-art.test.mjs b/tests/dev16-loot-art.test.mjs
+new file mode 100644
+index 0000000..d2a3f14
+--- /dev/null
++++ b/tests/dev16-loot-art.test.mjs
+@@ -0,0 +1,65 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import { Battle } from '../shared/battle.ts';
++import { drawGroundLoot } from '../client/mini/lootArt.ts';
++import { GameAudio } from '../client/mini/gameAudio.ts';
++import { HEIGHT, TINT, pickupQuality, lootDanger } from '../client/dropGlow.ts';
++
++function sample(quality, warning = false) {
++    const b = new Battle('剑士', 42);
++    b.enemies = warning ? [{ hp: 1, warning: {
++        x: 1000, y: 1000, radius: 30, extras: [{ x: 195, y: 235 }],
++    }}] : [];
++    b.drops.cells['1,1'] = { 2: {
++        x: 195, y: 235, id: 2, xp: 0,
++        piece: { id: 2, slot: 1, quality, level: 3, set: 0, plus: 0, affix: 'hp', amount: 1 },
++    }};
++    const bars = [], strokes = [], labels = [];
++    const pen = new Proxy({
++        createLinearGradient() { return { addColorStop() {} }; },
++        fillRect(x, y, w, h) { if (x === -6 && w === 12) bars.push(h); },
++        stroke() { strokes.push(this.strokeStyle); },
++        fillText(value) { labels.push(value); },
++    }, { get: (o, k) => o[k] ?? (() => {}) });
++    drawGroundLoot(pen, b, {});
++    return { bars, strokes, labels };
++}
++
++test('普通与精良没有光柱，蓝紫橙金逐级升高，橙环仅传说显示', () => {
++    assert.deepEqual(HEIGHT, [0, 0, 56, 74, 95, 118]);
++    for (let q = 0; q < 6; q++) {
++        const { bars, strokes } = sample(q);
++        assert.deepEqual(bars, q >= 2 ? [HEIGHT[q]] : []);
++        assert.equal(strokes.includes(TINT[4]), q === 4);
++    }
++    assert.equal(pickupQuality({ quality: 5 }), '获得史诗');
++});
++
++test('副圈和远程蓄力让光柱、地环与文字避让', () => {
++    assert.deepEqual(sample(4, true), { bars: [], strokes: [], labels: [] });
++    const b = new Battle('法师', 42);
++    b.enemies = [{ hp: 1, x: 196, y: 315, cast: { angle: 0, left: 200 } }];
++    assert.equal(lootDanger(b), true);
++    b.enemies[0].x = 999;
++    assert.equal(lootDanger(b), false);
++});
++
++test('拾取音遵循品质、合并低阶提示且不盖过预警', () => {
++    const played = [];
++    const mix = new GameAudio({ createInnerAudioContext: () => ({
++        play() { played.push([this.src, this.volume]); },
++        stop() {}, destroy() {},
++    }) });
++    mix.unlock();
++    const b = new Battle('剑士', 42);
++    mix.observe(b, -1, true, undefined, false, 0);
++    for (const q of [3, 4, 5, 0]) {
++        if (q === 5) Object.assign(b.enemies[0], { boss: true, warning: { left: 900 } });
++        b.timer += 20;
++        mix.observe(b, b.timer - 20, true, q, false, 0);
++    }
++    assert.deepEqual(played.map(([src]) => src), [
++        'assets/purple.mp3', 'assets/gold.mp3', 'assets/warn.mp3', 'assets/epic.mp3',
++    ]);
++    assert.ok(played[0][1] < played[1][1] && played[2][1] > played[3][1]);
++});
+diff --git a/tests/dev16-quick-ui.mjs b/tests/dev16-quick-ui.mjs
+new file mode 100644
+index 0000000..b0c9930
+--- /dev/null
++++ b/tests/dev16-quick-ui.mjs
+@@ -0,0 +1,228 @@
++import { chromium } from 'playwright-core';
++import { pathToFileURL } from 'node:url';
++import assert from 'node:assert/strict';
++import { Battle } from '../shared/battle.ts';
++import { applyPartyAction } from '../shared/partyActions.ts';
++import { applyGear } from '../client/mini/gearCommand.ts';
++import { QuickBag } from '../client/mini/quickBag.ts';
++import { Bag } from '../client/mini/bag.ts';
++import { viewport } from '../client/mini/host.ts';
++
++function sample() {
++    const b = new Battle('剑士', 782);
++    Object.assign(b, { started: true, level: 23, job: '御剑使', shield: 5000 });
++    const inv = b.inventory;
++    inv.stones = 12;
++    const add = (slot, quality, extra = {}) => {
++        const piece = {
++            id: inv.next++, slot, set: 0, quality, level: 15, plus: 0, fail: 0,
++            affix: 'attack', amount: 1, enchant: null, ...extra,
++        };
++        inv.items.push(piece);
++        return piece.id;
++    };
++    for (let i = 0; i < 8; i++)
++        inv.worn[i] = add(i, 3, i >= 1 && i <= 4
++            ? { armor: i === 2 ? 'leather' : 'light', set: i === 2 ? 1 : 0 }
++            : { locked: i === 0 });
++    add(2, 5, { armor: 'light', plus: 5 });
++    add(4, 5, { armor: 'light', plus: 4 });
++    add(1, 0);
++    add(2, 0);
++    add(0, 1);
++    add(4, 2);
++    add(2, 1, { locked: true });
++    add(3, 0, { fail: 1 });
++    add(7, 1, { enchant: 'hp' });
++    add(0, 5, { level: 30 });
++    add(5, 4, { level: 30 });
++    add(6, 3, { plus: 1 });
++    return b;
++}
++
++// 快照过期、事务回滚与服务端重复请求。绘制同一个弹窗并通过坐标生成真实指令。
++const b = sample();
++const labels = [];
++const g = new Proxy({
++    fillText: (t) => labels.push(t),
++    createLinearGradient: () => ({ addColorStop() {} }),
++}, { get: (target, key) => target[key] ?? (() => {}) });
++const panel = new QuickBag(b, 'recycle');
++function hit(x, y) {
++    labels.length = 0;
++    panel.draw(g, b, { width: 500 });
++    return panel.touch(x, y, b);
++}
++for (const [x, q, stones] of [
++    [138, 0, 2], [213, 2, 3], [213, -1, 4], [213, 3, 7], [63, 1, 2], [138, -1, 4],
++]) {
++    hit(x, 205);
++    assert.equal(panel.quality, q);
++    hit(65, 262);
++    assert(labels.some((v) => v.includes('晶石 +' + stones)));
++}
++hit(260, 262);
++hit(1, 1);
++assert(labels.some(v => v.includes('初始装备')));
++hit(338, 455);
++hit(1, 1);
++assert(labels.some(v => v.includes('2/2')));
++hit(306, 205);
++hit(195, 272);
++hit(63, 205);
++assert(labels.includes('武器 ▾'));
++assert(labels.some((v) => v.includes('晶石 +2')));
++b.inventory.items[12].locked = true;
++assert.equal(hit(272, 514), undefined);
++hit(270, 368);
++assert(labels.includes('背包已变化'));
++assert.equal(hit(272, 514), undefined);
++assert(labels.includes('没有可分解装备'));
++hit(306, 205);
++hit(87, 272);
++hit(138, 205);
++const command = hit(272, 514);
++assert.equal(command.type, 'quick');
++const before = JSON.stringify(b);
++assert.match(applyGear(b, command, () => false), /保存失败/);
++assert.equal(JSON.stringify(b), before);
++assert.equal(applyPartyAction(b, command), '');
++assert.equal(b.inventory.stones, 14);
++assert.match(applyPartyAction(b, command), /变化/);
++assert.equal(b.inventory.stones, 14);
++const hero = sample();
++const bag = new Bag(hero);
++const images = new Proxy({}, { get: () => ({ width: 500, height: 1066 }) });
++const click = (x, y, busy = false) => {
++    labels.length = 0;
++    bag.draw(g, hero, images, { draw: () => true });
++    assert.equal(bag.startTurn(7, x, y), false);
++    return bag.touch(x, y, hero, busy);
++};
++click(103, 670);
++assert(labels.includes('一键穿戴'));
++click(195, 205);
++assert(labels.some(t => String(t).includes('3/4 → 4/4')));
++assert.equal(click(272, 514, true), undefined);
++const equip = click(272, 514);
++assert.equal(equip.mode, 'attack');
++const prev = JSON.stringify(hero);
++assert.match(applyGear(hero, equip, () => { throw Error('磁盘只读'); }), /保存失败/);
++assert.equal(JSON.stringify(hero), prev);
++bag.result(hero, applyGear(hero, equip, () => true));
++assert.equal(hero.inventory.worn[2], 9);
++assert.equal(hero.inventory.worn[4], 10);
++click(287, 670);
++click(213, 205);
++assert(labels.some(t => String(t).includes('晶石 +4')));
++assert.equal(click(272, 514), undefined);
++assert.equal(click(272, 514), undefined);
++assert(labels.includes('再次确认分解'));
++const salvage = click(270, 368);
++assert.equal(applyPartyAction(hero, salvage), '');
++assert.equal(hero.inventory.stones, 19);
++console.log('推荐穿戴与稀有二次确认、按部位与品质筛选、过期预览、回滚与联机重复提交通过');
++if (process.argv.includes('--logic')) process.exit(0);
++
++const browser = await chromium.launch({ channel: 'msedge', headless: true });
++try {
++    for (const platform of ['wx', 'tt']) {
++        const dir = 'build/mini/' + platform + '/';
++        const size = platform === 'wx' ? { width: 390, height: 844 } : { width: 360, height: 640 };
++        const page = await browser.newPage({ viewport: size });
++        const errors = [];
++        page.on('pageerror', (e) => errors.push(e.message));
++        const info = {
++            windowWidth: size.width, windowHeight: size.height, pixelRatio: 2,
++            safeArea: { left: 0, right: size.width, top: 24, bottom: size.height - 18 },
++        };
++        const view = viewport({ getSystemInfoSync: () => info, getMenuButtonBoundingClientRect: () => ({ bottom: 56 }) });
++        const value = JSON.stringify({ version: 1, platform, battle: sample() });
++        const key = 'endless-realm.mini.' + platform + '.v1';
++        await page.goto(pathToFileURL(dir + 'game.json').href);
++        await page.evaluate(({ platform, info, value, key, view }) => {
++            document.body.innerHTML = '<canvas style="position:fixed;inset:0;width:100%;height:100%"></canvas>';
++            const canvas = document.querySelector('canvas');
++            const ctx = canvas.getContext('2d');
++            const draw = ctx.fillText.bind(ctx);
++            window.labels = [];
++            ctx.fillText = (v, ...args) => { window.labels.push(String(v)); draw(v, ...args); };
++            const handlers = {};
++            window.storage = { [key]: value };
++            const host = window[platform] = {
++                getSystemInfoSync: () => info, getMenuButtonBoundingClientRect: () => ({ bottom: 56 }),
++                createCanvas: () => canvas, createImage: () => new Image(),
++                getStorageSync: k => storage[k], setStorageSync: (k, v) => storage[k] = v,
++                createOffscreenCanvas: () => {
++                    if (platform === 'tt') throw Error('离屏不可用');
++                    return document.createElement('canvas');
++                },
++                createInnerAudioContext: () => ({ play() {}, stop() {}, destroy() {} }),
++            };
++            for (const name of ['TouchStart', 'TouchMove', 'TouchEnd', 'TouchCancel', 'Hide', 'Show', 'WindowResize'])
++                host['on' + name] = fn => handlers[name] = fn;
++            window.requestAnimationFrame = fn => window.pending = fn;
++            let now = 100;
++            window.press = (x, y) => {
++                labels.length = 0;
++                if (x !== undefined) handlers.TouchStart({changedTouches: [{
++                    identifier: 7, clientX: view.x + x * view.scale, clientY: view.y + y * view.scale,
++                }]});
++                for (let i = 0; i < 2; i++) {
++                    const fn = window.pending;
++                    window.pending = null;
++                    fn?.(now += 17);
++                }
++                return [...labels];
++            };
++            window.structuredClone = undefined;
++            Object.hasOwn = undefined;
++        }, { platform, info, value, key, view });
++        await page.addScriptTag({ path: dir + 'game.js' });
++        await page.waitForFunction(() => !!window.pending, null, { polling: 50, timeout: 8000 });
++        const tap = (...args) => page.evaluate(args => window.press(...args), args);
++        const saved = () => page.evaluate(k => JSON.parse(storage[k]).battle.inventory, key);
++        const shot = id => page.screenshot({ path: 'b0' + id + '_' + platform + '.png' });
++        await tap();
++        await tap(195, 412);
++        let texts = await tap(346, 102);
++        if (texts.some(t => t.includes('套装  '))) texts = await tap(366, 496);
++        assert(texts.includes('一键穿戴'), JSON.stringify({ texts, errors }));
++        await shot(4);
++        const initial = await saved();
++        texts = await tap(103, 670);
++        assert(texts.some(t => t.includes('3/4 → 4/4')), JSON.stringify(texts));
++        await shot(5);
++        await tap(195, 205);
++        await tap(305, 205);
++        await tap(85, 205);
++        assert.deepEqual(await saved(), initial);
++        await tap(272, 514);
++        const dressed = await saved();
++        assert.equal(dressed.worn[2], 9);
++        assert.equal(dressed.worn[4], 10);
++        assert.equal(dressed.worn[0], 1);
++        assert.equal(dressed.revision, initial.revision + 1);
++        await tap(103, 670);
++        await tap(110, 514);
++        texts = await tap(287, 670);
++        assert(texts.some(t => t.includes('晶石 +4')), JSON.stringify(texts));
++        await shot(6);
++        await tap(213, 205);
++        texts = await tap(272, 514);
++        assert(texts.includes('再次确认分解'));
++        await tap(272, 514);
++        assert.deepEqual(await saved(), dressed);
++        await tap(270, 368);
++        const final = await saved();
++        assert.equal(final.stones, dressed.stones + 7);
++        assert.equal(final.revision, dressed.revision + 1);
++        assert.deepEqual(final.worn, dressed.worn);
++        assert.equal(final.items.length, dressed.items.length - 4);
++        assert.deepEqual(errors, []);
++        console.log(platform, 'B04～B06 整套穿戴、稀有二次确认与晶石到账通过');
++        await page.close();
++    }
++} finally {
++    await browser.close();
++}
+diff --git a/tests/dev16-web-ui.mjs b/tests/dev16-web-ui.mjs
+new file mode 100644
+index 0000000..f3eb2f3
+--- /dev/null
++++ b/tests/dev16-web-ui.mjs
+@@ -0,0 +1,132 @@
++import { chromium } from 'playwright-core';
++import { pathToFileURL } from 'node:url';
++import assert from 'node:assert/strict';
++import { RULES } from '../configs/battle.ts';
++import { Battle } from '../shared/battle.ts';
++import { recommend, recycleList } from '../shared/loadout.ts';
++
++function sample() {
++    const b = new Battle('剑士', 782);
++    Object.assign(b, { started: true, level: 23, job: '御剑使', shield: 5000 });
++    const inv = b.inventory;
++    inv.stones = 12;
++    const add = (slot, quality, extra = {}) => {
++        const piece = {
++            id: inv.next++, slot, set: 0, quality, level: 15, plus: 0, fail: 0,
++            affix: 'attack', amount: 1, enchant: null, ...extra,
++        };
++        inv.items.push(piece);
++        return piece.id;
++    };
++    for (let i = 0; i < 8; i++)
++        inv.worn[i] = add(i, 3, i >= 1 && i <= 4
++            ? { armor: i === 2 ? 'leather' : 'light', set: i === 2 ? 1 : 0 }
++            : { locked: i === 0 });
++    add(2, 5, { armor: 'light', plus: 5 });
++    add(4, 5, { armor: 'light', plus: 4 });
++    add(1, 0);
++    add(2, 0);
++    add(0, 1);
++    add(4, 2);
++    add(2, 1, { locked: true });
++    add(3, 0, { fail: 1 });
++    add(7, 1, { enchant: 'hp' });
++    add(0, 5, { level: 30 });
++    add(5, 4, { level: 30 });
++    add(6, 3, { plus: 1 });
++    return b;
++}
++
++
++const browser = await chromium.launch({ channel: 'msedge', headless: true });
++try {
++    const key = 'endless-realm.preview.' + RULES.version;
++    for (const [width, height] of [[390, 844], [320, 568]]) {
++        const page = await browser.newPage({ viewport: {width, height}, hasTouch: true, reducedMotion: 'reduce' });
++        const errors = [];
++        page.on('pageerror', (error) => errors.push(error.message));
++        page.setDefaultTimeout(12000);
++        const b = sample();
++        await page.addInitScript(([k, value]) => {
++            if (!localStorage.getItem(k)) localStorage.setItem(k, value);
++        }, [key, JSON.stringify(b)]);
++        const read = () => page.evaluate(k => JSON.parse(localStorage.getItem(k)).inventory, key);
++        const cmd = name => page.locator('[data-cmd="' + name + '"]:visible');
++        const mode = name => page.locator('.quick-mode[data-mode="' + name + '"]');
++        const shot = n => page.screenshot({ path: 'b0' + n + '_web_' + width + '.png' });
++        const tap = async name => {
++            const button = cmd(name);
++            await button.waitFor();
++            await button.scrollIntoViewIfNeeded();
++            const rect = await button.boundingBox();
++            assert(rect && rect.x >= -1 && rect.x + rect.width <= width + 1, name + ' 横向溢出');
++            await button.tap();
++        };
++        const returned = () => cmd('confirmQuick').waitFor({ state: 'hidden' });
++        await page.goto(pathToFileURL('index.html').href);
++        await page.getByText('继续冒险').tap();
++        await page.locator('#bag').tap();
++        await cmd('auto').waitFor();
++        await shot(4);
++        const initial = await read();
++        const recommended = recommend(initial, b.level, b.job, 'balanced');
++        await tap('auto');
++        await mode('attack').tap();
++        await mode('survival').tap();
++        await tap('cancel');
++        await returned();
++        assert.deepEqual(await read(), initial);
++        await tap('auto');
++        await cmd('confirmQuick').waitFor();
++        await shot(5);
++        await tap('confirmQuick');
++        await returned();
++        const equipped = await read();
++        assert.deepEqual(equipped.worn, recommended);
++        assert.equal(equipped.worn[0], 1);
++        assert.equal(equipped.worn[2], 9);
++        assert.equal(equipped.worn[4], 10);
++        assert.equal(equipped.revision, initial.revision + 1);
++        await tap('bulk');
++        const quality = page.locator('select[data-quality]');
++        const slot = page.locator('select[data-slot]');
++        await quality.waitFor();
++        await shot(6);
++        const select = async (locator, pattern) => {
++            const labels = await locator.locator('option').allTextContents();
++            const index = labels.findIndex(t => pattern.test(t));
++            assert(index >= 0, String(pattern) + ' 缺少选项 ' + labels);
++            await locator.selectOption({ index });
++        };
++        await select(slot, /武器/);
++        await select(quality, /^精良$|仅精良/);
++        await tap('cancel');
++        await returned();
++        assert.deepEqual(await read(), equipped);
++        await tap('bulk');
++        await select(slot, /全部/);
++        await select(quality, /稀有/);
++        const rareOnly = await quality.locator('option:checked').innerText();
++        const chosen = recycleList(equipped, b.level, b.job, true, -1,
++            /^(仅)?稀有$/.test(rareOnly.trim()) ? 2 : -1);
++        assert.ok(chosen.some(p => p.quality === 2));
++        await tap('confirmQuick');
++        assert.deepEqual(await read(), equipped);
++        await cmd('confirmQuick').waitFor();
++        await shot('6_rare');
++        await tap('confirmQuick');
++        await returned();
++        const final = await read();
++        assert.equal(final.revision, equipped.revision + 1);
++        assert.deepEqual(final.worn, equipped.worn);
++        assert.equal(final.stones, chosen.reduce((sum, p) => sum + p.quality + 1, equipped.stones));
++        const removed = new Set(chosen.map(p => p.id));
++        assert.deepEqual(final.items, equipped.items.filter(p => !removed.has(p.id)));
++        assert(await cmd('auto').isVisible());
++        assert.deepEqual(errors, []);
++        console.log('网页', width, 'B04～06 预览取消、穿戴、筛选、稀有二次确认、晶石与保护通过');
++        await page.close();
++    }
++} finally {
++    await browser.close();
++}
+diff --git a/tests/drops.test.mjs b/tests/drops.test.mjs
+index ad54323..9b0fc4f 100644
+--- a/tests/drops.test.mjs
++++ b/tests/drops.test.mjs
+@@ -79,7 +79,11 @@ test('跨区远处地面不执行吸附，不清除装备，换装比较计入
+     const p = nearbyDrops(d, { x: -2000, y: 500 }, 1).find(
+         (i) => i.piece,
+     ).piece;
+-    // 头盔自带攻击词条 +1，与晨风剑组成两件套再加 4。
+-    assert.equal(comparePiece(s, p), '攻击 +5 · 生命 +24');
++    // 布甲头盔生命 24 × 85%，攻击词条 +1 与晨风剑组成两件套再加 4。
++    assert.equal(p.armor, 'cloth');
++    assert.equal(comparePiece(s, p), '攻击 +5 · 生命 +20');
++    const legacy = { ...p };
++    delete legacy.armor;
++    assert.equal(comparePiece(s, legacy), '攻击 +5 · 生命 +24');
+     assert.equal(nearbyDrops(d, origin, 999999).length, 1000);
+ });
+diff --git a/tests/party-actions.test.mjs b/tests/party-actions.test.mjs
+index f3fe57d..ab0f863 100644
+--- a/tests/party-actions.test.mjs
++++ b/tests/party-actions.test.mjs
+@@ -57,6 +57,11 @@ test('装备确认不受拾取金币影响，拒绝过期穿戴和新加入批
+     awardGear(s, 20, false, () => 0);
+     assert.ok(act(b, bulk));
+     assert.equal(s.items.length, 3);
++    assert.match(act(b, { ...bulk, preview: batchPreview(s) }), /推荐装备/);
++    assert.equal(s.items.length, 3);
++    // 已穿件比待分解件强，旧客户端确认可继续使用。
++    s.items[0].plus = 3;
++    s.revision++;
+     assert.equal(act(b, { ...bulk, preview: batchPreview(s) }), '');
+     assert.equal(s.items.length, 1);
+ });
+diff --git a/tests/progression.test.mjs b/tests/progression.test.mjs
+index 459e3e5..01ad883 100644
+--- a/tests/progression.test.mjs
++++ b/tests/progression.test.mjs
+@@ -57,6 +57,9 @@ test('远行、区块奖励与死亡回收进入战斗结算', () => {
+     assert.ok(gold > 0);
+     for (let i = 0; i < 7; i++) awardGear(b.inventory, 10, false, () => 0);
+     b.wear();
++    assert.equal(b.inventory.worn[0], 0);
++    b.level = 3;
++    b.wear();
+     b.hp = 1;
+     Object.assign(b.enemies[0], b.player, { cooldown: 0 });
+     b.step(50, idle);

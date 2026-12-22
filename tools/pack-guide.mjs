@@ -1,12 +1,13 @@
 import { chromium } from 'playwright-core';
 import { readFileSync, writeFileSync } from 'node:fs';
 
-// 三张独立怪物原画与原书框。数值、选中态与图鉴文案在游戏中绘制。
+// 四张独立怪物原画与原书框。数值、选中态与图鉴文案在游戏中绘制。
 const inputs = [
     'monster_common',
     'monster_region',
     'monster_moves',
     'elite_guide_concept',
+    'monster_ranged',
 ].map(
     (name) =>
         'data:image/png;base64,' +
@@ -76,6 +77,11 @@ try {
                     188,
                 );
         put(3, 110, 1290, 345, 145, 0, 1200, 306, 130);
+        const ranged = sheets[4];
+        const half = ranged.width / 2;
+        for (let i = 0; i < 2; i++)
+            g.drawImage(ranged, i * half + 2, 0, half - 4, ranged.height,
+                320 + i * 132, 1200, 130, 130);
         if (hd) return canvas.toDataURL('image/webp', 0.92).split(',')[1];
         for (const q of [0.78, 0.74, 0.7, 0.66, 0.62, 0.58]) {
             const raw = canvas.toDataURL('image/webp', q).split(',')[1];

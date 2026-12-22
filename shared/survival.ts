@@ -1,3 +1,4 @@
+import { WAVES } from '../configs/waves.ts';
 import { GEAR } from '../configs/equipment.ts';
 import { RULES } from '../configs/battle.ts';
 import { SURVIVAL } from '../configs/survival.ts';
@@ -69,6 +70,8 @@ export function protectionHint(b: Battle) {
 }
 
 const MOVES = {
+    bean: ['种子', '看到虚线后，往侧面移开'],
+    bat: ['月牙', '避开扇形弹道，留意两侧月牙'],
     touch: ['近身', '绕开怪群，别贴着敌人走'],
     dash: ['冲锋', '朝冲锋路线的侧面移动'],
     slam: ['震地', '在落地前走出红圈'],
@@ -90,7 +93,12 @@ export function defeatInfo(b: Battle) {
         f.amount <= 0
     )
         return;
-    const [move, tip] = MOVES[f.move];
+    const region = WAVES.regions.find(t=>t?.name===f.enemy);
+    const [move, tip] =
+        region?.kind==='jelly'&&f.move==='shot'?['喷火','火圈以果冻为中心，看到蓄力就拉开']:
+        region?.kind==='spark'&&f.move==='shot'?['冰爆','脚下冰爆锁定后，继续走出红圈']:
+        region?.kind==='ram'&&f.move==='dash'?['连冲','侧移避开第一冲，等第二个落点再走']:
+        MOVES[f.move];
     return {
         title: f.enemy + ' · ' + move + '  剩余 ' + f.amount + ' 点生命耗尽',
         tip,

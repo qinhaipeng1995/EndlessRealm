@@ -6,7 +6,13 @@ import { createHash } from 'node:crypto';
 export const ROOT = 'build/subpackages';
 const GROUPS = {
     heroes: ['hero_moves', 'hero_states', 'mage'],
-    monsters: ['creatures', 'bosses', 'creature_states', 'boss_states'],
+    monsters: [
+        'creatures',
+        'bosses',
+        'creature_states',
+        'boss_states',
+        'region_forms',
+    ],
     terrain: ['turf', 'bridge', 'flora'],
     wardrobe: ['wardrobe_garden', 'wardrobe_items'],
     guide: ['guide_book'],
@@ -33,6 +39,8 @@ export async function prepare(files, reuse) {
         for (const [group, names] of Object.entries(GROUPS)) {
             for (const name of names) {
                 const f = files[name];
+                // 旧版十三图清单由主包独立提供地域图。
+                if (name === 'region_forms' && !f) continue;
                 const bytes = await readFile('build/hd/cdn/' + f.path);
                 if (
                     bytes.length !== f.bytes ||
@@ -66,6 +74,7 @@ export async function prepare(files, reuse) {
                                 boss_states: [360, 360],
                                 creatures: [360, 240],
                                 creature_states: [360, 480],
+                                region_forms: [480, 840],
                                 flora: [450, 450],
                                 guide_book: [672, 931],
                                 wardrobe_items: [300, 360],

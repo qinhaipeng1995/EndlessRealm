@@ -1,3 +1,4 @@
+import { regionForm } from '../regionForm.ts';
 import type { Enemy } from '../../shared/waves.ts';
 
 type Pen = CanvasRenderingContext2D;
@@ -83,6 +84,50 @@ function impact(
     }
 }
 
+// 仅在实际结算点散开。冰晶外射、火星上升，保留红色预警边界的专用语义。
+function elementalImpact(g: Pen, ice: boolean, t: number, quiet: boolean) {
+    const count = quiet ? 4 : ice ? 8 : 7;
+    const radius = (ice ? 12 : 8) + (ice ? 37 : 32) * t;
+    g.strokeStyle = ice ? '#186baf' : '#c23a17';
+    g.lineWidth = 1.6;
+    for (let i = 0; i < count; i++) {
+        const a = (TAU * i) / count;
+        const size = (quiet ? 4 : 7) * (1.2 - t * 0.55);
+        g.save();
+        g.translate(
+            radius * Math.cos(a),
+            radius * Math.sin(a) * 0.72 - (ice ? 0 : 22 * t),
+        );
+        if (ice) g.rotate(a + Math.PI / 2);
+        g.beginPath();
+        g.moveTo(0, -size * 1.7);
+        if (ice) {
+            g.lineTo(size * 0.68, 0);
+            g.lineTo(0, size);
+            g.lineTo(-size * 0.68, 0);
+        } else {
+            g.quadraticCurveTo(size * 1.8, size * 0.55, 0, size);
+            g.quadraticCurveTo(
+                -size * 1.3,
+                size * 0.8,
+                -size * 0.4,
+                -size * 0.6,
+            );
+        }
+        g.closePath();
+        g.fillStyle = ice ? '#7aeaff' : '#ff9238';
+        g.fill();
+        g.stroke();
+        if (!quiet) {
+            g.fillStyle = ice ? '#f3ffff' : '#fff598';
+            g.beginPath();
+            g.arc(0, 0, size * 0.42, 0, TAU);
+            g.fill();
+        }
+        g.restore();
+    }
+}
+
 export function drawEnemyStrike(g: Pen, e: Enemy, quiet: boolean): void {
     const event = e.strike;
     if (!event || !(event.left > 0 && event.left <= 240) || e.warning) return;
@@ -96,7 +141,10 @@ export function drawEnemyStrike(g: Pen, e: Enemy, quiet: boolean): void {
         g.globalAlpha *= (quiet ? 0.72 : 1) * Math.min(1, (1 - u) * 1.6);
         g.lineCap = 'round';
         g.lineJoin = 'round';
-        if (event.type === 'touch')
+        const form = regionForm(e);
+        if (event.type === 'shot' && (form === 3 || form === 4))
+            elementalImpact(g, form === 3, t, quiet);
+        else if (event.type === 'touch')
             touch(g, Math.atan2(e.y - target.y, e.x - target.x), t, quiet);
         else impact(g, event.type, t, quiet);
         g.restore();

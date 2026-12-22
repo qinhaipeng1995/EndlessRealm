@@ -2,6 +2,7 @@ import { RANGED } from '../configs/ranged.ts';
 import { fly, release, type Cast, type Shooter, type Missile } from './enemyProjectiles.ts';
 import { SKILLS } from '../configs/skills.ts';
 import { spreadSwarm } from './swarm.ts';
+import { planPursuit } from './tactics.ts';
 import { FEEDBACK } from '../configs/feedback.ts';
 import { ELITES, type Affix } from '../configs/elites.ts';
 import { WAVES as C } from '../configs/waves.ts';
@@ -76,6 +77,7 @@ type Waves = {
     serial: number;
 };
 type Arena = {
+    level?: number;
     wave: number;
     waves: Waves;
     player: Point;
@@ -348,9 +350,9 @@ function spawn(a: Arena, first: boolean, allies: number, part: 0 | 1 | 2 = 0) {
         }
         // 用普通怪名额替换，不额外增加在场总数和精英数。
         let ranged: Shooter | undefined;
-        if (!elite && !variant && s.phase === 'fight' && w >= 3) {
+        if (!elite && !variant && s.phase === 'fight' && w >= RANGED.firstWave.bean) {
             if (rangedCount < RANGED.limit && id >= (s.nextShooter ?? 0)) {
-                ranged = w >= 6 && s.lastShooter !== 'bat' ? 'bat' : 'bean';
+                ranged = w >= RANGED.firstWave.bat && s.lastShooter !== 'bat' ? 'bat' : 'bean';
                 kind = 'jelly';
             } else if (kind === 'spark' && rangedCount >= RANGED.limit) kind = 'jelly';
         }
@@ -637,6 +639,7 @@ export function stepTeamWaves(
     players: Point[],
     sources?: Enemy[],
     watchers = players,
+    members?: readonly { level: number }[],
 ) {
     // 逐个玩家记录结算采用的最大伤害来源。同额时保留先命中者。
     if (sources) sources.length = 0;
@@ -651,6 +654,9 @@ export function stepTeamWaves(
     if (ms === 0) return damage;
     const shots = a.waves.shots ??= [];
     if (shots.length) fly(shots, players, ms, damage, sources);
+    const goals = a.wave > 1
+        ? planPursuit(a.waves, a.enemies, players, ms, a.world, members, a.level)
+        : undefined;
     let charging = 0;
     for (const e of a.enemies) {
         if (e.retire !== undefined) delete e.retire;
@@ -854,12 +860,15 @@ export function stepTeamWaves(
             continue;
         }
         const stop = k === 'spark' ? 110 : e.boss ? 45 : 26;
+        const goal = goals?.get(e);
+        const aim = goal?.target === p && d > 40 && !e.via && !e.stalled && !e.strike
+            ? goal : p;
         chase(
             e,
-            p,
-            d,
+            aim,
+            aim === p ? d : Math.hypot(aim.x - e.x, aim.y - e.y),
             d > 155 ? Math.min(155, speed * 2.9) : speed,
-            stop,
+            aim === p ? stop : 0,
             ms -
                 frozen -
                 (Math.max(0, slowed - frozen) * SKILLS.slowRate) / 10000,

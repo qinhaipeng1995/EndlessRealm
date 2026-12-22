@@ -10,11 +10,12 @@ await cp('client/assets',dir+'client/assets',{recursive:true})
 await cp('client/three-license.txt',dir+'client/three-license.txt')
 await build({entryPoints:['client/wardrobeTrial.ts'],outfile:dir+'trial.js',bundle:true,minify:true,loader:{'.glb':'binary'},
 plugins:[{name:'jade-preview',setup(ctx){
+ctx.onLoad({filter:/modelWear\.ts$/},async args=>({contents:await readFile(args.path,'utf8')+'\nexport {blade,jewel};',loader:'ts',resolveDir:path.dirname(args.path)}))
 ctx.onLoad({filter:/wardrobe(Trial|Scene)\.ts$/},async args=>{
 const raw=await readFile(args.path,'utf8')
 const contents=args.path.endsWith('Trial.ts')?
 raw.replace("location.hash === '#jade'","true").replace('openTrial(0);','prepare().then(()=>openTrial(0));'):
-raw.replace('const id = slot * 2',`if(!mage && !overlay && look.sets.every(s=>s===0) && drawJade(renderer,g,angle,t,contact)){
+raw.replace('const id = slot * 2',`if(!mage && !overlay && look.sets.every(s=>s>=0&&s<=2) && drawJade(renderer,g,angle,t,contact,look)){
     g.canvas.dataset.jade='true'
     return true
 }

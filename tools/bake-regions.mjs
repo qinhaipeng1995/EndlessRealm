@@ -1,9 +1,11 @@
 import { build } from 'esbuild';
 import { chromium } from 'playwright-core';
-import { writeFile } from 'node:fs/promises';
+import { mkdir, writeFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import { WAVES } from '../configs/waves.ts';
 
+const hd = process.argv.includes('--hd');
+if (hd) await mkdir('build/hd/raw', { recursive: true });
 const bundle = await build({
     stdin: {
         contents: `import * as T from 'three';
@@ -20,7 +22,7 @@ try {
     const p = await browser.newPage();
     await p.addScriptTag({ content: bundle.outputFiles[0].text });
     const { webp, preview, stats } = await p.evaluate(
-        (kinds) => {
+        ({ kinds, tile }) => {
             const { T, enemyScene } = window.bake;
             const renderer = new T.WebGLRenderer({
                 alpha: true,
@@ -50,8 +52,7 @@ try {
                 ctx.imageSmoothingQuality = 'high';
                 return ctx;
             }
-            const tile = 160,
-                atlas = surface(4 * tile, 7 * tile),
+            const atlas = surface(4 * tile, 7 * tile),
                 sheet = surface(4 * 124, 7 * 124);
             sheet.fillStyle = '#b2dba9';
             sheet.fillRect(0, 0, 496, 868);
@@ -159,15 +160,20 @@ try {
                 stats,
             };
         },
-        [...WAVES.regions.slice(1).map((v) => v.kind), 'guard'],
+        {
+            kinds: [...WAVES.regions.slice(1).map((v) => v.kind), 'guard'],
+            tile: hd ? 240 : 160,
+        },
     );
     assert.ok(webp.startsWith('data:image/webp;base64,'));
     await writeFile(
-        'client/assets/region_forms.webp',
+        hd
+            ? 'build/hd/raw/region_forms.webp'
+            : 'client/assets/region_forms.webp',
         Buffer.from(webp.split(',')[1], 'base64'),
     );
     await writeFile(
-        'docs/play/region_forms.png',
+        hd ? 'build/hd/region_forms.png' : 'docs/play/region_forms.png',
         Buffer.from(preview.split(',')[1], 'base64'),
     );
     console.log('7 组地域形态 × 4 帧', stats);

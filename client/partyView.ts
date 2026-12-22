@@ -1,8 +1,9 @@
+import { openingLift, peerCrest, peerOpening } from './awakening.ts';
 import { drawWear } from './outfit.ts';
 import { alignStep, drawStride, stride, upperFrame } from './stride.ts';
 import { drawRunner, legFrame, runPart } from './runner.ts';
 import { runAtlas } from './runAtlas.ts';
-import { lean, runFrame } from './motion.ts';
+import { applyPeerImpact, lean, runFrame, type Gait } from './motion.ts';
 import { isMage } from '../shared/equipment.ts';
 import type { Appearance } from '../shared/appearance.ts';
 import type { Battle, Point } from '../shared/battle.ts';
@@ -27,6 +28,9 @@ export type Peer = {
     downMs: number;
     rescueMs: number;
     ready?: boolean;
+    hurtMs?: number;
+    awakened?: number;
+    walk?: Gait;
     swing?: { time: number; kind: string; angle: number; path?: Point[]; stage?: number };
     moving: boolean;
 };
@@ -245,7 +249,7 @@ function drawDirection(
     g.fill();
     g.restore();
 }
-export function drawPeers(g: Pen, b: Battle, peers: Peer[], time: number) {
+export function drawPeers(g: Pen, b: Battle, peers: Peer[], time: number, quiet = false) {
     for (const peer of peers) {
         const dx = peer.player.x - b.player.x,
             dy = peer.player.y - b.player.y;
@@ -269,8 +273,10 @@ export function drawPeers(g: Pen, b: Battle, peers: Peer[], time: number) {
         if (img.naturalWidth && img.complete) {
             const sw = img.naturalWidth / 4,
                 sh = img.naturalHeight / 2;
-            const running = peer.moving && peer.hp > 0;
-            const frame = running ? runFrame(time) : peer.swing
+            const running = (peer.walk ? peer.walk.weight > 0.01 : peer.moving) && peer.hp > 0;
+            const phase = peer.walk?.phase ?? time;
+            const start = peerOpening(peer,quiet);
+            const frame = running ? runFrame(phase) : start ? start : peer.swing
                 ? peer.swing.time < 100
                     ? 6
                     : 7
@@ -279,20 +285,22 @@ export function drawPeers(g: Pen, b: Battle, peers: Peer[], time: number) {
                   : 0;
             g.save();
             g.scale(peer.facing < 0 ? -1 : 1, 1);
+            if(start)g.translate(0,-openingLift(peer)*(running?.35:1));
+            applyPeerImpact(g, peer, running);
             if (running) g.rotate(lean(!!peer.ready, peer.swing?.time, peer.swing?.stage));
             if (peer.hp <= 0) {
                 g.rotate(-1.2);
                 g.globalAlpha = 0.68;
             }
-            const upper = running ? upperFrame(!!peer.ready, peer.swing?.time, peer.swing?.stage) : 0;
+            const upper = running ? start || upperFrame(!!peer.ready, peer.swing?.time, peer.swing?.stage) : 0;
             const part = running && runAtlas.naturalWidth
-                ? runPart(isMage(peer.job), frame, upper, legFrame(time)) : undefined;
+                ? runPart(isMage(peer.job), frame, upper, legFrame(phase)) : undefined;
             if (running && !part) alignStep(g, isMage(peer.job), frame, !!upper, 82);
             if (part) {
                 g.save();
                 g.translate(-41, -49);
                 g.scale(82 / 444, 82 / 444);
-                drawRunner(g, img, runAtlas, part, time);
+                drawRunner(g, img, runAtlas, part, phase, peer.walk?.lag ?? 0);
                 g.restore();
             } else if (upper) drawStride(g, img, stride(isMage(peer.job), frame, upper), -41, -49, 82);
             else g.drawImage(
@@ -351,6 +359,7 @@ export function drawPeers(g: Pen, b: Battle, peers: Peer[], time: number) {
         g.fill();
         g.fillStyle = 'white';
         g.fillText(label, 0, -49);
+        peerCrest(g,peer,w/2+11,-51,quiet);
         g.fillStyle = '#052a32';
         g.fillRect(-w / 2 + 6, -46, w - 12, 3);
         g.fillStyle = down ? '#ffdd70' : color;

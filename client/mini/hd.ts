@@ -1,3 +1,4 @@
+import { isMage } from '../../shared/equipment.ts';
 import type { Host } from './host.ts';
 
 type Entry = {
@@ -39,6 +40,10 @@ type Device = Host & {
     onNetworkStatusChange?(fn: (v: { networkType: string }) => void): void;
     onMemoryWarning?(fn: () => void): void;
 };
+const COMMON = 1,
+    REGION = 2,
+    BOSS_ACTION = 4,
+    BOSS_BODY = 8;
 type Images = Record<string, HTMLImageElement>;
 function makeTable() {
     const CRC = new Uint32Array(256);
@@ -99,9 +104,11 @@ export class Hd {
     private images?: Images;
     private wanted: string[] = [];
     private failed = new Set<string>();
-    private busy = false;
+    private active?: { name: string };
     private waiting = false;
     private scene = '';
+    private drill?: string;
+    private flags = -1;
     private prefix = '';
     private disk?: Disk;
     private task: { abort?(): void } | void = undefined;
@@ -141,7 +148,7 @@ export class Hd {
                 await attempt<void>((success, fail) =>
                     this.device.loadSubpackage!({ name, success, fail }),
                 );
-                this.ready.add(name);
+                if (epoch === this.epoch) this.ready.add(name);
             } catch (e) {
                 if (epoch === this.epoch) this.unavailable.add(name);
                 throw e;
@@ -237,7 +244,9 @@ export class Hd {
         return this.limited ? 1 : this.mode || (this.low ? 1 : 2);
     }
     private get noSource() {
-        return !this.device.loadSubpackage && !this.device.hdPreview && !this.disk;
+        return (
+            !this.device.loadSubpackage && !this.device.hdPreview && !this.disk
+        );
     }
     get status() {
         if (!this.saved) return '设置仅本次有效';
@@ -246,7 +255,7 @@ export class Hd {
         if (this.noSource) return '当前环境使用基础画面';
         if (!this.pack.base && !this.device.hdPreview && !this.pack.music)
             return '未配置资源地址，使用本地图';
-        if (this.busy) return '正在加载高清资源';
+        if (this.active) return '正在加载高清资源';
         if (this.waiting) return '等待 Wi-Fi · 继续使用已有图片';
         if (this.failed.size) return '部分使用基础图 · 可重新选择重试';
         return this.device.hdPreview || this.device.splitPreview
@@ -282,7 +291,7 @@ export class Hd {
     }
     private reset() {
         this.epoch++;
-        this.task?.abort?.();
+        this.discardLoad();
         this.failed.clear();
         this.unavailable.clear();
         this.musicRequested = false;
@@ -290,14 +299,71 @@ export class Hd {
         this.waiting = false;
         this.scene = '';
         this.wanted = [];
+        this.resident = 0;
         if (this.images) Object.assign(this.images, this.original);
         if (!this.paused) this.redraw();
     }
-    update(scene: string, mage: boolean, drillKind?: string) {
-        if (!this.images || this.paused || this.quality === 1 || this.noSource) return;
-        const key = scene + Number(mage) + (drillKind ?? '');
-        if (this.scene === key) return;
-        this.scene = key;
+    private resident = 0;
+    private discardLoad() {
+        this.active = undefined;
+        const task = this.task;
+        this.task = undefined;
+        try {
+            task?.abort?.();
+        } catch {}
+    }
+    update(
+        scene: string,
+        mage: boolean,
+        drillKind?: string,
+        peers?: readonly { job: string }[],
+        enemies?: readonly {
+            variant?: number;
+            kind?: string;
+            boss?: boolean;
+            ranged?: unknown;
+        }[],
+    ) {
+        if (!this.images || this.paused || this.quality === 1 || this.noSource)
+            return;
+        // 同一队伍期间保留异职业高清动作，避免跨屏时反复解码。
+        let mixed = false;
+        if (scene === 'field' && peers) {
+            for (const peer of peers) {
+                if (isMage(peer.job) !== mage) {
+                    mixed = true;
+                    break;
+                }
+            }
+        }
+        // 普通怪与地域怪跨批次复用。首领离场后释放独占图集。
+        let atlas = 0;
+        if (scene === 'field') {
+            if (!enemies) atlas = COMMON | BOSS_ACTION | BOSS_BODY;
+            else
+                for (const e of enemies) {
+                    if (e.ranged) continue;
+                    if (e.boss) {
+                        atlas |= BOSS_ACTION;
+                        if (e.kind === 'elder' || e.kind === 'queen')
+                            atlas |= BOSS_BODY;
+                        else atlas |= COMMON;
+                    } else if (e.variant) atlas |= REGION;
+                    else if (e.kind !== 'jelly') atlas |= COMMON;
+                }
+            this.resident |= atlas & (COMMON | REGION);
+            atlas |= this.resident;
+        } else this.resident = 0;
+        const flags = (atlas << 2) | (Number(mixed) << 1) | Number(mage);
+        if (
+            this.scene === scene &&
+            this.drill === drillKind &&
+            this.flags === flags
+        )
+            return;
+        this.scene = scene;
+        this.drill = drillKind;
+        this.flags = flags;
         const names =
             scene === 'bag'
                 ? ['wardrobe_garden', 'wardrobe_items', 'hero_states']
@@ -308,35 +374,42 @@ export class Hd {
                     : [
                           mage ? 'mage' : 'hero_moves',
                           'hero_states',
-                          'creature_states',
-                          'creatures',
-                          'boss_states',
-                          'bosses',
                           'flora',
                           'bridge',
                           'turf',
                       ];
+        if (scene === 'field') {
+            let index = 2;
+            if (mixed) names.splice(index++, 0, mage ? 'hero_moves' : 'mage');
+            if (atlas & BOSS_ACTION) names.splice(index++, 0, 'boss_states');
+            if (atlas & BOSS_BODY) names.splice(index++, 0, 'bosses');
+            if (atlas & REGION) names.splice(index++, 0, 'region_forms');
+            if (atlas & COMMON)
+                names.splice(index, 0, 'creatures', 'creature_states');
+        }
         this.wanted = names.filter(
             (n) => this.pack.files[n] && this.original[n],
         );
         for (const name in this.pack.files)
             if (!this.wanted.includes(name) && this.original[name])
                 this.images[name] = this.original[name];
+        if (this.active && !this.wanted.includes(this.active.name))
+            this.discardLoad();
         void this.pump();
     }
     // 图鉴翻页只用插画。进入小场景才补本职业和当前招式，普通果冻沿用主包表情。
     private guideAssets(kind: string | undefined, mage: boolean) {
         const names = ['guide_book'];
         if (!kind) return names;
-        if (kind === 'king' || kind === 'elder' || kind === 'queen')
+        if (kind === 'region') names.push('region_forms', 'hero_states');
+        else if (kind === 'king' || kind === 'elder' || kind === 'queen')
             names.push('boss_states');
         else if (kind !== 'jelly') names.push('creature_states');
         names.push(mage ? 'mage' : 'hero_moves');
         return names;
     }
     private async pump() {
-        if (this.busy || !this.images) return;
-        this.busy = true;
+        if (this.active || !this.images) return;
         for (;;) {
             const name = this.wanted.find(
                 (n) =>
@@ -344,22 +417,30 @@ export class Hd {
             );
             if (!name) break;
             const epoch = this.epoch;
+            const job = (this.active = { name });
+            const current = () => this.active === job && epoch === this.epoch;
             try {
-                const image = await this.load(this.pack.files[name], epoch);
+                const image = await this.load(
+                    this.pack.files[name],
+                    epoch,
+                    current,
+                );
+                if (!current()) return;
                 if (epoch === this.epoch && this.wanted.includes(name)) {
                     this.images[name] = image;
                     this.redraw();
                 }
             } catch {
-                if (epoch === this.epoch) this.failed.add(name);
-            } finally {
-                this.task = undefined;
+                if (!current()) return;
+                this.failed.add(name);
             }
+            if (!current()) return;
+            this.active = undefined;
+            this.task = undefined;
         }
-        this.busy = false;
         this.redraw();
     }
-    private async load(f: Entry, epoch: number) {
+    private async load(f: Entry, epoch: number, current: () => boolean) {
         const d = this.device;
         const decode = (path: string) =>
             attempt<HTMLImageElement>((ok, fail) => {
@@ -373,11 +454,11 @@ export class Hd {
         if (f.group) {
             try {
                 await this.requestGroup(f.group, epoch);
-                if (epoch !== this.epoch) throw Error();
+                if (!current()) throw Error();
                 return await decode('packs/' + f.group + '/assets/' + f.path);
             } catch {
                 // 已有七牛缓存仍可离线使用。平台分包成功时不发 CDN 请求。
-                if (epoch !== this.epoch) throw Error();
+                if (!current()) throw Error();
             }
         }
         const disk = this.disk,
@@ -387,13 +468,14 @@ export class Hd {
                 return await decode(target);
             } catch {
                 try {
-                    disk.unlinkSync(target);
+                    if (current()) disk.unlinkSync(target);
                 } catch {}
             }
         }
-        if (!this.pack.base || !d.downloadFile || !disk) throw Error();
+        if (!current() || !this.pack.base || !d.downloadFile || !disk)
+            throw Error();
         await this.allowNetwork(epoch);
-        if (epoch !== this.epoch) throw Error();
+        if (!current()) throw Error();
         let path: string;
         try {
             path = await attempt<string>((ok, fail) => {
@@ -407,12 +489,12 @@ export class Hd {
                 });
             });
         } catch {
-            this.task?.abort?.();
+            if (current()) this.task?.abort?.();
             throw Error();
         }
-        if (epoch !== this.epoch || !valid(disk, path, f)) throw Error();
+        if (!current() || !valid(disk, path, f)) throw Error();
         const image = await decode(path);
-        if (epoch === this.epoch) {
+        if (current()) {
             try {
                 disk.unlinkSync(target);
             } catch {}

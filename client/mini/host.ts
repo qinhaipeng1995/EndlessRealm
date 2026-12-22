@@ -67,7 +67,7 @@ export async function loadImages(host: Host) {
                         resolve();
                     };
                     image.onerror = () =>
-                        name === 'map_sprites' || name === 'map_frame' || name === 'map_button'
+                        name === 'cloth_fit' || name === 'map_sprites' || name === 'map_frame' || name === 'map_button'
                             ? resolve()
                             : reject(new Error(name));
                     image.src = 'assets/' + name + '.webp';
