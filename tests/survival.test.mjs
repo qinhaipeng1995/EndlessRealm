@@ -27,7 +27,8 @@ function prepare(b) {
     Object.assign(b.enemies[0], {
         kind: 'guard',
         elite: true,
-        x: b.player.x + 15,
+        x: b.player.x + 37,
+        swing:{target:0,angle:Math.PI,left:50,total:260},
         y: b.player.y,
         hp: 320,
         max: 320,
@@ -55,7 +56,7 @@ test('实际致命伤害来自同帧最大来源，同值稳定，未命中槽�
     const guard = b.enemies[0];
     const shot = {
         ...guard,
-        kind: 'spark',
+        swing:undefined,kind: 'spark',
         id: 88,
         elite: false,
         warning: {
@@ -94,6 +95,7 @@ test('联机倒地后保存个人来源，重连与救援清除，伙伴无串�
     const a = addMember(p, 1, '法师');
     const peer = addMember(p, 2, '剑士');
     prepare(a);
+    a.enemies[0].swing.target=1;
     peer.player = { x: a.player.x - 36, y: a.player.y };
     tickParty(p, 50, { 1: idle, 2: idle });
     assert.equal(a.hp, 0);

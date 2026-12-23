@@ -469,7 +469,7 @@ try {
             sim.started = true;
             sim.attack = 1200;
             const row = job === '剑士' ? 0 : 3;
-            Object.assign(sim.enemies[0], { x: 217, y: 345 });
+            Object.assign(sim.enemies[0], { x: 221, y: 345,swing:{angle:Math.PI,left:34,total:260,target:0} });
             for (const down of [false, true]) {
                 if (down) sim.hp = 0;
                 await boot(
@@ -484,6 +484,34 @@ try {
                     job + JSON.stringify(poses),
                 );
             }
+        }
+        for(let phase=1;phase<=6;phase++){
+            const demo=new Battle('剑士',2026);
+            demo.started=true;demo.attack=2500;
+            if(phase===1){
+                Object.assign(demo.enemies[0],{x:267,y:330,stun:180,wounds:[{owner:0,left:950,ticks:3,amount:2}]});
+                Object.assign(demo.enemies[1],{x:113,y:290,kind:'shell',warning:{type:'slam',x:113,y:290,left:900,total:900,radius:56}});
+            }
+            if(phase===2)for(let j=0;j<4;j++)Object.assign(demo.enemies[j],{x:133+j*41,y:317,basic:1100});
+            if(phase===3){
+                Object.assign(demo.enemies[0],{x:221,y:345});
+                Object.assign(demo.enemies[1],{x:120,y:252,kind:'ram'});
+            }
+            if(phase===4)demo.waves.left=27280;
+            if(phase===5){
+                Object.assign(demo.enemies[0],{x:236,y:396,swing:{angle:-2.6,left:248,total:260,target:0},basic:900});
+                Object.assign(demo.enemies[1],{x:94,y:223,kind:'ram',warning:{type:'dash',x:132,y:361,total:850,left:620,radius:41}});
+                for(let i=2;i<6;i++)Object.assign(demo.enemies[i],{x:74+(i-2)*57,y:175+13*(i-2)});
+                Object.assign(demo.enemies[5],{wounds:[{owner:0,left:900,ticks:3,amount:2},{owner:0,left:650,ticks:3,amount:2}]});
+            }
+            if(phase===6){
+                Object.assign(demo.enemies[0],{x:267,y:330,stun:16,wounds:[{owner:0,left:12,ticks:1,amount:2}]});
+                Object.assign(demo.enemies[1],{x:113,y:290,kind:'shell',warning:{type:'slam',x:113,y:290,left:16,total:900,radius:56}});
+            }
+            await boot(JSON.stringify({version:1,platform,battle:demo}));
+            await chooseAt(195,412);
+            await step(4);
+            await screenshot('cb01_'+phase);
         }
         const cast = new Battle('剑士', 2026);
         cast.started = true;

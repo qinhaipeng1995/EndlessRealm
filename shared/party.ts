@@ -10,6 +10,7 @@ import {
     type Fronts,
 } from './fronts.ts';
 import { Battle, distance, type Point } from './battle.ts';
+import {landing} from './contact.ts';
 import { type Enemy, stepTeamWaves, createWaves, stepWaves } from './waves.ts';
 import { safePoint } from './navigation.ts';
 import { restoreGear } from './equipment.ts';
@@ -146,6 +147,8 @@ export function restoreParty(raw: unknown): Party {
             attach(b, b.front, result.fronts[b.front]);
         else if (arena !== b) share(b, arena);
         linkFronts(b, result.fronts);
+        b.combatSeat=seat;
+        if(b.hp>0)b.player=landing(b.world,b.player,b.enemies,b.player);
         result.members[seat] = b;
     }
     return result;
@@ -200,9 +203,10 @@ function simulate(p: Party, members: Battle[], online: Online[], ms: number) {
         p.fronts[first.front] ??= capture(first);
     }
     const live: Battle[] = [];
-    for (const { b, input } of online) {
+    for (const { b, input, seat } of online) {
         if (b.hp <= 0) continue;
         b.started = true;
+        b.combatSeat=seat;
         b.advanceActor(ms, input);
         live.push(b);
     }
@@ -210,6 +214,7 @@ function simulate(p: Party, members: Battle[], online: Online[], ms: number) {
         assist(members, online, ms);
         return;
     }
+    const credits=new Map(live.map(b=>[b,b.inventory.kills]));
     const groups = frontGroups(live);
     handoff(p.fronts, groups, live);
     for (const [key, group] of groups) {
@@ -217,6 +222,7 @@ function simulate(p: Party, members: Battle[], online: Online[], ms: number) {
         for (const b of group) attach(b, key, state);
         const arena = group[state.waves.batch % group.length];
         const sources: Enemy[] = [];
+        arena.tickWounds(ms,group,members);
         const hits = stepTeamWaves(
             arena,
             ms,
@@ -244,7 +250,7 @@ function simulate(p: Party, members: Battle[], online: Online[], ms: number) {
         } else fail(b);
     }
     for (const [key, group] of groups) {
-        const credits = group.map((b) => b.inventory.kills);
+
         for (const b of group) {
             if (!b.hp) continue;
             attach(b, key, p.fronts[key]);
@@ -253,7 +259,7 @@ function simulate(p: Party, members: Battle[], online: Online[], ms: number) {
         }
         for (const [i, b] of group.entries()) {
             if (!b.hp) continue;
-            b.settle(ms, b.inventory.kills - credits[i]);
+            b.settle(ms, b.inventory.kills - credits.get(b)!);
             if (b.world.waypoint && distance(b.player, b.world.waypoint) < 25)
                 delete b.world.waypoint;
         }

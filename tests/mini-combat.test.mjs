@@ -12,35 +12,35 @@ function advance(b, ms) {
 test('首波保留首次整批，剩一只提前拆批，读档补齐不重复，清场增援后按时休整', () => {
     const b = new Battle();
     b.enemies.length = 0;
-    advance(b, 6000);
+    advance(b, 5000);
     assert.equal(b.enemies.length, 4);
     b.enemies.length = 1;
-    advance(b, 3000);
+    advance(b, 2500);
     assert.equal(b.enemies.length, 3);
     assert.equal(b.waves.splitSize, 4);
     const reload = JSON.parse(JSON.stringify(b));
     for (const a of [b, reload]) {
-        advance(a, 3000);
+        advance(a, 2500);
         assert.equal(a.enemies.length, 5);
         assert.equal(a.waves.serial, 14);
-        advance(a, 12000);
+        advance(a, 15000);
         a.enemies.length = 0;
-        advance(a, 3000);
+        advance(a, 2500);
         assert.equal(a.enemies.length, 2);
         a.enemies.length = 0;
-        advance(a, 2950);
+        advance(a, 2450);
         assert.equal(a.enemies.length, 0);
         assert.equal(a.waves.phase, 'fight');
         advance(a, 50);
         assert.equal(a.waves.phase, 'rest');
-        assert.equal(a.waves.left, WAVES.restMs);
+        assert.equal(a.waves.left, 2000);
     }
     assert.deepEqual(b.waves, reload.waves);
 });
 test('首波积怪时不补，最后两秒不突然刷怪', () => {
     const b = new Battle();
     advance(b, 28200);
-    assert.equal(b.enemies.length, 22);
+    assert.equal(b.enemies.length, 26);
     b.enemies.length = 0;
     advance(b, 1750);
     assert.equal(b.enemies.length, 0);

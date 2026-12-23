@@ -20,7 +20,7 @@ function setup(size, wave = 1) {
 function next(b) {
     stepWaves(b,50);
     assert.equal(b.waves.phase,'rest');
-    for (let i=0; i<C.restMs; i+=50) stepWaves(b,50);
+    for (let i=0; i<(b.wave%5?2000:C.restMs); i+=50) stepWaves(b,50);
 }
 test('旧档残血怪取消撤退，间隔照常近身攻击，换波不回满也不发奖',()=>{
     const b=setup(1);
@@ -30,7 +30,7 @@ test('旧档残血怪取消撤退，间隔照常近身攻击，换波不回满�
     stepWaves(b,50);
     assert.equal(e.retire,undefined);
     let hits=0;
-    for(let i=0;i<80;i++) hits+=stepWaves(b,50);
+    for(let i=0;i<100;i++) hits+=stepWaves(b,50);
     assert.ok(hits>0 && e.x < b.player.x+50);
     assert.equal(b.wave,2);
     assert.equal(b.enemies.filter(x=>x===e).length,1);
@@ -88,7 +88,7 @@ test('四人间隔中重连，老怪唯一，新波按原四人配额创建一�
     for(const e of b.enemies) e.hp=e.max=99999;
     tickParty(p,50,inputs);
     p=restoreParty(JSON.parse(JSON.stringify(p)));
-    for(let t=0;t<C.restMs;t+=50)tickParty(p,50,inputs);
+    for(let t=0;t<2000;t+=50)tickParty(p,50,inputs);
     for(const m of Object.values(p.members)){
         assert.equal(m.wave,2);
         assert.equal(m.enemies.filter(e=>e.id===id).length,1);

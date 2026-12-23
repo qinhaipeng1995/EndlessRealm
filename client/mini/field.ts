@@ -1,3 +1,4 @@
+import {contactCues, compression, contactGround, danger, gild} from '../contact.ts';
 import {hasCape} from '../cape.ts';
 import { drawShooter, drawVolley } from '../ranged.ts';
 import { anchors as stateAnchors } from './heroPose.ts';
@@ -244,6 +245,8 @@ function sprite(
     tilt = 0,
     offset = 0,
     quiet = false,
+    enemy?:Enemy,
+    sparse=false,
 ) {
     shadow(
         g,
@@ -284,6 +287,7 @@ function sprite(
             w,
         );
     }
+    if(enemy)gild(g,enemy,w,sparse||view.reduced);
     g.restore();
 }
 function monster(
@@ -293,6 +297,7 @@ function monster(
     images: Atlas,
     time: number,
     quiet: boolean,
+    sparse=false,
 ) {
     if (e.slowMs && !quiet) slowMark(g, e.x, e.y);
     if (e.ranged) return drawShooter(g,e,images.ranged,time,quiet);
@@ -323,8 +328,10 @@ function monster(
             squash+=.08*Math.cos((e.age??0)/85);
         }
     }
+    const press=compression(e);
+    if(press)lift=0;
     const pose = bossPose(e);
-    const attack = e.strike || (e.warning && e.warning.left <= 360);
+    const attack = e.swing || e.strike || (e.warning && e.warning.left <= 360);
     const useState = !form && !jelly && !bossAtlas && (e.flash > 0 || !!attack);
     const idx =
         pose >= 0
@@ -360,10 +367,10 @@ function monster(
         form || jelly ? face : -face,
         lift,
         jelly,
-        pose >= 0 ? squash * 0.18 : useState ? squash * 0.42 : squash,
+        press || (pose >= 0 ? squash * 0.18 : useState ? squash * 0.42 : squash),
         tilt,
         offset,
-        quiet,
+        quiet,e,sparse,
     );
     if(form===1||form===2)drawRegionSignal(g,e,form,w,lift,face,p,time,quiet||view.reduced);
     if (e.boss) drawBossAura(g, e, time, lift);
@@ -477,23 +484,15 @@ export function drawField(
     if (!view.clean) effects(g, b, false, quiet);
     if (b.awakened > 0 && typeof g.ellipse === 'function')
         drawAwakening(g, b, time, quiet || view.reduced);
+    contactGround(g,b);
     for (const e of b.enemies) {
-        const w = e.warning;
-        if (!w) continue;
-        if (w.type === 'dash') {
-            g.strokeStyle = '#ff6655';
-            g.lineWidth = 4;
-            g.beginPath();
-            g.moveTo(e.x, e.y);
-            g.lineTo(w.x, w.y);
-            g.stroke();
-        }
+        if(!e.warning||danger(g,e))continue;
         drawBossWarning(g, e);
     }
     for (const e of b.enemies)
-        if (!e.boss) monster(g, e, p, images, time, quiet);
+        if (!e.boss) monster(g,e,p,images,time,quiet,b.enemies.length>24);
     for (const e of b.enemies)
-        if (e.boss) monster(g, e, p, images, time, quiet);
+        if (e.boss) monster(g,e,p,images,time,quiet,b.enemies.length>24);
     if (!quiet && !view.clean) {
         for (const f of b.effects) if (f.kind === 'burst')
             depart(g, f, e => monster(g, e, p, images, time, true));
@@ -558,6 +557,7 @@ export function drawField(
     for (const e of b.enemies) if (e.strike) drawEnemyStrike(g, e, quiet || view.reduced);
     if (!view.clean) effects(g, b, true, quiet, showsFull);
     if(peers)drawPeerLabels(g,b,peers,quiet||view.reduced);
+    contactCues(g,b);
     drawVolley(g,b);
     // 绘制在角色和我方技能之上，避免落点倒计时被装扮、雷电或同伴遮住。
     for (const e of b.enemies) {

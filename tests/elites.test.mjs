@@ -153,9 +153,9 @@ test('第二波分批投放，存档恢复不重复，清场补怪不超过上�
         stepWaves(a, 50);
     }
     assert.equal(a.waves.extrasSent, WAVES.extraLimit);
-    assert.equal(a.waves.serial, first + 9 * 3 + WAVES.extraLimit);
+    assert.equal(a.waves.serial, first + 11 * 3 + WAVES.extraLimit);
     assert.equal(a.waves.phase, 'rest');
-    advance(a, WAVES.restMs);
+    advance(a, 2000);
     assert.equal(a.wave, 3);
     assert.equal(a.waves.extrasSent, undefined);
 });

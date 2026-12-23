@@ -1,3 +1,4 @@
+import {landing} from '../../shared/contact.ts';
 import { mergeBossRecords } from '../../shared/bossRecords.ts';
 import { Battle } from '../../shared/battle.ts';
 import { patrolInfo } from '../../shared/camps.ts';
@@ -39,6 +40,9 @@ function validFront(f: Front) {
                 point(e) &&
                 Object.prototype.hasOwnProperty.call(WAVES.monsters, e.kind) &&
                 [e.hp, e.max].every(Number.isFinite) &&
+                (!e.swing || [e.swing.target,e.swing.angle,e.swing.left,e.swing.total].every(Number.isFinite)) &&
+                (!e.wounds || (Array.isArray(e.wounds)&&e.wounds.length<=8&&e.wounds.every(w=>
+                    w && [w.owner,w.amount,w.ticks].every(Number.isSafeInteger)&&Number.isFinite(w.left)&&w.left>0&&w.left<=1000&&w.amount>0&&w.ticks>0&&w.ticks<=3))) &&
                 (!e.strike ||
                     (point(e.strike) &&
                         Number.isFinite(e.strike.left) &&
@@ -119,6 +123,7 @@ function decode(raw: string, platform: Platform) {
         throw Error('本地试玩档异常');
     // 仅恢复原有字段，保留原型方法和派生属性的计算逻辑。
     for (const key of Object.keys(fresh)) {
+        if(!Object.hasOwn(b,key)&&['combatSeat','stuckMs','pushMs','staggerMs','guardMs'].includes(key))continue;
         const value = Reflect.get(b, key);
         if (
             typeof Reflect.get(fresh, key) === 'number' &&
@@ -136,6 +141,7 @@ function decode(raw: string, platform: Platform) {
     for (const chest of fresh.lost.chests)
         Object.assign(chest, safePoint(fresh.world, chest));
     fresh.player = safePoint(fresh.world, fresh.player);
+    if(fresh.hp>0)fresh.player=landing(fresh.world,fresh.player,fresh.enemies,fresh.player);
     patrolInfo(fresh.world);
     return fresh;
 }

@@ -33,6 +33,7 @@ function down() {
     a.inventory.stones = 30;
     a.hp = 1;
     b.shield = 20000;
+    Object.assign(a.enemies[0],{x:169,y:345,swing:{target:1,angle:0,left:50,total:260}});
     tickParty(p, 50, pair);
     assert.equal(a.hp, 0);
     assert.equal(a.downMs, TEAM.down);
@@ -63,7 +64,7 @@ test('四席、无输入冻结、单次推进与创建者离线', () => {
 test('近战只伤最近玩家，锁定范围命中所有圈内玩家', () => {
     const { a, b, p } = setup();
     const e = a.enemies[0];
-    Object.assign(e, b.player);
+    Object.assign(e, b.player,{x:b.player.x+26,swing:{target:2,angle:Math.PI,left:50,total:260}});
     tickParty(p, 50, pair);
     assert.ok(b.hp < b.maxHealth);
     assert.equal(a.hp, a.maxHealth);
@@ -149,6 +150,7 @@ test('超时扣除一次，重连不重复，独自作战时直接结算', () =>
     assert.ok(restored.members[1].hp);
     const solo = setup();
     solo.a.hp = 1;
+    Object.assign(solo.a.enemies[0],{x:169,y:345,swing:{target:1,angle:0,left:20,total:260}});
     solo.a.inventory.stones = 30;
     tickParty(solo.p, 20, { 1: idle });
     assert.equal(solo.a.downMs, 0);

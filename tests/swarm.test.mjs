@@ -53,7 +53,7 @@ test('两名玩家附近各自接触判定，同帧取最大伤害，后续事�
     const ally = { x: 310, y: 345 };
     b.enemies.length = 3;
     for (const [i, e] of b.enemies.entries())
-        Object.assign(e, { x: i === 2 ? 337 : 222, y: 345 });
+        Object.assign(e, { x: i === 2 ? 337 : 222, y: 345, basic:950,swing:{target:i===2?1:0,angle:Math.PI,left:50,total:260} });
     assert.deepEqual(stepTeamWaves(b, 50, [b.player, ally]), [6, 6]);
     assert.deepEqual(
         b.enemies.map((e) => e.strike.x),

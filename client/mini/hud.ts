@@ -1,3 +1,4 @@
+import { CONTACT } from '../../configs/contact.ts';
 import { phaseText } from './bossPhase.ts';
 import { defeatInfo, protectionHint } from '../../shared/survival.ts';
 import type { Rewards } from './rewards.ts';
@@ -536,7 +537,7 @@ export function drawHud(
     if (timed) {
         const ratio = Math.min(
             1,
-            Math.max(0, b.waves.left / (rest ? WAVES.restMs : WAVES.fightMs)),
+            Math.max(0, b.waves.left / (rest ? (b.waves.combatVersion&&b.wave%WAVES.bossEvery?CONTACT.rest:WAVES.restMs) : WAVES.fightMs)),
         );
         pill(g, 166, 42, 121, 5, 2.5, '#123746');
         pill(

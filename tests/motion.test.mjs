@@ -18,16 +18,17 @@ for (const job of ['剑士', '法师']) {
     test(job + '优先前方最近目标，前摇反向仍可移动，命中不夺朝向', () => {
         const b = new Battle(job);
         b.advanceActor(16, { x: 1, y: 0 });
-        targets(b, [[-12, 0], [80, 0], [52, 0]]);
+        targets(b, [[-45, 0], [80, 0], [52, 0]]);
         b.act();
         assert.equal(b.pending.id, 3);
         const x = b.player.x;
         b.advanceActor(RULES.windup, { x: -1, y: 0 });
         assert.ok(b.player.x < x);
         assert.equal(b.facing, -1);
+        // 反向移动时仍在敌人身体之外，先前目标离场。
+        b.enemies.shift();
         b.act();
         assert.equal(b.facing, -1);
-        // 已越过原本在身后 12 像素的目标，左侧为空。
         assert.ok(b.enemies.every(e => e.hp === 999));
         assert.equal(b.attack, 0);
     });

@@ -102,16 +102,7 @@ export function enemyScene(scene: T.Scene, shadow: Shadow, trial = false) {
             const stride = Math.sin(phase),
                 hit = Math.min(1, e.flash / 130);
             const charge = e.warning ? 1 - e.warning.left / e.warning.total : 0;
-            const melee =
-                !e.warning &&
-                e.cooldown > 750 &&
-                e.cooldown <= 950 &&
-                !e.boss &&
-                !flying &&
-                kind !== 'ram' &&
-                x * x + y * y < 42 ** 2
-                    ? Math.sin(((950 - e.cooldown) * Math.PI) / 200)
-                    : 0;
+            const melee=e.strike?.type==='touch'?Math.sin(Math.PI*e.strike.left/240):0;
             const hop = flying
                 ? 7 + stride * 2.5 + charge * 5
                 : heavy
@@ -123,7 +114,7 @@ export function enemyScene(scene: T.Scene, shadow: Shadow, trial = false) {
             const squash =
                 1 -
                 (candy ? 0.26 * spring : 0.23 * hit) -
-                0.16 * charge +
+                (e.stun?0.17:e.swing?0.1:0.16*charge) +
                 0.07 * melee +
                 (heavy ? 0 : stride * 0.045);
             const z = (y - 1.5 + size * (flying ? 22 : e.boss ? 17 : 14)) / 0.6;

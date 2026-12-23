@@ -1,3 +1,4 @@
+import { constrain } from './contact.ts';
 import type { Enemy } from './waves.ts';
 import type { WorldState } from './world.ts';
 import { moveActor } from './navigation.ts';
@@ -66,7 +67,7 @@ function separate(i: number, j: number) {
 }
 
 // 每个战区同步完成，按编号遍历临时引用，不改原数组索敌与掉落顺序。
-export function spreadSwarm(enemies: Enemy[], ms: number, world?: WorldState) {
+export function spreadSwarm(enemies: Enemy[], ms: number, world?: WorldState, players?: {x:number;y:number}[]) {
     if (ms <= 0 || enemies.length < 2) return;
     order.length = 0;
     for (const e of enemies) if (e.hp > 0) order.push(e);
@@ -78,7 +79,7 @@ export function spreadSwarm(enemies: Enemy[], ms: number, world?: WorldState) {
     for (let i = 0; i < n; i++) {
         const e = order[i];
         r[i] = bodyRadius(e);
-        fixed[i] = e.warning || e.cast || e.boss || e.strike?.type === 'dash' ? 1 : 0;
+        fixed[i] = e.swing || e.warning || e.cast || e.boss || e.strike?.type === 'dash' ? 1 : 0;
     }
     for (let pass = 0; pass < passes; pass++) {
         heads.clear();
@@ -106,11 +107,13 @@ export function spreadSwarm(enemies: Enemy[], ms: number, world?: WorldState) {
             remaining[i] -= step;
             const x = dx[i] * (step / length), y = dy[i] * (step / length);
             const e = order[i];
+            const ox=e.x,oy=e.y;
             if (world) moveActor(world, e, x, y);
             else {
                 e.x += x;
                 e.y += y;
             }
+            if(players)constrain(e,ox,oy,players,world);
             moved = true;
         }
         if (!moved) break;

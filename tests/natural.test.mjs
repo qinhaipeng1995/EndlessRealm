@@ -85,12 +85,12 @@ test('波末残血继续可击杀，远处屏外回收不结算，首领登场�
     Object.assign(e,{hp:1,x:230,y:345});
     stepWaves(b,50);
     assert.equal(b.enemies[0],e);
-    assert.equal(b.waves.left,4000);
+    assert.equal(b.waves.left,2000);
     e.x=1200;
     for(let i=0;i<50;i++)stepWaves(b,50);
-    assert.equal(b.enemies.length,0);
+    assert.ok(!b.enemies.includes(e));
     assert.equal(b.kills,0);
-    b.wave=5;b.waves=createWaves();
+    b.enemies.length=0;b.wave=5;b.waves=createWaves();
     stepWaves(b,0);
     b.enemies.length=1;
     const boss=b.enemies[0];

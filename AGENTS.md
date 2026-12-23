@@ -1,5 +1,13 @@
 # 无尽荒境项目执行规范
 
+2026-12-23　CB02-PUB [dev.15.9.3](docs/release_15_9_3.md) 已切公共测试，发布占用解除，用户“可以按这个来”批准 CB02-01、02 R1，接续 CB01 四组 R1。隔离 build/integration_15_9_3，从 dev.15.9.2 局部接入碰撞、状态、出招、增援与战斗美术，范围 shared、configs、client、tests、docs、公共构建及 Git。保留 RV01 与 ER16-B 独立候选。
+
+2026-12-23　CB02 由 CB01 会话负责霸体、受击与攻击预警视觉送审。隔离目录 docs/art/cb02，范围 docs/cb02*、docs/dev16.md、CHANGELOG.md，CB01 候选只读。用户要求审图通过后开发、验收、合入公共版并推送 Git，当前不占发布，不涉及 RV01。
+
+2026-12-23　CB01-01～04 R1 用户“按这个开发”批准 docs/cb01.md 全部四项及数值。CB01 会话在 build/dev16/CB01/candidate 接续 ER16-B，范围 shared、configs、client、server、tests 与独立构建，[独立验收](docs/cb01_acceptance.md)完成，CB01 战斗部分已随 dev.15.9.3 局部合入。
+
+2026-12-23　CB01 由本会话负责战斗节奏与碰撞设计，隔离目录 build/dev16/CB01，范围 docs/cb01*、docs/art/cb01、docs/dev16.md 和 CHANGELOG.md。只读 ER16-B，未批准前不接线。
+
 2026-12-22　GIT01 由本会话负责项目归档，独立素材目录 assets/characters/jv01，登记范围为版本库文档、Git 属性和现有项目增量。build/dev16/JV01 只读，不切换公共包。
 
 ## 全项目先审后开发（2026-12-17 起）

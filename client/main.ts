@@ -1,3 +1,5 @@
+import {landing} from '../shared/contact.ts';
+import {contactCues} from './contact.ts';
 import { drawVolley } from './ranged.ts';
 import { view as actionView, observe, beat, depart } from './actionPolish.ts';
 import { drawRuins, isRuinGoal } from './ruinView.ts';
@@ -281,6 +283,7 @@ function resume() {
             !fresh.extras.every((n) => Number.isSafeInteger(n) && n >= 0)
         )
             throw Error('职业或技能不匹配');
+        if(fresh.hp>0)fresh.player=landing(fresh.world,fresh.player,fresh.enemies,fresh.player);
         for (const chest of fresh.lost.chests)
             Object.assign(chest, safePoint(fresh.world, chest));
         fresh.player = safePoint(fresh.world, fresh.player);
@@ -722,6 +725,7 @@ function draw() {
     if (ground !== g) ground.restore();
     if (online) drawPeers(g, game, online.peers, now, detail.quiet);
     actors(g, game, input, now, !stage.hidden, detail);
+    contactCues(g,game);
     drawVolley(g,game);
     drawLost(g, game.lost, p);
     g.restore();

@@ -2,8 +2,10 @@ import { heading } from './waves.ts';
 import {CAP,cost} from '../configs/growth.ts';
 import { mergeBossRecords, recordBoss } from './bossRecords.ts';
 import * as V from './skillValues.ts';
-import { relocated, frontKey, soloFront, type Fronts } from './fronts.ts';
+import { enemiesAt, relocated, frontKey, soloFront, type Fronts } from './fronts.ts';
 import { advancePatrol, reviveSpot } from './camps.ts';
+import { CONTACT } from '../configs/contact.ts';
+import { landing, directHit, walk, constrain } from './contact.ts';
 import { enemyXp, hitMatchup, enterRage, enemySpec } from './waves.ts';
 import { SKILLS as S, type Career, type BaseJob } from '../configs/skills.ts';
 import { moveActor, safePoint } from './navigation.ts';
@@ -65,6 +67,12 @@ const origin = () => ({ x: 195, y: 345 });
 const budgets = new WeakMap<readonly Battle[], Map<Enemy, number>>();
 
 export class Battle {
+    combatSeat=0;
+    stuckMs=0;
+    pushMs=0;
+    anchor?:Point;
+    staggerMs=0;
+    guardMs=0;
     player = origin();
     enemies: Enemy[] = [];
     effects: Effect[] = [];
@@ -299,7 +307,7 @@ export class Battle {
             : 0;
     }
     #focus?: Enemy;
-    private skillHit(e: Enemy, power: number, skill: number) {
+    private skillHit(e: Enemy, power: number, skill: number, direct=false) {
         if (e.hp <= 0) return;
         if (this.job === '元素术士' && !e.boss) {
             if (skill === 1 && (e.slowMs || e.freezeMs))
@@ -319,7 +327,7 @@ export class Battle {
             this.chainCount = Math.min(2, this.swordChain + 1);
             this.chainUntil = this.timer + S.chainWindow;
         }
-        this.strike(e, power, skill !== 3);
+        this.strike(e, power, skill !== 3,direct);
     }
     clearCast() {
         this.#focus = undefined;
@@ -332,6 +340,8 @@ export class Battle {
         if (this.hp > 0 || this.downMs > 0) return;
         const previous = this.player;
         this.player = reviveSpot(this);
+        this.staggerMs=this.guardMs=0;
+        this.player=landing(this.world,this.player,enemiesAt(this,this.player),previous);
         relocated(this, previous);
         this.clearCast();
         this.awakened = 0;
@@ -359,7 +369,7 @@ export class Battle {
         this.effects.push(effect);
         return effect;
     }
-    private strike(e: Enemy, base: number, elemental = false) {
+    private strike(e: Enemy, base: number, elemental = false,direct=false) {
         if (e.hp <= 0) return;
         const limit = this.syncLevel;
         const raw = elemental && this.job === '元素术士' ? base * 1.18 : base;
@@ -389,6 +399,7 @@ export class Battle {
         }
         const matchup = hitMatchup(e, channel);
         e.hp -= amount;
+        if(direct)directHit(e,this.combatSeat,amount);
         if (e.boss) enterRage(e);
         e.flash = 165;
         const angle = Math.atan2(e.y - this.player.y, e.x - this.player.x);
@@ -397,17 +408,47 @@ export class Battle {
         if (matchup) hit.matchup = matchup;
         if (e.hp > 0) {
             if (!e.elite && !e.warning) {
+                const ox=e.x,oy=e.y;
                 moveActor(
                     this.world,
                     e,
                     Math.cos(angle) * 4,
                     Math.sin(angle) * 4,
                 );
+                constrain(e,ox,oy,this.#partners?.map(b=>b.player)??[this.player],this.world);
             }
             return;
         }
+        this.finish(e,angle,channel);
+    }
+    tickWounds(ms:number,team:Battle[]=[this],members=team){
+        for(const e of this.enemies){
+            if(!e.wounds||e.hp<=0)continue;
+            for(const wound of e.wounds){
+                wound.left-=ms;
+                const owner=members.find(b=>b.combatSeat===wound.owner && b.front===this.front);
+                if(!owner){wound.ticks=0;continue;}
+                while(wound.left<=0&&wound.ticks>0&&e.hp>0){
+                    wound.left+=CONTACT.period;
+                    wound.ticks--;
+                    e.hp-=wound.amount;
+                    owner.fx('hit',e,wound.amount);
+                    if(e.boss)enterRage(e);
+                    if(e.hp<=0){
+                        owner.#partners=team;
+                        try{owner.finish(e,0,'physical',true);}
+                        finally{owner.#partners=undefined;}
+                    }
+                }
+            }
+            e.wounds=e.wounds.filter(w=>w.ticks>0);
+            if(!e.wounds.length)delete e.wounds;
+        }
+        for(let i=this.enemies.length-1;i>=0;i--)if(this.enemies[i].hp<=0)this.enemies.splice(i,1);
+    }
+    private finish(e:Enemy,angle:number,channel:'physical'|'elemental',dot=false){
         this.kills++;
-        if (
+        if (!dot &&
             this.job === '血怒战士' &&
             (this.kills % 5 === 0 || this.awakened > 0)
         )
@@ -628,7 +669,7 @@ export class Battle {
                 shot.castFacing = this.facing;
                 for (const enemy of near)
                     if (distance(enemy, center) <= radius)
-                        this.skillHit(enemy, this.power, 2);
+                        this.skillHit(enemy, this.power, 2,enemy===t);
             } else {
                 const arc = this.fx('arc', p, this.range, angle);
                 arc.rank = this.ranks[2];
@@ -651,7 +692,7 @@ export class Battle {
                         this.chainCount = stage % 3;
                         this.chainUntil = this.timer + S.chainWindow;
                         const before = e.hp;
-                        this.strike(e, power);
+                        this.strike(e, power,false,true);
                         if (slam && !drained && e.hp < before) {
                             drained = true;
                             arc.heal = Math.min(C.drain, this.maxHealth - this.hp);
@@ -813,7 +854,10 @@ export class Battle {
             (dt * R.speed * (1 + this.extras[3] * 0.05)) /
             Math.max(1, Math.hypot(input.x, input.y));
         heading.set(p, input);
-        moveActor(this.world, p, input.x * speed, input.y * speed);
+        const fraction=ms>0?Math.max(0,1-this.staggerMs/ms):0;
+        this.staggerMs=Math.max(0,this.staggerMs-ms);
+        this.guardMs=Math.max(0,this.guardMs-ms);
+        walk(this,input.x*speed*fraction,input.y*speed*fraction,ms);
         if (explore(this.world, p)) this.checkpoint++;
         const magnitude = Math.hypot(input.x, input.y);
         if (magnitude >= MOTION.directionThreshold) {
@@ -827,6 +871,10 @@ export class Battle {
         if (!(damage > 0 && this.shield <= 0 && this.hurt <= 0 && this.hp > 0)) return;
         const before = this.hp;
         this.receive(damage);
+        if(source?.kind==='ram' && source.strike?.type==='dash' && this.hp>0 && !this.guardMs){
+            this.staggerMs=CONTACT.dash;this.guardMs=CONTACT.dash+CONTACT.guard;
+        }
+        if(!this.hp)this.guardMs=this.staggerMs=0;
         const move = source?.ranged ?? source?.strike?.type;
         if (!this.hp && source && move)
             this.defeat = {
@@ -840,13 +888,14 @@ export class Battle {
         this.advanceActor(ms, input);
         soloFront(this);
         if (!this.hp || !this.started) return;
+        const before=this.kills;
+        this.tickWounds(ms);
         const damage = stepWaves(this, ms, this.#sources);
         this.takeHit(damage, this.#sources[0]);
         if (!this.hp) {
             onDeath(this.lost, this.inventory, this.player);
             return;
         }
-        const before = this.kills;
         this.act();
         this.settle(ms, this.kills - before);
     }

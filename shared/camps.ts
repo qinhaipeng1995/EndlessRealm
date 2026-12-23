@@ -89,6 +89,7 @@ export function reviveSpot(b: Battle, random = Math.random) {
         );
     return options[Math.floor(random() * options.length)] ?? centerOf(0, 0);
 }
+import {landing} from './contact.ts';
 export function travel(b: Battle, id: string) {
     const from = nearbyCamp(b),
         dest = byKey(b.world, id);
@@ -103,6 +104,8 @@ export function travel(b: Battle, id: string) {
     const previous = b.player;
     b.player = { x: dest.x, y: dest.y + 32 };
     b.player = safePoint(b.world, b.player);
+    b.player=landing(b.world,b.player,enemiesAt(b,b.player),previous);
+    if(b.player===previous)return false;
     relocated(b, previous);
     b.clearCast();
     if (b.timer >= (b.world.nextProtection ?? 0)) {

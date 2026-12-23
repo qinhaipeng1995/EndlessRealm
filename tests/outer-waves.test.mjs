@@ -104,7 +104,7 @@ test('远区第一波允许近战精英带招式，守住数量、间隔和普�
         assert.equal(a.waves.extrasSent, WAVES.growth.outerExtraLimit);
         assert.equal(a.wave, 1);
         assert.equal(a.waves.phase, 'rest');
-        assert.equal(a.waves.left, WAVES.restMs);
+        assert.equal(a.waves.left, 2000);
     }
 });
 

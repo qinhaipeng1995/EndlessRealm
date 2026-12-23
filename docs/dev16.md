@@ -1,5 +1,9 @@
 # 无尽荒境 dev.16 · 审图与任务台账
 
+2026-12-23　CB02-01、02 R1 [怪物霸体与围攻视觉](cb02.md)用户“可以按这个来”批准，已随 CB01 合入 [dev.15.9.3](release_15_9_3.md)，保留 RV01 并行候选。
+
+2026-12-23　CB01-01～04 R1 [战斗审稿与参数表](cb01.md)用户“按这个开发”全部批准，含数值。[独立验收](cb01_acceptance.md)完成，不占用 ER16-B。
+
 2026-12-21　JV01-C01～C03 R1 [跑步、造型与战斗减面](../build/dev16/JV01/polish/review.html)三张手机比例审样待确认。[记录](jade_studio.md)含青玉原套和三套换装、动作检查与未测项。未改正式运行和公共包。
 
 JV01-C 复用 tools/jade/outfits 的 pack、verify、build、lab、test 脚本，新增可选 --polish 路径与审样功能。tools/jade/rig/export.py 允许导出青玉原套到 polish/original。默认 A、B 批输出路径与原稿保留，所有 C 批试样仅写入 polish。

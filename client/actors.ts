@@ -1,3 +1,4 @@
+import {compression,contactGround,danger,gild} from './contact.ts';
 import { drawShooter } from './ranged.ts';
 import { contact, gesture, shoulders, reaction } from './actionPolish.ts';
 import { drawProfession, slowMark } from './attackArt.ts';
@@ -261,6 +262,7 @@ export function spellLayer(
     // 范围技铺在预警与角色下方，飘字和接触火花在上方。
     effects(g, b, true, quiet, staffOffset);
     if (b.awakened > 0) drawAwakening(g, b, time, quiet || models);
+    contactGround(g,b);
     detail.crowded = crowded;
     detail.quiet = quiet;
     detail.reduced = reduced;
@@ -278,6 +280,7 @@ export function actors(
     let target: Enemy | undefined;
     for (const e of b.enemies)
         if (e.warning) {
+            if (danger(g,e))continue;
             if (e.boss) drawBossWarning(g, e);
             else {
                 mark(g, e, e.warning);
@@ -326,6 +329,10 @@ export function actors(
             }
             const motion = reaction(e, b.timer, e.x > p.x ? -1 : 1, quiet, p);
             const shift = reduced ? 0 : motion.offset;
+            const press=compression(e);
+            if(press){
+                g.translate(e.x,e.y+size*.28);g.scale(1+press*.72,1-press);g.translate(-e.x,-e.y-size*.28);
+            }
             sprite(
                 g,
                 regional
@@ -348,10 +355,14 @@ export function actors(
                             ? 2
                             : 0
                       : idx,
-                reduced || e.warning
+                press || reduced || e.warning
                     ? 0
                     : motion.lift,
             );
+            if(e.warning){
+                g.translate(e.x+shift,e.y);g.scale(e.x>p.x?1:-1,1);
+                gild(g,e,size,reduced||crowded);
+            }
             g.restore();
         }
         if (form) drawVariant(g, e, time, form, quiet);

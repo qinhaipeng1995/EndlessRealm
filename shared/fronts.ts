@@ -81,6 +81,7 @@ function follow(from: Front, to: Front, group: Battle[], stay: Battle[] = []) {
             (!!e.warning && visible(b.player, e.warning, 150));
         if (e.boss || !group.some(close) || stay.some(close)) continue;
         from.enemies.splice(i, 1);
+        delete e.cuts;delete e.wounds;delete e.swing;
         to.enemies.push(e);
     }
 }

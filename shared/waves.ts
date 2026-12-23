@@ -1,3 +1,5 @@
+import { CONTACT as K } from '../configs/contact.ts';
+import { body, constrain, type ContactState } from './contact.ts';
 import { RANGED } from '../configs/ranged.ts';
 import { fly, release, type Cast, type Shooter, type Missile } from './enemyProjectiles.ts';
 import { SKILLS } from '../configs/skills.ts';
@@ -7,60 +9,58 @@ import { FEEDBACK } from '../configs/feedback.ts';
 import { ELITES, type Affix } from '../configs/elites.ts';
 import { WAVES as C } from '../configs/waves.ts';
 import { dangerAt, regionAt, type WorldState } from './world.ts';
-import {
-    moveActor,
-    safePoint,
-    bridgeTarget,
-    isWalkable,
-} from './navigation.ts';
+import { moveActor, safePoint, bridgeTarget, isWalkable } from './navigation.ts';
 
 type Point = { x: number; y: number };
 export type EnemyKind = keyof typeof C.monsters;
-export type Enemy = Point & {
-    id: number;
-    ranged?: Shooter;
-    cast?: Cast;
-    home?: Point;
-    native?: boolean;
-    arrival?: number;
-    retire?: number; // 旧档撤退标记，首次推进时移除。
-    bornWave?: number;
-    unseenMs?: number;
-    age?: number;
-    kind: EnemyKind;
-    boss: boolean;
-    elite: boolean;
-    affix?: Affix;
-    hp: number;
-    max: number;
-    flash: number;
-    slowMs?: number;
-    freezeMs?: number;
-    cooldown: number;
-    depth: number;
-    enraged?: boolean;
-    casts?: number;
-    stalled?: number;
-    variant?: number;
-    restored?: boolean;
-    followUp?: boolean;
-    via?: Point;
-    strike?: Point & {
-        left: number;
-        type: 'touch' | 'slam' | 'shot' | 'dash' | 'fault' | 'star';
-        powered?: boolean;
-        extras?: Point[];
+export type Enemy = Point &
+    ContactState & {
+        id: number;
+        ranged?: Shooter;
+        cast?: Cast;
+        home?: Point;
+        native?: boolean;
+        arrival?: number;
+        retire?: number; // 旧档撤退标记，首次推进时移除。
+        bornWave?: number;
+        unseenMs?: number;
+        age?: number;
+        kind: EnemyKind;
+        boss: boolean;
+        elite: boolean;
+        affix?: Affix;
+        hp: number;
+        max: number;
+        flash: number;
+        slowMs?: number;
+        freezeMs?: number;
+        cooldown: number;
+        depth: number;
+        enraged?: boolean;
+        casts?: number;
+        stalled?: number;
+        variant?: number;
+        restored?: boolean;
+        followUp?: boolean;
+        via?: Point;
+        strike?: Point & {
+            left: number;
+            type: 'touch' | 'slam' | 'shot' | 'dash' | 'fault' | 'star';
+            powered?: boolean;
+            extras?: Point[];
+        };
+        warning?: Point & {
+            left: number;
+            total: number;
+            radius: number;
+            type: 'slam' | 'shot' | 'dash' | 'fault' | 'star';
+            powered?: boolean;
+            extras?: Point[];
+        };
     };
-    warning?: Point & {
-        left: number;
-        total: number;
-        radius: number;
-        type: 'slam' | 'shot' | 'dash' | 'fault' | 'star';
-        powered?: boolean;
-        extras?: Point[];
-    };
-};
 type Waves = {
+    combatVersion?: number;
+    starts?: Record<number, number>;
     shots?: Missile[];
     waiting?: Enemy[];
     nextShooter?: number;
@@ -87,6 +87,7 @@ type Arena = {
 const species = (e: Enemy) =>
     e.boss && e.kind !== 'elder' && e.kind !== 'queen' ? 'king' : e.kind;
 export const createWaves = (): Waves => ({
+    combatVersion: K.version,
     wave: 0,
     phase: 'fight',
     left: C.fightMs,
@@ -94,7 +95,10 @@ export const createWaves = (): Waves => ({
     serial: 0,
 });
 export const depthAt = (p: Point) => dangerAt(p) - 1;
-const cadence = (wave: number) => C.cadence.find((b) => wave <= b.until)!.ms;
+const cadence = (wave: number, version?: number) =>
+    version && wave <= 3
+        ? K.early[wave <= 1 ? 0 : 1]
+        : C.cadence.find((b) => wave <= b.until)!.ms;
 
 export function regionTrait(index: number) {
     return Number.isInteger(index) && index > 0 ? C.regions[index] : undefined;
@@ -112,9 +116,7 @@ export function enemySpec(e: Enemy) {
     if (e.ranged && e.kind === 'jelly' && !e.elite) return RANGED[e.ranged];
     const t = traitOf(e);
     if (t?.kind === 'guard' && e.hp * 2 <= e.max) return blue;
-    return t
-        ? variants[e.variant!]!
-        : (C.monsters[species(e)] ?? C.monsters.jelly);
+    return t ? variants[e.variant!]! : (C.monsters[species(e)] ?? C.monsters.jelly);
 }
 export function enemyXp(e: Enemy) {
     return e.boss ? 9 : (e.elite ? 2 : 1) + (traitOf(e)?.xp ?? 0);
@@ -123,8 +125,7 @@ export function enemyXp(e: Enemy) {
 // 必须在扣血前取样，虚空近卫半血后的下一击才使用换色防御。
 export function hitMatchup(e: Enemy, channel: 'physical' | 'elemental') {
     const spec = enemySpec(e);
-    const diff =
-        spec[channel] - spec[channel === 'physical' ? 'elemental' : 'physical'];
+    const diff = spec[channel] - spec[channel === 'physical' ? 'elemental' : 'physical'];
     return Math.abs(diff) < FEEDBACK.defenseGap
         ? undefined
         : diff > 0
@@ -137,9 +138,7 @@ export function damageToEnemy(
     channel: 'physical' | 'elemental' = 'physical',
 ) {
     const spec = enemySpec(e);
-    return base > 0
-        ? Math.max(1, Math.round((base * 100) / (100 + spec[channel])))
-        : 0;
+    return base > 0 ? Math.max(1, Math.round((base * 100) / (100 + spec[channel]))) : 0;
 }
 
 // 每批沿椭圆错位分布，保证离开近战接触区，角色不在地图原点也适用。
@@ -151,10 +150,7 @@ function ring(player: Point, angle: number, world?: WorldState) {
     if (!world) return point;
     // 生成时优先留在同岸，避免仅剩一只近战怪时需要先追到屏幕外的桥上。
     for (let i = 0; i < 12; i++) {
-        if (
-            isWalkable(world, point) &&
-            bridgeTarget(world, point, player) === player
-        )
+        if (isWalkable(world, point) && bridgeTarget(world, point, player) === player)
             return point;
         angle += 2.39996;
         point.x = player.x + 152 * Math.cos(angle);
@@ -179,7 +175,14 @@ export function visible(p: Point, q: Point, r = 66) {
 }
 const observers = new WeakMap<Waves, Point[]>();
 const NATIVE_PERCENT = 30;
-function edge(a: Arena, id: number, r: number, speed: number, native: boolean, flankAngle?: number) {
+function edge(
+    a: Arena,
+    id: number,
+    r: number,
+    speed: number,
+    native: boolean,
+    flankAngle?: number,
+) {
     const p = a.player,
         v = views.get(p) ?? standard,
         h = heading.get(p);
@@ -187,15 +190,17 @@ function edge(a: Arena, id: number, r: number, speed: number, native: boolean, f
     const seed = native ? Math.floor(id / 10) * 10 : id;
     const u = (seed * 0.618033989 + ((a.world?.seed ?? 0) % 997) * 0.382) % 1;
     // 同岸与地形筛选会把前后候选挤到侧面，按实测比例补偿。
-    const angle = flankAngle ?? (moving
-        ? Math.atan2(h.y, h.x) +
-          Math.PI *
-              (u < 0.53
-                  ? (u / 0.53 - 0.5) * 0.5
-                  : u < 0.81
-                    ? (0.25 + ((u - 0.53) / 0.28) * 0.5) * (id % 2 ? 1 : -1)
-                    : 0.75 + (u - 0.81) / 0.38)
-        : u * Math.PI * 2);
+    const angle =
+        flankAngle ??
+        (moving
+            ? Math.atan2(h.y, h.x) +
+              Math.PI *
+                  (u < 0.53
+                      ? (u / 0.53 - 0.5) * 0.5
+                      : u < 0.81
+                        ? (0.25 + ((u - 0.53) / 0.28) * 0.5) * (id % 2 ? 1 : -1)
+                        : 0.75 + (u - 0.81) / 0.38)
+            : u * Math.PI * 2);
     const pad = r + Math.max(40, Math.min(90, speed * 1.25));
     for (let i = 0; i < 48; i++) {
         const t = angle + i * 2.39996 + (native ? (id % 10) * 0.11 : 0);
@@ -206,26 +211,18 @@ function edge(a: Arena, id: number, r: number, speed: number, native: boolean, f
             ((y < 0 ? v.top : v.bottom) + pad) / Math.abs(y),
         );
         const q = { x: p.x + d * x, y: p.y + d * y };
-        if ((observers.get(a.waves) ?? [p]).some((o) => visible(o, q, r + 39)))
+        if ((observers.get(a.waves) ?? [p]).some((o) => visible(o, q, r + 39))) continue;
+        if (a.world && (!isWalkable(a.world, q) || bridgeTarget(a.world, q, p) !== p))
             continue;
-        if (
-            a.world &&
-            (!isWalkable(a.world, q) || bridgeTarget(a.world, q, p) !== p)
-        )
-            continue;
-        if (a.enemies.some((e) => Math.hypot(q.x - e.x, q.y - e.y) < 23))
-            continue;
+        if (a.enemies.some((e) => Math.hypot(q.x - e.x, q.y - e.y) < 23)) continue;
         return q;
     }
 }
 // 只用本波在场和待入场的怪物计算本波配额。
 function currentCount(a: Arena) {
     let count = 0;
-    for (const e of a.enemies)
-        if (e.hp > 0 && (e.bornWave ?? a.wave) === a.wave) count++;
-    if (a.waves.waiting)
-        for (const e of a.waves.waiting)
-            if (e.bornWave === a.wave) count++;
+    for (const e of a.enemies) if (e.hp > 0 && (e.bornWave ?? a.wave) === a.wave) count++;
+    if (a.waves.waiting) for (const e of a.waves.waiting) if (e.bornWave === a.wave) count++;
     return count;
 }
 
@@ -257,12 +254,9 @@ function spawn(a: Arena, first: boolean, allies: number, part: 0 | 1 | 2 = 0) {
     const trait = regionTrait(biome);
     const rotation =
         C.rotations[
-            Math.min(
-                C.rotations.length - 1,
-                density - 1 - Math.floor(density / C.bossEvery),
-            )
+            Math.min(C.rotations.length - 1, density - 1 - Math.floor(density / C.bossEvery))
         ];
-    const cadenceRatio = cadence(density) / C.cadence[0].ms;
+    const cadenceRatio = cadence(density, s.combatVersion) / K.batchBase;
     const outer = pressure > 0;
     let occupied = currentCount(a);
     const cleared =
@@ -275,8 +269,7 @@ function spawn(a: Arena, first: boolean, allies: number, part: 0 | 1 | 2 = 0) {
     const allowance = outer
         ? Math.min(
               C.growth.outerExtraLimit,
-              (1 + Math.floor(elapsed / C.growth.outerBudgetMs)) *
-                  C.growth.outerExtraBatch,
+              (1 + Math.floor(elapsed / C.growth.outerBudgetMs)) * C.growth.outerExtraBatch,
           )
         : C.extraLimit;
     const remaining = allowance - (s.extrasSent ?? 0);
@@ -293,9 +286,7 @@ function spawn(a: Arena, first: boolean, allies: number, part: 0 | 1 | 2 = 0) {
                   Math.round(
                       (first
                           ? C.initial + Math.floor((density - 1) * 1.6)
-                          : Math.ceil(
-                                (4 + Math.floor(density * 0.65)) * cadenceRatio,
-                            )) *
+                          : Math.ceil((4 + Math.floor(density * 0.65)) * cadenceRatio)) *
                           (1 + C.party.amount * allies),
                   ) + extra,
               );
@@ -304,7 +295,9 @@ function spawn(a: Arena, first: boolean, allies: number, part: 0 | 1 | 2 = 0) {
         s.phase === 'fight' &&
         elapsed >= (s.nextAffixAt ?? 0) &&
         !a.enemies.some((e) => e.affix && e.hp > 0);
-    let rangedCount = a.enemies.filter(e => e.hp > 0 && (e.ranged || e.kind === 'spark')).length;
+    let rangedCount = a.enemies.filter(
+        (e) => e.hp > 0 && (e.ranged || e.kind === 'spark'),
+    ).length;
     const batch = s.batch;
     const offset = batch * 2.39996 + w * 0.52;
     if (part === 1) s.splitSize = count;
@@ -314,15 +307,12 @@ function spawn(a: Arena, first: boolean, allies: number, part: 0 | 1 | 2 = 0) {
     }
     for (
         let i = part === 2 ? 1 : 0;
-        i < count &&
-        (occupied < C.waveLimit ||
-            (first && i === 0 && s.phase === 'boss'));
+        i < count && (occupied < C.waveLimit || (first && i === 0 && s.phase === 'boss'));
         i += part ? 2 : 1
     ) {
         const id = ++s.serial;
         const boss = s.phase === 'boss' && first && i === 0;
-        const variant =
-            trait && !boss && i % trait.stride === 0 ? biome : undefined;
+        const variant = trait && !boss && i % trait.stride === 0 ? biome : undefined;
         let kind =
             variant && trait
                 ? trait.kind
@@ -330,20 +320,11 @@ function spawn(a: Arena, first: boolean, allies: number, part: 0 | 1 | 2 = 0) {
                   ? C.leaders[(w / C.bossEvery - 1) % C.leaders.length]
                   : rotation[(id - 1) % rotation.length];
         const elite =
-            boss ||
-            kind === 'guard' ||
-            (density >= ELITES.firstWave && id % 13 === 0);
+            boss || kind === 'guard' || (density >= ELITES.firstWave && id % 13 === 0);
         // 只给已有的普通近战精英附加招式，保留区域与首领机制。
         let affix: Affix | undefined;
-        if (
-            available &&
-            elite &&
-            !variant &&
-            kind !== 'spark' &&
-            kind !== 'ram'
-        ) {
-            const index =
-                density - ELITES.firstWave - Math.floor(w / C.bossEvery);
+        if (available && elite && !variant && kind !== 'spark' && kind !== 'ram') {
+            const index = density - ELITES.firstWave - Math.floor(w / C.bossEvery);
             affix = ELITES.rotation[index % ELITES.rotation.length];
             s.nextAffixAt = elapsed + ELITES.spacingMs;
             available = false;
@@ -384,8 +365,7 @@ function spawn(a: Arena, first: boolean, allies: number, part: 0 | 1 | 2 = 0) {
         const angle = flank
             ? offset + lane * Math.PI + spread * (i / count - 0.5)
             : offset + (Math.PI * 2 * i) / count;
-        const intro =
-            first && w === 1 && !s.zone && !pressure && id <= C.initial;
+        const intro = first && w === 1 && !s.zone && !pressure && id <= C.initial;
         const native = !elite && (intro || id % 10 < NATIVE_PERCENT / 10);
         const point = intro
             ? ring(p, offset + (Math.PI * 2 * i) / count, a.world)
@@ -458,7 +438,7 @@ export function normalizeLegacyWaves(a: Arena) {
 }
 function rest(a: Arena) {
     a.waves.phase = 'rest';
-    a.waves.left = C.restMs;
+    a.waves.left = a.waves.combatVersion && a.wave % C.bossEvery ? K.rest : C.restMs;
     // 波间只暂停增援，存活怪物、已锁定的攻击和弹道照常推进。
 }
 function schedule(a: Arena, ms: number, allies: number) {
@@ -475,6 +455,7 @@ function schedule(a: Arena, ms: number, allies: number) {
         if (s.left <= 0) {
             for (const e of a.enemies) e.bornWave ??= a.wave;
             a.wave++;
+            s.combatVersion = K.version;
             s.wave = a.wave;
             s.batch = 0;
             delete s.splitSize;
@@ -491,7 +472,7 @@ function schedule(a: Arena, ms: number, allies: number) {
         return;
     }
     if (ms > 0 && s.waiting?.length) admit(a);
-    const interval = cadence(a.wave + (s.pressure ?? 0));
+    const interval = cadence(a.wave + (s.pressure ?? 0), s.combatVersion);
     const elapsed = C.fightMs - s.left;
     // 出生区首波保留完整开场和首次增援，外圈直接沿用对应密度的错峰规则。
     const stagger = (a.wave >= 2 || !!s.pressure) && interval >= C.staggerMinMs;
@@ -515,14 +496,9 @@ function schedule(a: Arena, ms: number, allies: number) {
         else {
             const cleared =
                 a.wave === 1 && !s.pressure
-                    ? a.enemies.length <= C.introThinAt &&
-                      s.batch >= C.introFullBatches
+                    ? a.enemies.length <= C.introThinAt && s.batch >= C.introFullBatches
                     : !currentCount(a);
-            if (
-                (stagger || cleared) &&
-                !s.splitSize &&
-                elapsed >= due - interval / 2
-            )
+            if ((stagger || cleared) && !s.splitSize && elapsed >= due - interval / 2)
                 spawn(a, false, allies, 1);
             break;
         }
@@ -540,8 +516,7 @@ function chase(
     if (d <= stop) return;
     if (world) {
         // 过桥中线后仍须走到原定桥头。此时按同岸直追会从侧面撞上河岸。
-        if (e.via && Math.hypot(e.x - e.via.x, e.y - e.via.y) < 5)
-            e.via = undefined;
+        if (e.via && Math.hypot(e.x - e.via.x, e.y - e.via.y) < 5) e.via = undefined;
         const target = e.via ?? bridgeTarget(world, e, p);
         if (target !== p) {
             e.via = target;
@@ -570,14 +545,20 @@ function chase(
     e.y += (p.y - e.y) * k;
 }
 // 固定目标点。冲刺提前 200 ms 发动，玩家看到预警后可走出终点圈。
-function resolve(e: Enemy, ms: number, world?: WorldState) {
+function resolve(e: Enemy, ms: number, players: Point[], world?: WorldState) {
     const mark = e.warning!;
     if (mark.type === 'dash' && mark.left <= 200) {
+        const x = e.x,
+            y = e.y;
         const k = Math.min(1, ms / mark.left);
         if (world) moveActor(world, e, (mark.x - e.x) * k, (mark.y - e.y) * k);
         else {
             e.x += (mark.x - e.x) * k;
             e.y += (mark.y - e.y) * k;
+        }
+        if (constrain(e, x, y, players, world)) {
+            mark.x = e.x;
+            mark.y = e.y;
         }
     }
     mark.left -= ms;
@@ -586,25 +567,16 @@ function resolve(e: Enemy, ms: number, world?: WorldState) {
     return mark;
 }
 function inWarning(e: Enemy, p: Point, mark: NonNullable<Enemy['warning']>) {
-    if (mark.type === 'dash' && Math.hypot(e.x - p.x, e.y - p.y) > mark.radius)
-        return false;
+    if (mark.type === 'dash' && Math.hypot(e.x - p.x, e.y - p.y) > mark.radius) return false;
     return (
         Math.hypot(p.x - mark.x, p.y - mark.y) <= mark.radius ||
-        !!mark.extras?.some(
-            (q) => Math.hypot(q.x - p.x, q.y - p.y) <= mark.radius,
-        )
+        !!mark.extras?.some((q) => Math.hypot(q.x - p.x, q.y - p.y) <= mark.radius)
     );
 }
 
 // 首领半血立即换阶段。已经展示的范围和落点不变，旧招结束后留出收招时间。
 export function enterRage(e: Enemy) {
-    if (
-        !e.boss ||
-        e.enraged ||
-        e.hp <= 0 ||
-        e.hp * 10000 > e.max * C.rage.hpThreshold
-    )
-        return;
+    if (!e.boss || e.enraged || e.hp <= 0 || e.hp * 10000 > e.max * C.rage.hpThreshold) return;
     e.enraged = true;
     e.cooldown = e.warning
         ? e.warning.left + C.rage.recoveryMs
@@ -618,9 +590,7 @@ function bossPattern(e: Enemy, mark: NonNullable<Enemy['warning']>) {
     if (mark.type === 'slam') return;
     const line = mark.type === 'fault';
     const count = line ? 2 : e.enraged ? 4 : 2;
-    const angle =
-        (line ? Math.atan2(mark.y - e.y, mark.x - e.x) : 0) +
-        (turn * Math.PI) / 4;
+    const angle = (line ? Math.atan2(mark.y - e.y, mark.x - e.x) : 0) + (turn * Math.PI) / 4;
     const r = line ? mark.radius * 1.6 : 115;
     mark.extras = Array.from({ length: count }, (_, i) => {
         const a = angle + (2 * Math.PI * i) / count;
@@ -639,7 +609,7 @@ export function stepTeamWaves(
     players: Point[],
     sources?: Enemy[],
     watchers = players,
-    members?: readonly { level: number }[],
+    members?: readonly { level: number; combatSeat?: number }[],
 ) {
     // 逐个玩家记录结算采用的最大伤害来源。同额时保留先命中者。
     if (sources) sources.length = 0;
@@ -647,16 +617,16 @@ export function stepTeamWaves(
     if (!players.length) return damage;
     let allies = -1;
     for (const p of players)
-        if (Math.hypot(p.x - a.player.x, p.y - a.player.y) <= C.party.radius)
-            allies++;
+        if (Math.hypot(p.x - a.player.x, p.y - a.player.y) <= C.party.radius) allies++;
     observers.set(a.waves, watchers);
     schedule(a, ms, Math.max(0, allies));
     if (ms === 0) return damage;
-    const shots = a.waves.shots ??= [];
+    const shots = (a.waves.shots ??= []);
     if (shots.length) fly(shots, players, ms, damage, sources);
-    const goals = a.wave > 1
-        ? planPursuit(a.waves, a.enemies, players, ms, a.world, members, a.level)
-        : undefined;
+    const goals =
+        a.wave > 1
+            ? planPursuit(a.waves, a.enemies, players, ms, a.world, members, a.level)
+            : undefined;
     let charging = 0;
     for (const e of a.enemies) {
         if (e.retire !== undefined) delete e.retire;
@@ -666,232 +636,331 @@ export function stepTeamWaves(
         }
         if (e.cast && e.hp > 0) charging++;
     }
+    const starts = (a.waves.starts ??= {});
+    const active: Record<number, number> = {};
+    for (const id in starts) starts[+id] = Math.max(0, starts[+id] - ms);
+    for (const e of a.enemies)
+        if (e.hp > 0 && e.swing) active[e.swing.target] = (active[e.swing.target] ?? 0) + 1;
     let marks = charging;
     for (const e of a.enemies) if (e.warning && e.hp > 0) marks++;
     for (const e of a.enemies) {
         if (e.hp <= 0) continue;
-        const k = species(e),
-            trait = traitOf(e),
-            spec = enemySpec(e);
-        let target = 0,
-            d = Infinity;
-        for (let i = 0; i < players.length; i++) {
-            const candidate = players[i];
-            const dist = Math.hypot(candidate.x - e.x, candidate.y - e.y);
-            if (dist < d) {
-                target = i;
-                d = dist;
-            }
-        }
-        const p = players[target];
-        if (e.strike && (e.strike.left -= ms) <= 0) delete e.strike;
-        const slowed = Math.min(ms, e.slowMs ?? 0);
-        const frozen = Math.min(ms, e.freezeMs ?? 0);
-        if (frozen) e.freezeMs = (e.freezeMs ?? 0) - frozen;
-        if (slowed) e.slowMs = (e.slowMs ?? 0) - slowed;
-        e.flash = Math.max(0, e.flash - ms);
-        e.cooldown = Math.max(0, e.cooldown - ms);
-        if ((e.stalled ?? 0) > 650) {
-            delete e.via;
-            e.stalled = 0;
-        }
-        e.age = (e.age ?? 5000) + ms;
-        if (
-            !e.warning &&
-            e.arrival &&
-            (!e.elite || players.some((o) => visible(o, e, 10)))
-        ) {
-            e.arrival = Math.max(0, e.arrival - ms);
-            continue;
-        }
-        if (!e.warning && e.arrival && e.elite) {
-            chase(
-                e,
-                p,
-                d,
-                Math.min(145, spec.speed * 2.8),
-                30,
-                ms - frozen,
-                a.world,
-            );
-            continue;
-        }
-        if (!e.warning && !e.boss) {
-            if (e.native && e.age < 1150 && d > 185 && e.hp === e.max) {
-                const t = e.age * 0.003 + e.id;
-                if (a.world)
-                    moveActor(
-                        a.world,
-                        e,
-                        ms * 0.013 * Math.cos(t),
-                        ms * 0.013 * Math.sin(t),
-                    );
-                continue;
-            }
-        }
-        if (trait?.kind === 'shell' && !e.restored && e.hp * 2 <= e.max) {
-            e.hp = Math.min(
-                e.max,
-                e.hp + Math.ceil((e.max * trait.heal) / 10000),
-            );
-            e.restored = true;
-        }
-        const scale =
-            trait?.kind === 'sprinter' && d > trait.burstRange
-                ? trait.burstSpeed / 10000
-                : trait?.kind === 'guard' && e.hp * 2 <= e.max
-                  ? trait.rageSpeed / 10000
-                  : 1;
-        const speed = Math.min(
-            128,
-            spec.speed *
-                scale *
-                (1 + 0.027 * ((e.bornWave ?? a.wave) - 1)) *
-                (e.elite ? 1.08 : 1),
-        );
-        const attack = Math.round(
-            spec.attack *
-                (1 + 0.04 * ((e.bornWave ?? a.wave) - 1) + 0.11 * Math.sqrt(e.depth)) *
-                (e.elite && !e.boss ? 1.3 : 1),
-        );
-        if (e.ranged) {
-            const shot = RANGED[e.ranged];
-            const seen = visible(p, e, -14);
-            if (e.cast) {
-                if (!seen) {
-                    delete e.cast;
-                } else if ((e.cast.left -= ms - frozen) <= 0) {
-                    release(shots, e, e.cast.angle, attack);
-                    delete e.cast;
-                    e.cooldown = shot.interval;
+        constrain(e, e.x, e.y, players, a.world);
+        const oldX = e.x,
+            oldY = e.y;
+        try {
+            const k = species(e),
+                trait = traitOf(e),
+                spec = enemySpec(e);
+            let target = 0,
+                d = Infinity;
+            for (let i = 0; i < players.length; i++) {
+                const candidate = players[i];
+                const dist = Math.hypot(candidate.x - e.x, candidate.y - e.y);
+                if (dist < d) {
+                    target = i;
+                    d = dist;
                 }
+            }
+            const p = players[target];
+            if (e.strike && (e.strike.left -= ms) <= 0) delete e.strike;
+            const slowed = Math.min(ms, e.slowMs ?? 0);
+            const frozen = Math.min(ms, e.freezeMs ?? 0);
+            if (frozen) e.freezeMs = (e.freezeMs ?? 0) - frozen;
+            if (slowed) e.slowMs = (e.slowMs ?? 0) - slowed;
+            e.flash = Math.max(0, e.flash - ms);
+            e.cooldown = Math.max(0, e.cooldown - ms);
+            if (e.basic) e.basic = Math.max(0, e.basic - ms);
+            if (e.recovery) e.recovery = Math.max(0, e.recovery - ms);
+            if (e.resist) e.resist = Math.max(0, e.resist - ms);
+            if (e.stun) {
+                e.stun = Math.max(0, e.stun - ms);
+                if (!e.stun) e.resist = K.immune;
                 continue;
             }
-            if (seen && d <= RANGED.range && !e.cooldown && !frozen &&
-                charging < RANGED.charging && marks < C.warningLimit &&
-                shots.length + shot.spread.length <= RANGED.cap) {
-                e.cast = {angle: Math.atan2(p.y - e.y,p.x - e.x), left: shot.cast};
-                charging++;
-                marks++;
+            if ((e.stalled ?? 0) > 650) {
+                delete e.via;
+                e.stalled = 0;
+            }
+            e.age = (e.age ?? 5000) + ms;
+            if (
+                !e.warning &&
+                e.arrival &&
+                (!e.elite || players.some((o) => visible(o, e, 10)))
+            ) {
+                e.arrival = Math.max(0, e.arrival - ms);
                 continue;
             }
-            chase(e,p,d,d > RANGED.range ? Math.min(155,speed * 2.9) : speed,
-                seen ? RANGED.stop : 26, ms - frozen - Math.max(0,slowed-frozen)*SKILLS.slowRate/10000,a.world);
-            continue;
-        }
-        if (e.boss) enterRage(e);
-        if (e.warning) {
-            const mark = resolve(e, ms, a.world);
-            if (mark) {
-                const at = mark.type === 'dash' ? e : mark;
-                e.strike = {
-                    x: at.x,
-                    y: at.y,
-                    type: mark.type,
-                    left: 240,
-                    extras: mark.extras,
-                    powered: mark.powered,
-                };
-                for (let i = 0; i < players.length; i++) {
-                    if (attack > damage[i] && inWarning(e, players[i], mark)) {
-                        damage[i] = attack;
+            if (!e.warning && e.arrival && e.elite) {
+                chase(e, p, d, Math.min(145, spec.speed * 2.8), 30, ms - frozen, a.world);
+                continue;
+            }
+            if (!e.warning && !e.boss) {
+                if (e.native && e.age < 1150 && d > 185 && e.hp === e.max) {
+                    const t = e.age * 0.003 + e.id;
+                    if (a.world)
+                        moveActor(
+                            a.world,
+                            e,
+                            ms * 0.013 * Math.cos(t),
+                            ms * 0.013 * Math.sin(t),
+                        );
+                    continue;
+                }
+            }
+            if (trait?.kind === 'shell' && !e.restored && e.hp * 2 <= e.max) {
+                e.hp = Math.min(e.max, e.hp + Math.ceil((e.max * trait.heal) / 10000));
+                e.restored = true;
+            }
+            const scale =
+                trait?.kind === 'sprinter' && d > trait.burstRange
+                    ? trait.burstSpeed / 10000
+                    : trait?.kind === 'guard' && e.hp * 2 <= e.max
+                      ? trait.rageSpeed / 10000
+                      : 1;
+            const speed = Math.min(
+                128,
+                spec.speed *
+                    scale *
+                    (1 + 0.027 * ((e.bornWave ?? a.wave) - 1)) *
+                    (e.elite ? 1.08 : 1),
+            );
+            const baseAttack = Math.round(
+                spec.attack *
+                    (1 + 0.04 * ((e.bornWave ?? a.wave) - 1) + 0.11 * Math.sqrt(e.depth)) *
+                    (e.elite && !e.boss ? 1.3 : 1),
+            );
+            const heavy =
+                !trait && !e.affix && !e.elite && !e.boss && !e.ranged
+                    ? k === 'jelly' && a.wave >= K.bounce.wave
+                        ? K.bounce
+                        : k === 'shell' && a.wave >= K.crush.wave
+                          ? K.crush
+                          : undefined
+                    : undefined;
+            const attack = heavy ? Math.round((baseAttack * heavy.power) / 10000) : baseAttack;
+            const basic =
+                k === 'ram'
+                    ? K.ram
+                    : k === 'spark'
+                      ? K.spark
+                      : k === 'shell'
+                        ? K.shell
+                        : K.light;
+            const reach = body(e) + K.hero + K.reach;
+            if (e.swing) {
+                const swing = e.swing;
+                if ((swing.left -= ms - frozen) <= 0) {
+                    delete e.swing;
+                    e.recovery = K.recovery;
+                    const i = players.findIndex(
+                        (_, j) => (members?.[j]?.combatSeat ?? j) === swing.target,
+                    );
+                    if (i < 0) continue;
+                    const q = players[i],
+                        dx = q.x - e.x,
+                        dy = q.y - e.y;
+                    e.strike = {
+                        x: e.x + reach * Math.cos(swing.angle),
+                        y: e.y + reach * Math.sin(swing.angle),
+                        type: 'touch',
+                        left: 240,
+                    };
+                    if (
+                        Math.hypot(dx, dy) > reach + 1e-6 ||
+                        Math.cos(Math.atan2(dy, dx) - swing.angle) < Math.cos(K.halfArc)
+                    )
+                        continue;
+                    if (a.world) {
+                        let clear = true;
+                        for (let j = 1; j < 12; j++)
+                            if (
+                                !isWalkable(a.world, {
+                                    x: e.x + (dx * j) / 12,
+                                    y: e.y + (dy * j) / 12,
+                                })
+                            ) {
+                                clear = false;
+                                break;
+                            }
+                        if (!clear) continue;
+                    }
+                    e.strike.x = q.x;
+                    e.strike.y = q.y;
+                    const value = Math.round((baseAttack * basic.power) / 10000);
+                    if (value > damage[i]) {
+                        damage[i] = value;
                         if (sources) sources[i] = e;
                     }
                 }
+                continue;
             }
-            continue;
-        }
+            if (e.ranged) {
+                const shot = RANGED[e.ranged];
+                const seen = visible(p, e, -14);
+                if (e.cast) {
+                    if (!seen) {
+                        delete e.cast;
+                    } else if ((e.cast.left -= ms - frozen) <= 0) {
+                        release(shots, e, e.cast.angle, attack);
+                        delete e.cast;
+                        e.cooldown = shot.interval;
+                    }
+                    continue;
+                }
+                if (
+                    seen &&
+                    d <= RANGED.range &&
+                    !e.cooldown &&
+                    !frozen &&
+                    charging < RANGED.charging &&
+                    marks < C.warningLimit &&
+                    shots.length + shot.spread.length <= RANGED.cap
+                ) {
+                    e.cast = { angle: Math.atan2(p.y - e.y, p.x - e.x), left: shot.cast };
+                    charging++;
+                    marks++;
+                    continue;
+                }
+                chase(
+                    e,
+                    p,
+                    d,
+                    d > RANGED.range ? Math.min(155, speed * 2.9) : speed,
+                    seen ? RANGED.stop : 26,
+                    ms - frozen - (Math.max(0, slowed - frozen) * SKILLS.slowRate) / 10000,
+                    a.world,
+                );
+                continue;
+            }
+            if (e.boss) enterRage(e);
+            if (e.warning) {
+                const mark = resolve(e, ms, players, a.world);
+                if (mark) {
+                    if (!e.boss && !e.followUp) e.recovery = K.recovery;
+                    const at = mark.type === 'dash' ? e : mark;
+                    e.strike = {
+                        x: at.x,
+                        y: at.y,
+                        type: mark.type,
+                        left: 240,
+                        extras: mark.extras,
+                        powered: mark.powered,
+                    };
+                    for (let i = 0; i < players.length; i++) {
+                        if (attack > damage[i] && inWarning(e, players[i], mark)) {
+                            damage[i] = attack;
+                            if (sources) sources[i] = e;
+                        }
+                    }
+                }
+                continue;
+            }
 
-        const special =
-            e.affix &&
-            e.elite &&
-            !e.boss &&
-            !trait &&
-            Object.hasOwn(ELITES.moves, e.affix)
-                ? ELITES.moves[e.affix]
-                : null;
-        const pattern =
-            special ??
-            (trait && 'pattern' in trait
-                ? trait.pattern
-                : k === 'spark' ||
-                    k === 'ram' ||
-                    k === 'king' ||
-                    k === 'elder' ||
-                    k === 'queen'
-                  ? C.attacks[k]
-                  : null);
-        if (
-            pattern &&
-            d <= pattern.range &&
-            !e.cooldown &&
-            marks < C.warningLimit
-        ) {
-            e.warning = {
-                x: trait?.kind === 'jelly' ? e.x : p.x,
-                y: trait?.kind === 'jelly' ? e.y : p.y,
-                total: pattern.warning,
-                left: pattern.warning,
-                radius: pattern.radius + (e.enraged ? C.rage.radiusBonus : 0),
-                type: pattern.type,
-            };
-            if (e.boss) {
-                e.warning.powered = !!e.enraged;
-                bossPattern(e, e.warning);
+            const special =
+                e.affix && e.elite && !e.boss && !trait && Object.hasOwn(ELITES.moves, e.affix)
+                    ? ELITES.moves[e.affix]
+                    : null;
+            const pattern =
+                (heavy
+                    ? { ...heavy, range: heavy.radius, type: 'slam' as const }
+                    : undefined) ??
+                special ??
+                (trait && 'pattern' in trait
+                    ? trait.pattern
+                    : k === 'spark' ||
+                        k === 'ram' ||
+                        k === 'king' ||
+                        k === 'elder' ||
+                        k === 'queen'
+                      ? C.attacks[k]
+                      : null);
+            if (
+                pattern &&
+                !frozen &&
+                !e.recovery &&
+                d <= pattern.range &&
+                !e.cooldown &&
+                marks < C.warningLimit
+            ) {
+                e.warning = {
+                    x: heavy || trait?.kind === 'jelly' ? e.x : p.x,
+                    y: heavy || trait?.kind === 'jelly' ? e.y : p.y,
+                    total: pattern.warning,
+                    left: pattern.warning,
+                    radius: pattern.radius + (e.enraged ? C.rage.radiusBonus : 0),
+                    type: pattern.type,
+                };
+                if (e.boss) {
+                    e.warning.powered = !!e.enraged;
+                    bossPattern(e, e.warning);
+                }
+                if (special === ELITES.moves.twin) {
+                    // 与追击方向垂直，朝向一经锁定就不再随玩家移动。
+                    const side = (e.id % 2 ? 1 : -1) * ELITES.moves.twin.offset;
+                    e.warning.extras = [
+                        {
+                            x: p.x - (d ? (p.y - e.y) / d : 0) * side,
+                            y: p.y + (d ? (p.x - e.x) / d : 1) * side,
+                        },
+                    ];
+                }
+                e.cooldown = e.enraged
+                    ? Math.round((pattern.interval * C.rage.intervalScale) / 10000)
+                    : pattern.interval;
+                if (trait?.kind === 'ram') {
+                    e.followUp = !e.followUp;
+                    if (e.followUp) e.cooldown = trait.followUp;
+                }
+                marks++;
+                continue;
             }
-            if (special === ELITES.moves.twin) {
-                // 与追击方向垂直，朝向一经锁定就不再随玩家移动。
-                const side = (e.id % 2 ? 1 : -1) * ELITES.moves.twin.offset;
-                e.warning.extras = [
-                    {
-                        x: p.x - (d ? (p.y - e.y) / d : 0) * side,
-                        y: p.y + (d ? (p.x - e.x) / d : 1) * side,
-                    },
-                ];
+            const stop = Math.max(body(e) + K.hero, k === 'spark' ? 110 : e.boss ? 45 : 26);
+            const goal = goals?.get(e);
+            const aim =
+                goal?.target === p && d > 40 && !e.via && !e.stalled && !e.strike ? goal : p;
+            chase(
+                e,
+                aim,
+                aim === p ? d : Math.hypot(aim.x - e.x, aim.y - e.y),
+                d > 155 ? Math.min(155, speed * 2.9) : speed,
+                aim === p ? stop : 0,
+                ms - frozen - (Math.max(0, slowed - frozen) * SKILLS.slowRate) / 10000,
+                a.world,
+            );
+            const id = members?.[target]?.combatSeat ?? target;
+            if (
+                !e.boss &&
+                !e.followUp &&
+                !e.basic &&
+                !e.recovery &&
+                !frozen &&
+                !starts[id] &&
+                (active[id] ?? 0) < K.simultaneous &&
+                Math.hypot(e.x - p.x, e.y - p.y) <= reach
+            ) {
+                e.swing = {
+                    target: id,
+                    angle: Math.atan2(p.y - e.y, p.x - e.x),
+                    left: basic.wind,
+                    total: basic.wind,
+                };
+                e.basic = basic.delay;
+                starts[id] = K.gap;
+                active[id] = (active[id] ?? 0) + 1;
             }
-            e.cooldown = e.enraged
-                ? Math.round((pattern.interval * C.rage.intervalScale) / 10000)
-                : pattern.interval;
-            if (trait?.kind === 'ram') {
-                e.followUp = !e.followUp;
-                if (e.followUp) e.cooldown = trait.followUp;
-            }
-            marks++;
-            continue;
-        }
-        const stop = k === 'spark' ? 110 : e.boss ? 45 : 26;
-        const goal = goals?.get(e);
-        const aim = goal?.target === p && d > 40 && !e.via && !e.stalled && !e.strike
-            ? goal : p;
-        chase(
-            e,
-            aim,
-            aim === p ? d : Math.hypot(aim.x - e.x, aim.y - e.y),
-            d > 155 ? Math.min(155, speed * 2.9) : speed,
-            aim === p ? stop : 0,
-            ms -
-                frozen -
-                (Math.max(0, slowed - frozen) * SKILLS.slowRate) / 10000,
-            a.world,
-        );
-        if (
-            !pattern &&
-            !e.cooldown &&
-            (d <= stop || Math.hypot(e.x - p.x, e.y - p.y) <= stop + 1e-8)
-        ) {
-            e.strike = { x: p.x, y: p.y, type: 'touch', left: 240 };
-            e.cooldown = 950;
-            if (attack > damage[target]) {
-                damage[target] = attack;
-                if (sources) sources[target] = e;
-            }
+        } finally {
+            constrain(e, oldX, oldY, players, a.world);
         }
     }
     for (let i = a.enemies.length - 1; i >= 0; i--) {
         const e = a.enemies[i];
         // 与换波无关，只有持续远离所有观察者才回收普通怪。
         if (
-            !e.boss && !e.elite && !e.warning && !e.strike &&
+            !e.boss &&
+            !e.elite &&
+            !e.warning &&
+            !e.strike &&
             (e.age ?? 0) > C.pursuit.minAgeMs &&
             watchers.every(
                 (p) =>
@@ -903,6 +972,6 @@ export function stepTeamWaves(
             if (e.unseenMs > C.pursuit.unseenMs) a.enemies.splice(i, 1);
         } else if (e.unseenMs) e.unseenMs = 0;
     }
-    spreadSwarm(a.enemies, ms, a.world);
+    spreadSwarm(a.enemies, ms, a.world, players);
     return damage;
 }

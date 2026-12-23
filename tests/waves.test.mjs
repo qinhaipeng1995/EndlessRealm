@@ -102,11 +102,11 @@ test('首波六只，两刀基础攻击；清空后分批补怪，满30秒停止
         assert.equal(Math.ceil(e.max / damageToEnemy(e, RULES.attack)), 2);
     }
     a.enemies.length = 0;
-    tick(a, 3399);
+    tick(a, 2749);
     assert.equal(a.enemies.length, 0);
     tick(a, 1);
     assert.equal(a.enemies.length, 4);
-    tick(a, 26600);
+    tick(a, 27250);
     assert.equal(a.waves.phase, 'rest');
     assert.ok(a.enemies.length && a.enemies.every((e) => e.retire === undefined));
     tick(a, WAVES.restMs);
@@ -135,6 +135,8 @@ test('冲锋与远程可躲开；多次攻击同帧只结算最大伤害', () =>
     for (const kind of ['ram', 'spark']) {
         for (const dodge of [true, false]) {
             const a = arena(8);
+            // 单独检验三道技能，避免其余近战怪在技能空档另行挥击。
+            a.enemies.length=3;
             for (const e of a.enemies)
                 Object.assign(e, {
                     kind,
@@ -150,7 +152,7 @@ test('冲锋与远程可躲开；多次攻击同帧只结算最大伤害', () =>
             if (dodge) a.player.x -= 80;
             const expected = Math.round(WAVES.monsters[kind].attack * 1.28);
             assert.equal(tick(a, e.warning.left), dodge ? 0 : expected);
-            if (kind === 'ram') assert.equal(e.x, 195);
+            if (kind === 'ram') assert.equal(e.x, dodge ? 195 : 224);
         }
     }
 });
