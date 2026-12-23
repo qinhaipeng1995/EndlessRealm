@@ -1,5 +1,20 @@
 export const GEAR = {
     version: 1,
+    armor: {
+        cloth: { name: '布甲', attack: 130, defense: 65, hp: 85 },
+        leather: { name: '皮甲', attack: 115, defense: 85, hp: 95 },
+        light: { name: '轻甲', attack: 100, defense: 105, hp: 100 },
+        heavy: { name: '重甲', attack: 85, defense: 130, hp: 120 },
+    },
+    masteryPercent: 5,
+    mastery: {
+        剑士: ['light', 'attack', 'defense'],
+        法师: ['cloth', 'attack'],
+        血怒战士: ['heavy', 'defense', 'hp'],
+        御剑使: ['light', 'attack'],
+        元素术士: ['cloth', 'attack'],
+        星界召唤师: ['leather', 'attack', 'hp'],
+    },
     firstLevel: 3,
     capacity: 40,
     drop: 550,

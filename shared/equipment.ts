@@ -1,7 +1,21 @@
 import { GEAR as C } from '../configs/equipment.ts';
 export type Stat = keyof typeof C.units;
+export type Armor = keyof typeof C.armor;
+const armors = Object.keys(C.armor) as Armor[];
+const proficiency = (job: string) => Object.hasOwn(C.mastery, job)
+    ? C.mastery[job as keyof typeof C.mastery] : undefined;
+export const mastery = (job: string) => proficiency(job)?.[0];
+export const armorName = (armor?: Armor) => armor ? C.armor[armor].name : '';
+export function masteryCount(s: GearState, job: string) {
+    const armor = mastery(job);
+    if (!armor) return 0;
+    return s.items.reduce((n, p) => n + Number(
+        p.armor === armor && s.worn[p.slot] === p.id,
+    ), 0);
+}
 type Stats = Record<Stat, number>;
 export type Piece = {
+    armor?: Armor;
     id: number;
     uid?: string;
     slot: number;
@@ -107,6 +121,8 @@ export function restoreGear(
                     uids.has(p.uid))) ||
             ids.has(p.id) ||
             !valid(p.slot, 7) ||
+            (p.armor !== undefined &&
+                (p.slot < 1 || p.slot > 4 || !armors.includes(p.armor))) ||
             !valid(p.quality, 5) ||
             !valid(p.level) ||
             !valid(p.set, 2) ||
@@ -135,10 +151,11 @@ export function restoreGear(
 export const bagSize = (s: GearState) =>
     s.items.length - s.worn.filter(Boolean).length;
 export const pieceName = (p: Piece) =>
-    C.sets[p.set] + C.pieces[p.slot] + (p.plus ? ' +' + p.plus : '');
+    C.sets[p.set] + (p.armor ? '·' + armorName(p.armor) : '') +
+    C.pieces[p.slot] + (p.plus ? ' +' + p.plus : '');
 export const isMage = (job: string) =>
     ['法师', '元素术士', '星界召唤师'].includes(job);
-// 职业只改变客户端名称和外观，掉落、仓库和战斗沿用同一装备 ID。
+// 职业武器别名不改变装备 ID。
 export function jobName(name: string, job: string) {
     if (!isMage(job)) return name;
     for (const set of C.sets)
@@ -148,7 +165,7 @@ export function jobName(name: string, job: string) {
 export const jobIcon = (slot: number, job: string) =>
     slot === 0 && isMage(job) ? 'staff' : C.icons[slot];
 const blank = (): Stats => ({ attack: 0, defense: 0, hp: 0 });
-export function pieceStats(p: Piece) {
+export function pieceStats(p: Piece, job = '', full = false) {
     const stats = blank();
     stats[C.main[p.slot]] = Math.round(
         ((C.values[p.slot] + Math.floor(p.level / 5)) *
@@ -157,18 +174,57 @@ export function pieceStats(p: Piece) {
             10000,
     );
     stats[p.affix] += C.units[p.affix] * p.amount;
+    if (p.armor) {
+        const ratio = C.armor[p.armor];
+        for (const k of C.affixes) stats[k] = Math.round(stats[k] * ratio[k] / 100);
+    }
     if (p.enchant) stats[p.enchant] += C.cardPower * C.units[p.enchant];
+    // 单件详情展示该件的精通贡献。整套结算在 gearStats 中汇总后再取整。
+    if (job && p.armor) {
+        const bonus = masteryBonus(masteryBase(p, stats, job), full ? 4 : 1);
+        for (const k of C.affixes) stats[k] += bonus[k];
+    }
     return stats;
 }
-export function gearStats(s: GearState) {
+// 仅擅长防具的指定属性参与精通；先排除固定附魔。
+export function masteryBase(p: Piece, part: Stats, job: string) {
+    const spec = proficiency(job);
+    const base = blank();
+    if (spec && spec[0] === p.armor) {
+        for (const k of C.affixes) {
+            if (spec.some((v) => v === k))
+                base[k] = part[k] - (p.enchant === k ? C.cardPower * C.units[k] : 0);
+        }
+    }
+    return base;
+}
+export function masteryBonus(base: Stats, trained: number) {
+    // 逐件 5% 与满四件额外 5% 按相同基数加算，最后取整，避免小额词条逐件丢失。
+    const percent = C.masteryPercent * (trained === 4 ? 2 : 1);
+    const bonus = blank();
+    for (const k of C.affixes) bonus[k] = Math.round(base[k] * percent / 100);
+    return bonus;
+}
+export function gearStats(s: GearState, job = '') {
+    const base = blank();
     const stats = blank(),
         counts = [0, 0, 0];
     for (const p of s.items) {
         if (s.worn[p.slot] !== p.id) continue;
         counts[p.set]++;
         const part = pieceStats(p);
+        if (p.armor) {
+            const trained = masteryBase(p, part, job);
+            for (const k of C.affixes) base[k] += trained[k];
+        }
         for (const k of C.affixes) stats[k] += part[k];
     }
+    const bonus = masteryBonus(base, masteryCount(s, job));
+    for (const k of C.affixes) stats[k] += bonus[k];
+    addSetStats(stats, counts);
+    return stats;
+}
+export function addSetStats(stats: Stats, counts: number[]) {
     for (const n of counts) {
         if (n >= C.setBonus[0]) stats.attack += 4;
         if (n >= C.setBonus[1]) stats.hp += 30;
@@ -207,16 +263,19 @@ export function rollLoot(
         boss ? C.bossFloor : 0,
         C.thresholds.findIndex((value) => value > roll),
     );
+    // 细分原八个等概率区间，原部位与后续随机数序列保持不变。
+    const slotRoll = pick(8 * armors.length);
     const p: Piece = {
         ...first(),
         id: s.next++,
         level,
         quality,
-        slot: pick(8),
+        slot: Math.floor(slotRoll / armors.length),
         set: pick(3),
         affix: C.affixes[pick(3)],
         amount: 1 + pick(quality + 1),
     };
+    if (p.slot >= 1 && p.slot <= 4) p.armor = armors[slotRoll % armors.length];
     return p;
 }
 // 历史一次性发奖接口，只供旧版兼容测试；战斗一律改用 spawnDrops。
@@ -232,14 +291,14 @@ export function awardGear(
     s.items.push(p);
     return pieceName(p);
 }
-export function comparePiece(s: GearState, p: Piece) {
-    const before = gearStats(s);
+export function comparePiece(s: GearState, p: Piece, job = '') {
+    const before = gearStats(s, job);
     const worn = s.worn.slice();
     worn[p.slot] = worn[p.slot] === p.id ? 0 : p.id;
     const items = s.items.some((i) => i.id === p.id)
         ? s.items
         : [...s.items, p];
-    const after = gearStats({ ...s, worn, items });
+    const after = gearStats({ ...s, worn, items }, job);
     return (
         C.affixes
             .filter((k) => before[k] !== after[k])
@@ -293,6 +352,7 @@ export function transact(
             message = p.locked ? '已锁定，禁止分解' : '已解锁，可分解';
             break;
         case 'toggle':
+            if (!worn && level < p.level) return reject('穿戴等级不足');
             if (worn && bagSize(s) >= C.capacity) return reject('背包已满');
             s.worn[p.slot] = worn ? 0 : id;
             break;
@@ -363,9 +423,9 @@ export function transact(
     s.revision++;
     return { ok: true, message };
 }
-export function toggleWeapon(s: GearState) {
+export function toggleWeapon(s: GearState, level: number = C.firstLevel) {
     const id = s.worn[0] || s.items.find((p) => p.slot === 0)?.id;
-    if (id) transact(s, 1, s.revision, id, 'toggle');
+    if (id) transact(s, level, s.revision, id, 'toggle');
 }
 export function salvagePreview(s: GearState) {
     return s.items.filter(

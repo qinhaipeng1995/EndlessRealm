@@ -1,5 +1,7 @@
 # 无尽荒境项目执行规范
 
+2026-12-23　PUB16 已发布 [dev.16.0 公共测试](docs/release_16_0.md)，发布占用解除。接续 build/integration_16_0。保留 ER16-B 手动装备事务、脚底通行与怪群碰撞、地图、地域图鉴、职业试招、队友动作与觉醒、高清调度、RV01 复活保护、HF01 R3 两侧受击闪光和原存档键。
+
 2026-12-23　CB02-PUB [dev.15.9.3](docs/release_15_9_3.md) 已切公共测试，发布占用解除，用户“可以按这个来”批准 CB02-01、02 R1，接续 CB01 四组 R1。隔离 build/integration_15_9_3，从 dev.15.9.2 局部接入碰撞、状态、出招、增援与战斗美术，范围 shared、configs、client、tests、docs、公共构建及 Git。保留 RV01 与 ER16-B 独立候选。
 
 2026-12-23　CB02 由 CB01 会话负责霸体、受击与攻击预警视觉送审。隔离目录 docs/art/cb02，范围 docs/cb02*、docs/dev16.md、CHANGELOG.md，CB01 候选只读。用户要求审图通过后开发、验收、合入公共版并推送 Git，当前不占发布，不涉及 RV01。

@@ -69,8 +69,8 @@ export class Fitting {
                 if (preview) {
                     const worn = inv.worn.slice();
                     worn[preview.slot] = worn[preview.slot] === id ? 0 : id;
-                    this.look = appearance({ ...inv, worn });
-                } else this.look = appearance(inv);
+                    this.look = appearance({ ...inv, worn }, true);
+                } else this.look = appearance(inv, true);
             }
             const side = (wide ? 278 : 185) + 8 * bounce;
             g.translate(195 - side / 2, (wide ? 310 : 238) - side * 0.905);

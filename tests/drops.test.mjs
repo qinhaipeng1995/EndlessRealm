@@ -79,7 +79,11 @@ test('跨区远处地面不执行吸附，不清除装备，换装比较计入�
     const p = nearbyDrops(d, { x: -2000, y: 500 }, 1).find(
         (i) => i.piece,
     ).piece;
-    // 头盔自带攻击词条 +1，与晨风剑组成两件套再加 4。
-    assert.equal(comparePiece(s, p), '攻击 +5 · 生命 +24');
+    // 布甲头盔生命 24 × 85%，攻击词条 +1 与晨风剑组成两件套再加 4。
+    assert.equal(p.armor, 'cloth');
+    assert.equal(comparePiece(s, p), '攻击 +5 · 生命 +20');
+    const legacy = { ...p };
+    delete legacy.armor;
+    assert.equal(comparePiece(s, legacy), '攻击 +5 · 生命 +24');
     assert.equal(nearbyDrops(d, origin, 999999).length, 1000);
 });

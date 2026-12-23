@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { Battle } from '../shared/battle.ts';
 import { ruinAt, ruinStage, ruinTarget, advanceRuin } from '../shared/ruins.ts';
 import { createWorld, regionAt, explore } from '../shared/world.ts';
-import { isWalkable, moveActor } from '../shared/navigation.ts';
+import { playerOpen,isWalkable, movePlayer } from '../shared/navigation.ts';
 import { navigator } from '../shared/route.ts';
 import { mapPins } from '../client/worldMap.ts';
 import {
@@ -103,10 +103,10 @@ test('从出生地按箭头绕障碍过桥完成双向遗迹，全程可行走',
                     dx = t.x - b.player.x,
                     dy = t.y - b.player.y;
                 const f = Math.min(1, 7.9 / Math.hypot(dx, dy));
-                moveActor(w, b.player, dx * f, dy * f);
+                movePlayer(w, b.player, dx * f, dy * f);
                 explore(w, b.player);
                 advanceRuin(b);
-                assert.ok(isWalkable(w, b.player));
+                assert.ok(playerOpen(w, b.player));
             }
             assert.equal(
                 ruinTarget(w, r),

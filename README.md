@@ -2,7 +2,11 @@
 
 [下载御剑使 3D 人物素材](assets/characters/jv01/README.md) · 四套造型，每套含高清、轻量、战斗 GLB 和 Blender 源文件。
 
-当前公共测试版 [dev.15.9.3](docs/release_15_9_3.md) · [下载微信、抖音及本机四人包](releases/dev15.9.3/) · [触控试玩](build/mini/晨曦谷-触控试玩.html) · [荆棘眠花设计审稿](docs/cf02.html)
+当前公共测试版 [dev.16.0](docs/release_16_0.md) · [下载微信、抖音及本机四人包](releases/dev16.0/) · [触控试玩](build/mini/晨曦谷-触控试玩.html) · [荆棘眠花设计审稿](docs/cf02.html)
+
+本次合入装备精通、推荐穿戴与分解、地域图鉴、试招、队友觉醒、地图通行和两侧受击红闪。下载四人包后可直接打开包内 build/mini/mini-wx.html 离线体验。
+
+[复活保护与倒计时](docs/release_15_9_4.md)已接入网页和双端小游戏。保留 [dev.15.9.3 战斗与怪物美术](docs/release_15_9_3.md)及[上一版下载包](releases/dev15.9.3/)。
 
 [披风与肩饰试衣间](build/cape_flow/outfits.html)可勾选待机动效，或点跑动查看披风摆幅。[手机比例截图与验证记录](docs/cape_flow.md)
 

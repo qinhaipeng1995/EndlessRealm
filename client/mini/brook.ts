@@ -10,7 +10,7 @@ import {
 
 type Pen = CanvasRenderingContext2D;
 const PERIOD = 144;
-const HALF_VIEW = 580;
+
 // 与 riverX 的干地、折点对齐。避免斜切后的纹理从源头跨过干地。
 const NORTH = -290;
 const SOUTH = -47;
@@ -35,6 +35,7 @@ export function drawBrook(
     g: Pen,
     b: Battle,
     images: Record<string, HTMLImageElement>,
+    HALF_VIEW = 580,
 ) {
     const {
         player: p,
@@ -91,7 +92,7 @@ export function drawBrook(
         g.save();
         g.translate(x, y);
         g.rotate(Math.atan(bridgeSlope(i, j)));
-        g.drawImage(images.bridge, -77, -77, 154, 154);
+        g.drawImage(images.bridge, -77, -91, 154, 182);
         g.restore();
     }
 }

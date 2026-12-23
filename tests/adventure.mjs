@@ -48,9 +48,9 @@ try {
     await p.locator('[data-do="exit"]').tap();
     await p.locator('#bag').tap();
     const before = await p.locator('.gear-box header span').innerText();
-    await p.getByText('批量分解').tap();
+    await p.getByRole('button', {name:'快捷分解'}).tap();
     await p.getByText('取消').tap();
-    await p.getByText('批量分解').tap();
+    await p.getByRole('button', {name:'快捷分解'}).tap();
     await p.getByText('确认分解').tap();
     await p.getByText('已分解 3 件装备').waitFor();
     const recycled = await p.evaluate(
@@ -63,7 +63,7 @@ try {
         before.replace(/\s/g, ''),
         String(recycled.gold) + String(recycled.stones - 3),
     );
-    await p.getByRole('button', { name: '更多', exact: true }).tap();
+    await p.getByRole('button', { name: '更多操作', exact: true }).tap();
     await p.getByText('强化', { exact: true }).tap();
     await p.getByText('取消').tap();
     await p.getByRole('button', { name: '返回战斗' }).tap();
@@ -77,7 +77,7 @@ try {
     assert.ok(s.player.x < -650);
     assert.ok(s.inventory.stones >= recycled.stones);
     assert.deepEqual(errors, []);
-    console.log('Edge · 森林、地图、批量分解、强化预览、跨区移动 OK');
+    console.log('Edge · 森林、地图、快捷分解、强化预览、跨区移动 OK');
 } finally {
     await browser.close();
 }

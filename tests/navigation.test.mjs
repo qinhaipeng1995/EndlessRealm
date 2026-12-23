@@ -35,7 +35,7 @@ test('出生地、四向附近道路可用，溪水不可横穿，石桥和木�
             const p = { x: x - 65, y };
             moveActor(world, p, 130, 0);
             assert.ok(isWalkable(world, p));
-            assert.ok(p.x < x);
+            assert.ok(p.x <= riverX(seed,0,p.y)-36);
         }
     }
 });

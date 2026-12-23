@@ -50,6 +50,7 @@ export function vaultPreview(p: Piece): string {
         p.amount,
         p.enchant,
         !!p.locked,
+        ...(p.armor ? [p.armor] : []),
     ]);
 }
 

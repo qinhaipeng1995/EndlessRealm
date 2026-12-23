@@ -1,6 +1,6 @@
 import { CONTACT as C } from '../configs/contact.ts';
 import { WAVES } from '../configs/waves.ts';
-import { moveActor, isWalkable } from './navigation.ts';
+import { moveActor, isWalkable, movePlayer, playerOpen } from './navigation.ts';
 import type { WorldState } from './world.ts';
 import type { Enemy } from './waves.ts';
 
@@ -81,7 +81,7 @@ export function constrain(
 }
 export function landing(world: WorldState, at: Point, enemies: Enemy[], fallback: Point) {
     const free = (q: Point) =>
-        isWalkable(world, q) &&
+        playerOpen(world, q) &&
         enemies.every((e) => !solid(e) || dist(e, q) >= body(e) + C.hero - 1e-6);
     if (free(at)) return at;
     for (let radius = 2; radius <= 180; radius += 2) {
@@ -121,7 +121,7 @@ export function walk(b: Walker, dx: number, dy: number, ms: number) {
             v = dy / n;
         for (let j = 0; j < 3; j++) {
             const q = { x: p.x, y: p.y };
-            moveActor(b.world, q, u, v);
+            movePlayer(b.world, q, u, v);
             u = q.x - p.x;
             v = q.y - p.y;
             let hit: Enemy | undefined,
@@ -136,7 +136,7 @@ export function walk(b: Walker, dx: number, dy: number, ms: number) {
                 }
             }
             const dest = { x: p.x + t * u, y: p.y + t * v };
-            if (!isWalkable(b.world, dest)) break;
+            if (!playerOpen(b.world, dest)) break;
             p.x = dest.x;
             p.y = dest.y;
             if (!hit) break;

@@ -1,4 +1,5 @@
 import {contactCues, compression, contactGround, danger, gild} from '../contact.ts';
+import { drawProtection, drawProtectionEdges } from '../protection.ts';
 import {hasCape} from '../cape.ts';
 import { drawShooter, drawVolley } from '../ranged.ts';
 import { anchors as stateAnchors } from './heroPose.ts';
@@ -33,7 +34,7 @@ import { drawStarPets, drawStarShot } from './starArt.ts';
 import { drawSites } from './guide.ts';
 import type { Battle, Point } from '../../shared/battle.ts';
 import { CHUNK_SIZE, regionAt, centerOf } from '../../shared/world.ts';
-import { GRID, propAt, riverIndex, riverX } from '../../shared/navigation.ts';
+import { surface, FOOT, GRID, propAt, riverIndex, riverX } from '../../shared/navigation.ts';
 import { drawLandmarks } from './landmarkArt.ts';
 import { drawBrook } from './brook.ts';
 import { drawRoad } from './road.ts';
@@ -75,24 +76,32 @@ function label(g: Pen, x: number, y: number, text: string, c = '#fff') {
     g.fillStyle = c;
     g.fillText(text, x, y);
 }
-function ground(g: Pen, b: Battle, images: Atlas) {
+function ground(
+    g: Pen,
+    b: Battle,
+    images: Atlas,
+    half: number,
+    quiet: boolean,
+) {
+    const rows = Math.ceil((half + 260) / CHUNK_SIZE);
+    const range = Math.ceil((half + 140) / GRID);
     const p = b.player,
         w = b.world,
         { cx, cy } = regionAt(w, p);
-    for (let i = cx - 1; i <= cx + 1; i++)
-        for (let j = cy - 2; j <= cy + 2; j++) {
+    for (let i = cx - 2; i <= cx + 2; i++)
+        for (let j = cy - rows; j <= cy + rows; j++) {
             const q = centerOf(i, j),
                 x = q.x - CHUNK_SIZE / 2,
                 y = q.y - CHUNK_SIZE / 2;
-            if (Math.abs(q.x - p.x) > 405 || Math.abs(q.y - p.y) > 715)
+            if (Math.abs(q.x - p.x) > 405 || Math.abs(q.y - p.y) > half + 200)
                 continue;
             g.drawImage(images.turf, x, y, CHUNK_SIZE + 1, CHUNK_SIZE + 1);
         }
     // 先铺连续草地，再按固定世界顺序叠放边缘渐隐的外圈纹理，避免跨区时闪烁。
-    for (let i = cx - 1; i <= cx + 1; i++)
-        for (let j = cy - 2; j <= cy + 2; j++) {
+    for (let i = cx - 2; i <= cx + 2; i++)
+        for (let j = cy - rows; j <= cy + rows; j++) {
             const q = centerOf(i, j);
-            if (Math.abs(q.x - p.x) > 550 || Math.abs(q.y - p.y) > 835)
+            if (Math.abs(q.x - p.x) > 550 || Math.abs(q.y - p.y) > half + 262)
                 continue;
             const tile = regionAt(w, q).index - 1;
             if (tile < 0) continue;
@@ -108,13 +117,13 @@ function ground(g: Pen, b: Battle, images: Atlas) {
                 520,
             );
         }
-    drawRoad(g, b, images);
-    drawBrook(g, b, images);
-    if (Math.abs(p.x - 195) < 422 && Math.abs(p.y - 345) < 900)
+    drawRoad(g, b, images, half + 90);
+    drawBrook(g, b, images, half + 90);
+    if (Math.abs(p.x - 195) < 422 && Math.abs(p.y - 345) < half + 370)
         g.drawImage(images.meadow, -17, -19, 424, 730);
     const col = Math.floor(p.x / GRID),
         row = Math.floor(p.y / GRID);
-    for (let j = row - 6; j <= row + 6; j++)
+    for (let j = row - range; j <= row + range; j++)
         for (let k = col - 3; k <= col + 3; k++) {
             const prop = propAt(w, k, j);
             if (!prop) continue;
@@ -127,14 +136,34 @@ function ground(g: Pen, b: Battle, images: Atlas) {
             const art = biomeSprite(w, prop);
             const width = art?.width ?? size;
             g.save();
-            g.translate(x, y);
+            g.translate(x, y + (prop.radius && !art ? size * 0.12 : 0));
             // 玩家在树后时平滑淡化树冠，实体障碍的树根与接触阴影仍可见。
             const overlap = Math.min(
                 width * 0.5 + 12 - Math.abs(x - p.x),
                 y - p.y + 5,
                 (art?.height ?? size) + 40 - (y - p.y),
             );
-            const fade = 1 - 0.74 * Math.max(0, Math.min(1, overlap / 19));
+            let cover = Math.max(0, Math.min(1, overlap / 22));
+            if (prop.radius && !quiet)
+                for (const e of b.enemies) {
+                    const d = Math.min(
+                        width * 0.55 + 15 - Math.abs(e.x - x),
+                        y - e.y + 12,
+                        (art?.height ?? size) + 32 - y + e.y,
+                    );
+                    cover = Math.max(cover, Math.min(1, d / 22));
+                }
+            const fade = 1 - 0.74 * cover * cover * (3 - 2 * cover);
+            if (!quiet && (id === 0 || id === 1)) {
+                const touch = Math.max(
+                    0,
+                    1 - Math.hypot(x - p.x, y - p.y - FOOT) / 50,
+                );
+                g.rotate(
+                    0.035 * Math.sin(b.timer * 0.003 + x) +
+                        0.22 * touch * Math.tanh((x - p.x) / 9),
+                );
+            }
             if (!prop.radius) g.globalAlpha *= fade;
             g.save();
             g.translate(-width * 0.08, art ? width * 0.025 : -width * 0.085);
@@ -461,6 +490,8 @@ export function drawField(
     time: number,
     peers?: Peer[],
     showsFull = false,
+    reconnecting = false,
+    half = 520,
 ): void {
     const p = b.player;
     g.save();
@@ -476,7 +507,32 @@ export function drawField(
         );
     observe(b, quiet);
     g.translate(0, beat.camera(b.timer, quiet));
-    ground(g, b, images);
+    ground(g, b, images, half, quiet);
+    if (!quiet) {
+        const y = p.y + FOOT,
+            i = riverIndex(p.x),
+            rx = riverX(b.world.seed, i, y);
+        if (Math.abs(rx - p.x) < 80 && surface(b.world, p.x, y) !== 3) {
+            g.save();
+            g.strokeStyle = '#d4ffff';
+            for (let j = 0; j < 3; j++) {
+                const phase = (time / 1200 + j / 3) % 1;
+                g.globalAlpha = 0.65 * (1 - phase);
+                g.beginPath();
+                g.ellipse(
+                    rx + Math.sign(p.x - rx) * 26,
+                    y,
+                    4 + phase * 10,
+                    2 + phase * 4,
+                    0,
+                    0,
+                    7,
+                );
+                g.stroke();
+            }
+            g.restore();
+        }
+    }
     drawSites(g, b, images);
     drawLandmarks(g, b, images, quiet);
     drawGroundLoot(g, b, images.gear, !!peers, quiet);
@@ -498,6 +554,8 @@ export function drawField(
             depart(g, f, e => monster(g, e, p, images, time, true));
     }
     if (peers) drawPeers(g, b, peers, images, quiet || view.reduced);
+    const protectedNow = b.shield > 0 && !reconnecting;
+    if (protectedNow) drawProtectionEdges(g, b, quiet || view.reduced || view.clean, peers);
     drawHeading(g, b, quiet);
     const walk = gait(b);
     const moving = walk.weight > 0.01;
@@ -545,8 +603,8 @@ export function drawField(
     if (!anchors && pose.drift) anchors = shoulders(stateAnchors(b.isMage, idx), 0, pose.drift);
     if (b.inventory.worn.some(Boolean)) drawWearPose(g, b, idx, undefined, anchors, images.cloth_fit,quiet||view.clean||view.reduced||b.hp<=0?undefined:b.timer,moving?walk.phase:undefined);
     g.restore();
-    if (b.shield > 0 || b.awakened > 0) {
-        g.strokeStyle = b.shield > 0 ? '#adfff6' : '#ffd364';
+    if (b.shield <= 0 && b.awakened > 0) {
+        g.strokeStyle = '#ffd364';
         g.lineWidth = 3;
         g.beginPath();
         g.arc(p.x, p.y, 48, 0, 7);
@@ -556,6 +614,7 @@ export function drawField(
     if (!view.clean) careerOrbit(g, b, quiet);
     for (const e of b.enemies) if (e.strike) drawEnemyStrike(g, e, quiet || view.reduced);
     if (!view.clean) effects(g, b, true, quiet, showsFull);
+    if (protectedNow) drawProtection(g, b, peers);
     if(peers)drawPeerLabels(g,b,peers,quiet||view.reduced);
     contactCues(g,b);
     drawVolley(g,b);

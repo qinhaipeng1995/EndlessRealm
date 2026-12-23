@@ -24,6 +24,8 @@ import { RULES } from '../../configs/battle.ts';
 import { SKILLS, type BaseJob } from '../../configs/skills.ts';
 import { Fitting } from './fitting.ts';
 import { drawField } from './field.ts';
+import { view as actionView } from '../actionPolish.ts';
+import { drawHurtFlash } from '../hurtFlash.ts';
 import { drawHud, hitHud, type HudState } from './hud.ts';
 import { protectionHint } from '../../shared/survival.ts';
 import { Bag } from './bag.ts';
@@ -187,7 +189,10 @@ function start(host: Host & Partial<RequestHost> & AudioHost) {
         const previousPlus = mix && command.type === 'gear' && command.verb === 'enhance'
             ? b.inventory.items.find(p => p.id === command.id)?.plus : undefined;
         link.send(command, (error) => {
-            if (mix && command.type === 'gear') {
+            if (command.type === 'quick') {
+                mix?.gear(command.mode === 'recycle' ? 'batch' : 'toggle', true, !error);
+                if (!error) rewards.observe(b, false, false);
+            } else if (mix && command.type === 'gear') {
                 const improved = command.verb !== 'enhance' || (previousPlus !== undefined &&
                     b.inventory.items.some(p => p.id === command.id && p.plus > previousPlus));
                 mix.gear(command.verb, b.inventory.worn.includes(command.id), !error && improved);
@@ -196,7 +201,7 @@ function start(host: Host & Partial<RequestHost> & AudioHost) {
                 rewards.equipped();
             if (!error && command.type === 'travel') mix?.ui('travel');
             if (!error && command.type === 'travel') rewards.observe(b, true);
-            if (panel && panel === bag) panel.result(b, error || '装备已更新');
+            if (panel && panel === bag) panel.result(b, error || success || '装备已更新');
             else if (error || success) notify(error || success);
         });
     }
@@ -319,9 +324,14 @@ function start(host: Host & Partial<RequestHost> & AudioHost) {
                     b.timer,
                     link?.peers,
                     rewards.spoils.showsFull,
+                    !!link?.status,
+                    link ? 360 : Math.max(345 + y / scale, (h - y) / scale - 345) + 12,
                 );
                 if (!blocked()) rewards.pulse.draw(g, b);
                 g.restore();
+                // 回到真实屏幕边缘，避开长屏安全区和联机战场的裁剪框。
+                if (!actionView.reduced && !blocked())
+                    drawHurtFlash(g, b, w / scale, h / scale, link?.hurtMs, -x / scale, -y / scale);
             }
             if (lobby) lobby.draw(g, message, !!link);
             else if (roster) roster.draw(g, images);
@@ -543,6 +553,16 @@ function start(host: Host & Partial<RequestHost> & AudioHost) {
             const result = bag.touch(x, y, b, link?.busy);
             if (trying !== bag.isTrying && !result) mix?.ui('fitting');
             if (result === 'close') bag = undefined;
+            else if (result && 'type' in result) {
+                if (link) send(result, bag.quickMessage, bag);
+                else {
+                    const before = b.inventory;
+                    const message = applyGear(b, result, () => store.save(b));
+                    mix?.gear(result.mode === 'recycle' ? 'batch' : 'toggle', true, before !== b.inventory);
+                    rewards.observe(b, false, false);
+                    bag.result(b, message);
+                }
+            }
             else if (result && link) {
                 const { action, id, card, preview = '' } = result;
                 send(

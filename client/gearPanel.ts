@@ -1,9 +1,11 @@
+import { applyQuick } from '../shared/loadout.ts';
+import { quickGear } from './quickGear.ts';
+import { armorName, mastery, masteryCount } from '../shared/equipment.ts';
 import { wardrobe } from './outfit.ts';
 import { JADE_ORDER, wardrobeCell } from './wardrobeItems.ts';
 import { isUpgrade } from './gearUpgrade.ts';
 import {
     gearPreview,
-    batchPreview,
     type GearCommand,
 } from '../shared/partyActions.ts';
 import { GEAR as C } from '../configs/equipment.ts';
@@ -17,8 +19,6 @@ import {
     pieceStats,
     quote,
     transact,
-    salvagePreview,
-    salvageBatch,
     type GearState,
     type Piece,
     type Action,
@@ -145,7 +145,7 @@ const SET_EFFECTS = [
     ['hp', 30],
     ['defense', 15],
 ] as const;
-export function outfitPreview(state: GearState, p: Piece) {
+export function outfitPreview(state: GearState, p: Piece, job = '') {
     const worn = state.worn.slice();
     const removing = worn[p.slot] === p.id;
     worn[p.slot] = removing ? 0 : p.id;
@@ -166,8 +166,8 @@ export function outfitPreview(state: GearState, p: Piece) {
         sets,
         removing,
         blocked: removing && bagSize(state) >= C.capacity,
-        before: gearStats(state),
-        after: gearStats({ ...state, worn }),
+        before: gearStats(state, job),
+        after: gearStats({ ...state, worn }, job),
     };
 }
 type Outfit = ReturnType<typeof outfitPreview>;
@@ -309,7 +309,7 @@ export function showGear(
             if (filter === '武器') return piece.slot === 0;
             if (filter === '防具') return piece.slot >= 1 && piece.slot <= 4;
             if (filter === '首饰') return piece.slot >= 5;
-            if (filter === '可提升') return isUpgrade(state, piece);
+            if (filter === '可提升') return isUpgrade(state, piece, job, level);
             return true;
         });
         return list.sort(
@@ -327,14 +327,12 @@ export function showGear(
         : 0;
     let confirmation: Action | null = null;
     let notice = '';
-    let bulk = false;
     let showSets = false;
     let card: Stat | undefined;
     const mage = isMage(job);
     const title = (p: Piece) => jobName(pieceName(p), job);
     function render() {
         root.classList.toggle('overview', !expanded);
-        const safe = salvagePreview(state);
         const revision = state.revision;
         const bag = visibleItems();
         const pages = Math.max(1, Math.ceil(bag.length / 15));
@@ -343,7 +341,7 @@ export function showGear(
             state.items.find((p) => p.id === selected) ?? state.items[0];
         selected = current?.id;
         if (expanded && selected) recent?.read(selected);
-        const outfit = current && outfitPreview(state, current);
+        const outfit = current && outfitPreview(state, current, job);
         function slot(p?: Piece, i?: number) {
             if (!p)
                 return (
@@ -372,12 +370,13 @@ export function showGear(
                 '% ' +
                 Math.floor(cell / 5) * 20 +
                 '%"></i>' +
-                (i === undefined && isUpgrade(state, p)
+                (i === undefined && isUpgrade(state, p, job, level)
                     ? '<b class="gear-up">↑</b>'
                     : '') +
                 (recent?.ids.has(p.id)
                     ? '<em class="fresh-piece">新</em>'
                     : '') +
+                (p.armor ? '<small class="armor-badge">' + armorName(p.armor)[0] + '</small>' : '') +
                 (p.locked
                     ? '<span class="gear-padlock" aria-label="已锁定"></span>'
                     : '') +
@@ -440,9 +439,6 @@ export function showGear(
             '</select>' +
             (!expanded && filter === '全部' ? '<span>整理</span>' : '') +
             '</label>' +
-            (safe.length >= 2 && (filter === '全部' || filter === '品质')
-                ? '<button data-cmd="bulk">批量分解</button>'
-                : '') +
             (pages > 1
                 ? '<button data-cmd="previous">‹</button>' +
                   (page + 1) +
@@ -453,7 +449,11 @@ export function showGear(
             '</div>' +
             '<div class="gear-grid">' +
             Array.from({ length: 15 }, (_, i) => slot(shown[i])).join('') +
-            '</div><div class="wardrobe-tip">点选装备查看详情 · 横拖角色转身</div>';
+            '</div>' + (current ? '<div class="quick-bar"><button data-cmd="auto">一键穿戴</button>' +
+            '<button data-cmd="bulk">快捷分解</button><button data-cmd="tools">更多操作</button></div>' : '') +
+            '<div class="quick-info" role="status"></div>';
+        root.querySelector('.quick-info')!.textContent = (!expanded && notice) ||
+            armorName(mastery(job)) + '精通 ' + masteryCount(state, job) + '/4 · 点选装备查看详情';
         if (!bag.length)
             root.querySelector<HTMLElement>('.gear-grid')!.dataset.empty =
                 filter === '可提升'
@@ -532,7 +532,7 @@ export function showGear(
         );
         if (options.length < 2) more = false;
         const status =
-            notice ||
+            (expanded && notice) || (!worn && p.level > level ? '需要 Lv.' + p.level + '，可试穿' : '') ||
             (from && !worn
                 ? '当前 · ' + title(from) + '　' + detail(from)
                 : '');
@@ -578,7 +578,7 @@ export function showGear(
                         (a) =>
                             '<button data-action="' +
                             a +
-                            (a === 'toggle' && outfit.blocked
+                            (a === 'toggle' && (outfit.blocked || (!worn && p.level > level))
                                 ? '" disabled>'
                                 : '">') +
                             (a === 'toggle'
@@ -614,34 +614,12 @@ export function showGear(
                     labels[confirmation] +
                     '</button><button data-cmd="cancel">取消</button></div></div></div>',
             );
-        if (bulk) {
-            const stones = safe.reduce((n, p) => n + p.quality + 1, 0);
-            root.insertAdjacentHTML(
-                'beforeend',
-                '<div class="gear-confirm"><div><strong>分解 ' +
-                    safe.length +
-                    ' 件 · 强化石 +' +
-                    stones +
-                    '</strong><div>仅未穿戴的普通和精良装备<br>保留锁定、有强化、保底或附魔的物品</div><div class="gear-list">' +
-                    safe
-                        .map(
-                            (q) =>
-                                C.qualities[q.quality] +
-                                ' · ' +
-                                title(q) +
-                                '　' +
-                                detail(q),
-                        )
-                        .join('<br>') +
-                    '</div><div>分解后不能恢复</div><div class="gear-actions"><button data-cmd="recycle">确认分解</button><button data-cmd="cancel">取消</button></div></div></div>',
-            );
-        }
         if (showSets)
             root.insertAdjacentHTML(
                 'beforeend',
                 outfitDialog(outfit, title(p)),
             );
-        if (confirmation || bulk || showSets) {
+        if (confirmation || showSets) {
             root.scrollTop = 0;
             for (const child of root.children)
                 if (
@@ -653,7 +631,7 @@ export function showGear(
                 '[data-cmd="cancel"]',
             )?.focus();
         }
-        function sendGear(cmd: GearCommand) {
+        function sendGear(cmd: GearCommand, message = '装备已更新') {
             pending = true;
             root.setAttribute('aria-busy', 'true');
             remote!(cmd, (snapshot, error) => {
@@ -662,8 +640,7 @@ export function showGear(
                 state = snapshot;
                 confirmation = null;
                 card = undefined;
-                bulk = false;
-                notice = error || '装备已更新';
+                notice = error || message;
                 if (cmd.type === 'batch') expanded = true;
                 if (!error && cmd.type === 'gear' && cmd.verb === 'toggle')
                     success();
@@ -688,7 +665,11 @@ export function showGear(
                 (change ? ' · ' + change : '');
         }
         function commit(before: GearState) {
-            if (onChange()) return true;
+            try {
+                if (onChange()) return true;
+            } catch {
+                // 保存回调失败时也恢复整套装备。
+            }
             Object.assign(state, before);
             notice = '保存失败，未应用本次操作';
             return false;
@@ -709,6 +690,10 @@ export function showGear(
             if (pending || (action === 'toggle' && Date.now() < guardUntil))
                 return;
             notice = '';
+            if (cmd === 'tools') {
+                expanded = true;
+                more = true;
+            }
             if (cmd === 'more') more = !more;
             if (id || cmd === 'next' || cmd === 'previous') more = false;
             if (cmd === 'sets' || cmd === 'totals') showSets = true;
@@ -724,20 +709,17 @@ export function showGear(
                 showSets = false;
                 confirmation = null;
                 card = undefined;
-                bulk = false;
             }
-            if (cmd === 'bulk') bulk = true;
-            if (cmd === 'recycle' && bulk) {
-                if (remote) {
-                    sendGear({ type: 'batch', preview: batchPreview(state) });
-                    return;
-                }
-                const before = structuredClone(state);
-                const count = salvageBatch(state, level, revision);
-                notice = '已分解 ' + count + ' 件装备';
-                expanded = true;
-                bulk = false;
-                if (count) commit(before);
+            if (cmd === 'auto' || cmd === 'bulk') {
+                quickGear(root, state, level, job, cmd === 'bulk', title, (quick, message) => {
+                    if (remote) return sendGear(quick, message);
+                    const before = structuredClone(state);
+                    const error = applyQuick(state, level, job, quick);
+                    if (error) notice = error;
+                    else if (commit(before)) notice = message;
+                    render();
+                });
+                return;
             }
             if (
                 action === 'toggle' ||

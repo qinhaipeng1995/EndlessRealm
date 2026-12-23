@@ -1,4 +1,5 @@
 import type { AudioHost } from './tones.ts';
+import { lootDanger } from '../dropGlow.ts';
 import type { Battle } from '../../shared/battle.ts';
 import type { GearCommand } from './gearCommand.ts';
 import type { Peer } from '../partyView.ts';
@@ -11,6 +12,7 @@ type Voice = ReturnType<NonNullable<AudioHost['createInnerAudioContext']>> & {
 };
 type Slot = { voice: Voice; name: string; serial: number; gain: number };
 const QUALITY = ['plain', 'green', 'blue', 'purple', 'gold', 'epic'];
+const LOOT_GAIN = [.29, .34, .4, .58, .65, .72];
 const FIELDS = ['bgfield', 'bgfieldc', 'bgfieldb', 'bgfieldd'];
 const TRACKS = [...FIELDS, 'bgcamp', 'bgboss'];
 const GROUPS: Record<string, number> = {
@@ -383,7 +385,8 @@ export class GameAudio {
         }
         if (quality !== undefined && this.levels[3] > 0) {
             if (now >= this.lootUntil || quality > this.lootRank) {
-                this.play('loot', QUALITY[quality] ?? 'plain', warning ? .26 : quality >= 3 ? .64 : .4);
+                this.play('loot', QUALITY[quality] ?? 'plain',
+                    lootDanger(b) ? .2 : LOOT_GAIN[quality] ?? .29);
                 this.lootRank = quality;
                 this.lootUntil = now + ([0,0,0,380,680,1200][quality] ?? 0);
                 if (quality >= 3) this.priorityUntil = Math.max(this.priorityUntil, now + 520);

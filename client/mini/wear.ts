@@ -6,6 +6,7 @@ import type { Piece } from '../../shared/equipment.ts';
 import { anchors, drawActor, IDLE } from './heroPose.ts';
 import { drawClothFit } from './clothFit.ts';
 import { cloth } from '../cloth.ts';
+import { armorTrim } from '../armorTrim.ts';
 const OFFSETS = [0, 4, 6, 8, 10, 14, 16, 18];
 const ORDER = [4, 2, 3, 1, 5, 7, 6, 0];
 const SETS = [
@@ -343,5 +344,6 @@ export function drawWearPose(
             time,
             step,
         );
+        armorTrim(g, slot, item.armor, pose, mage);
     }
 }

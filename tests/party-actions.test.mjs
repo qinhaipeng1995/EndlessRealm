@@ -57,6 +57,11 @@ test('装备确认不受拾取金币影响，拒绝过期穿戴和新加入批�
     awardGear(s, 20, false, () => 0);
     assert.ok(act(b, bulk));
     assert.equal(s.items.length, 3);
+    assert.match(act(b, { ...bulk, preview: batchPreview(s) }), /推荐装备/);
+    assert.equal(s.items.length, 3);
+    // 已穿件比待分解件强，旧客户端确认可继续使用。
+    s.items[0].plus = 3;
+    s.revision++;
     assert.equal(act(b, { ...bulk, preview: batchPreview(s) }), '');
     assert.equal(s.items.length, 1);
 });

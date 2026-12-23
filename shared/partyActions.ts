@@ -11,8 +11,10 @@ import {
     type Stat,
 } from './equipment.ts';
 import { safePoint } from './navigation.ts';
+import { applyQuick, recycleList, type Quick } from './loadout.ts';
 
 export type GearCommand =
+    | Quick
     | { type: 'gear'; id: number; verb: Action; preview: string; card?: Stat }
     | { type: 'batch'; preview: string };
 export type Command =
@@ -49,6 +51,11 @@ export function applyPartyAction(b: Battle, raw: unknown): string {
     }
     if (!b.hp) return '请先等待救援或复活';
     switch (a.type) {
+        case 'quick': {
+            const issue = applyQuick(s, b.level, b.job, a);
+            if (!issue) b.hp = Math.min(b.hp, b.maxHealth);
+            return issue;
+        }
         case 'learn': {
             if (
                 !b.points ||
@@ -95,6 +102,9 @@ export function applyPartyAction(b: Battle, raw: unknown): string {
         case 'batch':
             if (!a.preview || batchPreview(s) !== a.preview)
                 return '分解清单已变化，请重新确认';
+            // 旧客户端的清单没有排除推荐件。整批拒绝，避免与预览反馈不一致。
+            if (recycleList(s, b.level, b.job, false, -1).map((p) => p.id).join(',') !== a.preview)
+                return '含推荐装备，请改用快捷分解';
             return salvageBatch(s, b.level, s.revision) ? '' : invalid;
         case 'navigate': {
             if (a.target === null) {

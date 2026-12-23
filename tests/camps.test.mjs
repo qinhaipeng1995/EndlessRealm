@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Battle, distance } from '../shared/battle.ts';
-import { moveActor, isWalkable } from '../shared/navigation.ts';
+import { movePlayer, isWalkable } from '../shared/navigation.ts';
 import { createWorld, explore } from '../shared/world.ts';
 import { navigator } from '../shared/route.ts';
 import {
@@ -50,7 +50,7 @@ test('委托双向过桥，离开金圈不计数，保存重载和重复领取',
             for (let n = 0; n < 600 && distance(b.player, to) > 22; n++) {
                 const t = direction(b.world, b.player, to),
                     d = Math.max(1, distance(b.player, t));
-                moveActor(
+                movePlayer(
                     b.world,
                     b.player,
                     ((t.x - b.player.x) * 6) / d,

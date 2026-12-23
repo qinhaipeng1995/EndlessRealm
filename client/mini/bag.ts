@@ -1,8 +1,13 @@
-import { batchPreview, gearPreview } from '../../shared/partyActions.ts';
+import { gearPreview } from '../../shared/partyActions.ts';
+import type { Quick } from '../../shared/loadout.ts';
+import { QuickBag } from './quickBag.ts';
 import type { Battle } from '../../shared/battle.ts';
 import { GEAR as C } from '../../configs/equipment.ts';
 import {
     bagSize,
+    armorName,
+    mastery,
+    masteryCount,
     comparePiece,
     gearStats,
     jobName,
@@ -11,7 +16,6 @@ import {
     type Piece,
     type Stat,
 } from '../../shared/equipment.ts';
-import { isUpgrade } from '../gearUpgrade.ts';
 import { JADE_ORDER, wardrobeCell } from '../wardrobeItems.ts';
 import { drawDressed } from './wear.ts';
 import { icon } from './icon.ts';
@@ -23,6 +27,7 @@ import type { RecentGear } from '../recentGear.ts';
 
 type Tab = 0 | 1 | 2 | 3;
 type Touch =
+    | 'outfit'
     | 'close'
     | 'fold'
     | 'sort'
@@ -65,6 +70,12 @@ function matches(p: Piece, tab: Tab) {
 }
 
 export class Bag {
+    private quick?: QuickBag;
+    private qualityFilter = -1;
+    private slotFilter = -1;
+    private job = '';
+    private level = -1;
+    quickMessage = '';
     private buttons: Button[] = [];
     private page = 0;
     private tab: Tab = 0;
@@ -113,6 +124,7 @@ export class Bag {
         return false;
     }
     startTurn(id: number, x: number, y: number) {
+        if (this.quick) return false;
         if (this.drag || this.repeatedTap(x, y)) return true;
         if (
             !this.more &&
@@ -173,7 +185,7 @@ export class Bag {
         return this.trying;
     }
     get idleEffects() {
-        return (this.model || this.sparkling) && !this.more && !this.forge;
+        return (this.model || this.sparkling) && !this.more && !this.forge && !this.quick;
     }
     get animating() {
         return Date.now() < this.flashUntil;
@@ -213,6 +225,8 @@ export class Bag {
         return b.inventory.items.find((p) => p.id === this.selected);
     }
     result(b: Battle, message: string) {
+        const quick = !!this.quickMessage;
+        this.quickMessage = '';
         if (
             this.delta &&
             ['已穿戴', '已卸下', '装备已更新'].includes(message)
@@ -223,6 +237,13 @@ export class Bag {
         } else this.message = message;
         this.delta = '';
         this.trying = this.more = false;
+        if (quick && !this.expanded) {
+            const list = this.list(b);
+            this.page = Math.min(this.page, Math.max(0, Math.ceil(list.length / COUNT) - 1));
+            if (Math.floor(list.findIndex(item => item.id === this.selected) / COUNT) !== this.page)
+                this.selected = list[this.page * COUNT]?.id ?? (b.inventory.worn.find(Boolean) || 0);
+            return;
+        }
         if (!this.item(b))
             this.selected =
                 this.list(b)[0]?.id ?? (b.inventory.worn.find(Boolean) || 0);
@@ -233,9 +254,23 @@ export class Bag {
         y: number,
         b: Battle,
         busy = false,
-    ): 'close' | GearCommand | undefined {
+    ): 'close' | GearCommand | Quick | undefined {
         if (this.repeatedTap(x, y)) return;
         this.dismissed = undefined;
+        if (this.quick) {
+            if (busy) return;
+            const command = this.quick.touch(x, y, b);
+            if (!command) return;
+            this.quickMessage = command === 'cancel' ? '' : this.quick.success;
+            if (this.quick.mode === 'recycle') {
+                this.qualityFilter = this.quick.quality;
+                this.slotFilter = this.quick.slot;
+            }
+            this.quick = undefined;
+            this.buttons = [];
+            this.dismissed = { x, y, at: Date.now() };
+            return command === 'cancel' ? undefined : command;
+        }
         const p = this.item(b);
         const cmd = (action: GearCommand['action']): GearCommand => ({
             action,
@@ -287,6 +322,11 @@ export class Bag {
             return;
         }
         this.more = this.trying = false;
+        if (a === 'outfit' || a === 'batch') {
+            this.quick = a === 'outfit' ? new QuickBag(b, 'balanced') :
+                new QuickBag(b, 'recycle', this.qualityFilter, this.slotFilter);
+            return;
+        }
         if (typeof a === 'object') {
             if ('item' in a) {
                 this.expanded = true;
@@ -334,15 +374,16 @@ export class Bag {
                 this.message = '背包已满，腾出一格后才能卸下';
                 return;
             }
-            this.delta = p ? comparePiece(b.inventory, p) : '';
+            if (p && p.level > b.level && b.inventory.worn[p.slot] !== p.id) {
+                this.message = '需要 Lv.' + p.level + ' · 当前 Lv.' + b.level;
+                return;
+            }
+            this.delta = p ? comparePiece(b.inventory, p, b.job) : '';
             this.guardUntil = Date.now() + 450;
             return cmd(a);
         } else if (a === 'lock') return cmd(a);
         else {
-            this.preview =
-                a === 'batch'
-                    ? batchPreview(b.inventory)
-                    : gearPreview(b.inventory, this.selected);
+            this.preview = gearPreview(b.inventory, this.selected);
             this.forge = a;
             this.card = undefined;
         }
@@ -475,20 +516,27 @@ export class Bag {
             pill(g, 10, panelY, 370, paging ? 260 : 228, 24, '#ffffffde');
             pill(g, 12, panelY + 2, 366, paging ? 256 : 224, 23, '#f7f7dce8');
         }
-        if (this.upgradeRevision !== inv.revision) {
+        if (this.upgradeRevision !== inv.revision || this.job !== b.job || this.level !== b.level) {
+            this.job = b.job;
+            this.level = b.level;
             this.comparedId = -1;
-            this.totals = gearStats(inv);
+            this.totals = gearStats(inv, b.job);
             this.upgrades.clear();
-            for (const item of inv.items)
-                if (!inv.worn.includes(item.id) && isUpgrade(inv, item))
-                    this.upgrades.add(item.id);
+            for (const item of inv.items) {
+                if (inv.worn.includes(item.id) || item.level > b.level) continue;
+                const worn = inv.worn.slice();
+                worn[item.slot] = item.id;
+                const next = gearStats({ ...inv, worn }, b.job);
+                if (C.affixes.every(k => next[k] >= this.totals[k]) &&
+                    C.affixes.some(k => next[k] > this.totals[k])) this.upgrades.add(item.id);
+            }
             this.upgradeRevision = inv.revision;
         }
         if (p && this.comparedId !== p.id) {
             this.comparedId = p.id;
             const worn = inv.worn.slice();
             worn[p.slot] = worn[p.slot] === p.id ? 0 : p.id;
-            this.future = gearStats({ ...inv, worn });
+            this.future = gearStats({ ...inv, worn }, b.job);
         }
         const button = (
             x: number,
@@ -600,6 +648,9 @@ export class Bag {
             if (p.locked) {
                 pill(g, x + 6, y + 6, 18, 17, 6, INK);
                 label(g, '锁', x + 15, y + 15, 11, PAPER);
+            } else if (p.armor) {
+                pill(g, x + 6, y + 6, 18, 17, 6, '#17564e');
+                label(g, armorName(p.armor)[0], x + 15, y + 15, 11, PAPER);
             }
             if (this.recent?.ids.has(p.id)) {
                 pill(g, x + 5, y - 25, 20, 18, 7, '#bc4827');
@@ -680,6 +731,11 @@ export class Bag {
                 13,
             );
         const job = b.job + '  Lv.' + b.level;
+        if (wide) {
+            pill(g, 99, 78, 192, 22, 11, '#225942cc');
+            label(g, armorName(mastery(b.job)) + '精通 ' + masteryCount(inv, b.job) + '/4' +
+                (this.model ? ' · 横拖角色转身' : ''), 195, 89, 12, PAPER, 182);
+        }
         if (p && wide) pill(g, 126, 44, 138, 30, 15, '#fffbe2');
         if (p)
             button(
@@ -797,12 +853,25 @@ export class Bag {
                     : 348 + Math.floor(i / 5) * 50,
                 list[this.page * COUNT + i],
             );
-        if (pages > 1) {
+        if (wide) {
+            const jade = g.createLinearGradient(0, 651, 0, 689);
+            jade.addColorStop(0, '#82bf48');
+            jade.addColorStop(1, '#306c27');
+            button(paging ? 59 : 103, 670, paging ? 96 : 172, 38, '一键穿戴', 'outfit', jade, PAPER, 16);
+            button(paging ? 331 : 287, 670, paging ? 96 : 172, 38, '快捷分解', 'batch', '#ffe3a0', '#693d18', 16);
+            if (this.page) button(129, 670, 36, 37, '‹', 'previous', PAPER, INK, 20);
+            if (this.page + 1 < pages) button(261, 670, 36, 37, '›', 'next', PAPER, INK, 20);
+            if (unread) button(195, 670, 90, 36, '新装备 ×' + unread, 'unread', '#ffe08a', INK, 13);
+            else if (pages > 1) {
+                pill(g, 153, 654, 84, 32, 16, PAPER);
+                label(g, this.page + 1 + ' / ' + pages, 195, 670, 14, INK);
+            }
+        } else if (pages > 1) {
             if (this.page) button(68, footer, 81, 36, '上一页', 'previous');
             if (this.page + 1 < pages)
                 button(322, footer, 81, 36, '下一页', 'next');
         }
-        if (unread) {
+        if (!wide && unread) {
             const page = pages > 1 ? '   ' + (this.page + 1) + '/' + pages : '';
             button(
                 195,
@@ -815,9 +884,9 @@ export class Bag {
                 '#663c12',
                 14,
             );
-        } else if (pages > 1)
+        } else if (!wide && pages > 1)
             label(g, this.page + 1 + ' / ' + pages, 195, footer, 14, INK);
-        else if (wide || !p) {
+        else if (!p) {
             pill(g, 70, footer - 12, 250, 24, 12, '#fff9e6de');
             label(
                 g,
@@ -893,12 +962,17 @@ export class Bag {
                 pill(g, 231, titleY - 10, 48, 20, 10, TINT[p.quality]);
                 label(g, C.qualities[p.quality], 255, titleY, 13, INK);
                 label(g, 'Lv.' + p.level, 313, titleY, 14, INK, 58);
-                const stats = pieceStats(p);
+                const outfit = inv.worn.slice();
+                outfit[p.slot] = p.id;
+                const trained = masteryCount({ ...inv, worn: outfit }, b.job);
+                const stats = pieceStats(p, b.job, trained === 4);
                 const line = C.affixes
                     .filter((k) => stats[k])
                     .map((k) => C.labels[k] + ' +' + stats[k])
                     .join('  ');
-                const affix = p.amount
+                const affix = p.armor
+                    ? armorName(mastery(b.job)) + '精通 ' + trained + '/4'
+                    : p.amount
                     ? C.labels[p.affix] + '词条 +' + C.units[p.affix] * p.amount
                     : '无额外词条';
                 const charm = p.enchant ? C.cards[p.enchant].name : '未附魔';
@@ -1068,9 +1142,9 @@ export class Bag {
                     actionY,
                     222,
                     buttonH,
-                    worn && full ? '满包' : action,
+                    !worn && p.level > b.level ? '需要 Lv.' + p.level : worn && full ? '满包' : action,
                     'toggle',
-                    worn && full ? MUTED : jade,
+                    (worn ? full : p.level > b.level) ? MUTED : jade,
                     PAPER,
                     19,
                 );
@@ -1098,7 +1172,7 @@ export class Bag {
                 547,
                 105,
                 40,
-                '批量分解',
+                '快捷分解',
                 'batch',
                 '#ffe8d9',
                 '#a54a31',
@@ -1183,6 +1257,7 @@ export class Bag {
             label(g, this.message, 195, statY, 14, PAPER, 215);
         }
         if (this.forge) drawForge(g, b, p, this.forge, this.card);
+        this.quick?.draw(g, b, images.wardrobe_items);
         g.restore();
     }
 }

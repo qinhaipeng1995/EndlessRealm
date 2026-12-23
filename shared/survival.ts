@@ -6,18 +6,18 @@ import type { Battle } from './battle.ts';
 import { gearStats, type GearState, type Piece } from './equipment.ts';
 
 // 仅比较穿戴前后的真实整套属性。保留攻击和现有防御，不替玩家取舍套装。
-export function protectionOption(s: GearState, level: number) {
+export function protectionOption(s: GearState, level: number, job = '') {
     if (level < GEAR.firstLevel) return;
-    const base = gearStats(s);
+    const base = gearStats(s, job);
     let best:
         | { piece: Piece; hp: number; defense: number; score: number }
         | undefined;
     const worn = s.worn.slice();
     for (const piece of s.items) {
         const slot = piece.slot;
-        if (worn[slot] === piece.id) continue;
+        if (piece.level > level || worn[slot] === piece.id) continue;
         worn[slot] = piece.id;
-        const next = gearStats({ ...s, worn });
+        const next = gearStats({ ...s, worn }, job);
         worn[slot] = s.worn[slot];
         const hp = next.hp - base.hp;
         const defense = next.defense - base.defense;
@@ -44,6 +44,8 @@ const cache = new WeakMap<
     GearState,
     {
         revision: number;
+        level: number;
+        job: string;
         pick: ReturnType<typeof protectionOption>;
     }
 >();
@@ -59,10 +61,13 @@ export function protectionHint(b: Battle) {
         return;
     const inv = b.inventory;
     let entry = cache.get(inv);
-    if (!entry || entry.revision !== inv.revision) {
+    if (!entry || entry.revision !== inv.revision ||
+        entry.level !== b.level || entry.job !== b.job) {
         entry = {
             revision: inv.revision,
-            pick: protectionOption(inv, b.level),
+            level: b.level,
+            job: b.job,
+            pick: protectionOption(inv, b.level, b.job),
         };
         cache.set(inv, entry);
     }

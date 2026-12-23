@@ -1,5 +1,5 @@
 import type { Battle, Point } from '../../shared/battle.ts';
-import { isWalkable } from '../../shared/navigation.ts';
+import { playerOpen } from '../../shared/navigation.ts';
 
 const RAYS = Array.from({ length: 24 }, (_, i) => {
     const angle = (i * Math.PI) / 12;
@@ -117,7 +117,7 @@ export function escapeRay(b: Battle) {
         for (let j = 1; j <= steps; j++) {
             sample.x = p.x + (dir.x * reach * j) / steps;
             sample.y = p.y + (dir.y * reach * j) / steps;
-            if (!isWalkable(b.world, sample)) continue rays;
+            if (!playerOpen(b.world, sample)) continue rays;
         }
         score = cost;
         best = index;

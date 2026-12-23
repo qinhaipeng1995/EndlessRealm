@@ -7,7 +7,7 @@ import {
     type Position,
     type WorldState,
 } from './world.ts';
-import { safePoint } from './navigation.ts';
+import { safePlayer, safePoint } from './navigation.ts';
 import type { Battle } from './battle.ts';
 export type Camp = Position & {
     name: string;
@@ -75,7 +75,7 @@ export function reviveSpot(b: Battle, random = Math.random) {
         { x: 300, y: 490 },
         ...candidates.map(({ x, y }) => ({ x, y })),
     ]
-        .map((p) => safePoint(b.world, p))
+        .map((p) => safePlayer(b.world, p))
         .filter(
             (p) =>
                 enemiesAt(b, p).every(
@@ -103,9 +103,9 @@ export function travel(b: Battle, id: string) {
         return false;
     const previous = b.player;
     b.player = { x: dest.x, y: dest.y + 32 };
-    b.player = safePoint(b.world, b.player);
-    b.player=landing(b.world,b.player,enemiesAt(b,b.player),previous);
-    if(b.player===previous)return false;
+    b.player = safePlayer(b.world, b.player);
+    b.player = landing(b.world, b.player, enemiesAt(b, b.player), previous);
+    if (b.player === previous) return false;
     relocated(b, previous);
     b.clearCast();
     if (b.timer >= (b.world.nextProtection ?? 0)) {

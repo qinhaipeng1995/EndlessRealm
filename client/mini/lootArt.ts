@@ -12,16 +12,7 @@ import { icon } from './icon.ts';
 import { pill, label } from './hud.ts';
 
 type Pen = CanvasRenderingContext2D;
-const LIGHT = [
-    '#f0faff',
-    '#85ffc6',
-    '#8deaff',
-    '#f2c0ff',
-    '#ffc58a',
-    '#ffed8f',
-];
-const TINT = ['#85a8bf', '#0ba97a', '#228de8', '#9a45eb', '#f66a26', '#f9ac08'];
-const HEIGHT = [34, 43, 56, 74, 95, 118];
+import { LIGHT, TINT, HEIGHT, groundGlow, lootDanger } from '../dropGlow.ts';
 const PREFIX = ['', 'star_', 'jade_'];
 const TAU = Math.PI * 2;
 const dist = (a: Point, b: Point) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
@@ -96,19 +87,20 @@ function badge(
     d: Drop,
     full: boolean,
     danger: boolean,
+    reduced: boolean,
     companion?: Drop,
 ) {
     const p = d.piece!,
         q = p.quality,
         h = HEIGHT[q];
-    const t = b.timer / 215 + d.id;
-    const float = danger ? 0 : 2.4 * Math.sin(t);
+    const t = reduced ? d.id : b.timer / 215 + d.id;
+    const float = danger || reduced || q === 0 ? 0 : 2.4 * Math.sin(t);
     g.save();
     g.translate(d.x, d.y);
-    if (full || danger) {
+    if (full && !danger) groundGlow(g, q, 0, 0, b.timer, d.id, reduced);
+    if (full && !danger && q >= 2) {
         g.save();
-        if (danger) g.scale(1, 24 / h);
-        g.globalAlpha = danger ? 0.23 : 0.57;
+        g.globalAlpha = 0.57;
         g.fillStyle = beam(g, q);
         g.beginPath();
         g.moveTo(-18, -h);
@@ -118,7 +110,7 @@ function badge(
         g.fill();
         g.fillRect(-6, -h, 12, h);
         g.restore();
-        if (!danger) {
+        if (!reduced) {
             g.save();
             g.scale(1, 0.26);
             dot(g, 0, 0, 23, TINT[q]);
@@ -199,7 +191,7 @@ function comparison(b: Battle, d: Drop) {
         prior = {
             id: p.id,
             revision: b.inventory.revision,
-            text: comparePiece(b.inventory, p),
+            text: comparePiece(b.inventory, p, b.job),
         };
         preferred.set(b, prior);
     }
@@ -308,16 +300,7 @@ export function drawGroundLoot(
         drops = nearbyDrops(b.drops, p, 610);
     if (!drops.length) return;
     const dense = reduced || drops.length > 50 || b.enemies.length > FEEDBACK.crowd;
-    const danger = b.enemies.some(
-        (e) =>
-            e.hp > 0 &&
-            e.warning &&
-            (e.boss ||
-                dist(e.warning, p) < (e.warning.radius + 90) ** 2 ||
-                e.warning.extras?.some(
-                    (a) => dist(a, p) < (e.warning!.radius + 90) ** 2,
-                )),
-    );
+    const danger = lootDanger(b);
     const cap = danger ? 8 : dense ? 12 : 18;
     g.save();
     for (const d of drops) {
@@ -395,6 +378,7 @@ export function drawGroundLoot(
             shown[i],
             i < (dense ? 3 : 5),
             danger,
+            reduced,
             companions[i],
         );
     if (!danger && shown.length&&!b.effects?.some(f=>f.kind==='bounty'&&f.time<600)) drawTitles(g, b, dense ? 2 : 3, online);

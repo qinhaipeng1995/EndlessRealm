@@ -224,7 +224,7 @@ function prop(
     const [sx, sy, w, h] = crops[id];
     const height = (size * h) / w;
     g.save();
-    g.translate(x, y);
+    g.translate(x, y + ([3, 4, 6, 7].includes(id) ? height * 0.12 : 0));
     if (flip) g.scale(-1, 1);
     g.fillStyle = '#203c3530';
     g.beginPath();
@@ -413,7 +413,7 @@ function paintWater(g: Pen, world: WorldState, cx: number, cy: number) {
             g.shadowColor = '#16383f77';
             g.shadowBlur = 5;
             g.shadowOffsetY = 6;
-            g.drawImage(bridge, -77, -77, 154, 154);
+            g.drawImage(bridge, -77, -91, 154, 182);
             g.restore();
             continue;
         }
@@ -497,9 +497,9 @@ function tile(world: WorldState, cx: number, cy: number) {
     return canvas;
 }
 export function drawTerrain(g: Pen, world: WorldState, player: Position): void {
-    const low = regionAt(world, { x: player.x - 196, y: player.y - 346 });
-    const high = regionAt(world, { x: player.x + 196, y: player.y + 349 });
-    if (!requested && !isMeadow(player.x, player.y)) {
+    const low = regionAt(world, { x: player.x - 252, y: player.y - 410 });
+    const high = regionAt(world, { x: player.x + 252, y: player.y + 410 });
+    if (!requested && !isMeadow(player.x, player.y, -190)) {
         requested = true;
         requestWaymarks(invalidate);
         biomeArt.src = 'client/assets/biomes.webp';

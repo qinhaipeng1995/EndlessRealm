@@ -1,5 +1,6 @@
 import { Spoils } from './spoils.ts';
 import { CombatPulse } from './combatPulse.ts';
+import { pickupQuality } from '../dropGlow.ts';
 import type { Battle } from '../../shared/battle.ts';
 import { RecentGear } from '../recentGear.ts';
 import {
@@ -157,10 +158,10 @@ export class Rewards {
             }
             this.signature = key;
             this.title =
-                GEAR.qualities[p.quality] +
+                pickupQuality(p) +
                 ' · ' +
                 jobName(pieceName(p), b.job);
-            this.detail = comparePiece(b.inventory, p);
+            this.detail = comparePiece(b.inventory, p, b.job);
             this.art = PREFIX[p.set] + jobIcon(p.slot, b.job);
             this.quality = p.quality;
         }

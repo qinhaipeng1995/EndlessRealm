@@ -1,6 +1,6 @@
 import { clipCape } from '../cape.ts';
 import { SWORD, WIZARD } from '../wearPoses.ts';
-import type { Battle } from '../../shared/battle.ts';
+export { hurtAge } from '../hurtFlash.ts';
 
 // 0～7 是原动作，8～10 在独立的三列双职业状态图集。
 export const IDLE = 8,
@@ -52,13 +52,6 @@ export function actorFrame(
     if (ready) return 4;
     if (hurtMs < 150) return HURT;
     return moving ? Math.floor(time / 86) % 4 : IDLE;
-}
-export function hurtAge(b: Battle) {
-    for (let i = b.effects.length - 1; i >= 0; i--) {
-        const f = b.effects[i];
-        if (f.kind === 'hurt' && f.time < 150) return f.time;
-    }
-    return Infinity;
 }
 export function drawActor(
     g: CanvasRenderingContext2D,

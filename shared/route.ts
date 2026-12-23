@@ -1,4 +1,8 @@
-import { isWalkable, safePoint, bridgeTarget } from './navigation.ts';
+import {
+    playerOpen as isWalkable,
+    safePlayer as safePoint,
+    bridgeTarget,
+} from './navigation.ts';
 import type { WorldState, Position } from './world.ts';
 
 const step = 20,
@@ -26,7 +30,9 @@ export function planRoute(w: WorldState, p: Position, to: Position) {
                   x: p.x + (780 * (to.x - p.x)) / d,
                   y: p.y + (780 * (to.y - p.y)) / d,
               })
-            : to;
+            : isWalkable(w, to)
+              ? to
+              : safePoint(w, to);
     if (clear(w, p, goal)) return [goal];
     const start = limit * side + limit,
         queue = [start],

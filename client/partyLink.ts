@@ -1,4 +1,5 @@
 import type { FrontReport } from '../shared/fronts.ts';
+import { hurtAge } from './hurtFlash.ts';
 import type { Vault, VaultCommand } from '../shared/vault.ts';
 export type Travel = { type: 'switch'; room: string; seat: number };
 export type Place = { room: string; seat: number; lost: number };
@@ -69,6 +70,7 @@ export class PartyLink {
     #to: Point = { x: 0, y: 0 };
     #other = new Map<number, { from: Point; to: Point; hurtMs?: number; awakened?: number }>();
     #last = 0;
+    #hurtAt = -Infinity;
     #next?: ActionRequest;
     #done?: (message: string) => void;
     #battle = new Battle();
@@ -164,7 +166,16 @@ export class PartyLink {
             next = s.battle.world.waypoint;
         if (prior && next && prior.x === next.x && prior.y === next.y)
             s.battle.world.waypoint = prior;
+        const previousTime = b.timer;
         Object.assign(b, s.battle);
+        // 只接受上次快照以后发生的命中。相同事件只可向前校时，丢包时也会自行淡出。
+        const age = hurtAge(b);
+        if (first || this.status || age === Infinity || !b.hp || b.shield > 0)
+            this.#hurtAt = -Infinity;
+        else if (b.timer - age > previousTime + 1e-6)
+            this.#hurtAt = this.#last - age;
+        else this.#hurtAt = Math.min(this.#hurtAt, this.#last - age);
+        this.status = '';
         this.#other.clear();
         for (const peer of s.peers) {
             const prev = this.peers.find((p) => p.seat === peer.seat);
@@ -197,6 +208,11 @@ export class PartyLink {
     }
     get battle() {
         return this.#battle;
+    }
+    get hurtMs() {
+        return this.active && !this.status && this.#hurtAt !== -Infinity
+            ? this.transport.now() - this.#hurtAt
+            : Infinity;
     }
     get busy() {
         return !!this.#next;
@@ -240,7 +256,6 @@ export class PartyLink {
             return;
         }
         if (!this.active) return;
-        this.status = '';
         this.process(snap);
         if (act) {
             const done = this.#done;

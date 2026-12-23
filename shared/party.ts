@@ -12,7 +12,7 @@ import {
 import { Battle, distance, type Point } from './battle.ts';
 import {landing} from './contact.ts';
 import { type Enemy, stepTeamWaves, createWaves, stepWaves } from './waves.ts';
-import { safePoint } from './navigation.ts';
+import { safePlayer } from './navigation.ts';
 import { restoreGear } from './equipment.ts';
 import { restoreDrops } from './drops.ts';
 import { restoreLost, onDeath } from './lost.ts';
@@ -68,7 +68,7 @@ export function addMember(p: Party, seat: number, job: BaseJob) {
             [-84, 82],
             [84, 82],
         ].map(([x, y]) =>
-            safePoint(b.world, { x: host.player.x + x, y: host.player.y + y }),
+            safePlayer(b.world, { x: host.player.x + x, y: host.player.y + y }),
         );
         b.player =
             points.find((t) =>

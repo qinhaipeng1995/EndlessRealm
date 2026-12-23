@@ -1,5 +1,7 @@
 import * as T from 'three';
 import type { Appearance } from '../shared/appearance.ts';
+import type { Armor } from '../shared/equipment.ts';
+import { ARMOR_TONES } from './armorTrim.ts';
 import { GEAR } from '../configs/equipment.ts';
 import { Parts } from './modelParts.ts';
 import { FABRICS as COLORS, robe, drape, hairpin } from './tailoring.ts';
@@ -69,13 +71,22 @@ function arm(
     q: number,
     mage: boolean,
     jade: boolean,
+    armor?: Armor,
 ) {
     if (coat >= 0) {
-        const c = COLORS[coat];
+        const c = armor ? ARMOR_TONES[armor] : COLORS[coat];
         p.ball(jade ? 0xfff5e4 : c.main, 0, -3, 0, 5.42, 8.75, 5.42);
         p.ball(c.deep, 0, -8.6, 0, 5.3, 3.4, 5.3);
         p.ball(q >= 2 ? GOLD : c.light, 0, -10.8, 0, 5.1, 0.75, 5.1);
-        if (!jade && side === (mage ? -1 : 1) && q >= 2) {
+        if (armor === 'heavy' || armor === 'light') {
+            const w = armor === 'heavy' ? 8.2 : 6.6;
+            p.ball(GOLD, side, -1, 0, w, 4, w);
+            p.ball(c.main, side, 0, 0, w - 0.15, w * 0.7, w - 0.15);
+            jewel(p, coat, side, 0, w - 0.2, 2.1);
+            if (armor === 'heavy') p.ball(c.light, 0, -6, 0, 6, 1, 6);
+        } else if (armor === 'leather') {
+            p.ball(c.light, 0, -2, 0, 5.7, 1.3, 5.7, side * 0.4);
+        } else if (!armor && !jade && side === (mage ? -1 : 1) && q >= 2) {
             p.ball(GOLD, side, 0, 0, 6.55, 4.8, 6.35);
             p.ball(c.deep, side, 0.75, 0, 6.62, 5.05, 6.45);
             if (coat !== 1)
@@ -134,17 +145,23 @@ function leg(
     lower: number,
     shoe: number,
     jade: boolean,
+    pantsType?: Armor,
+    bootType?: Armor,
 ) {
     if (pants >= 0) {
-        const c = COLORS[pants];
-        p.ball(pants === 1 ? c.deep : 0xf2e6d3, 0, -4, 0, 5.5, 8.3, 5.6);
+        const c = pantsType ? ARMOR_TONES[pantsType] : COLORS[pants];
+        p.ball(pantsType ? c.main : pants === 1 ? c.deep : 0xf2e6d3, 0, -4, 0, 5.5, 8.3, 5.6);
+        if (pantsType === 'heavy' || pantsType === 'light') {
+            p.ball(GOLD, 0, -5, 4.9, 5.1, 4.9, 2);
+            p.ball(c.deep, 0, -5, 5.2, 4.6, 4.4, 2);
+        }
         if (lower >= 1) p.ball(c.main, 0, -6, 0, 5.6, 1.4, 5.7);
         if (lower >= 3) p.ball(GOLD, side * 4, -6, 3, 1, 1, 1);
     }
     if (boot >= 0) {
-        const c = COLORS[boot];
+        const c = bootType ? ARMOR_TONES[bootType] : COLORS[boot];
         const leather =
-            boot === 0 ? 0x784830 : boot === 2 ? 0x465436 : 0x483254;
+            bootType ? c.main : boot === 0 ? 0x784830 : boot === 2 ? 0x465436 : 0x483254;
         p.ball(leather, 0, -11, 0, 5.25, 6.5, 5.4);
         p.ball(leather, 0, -14, 2, 5.3, 4.3, 7.6);
         p.ball(0x352339, 0, -16.8, 2, 5.45, 1.85, 7.7);
@@ -359,6 +376,7 @@ export function outfit(
     let tier = 0;
     const grades = Array<number>(8).fill(0);
     const codes = Array<number>(8).fill(0);
+    const materials = Object.keys(ARMOR_TONES);
     const arms = rig.arms.map((obj) => layer(obj));
     const legs = rig.legs.map((obj) => layer(obj, enamel, 'leg'));
     const glimmer = new T.Mesh(
@@ -383,11 +401,13 @@ export function outfit(
         for (let i = 0; i < slots.length; i++) {
             const grade = look.qualities?.[i] ?? 0;
             const set = look.sets[i];
-            if (slots[i] === set && grades[i] === grade) continue;
+            const material = materials.indexOf(look.armor?.[i] ?? '') + 1;
+            const code = set < 0 ? 0 : 1 + set * 6 + grade + 32 * material;
+            if (codes[i] === code) continue;
             changed = true;
             slots[i] = set;
             grades[i] = grade;
-            codes[i] = set < 0 ? 0 : 1 + set * 6 + grade;
+            codes[i] = code;
         }
         if (!changed) return;
         const counts = GEAR.sets.map(
@@ -424,9 +444,17 @@ export function outfit(
                     }
             } else blade(p, weapon, grades[0]);
         });
-        crown(codes[1], (p) => hairpin(p, head, grades[1], mage));
-        const jade = fitting && !mage && coat === 0;
-        body(codes[2], (p) => robe(p, coat, grades[2], mage, jade));
+        const armor = look.armor;
+        crown(codes[1], (p) => {
+            hairpin(p, head, grades[1], mage);
+            const helmet = armor?.[1];
+            if (helmet) {
+                const w = helmet === 'heavy' ? 5 : 3.4;
+                p.ball(ARMOR_TONES[helmet].main, mage ? -14 : 12, mage ? 6 : 13, 15, w, w + 1, 1.7);
+            }
+        });
+        const jade = fitting && !mage && coat === 0 && !armor?.[2];
+        body(codes[2], (p) => robe(p, coat, grades[2], mage, jade, armor?.[2]));
         cape(codes[2], (p) => drape(p, coat, grades[2], mage, jade));
         pendant(codes[5], (p) => {
             for (const s of SIDES)
@@ -445,11 +473,12 @@ export function outfit(
                     grades[2],
                     mage,
                     jade,
+                    armor?.[2],
                 );
                 if (codes[slot] && grades[slot] >= 3 && i)
                     jewel(p, slots[slot], 0, -14, 6, 1.3);
             });
-            legs[i](codes[3] * 32 + codes[4], (p) =>
+            legs[i](codes[3] * 256 + codes[4], (p) =>
                 leg(
                     p,
                     SIDES[i],
@@ -458,6 +487,8 @@ export function outfit(
                     grades[3],
                     grades[4],
                     fitting && !mage && boots === 0,
+                    armor?.[3],
+                    armor?.[4],
                 ),
             );
         }

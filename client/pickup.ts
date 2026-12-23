@@ -1,6 +1,6 @@
 import type { Battle } from '../shared/battle.ts';
 import { comparePiece, jobName, pieceName } from '../shared/equipment.ts';
-import { GEAR } from '../configs/equipment.ts';
+import { pickupQuality } from './dropGlow.ts';
 import { gearIcon } from './gearPanel.ts';
 
 import { RecentGear } from './recentGear.ts';
@@ -45,9 +45,9 @@ export function pickupTray(button: HTMLElement, bag: HTMLElement) {
                 }
                 signature = key;
                 const name = jobName(pieceName(p), b.job);
-                const stats = comparePiece(b.inventory, p);
+                const stats = comparePiece(b.inventory, p, b.job);
                 icon.src = 'client/assets/icons/' + gearIcon(p, b.job) + '.svg';
-                title.textContent = GEAR.qualities[p.quality] + ' · ' + name;
+                title.textContent = pickupQuality(p) + ' · ' + name;
                 detail.textContent = stats;
                 action.textContent =
                     recent.ids.size > 1 ? '查看 ' + count + ' 件 ›' : '查看 ›';

@@ -4,16 +4,7 @@ import { nearbyDrops, type Drop } from '../shared/drops.ts';
 import { comparePiece, pieceName, jobName } from '../shared/equipment.ts';
 import { GEAR } from '../configs/equipment.ts';
 
-const LIGHT = [
-    '#e3f2f7',
-    '#8affb6',
-    '#80ecff',
-    '#efbaff',
-    '#ffbd83',
-    '#ffe979',
-];
-const TINT = ['#82aab9', '#15c77b', '#179eff', '#a43bee', '#ff721e', '#ffb400'];
-const HEIGHT = [34, 43, 56, 74, 95, 118];
+import { LIGHT, TINT, HEIGHT, groundGlow, lootDanger } from './dropGlow.ts';
 const TAU = Math.PI * 2;
 const icons: Record<string, HTMLImageElement> = {};
 const beams: HTMLCanvasElement[] = [];
@@ -249,14 +240,17 @@ function treasure(
     const phase = time * 0.003 + d.id;
     const r = warning ? 13 : 13 + q;
     const height = warning ? 24 : accent ? HEIGHT[q] : Math.min(HEIGHT[q], 47);
-    const y = d.y - r - 6 + Math.sin(phase) * 1.6;
+    const y = d.y - r - 6 + (q && !warning ? Math.sin(phase) * 1.6 : 0);
     if (elapsed < 600) flare(g, d, q, elapsed);
     g.globalAlpha = warning
         ? 0.4
         : accent
           ? 0.94 + 0.06 * Math.sin(phase)
           : 0.72;
-    g.drawImage(beam(q), d.x - 40, d.y - height, 80, height + 14);
+    if (!warning) {
+        if (accent) groundGlow(g, q, d.x, d.y, time, d.id, !!motion?.matches);
+        if (q >= 2) g.drawImage(beam(q), d.x - 40, d.y - height, 80, height + 14);
+    }
     g.globalAlpha = warning ? 0.75 : 1;
     const half = (r * 44) / 36;
     g.drawImage(badge(q), d.x - half, y - half, 2 * half, 2 * half);
@@ -304,7 +298,7 @@ export function drawLoot(g: CanvasRenderingContext2D, game: Battle) {
         right = left + g.canvas.width / m.a,
         bottom = top + g.canvas.height / m.d;
     const dense = list.length > 50;
-    const warning = !!game.warning;
+    const warning = lootDanger(game);
     const time = motion?.matches ? 0 : game.timer;
     items.clear();
     orbs.clear();
@@ -455,7 +449,7 @@ export function drawLoot(g: CanvasRenderingContext2D, game: Battle) {
                 GEAR.qualities[p.quality] +
                 ' · ' +
                 jobName(pieceName(p), game.job);
-            const stats = focus ? comparePiece(game.inventory, p) : '';
+            const stats = focus ? comparePiece(game.inventory, p, game.job) : '';
             const w =
                     Math.max(
                         g.measureText(title).width,

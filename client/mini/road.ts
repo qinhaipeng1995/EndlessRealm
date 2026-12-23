@@ -36,6 +36,7 @@ export function drawRoad(
     g: CanvasRenderingContext2D,
     b: Battle,
     images: Record<string, HTMLImageElement>,
+    half = 590,
 ) {
     const p = b.player;
     const band = Math.round((p.y + p.x - 460) / BRIDGE_STEP);
@@ -47,7 +48,7 @@ export function drawRoad(
         ) {
             for (const stone of stones(b, row, col)) {
                 const { x, y, width, flip, biome } = stone;
-                if (Math.abs(x - p.x) > 272 || Math.abs(y - p.y) > 590)
+                if (Math.abs(x - p.x) > 272 || Math.abs(y - p.y) > half)
                     continue;
                 g.save();
                 g.translate(x, y);

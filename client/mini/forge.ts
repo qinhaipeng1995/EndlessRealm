@@ -2,6 +2,7 @@ import { GEAR as C } from '../../configs/equipment.ts';
 import type { Battle } from '../../shared/battle.ts';
 import {
     jobName,
+    masteryCount,
     pieceName,
     pieceStats,
     quote,
@@ -162,10 +163,13 @@ export function drawForge(
         if (action === 'enhance') {
             const key = C.main[p.slot];
             const next = Math.min(C.enhanceOdds.length, p.plus + 1);
-            const newStat = pieceStats({ ...p, plus: next })[key];
+            const wornIds = bag.worn.slice();
+            wornIds[p.slot] = p.id;
+            const full = masteryCount({ ...bag, worn: wornIds }, b.job) === 4;
+            const newStat = pieceStats({ ...p, plus: next }, b.job, full)[key];
             line('+' + p.plus + '  →  +' + next, 269, 21, MINT);
             line(
-                C.labels[key] + '  ' + pieceStats(p)[key] + '  →  ' + newStat,
+                C.labels[key] + '  ' + pieceStats(p, b.job, full)[key] + '  →  ' + newStat,
                 302,
                 18,
             );

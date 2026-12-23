@@ -1,5 +1,7 @@
 import * as T from 'three';
 import { Parts } from './modelParts.ts';
+import type { Armor } from '../shared/equipment.ts';
+import { ARMOR_TONES } from './armorTrim.ts';
 
 const GOLD = 0xe9b665;
 export const FABRICS = [
@@ -117,9 +119,11 @@ export function robe(
     q: number,
     mage: boolean,
     jade = false,
+    armor?: Armor,
 ) {
     const c =
-            jade && set === 0
+            armor ? { ...ARMOR_TONES[armor], gem: FABRICS[set].gem }
+            : jade && set === 0
                 ? {
                       main: 0xf7f1e1,
                       light: 0xfff9ec,
@@ -156,7 +160,8 @@ export function robe(
             // 在原裁片上形成从腰间散开的褶，边缘保持原半径，滚边跟随同一曲面。
             const arch = Math.sin(Math.PI * u);
             const fold = arch * Math.cos(4 * Math.PI * u + 0.7 * v);
-            const r = 8.6 + v * (7 + arch * 1.6 + fold * 0.68) + (i % 2) * 0.5;
+            const flare = armor === 'leather' ? 4 : armor === 'cloth' ? 9 : 7;
+            const r = 8.6 + v * (flare + arch * 1.6 + fold * 0.68) + (i % 2) * 0.5;
             const tip =
                 set === 2
                     ? 5 * Math.sin(Math.PI * u)
@@ -165,7 +170,8 @@ export function robe(
                 Math.sin(theta) * r,
                 -2 -
                     v *
-                        ((mage ? 14 : jade ? 13 : 10) +
+                        ((armor === 'cloth' ? 16 : armor === 'leather' ? 7 :
+                            armor ? 11 : mage ? 14 : jade ? 13 : 10) +
                             tip -
                             2.6 * Math.cos(theta)),
                 Math.cos(theta) * r * 0.78,
@@ -177,7 +183,7 @@ export function robe(
             cut,
             q >= 1,
         );
-        if (jade && (i === 0 || i === count - 1)) {
+        if ((jade || armor === 'cloth') && (i === 0 || i === count - 1)) {
             // 金线沿裁片卷回，转身时纹样与褶皱保持同一深度。
             const cloud: V[] = [];
             for (const [u, v] of [

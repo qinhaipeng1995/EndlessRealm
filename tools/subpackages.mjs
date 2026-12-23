@@ -87,7 +87,7 @@ export async function prepare(files, reuse) {
                             g.imageSmoothingQuality = 'high';
                             g.drawImage(image, 0, 0, c.width, c.height);
                             return c
-                                .toDataURL('image/webp', 0.73)
+                                .toDataURL('image/webp', 0.61)
                                 .split(',')[1];
                         },
                         {

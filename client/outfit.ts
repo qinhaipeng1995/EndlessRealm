@@ -2,6 +2,7 @@ import type { Appearance } from '../shared/appearance.ts';
 import { appearance } from '../shared/appearance.ts';
 import { dressingView } from './wardrobeScene.ts';
 import { cloth } from './cloth.ts';
+import { armorTrim } from './armorTrim.ts';
 import type { GearState, Piece } from '../shared/equipment.ts';
 import { GEAR } from '../configs/equipment.ts';
 type Pen = CanvasRenderingContext2D;
@@ -153,6 +154,8 @@ function paint(g: Pen, mage: boolean, frame: number, look: Appearance, upper: nu
         );
         ornament(g, coat, shoulderX + 3, shoulderY + 1, 7);
     }
+    if (look.armor) for (const slot of [4, 2, 3, 1])
+        armorTrim(g, slot, look.armor[slot], pose, mage);
     if (necklace >= 0) ornament(g, necklace, neckX, neckY, 8 * scale);
     if (bracelet >= 0) {
         inlay(
@@ -247,6 +250,7 @@ export function drawWear(
         look.sets.join(',') +
         ':' +
         (look.qualities?.join(',') ?? '') +
+        ':' + (look.armor?.join(',') ?? '') +
         ':' +
         look.glow;
     let layer = layers.get(key);
@@ -268,7 +272,7 @@ export function wardrobe(
     mage: boolean,
     selected?: Piece,
 ) {
-    const look = appearance(state);
+    const look = appearance(state, true);
     const image = new Image();
     const label =
         canvas.parentElement!.querySelector<HTMLElement>('.wear-label')!;
@@ -279,12 +283,14 @@ export function wardrobe(
     function show() {
         const outfit = {
             sets: [...look.sets],
+            armor: look.armor?.slice() ?? [],
             qualities: look.qualities?.slice() ?? Array<number>(look.sets.length).fill(0),
             glow: look.glow,
         };
         if (preview && selected) {
             const removing = state.worn[selected.slot] === selected.id;
             outfit.sets[selected.slot] = removing ? -1 : selected.set;
+            outfit.armor[selected.slot] = removing ? undefined : selected.armor;
             outfit.qualities[selected.slot] = removing ? 0 : selected.quality;
             if (!selected.slot) outfit.glow = removing ? 0 : selected.plus;
         }

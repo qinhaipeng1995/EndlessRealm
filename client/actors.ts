@@ -453,7 +453,7 @@ export function actors(
               : -1);
         const face = b.facing;
         const w = frame < 0 ? 123 : 106;
-        const outfit = appearance(b.inventory);
+        const outfit = appearance(b.inventory, true);
         const hurt = hurtAge(b);
         const recoil = hurt < 150 ? Math.sin(hurt * Math.PI / 150) : 0;
         pose.x -= (frame < 0 ? 5 : 2) * recoil * face;
@@ -532,13 +532,6 @@ export function actors(
     if (!models) {
         if (b.isMage) drawPets(g, b);
         careerOrbit(g, b, quiet);
-    }
-    if (b.shield > 0) {
-        g.strokeStyle = '#abfff4';
-        g.lineWidth = 3;
-        g.beginPath();
-        g.arc(p.x, p.y, 48, 0, 7);
-        g.stroke();
     }
     effects(g, b, false, quiet);
 }

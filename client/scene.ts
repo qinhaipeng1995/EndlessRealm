@@ -220,7 +220,7 @@ export function createScene(canvas: HTMLCanvasElement, mage = false, trial = fal
         if (inventory !== b.inventory || revision !== b.inventory.revision) {
             inventory = b.inventory;
             revision = inventory.revision;
-            h.dress(appearance(inventory));
+            h.dress(appearance(inventory, true));
         }
         h.shine(t);
         dressJob(b);

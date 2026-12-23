@@ -57,6 +57,9 @@ test('远行、区块奖励与死亡回收进入战斗结算', () => {
     assert.ok(gold > 0);
     for (let i = 0; i < 7; i++) awardGear(b.inventory, 10, false, () => 0);
     b.wear();
+    assert.equal(b.inventory.worn[0], 0);
+    b.level = 3;
+    b.wear();
     b.hp = 1;
     Object.assign(b.enemies[0], b.player, { cooldown: 0,kind:"jelly",arrival:0,swing:{target:0,angle:Math.PI,left:50,total:260} });
     b.step(50, idle);

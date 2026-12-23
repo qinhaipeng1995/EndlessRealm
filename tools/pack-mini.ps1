@@ -1,5 +1,6 @@
 param([ValidatePattern('^[0-9]+(\.[0-9]+)*$')][string]$Version = '15.8.3')
 $ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 Push-Location -LiteralPath (Split-Path -Parent $PSScriptRoot)
 try {

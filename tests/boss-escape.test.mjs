@@ -52,8 +52,8 @@ test('小幅移动保留方向，明显偏离改走短路，副圈和其他敌�
 });
 
 test('绕开晨曦谷石块，四面封锁时不画误导性箭头', () => {
-    const b = arena(90, 103);
-    b.enemies[0].warning.x = 120;
+    const b = arena(70, 82);
+    b.enemies[0].warning.x = 100;
     const dir = escapeRay(b);
     assert.ok(dir && dir.x > -0.92);
     for (let i = 0; i < 6; i++) {
@@ -61,8 +61,8 @@ test('绕开晨曦谷石块，四面封锁时不画误导性箭头', () => {
         b.enemies.push({
             hp: 1,
             warning: {
-                x: 90 + 50 * Math.cos(a),
-                y: 103 + 50 * Math.sin(a),
+                x: 70 + 50 * Math.cos(a),
+                y: 82 + 50 * Math.sin(a),
                 radius: 35,
                 left: 300,
             },

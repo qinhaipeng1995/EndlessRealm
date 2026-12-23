@@ -1,5 +1,7 @@
 import {landing} from '../shared/contact.ts';
 import {contactCues} from './contact.ts';
+import { drawProtection, drawProtectionEdges } from './protection.ts';
+import { drawHurtFlash } from './hurtFlash.ts';
 import { drawVolley } from './ranged.ts';
 import { view as actionView, observe, beat, depart } from './actionPolish.ts';
 import { drawRuins, isRuinGoal } from './ruinView.ts';
@@ -206,6 +208,7 @@ function command(cmd: Command, after?: () => void, gearReply?: (error?: string) 
         if (error) notice(error);
         else {
             if (cmd.type === 'gear') mix.gear(cmd.verb, game.inventory.worn.includes(cmd.id), true);
+            else if (cmd.type === 'quick') mix.ui(cmd.mode === 'recycle' ? 'salvage' : 'accept');
             else if (cmd.type === 'batch') mix.ui('salvage');
             else if (cmd.type === 'travel') mix.ui('travel');
             if (cmd.type === 'turnIn') notice('巡查奖励已领取');
@@ -720,15 +723,20 @@ function draw() {
     if (!detail.quiet) for (const f of game.effects)
         if (f.kind === 'burst') depart(ground, f);
     drawLoot(ground, game);
+    const protectedNow = game.shield > 0 && !online?.status;
+    if (protectedNow) drawProtectionEdges(ground, game, detail.quiet, online?.peers);
     drawHeading(ground, game, detail.quiet);
     if (!detail.quiet) pulse.draw(ground, game);
     if (ground !== g) ground.restore();
     if (online) drawPeers(g, game, online.peers, now, detail.quiet);
     actors(g, game, input, now, !stage.hidden, detail);
+    if (protectedNow) drawProtection(g, game, online?.peers);
     contactCues(g,game);
     drawVolley(g,game);
     drawLost(g, game.lost, p);
     g.restore();
+    if (!reduced.matches && el('veil').hidden && !document.hidden)
+        drawHurtFlash(g, game, 390, 693, online?.hurtMs);
     drawBossHud(g, game.enemies);
     if (!game.warning) chain.draw(g, reduced.matches);
     if (world.waypoint) {
@@ -829,12 +837,9 @@ function draw() {
             : button.disabled
               ? game.energy + '%'
               : '觉醒';
-    el('toast').textContent =
-        game.shield > 0
-            ? '保护中 ' + Math.ceil(game.shield / 1000) + 's'
-            : game.awakened > 0
-              ? (S.branches[game.job as keyof typeof S.branches]?.[1] ?? '')
-              : '';
+    el('toast').textContent = game.awakened > 0
+        ? (S.branches[game.job as keyof typeof S.branches]?.[1] ?? '')
+        : '';
 }
 function defeated() {
     show(

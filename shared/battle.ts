@@ -177,9 +177,14 @@ export class Battle {
     inventory = createGear();
     #stats = gearStats(this.inventory);
     #revision = -1;
+    #statsJob = '';
+    #statsBag = this.inventory;
     get stats() {
-        if (this.#revision !== this.inventory.revision) {
-            this.#stats = gearStats(this.inventory);
+        if (this.#revision !== this.inventory.revision ||
+            this.#statsJob !== this.job || this.#statsBag !== this.inventory) {
+            this.#stats = gearStats(this.inventory, this.job);
+            this.#statsJob = this.job;
+            this.#statsBag = this.inventory;
             this.#revision = this.inventory.revision;
         }
         return this.#stats;
@@ -296,7 +301,7 @@ export class Battle {
         this.points--;
     }
     wear() {
-        toggleWeapon(this.inventory);
+        toggleWeapon(this.inventory, this.level);
     }
     private chainCount = 0;
     private chainUntil = 0;
@@ -347,6 +352,9 @@ export class Battle {
         this.awakened = 0;
         this.lost.deathMessage = null;
         this.defeat = null;
+        // 单机倒地时特效停表，复活后不能再播放上次的扣血、后仰和红字。
+        this.effects = this.effects.filter((effect) => effect.kind !== 'hurt');
+        this.hurt = 0;
         this.shield = R.shieldTime;
         this.hp = this.maxHealth;
     }
@@ -848,7 +856,9 @@ export class Battle {
         this.companion -= ms;
         this.fire -= ms;
         this.bolt -= ms;
+        // 60 帧下 3000 ms 连减 180 次会剩下浮点尾数，不能多挡一帧。
         this.shield -= ms;
+        if (this.shield < 1e-7) this.shield = 0;
         this.hurt -= ms;
         const speed =
             (dt * R.speed * (1 + this.extras[3] * 0.05)) /
