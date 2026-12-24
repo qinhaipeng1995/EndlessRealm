@@ -60,6 +60,12 @@ try {
             skin: 'data:image/webp;base64,' +
                 (await readFile(dir + 'packs/wardrobe/assets/jade-skin.webp')).toString('base64'),
         }));
+        if(hasRig && existsSync(dir+'packs/music/assets/rage-fit.json')){
+            await p.exposeFunction('readRage',async moves=>moves?
+                {data:await readFile(dir+'packs/monsters/assets/rage-moves.json','utf8')}:
+                {data:await readFile(dir+'packs/music/assets/rage-fit.json','utf8'),
+                skin:'data:image/webp;base64,'+(await readFile(dir+'packs/music/assets/rage-skin.webp')).toString('base64')});
+        }
         p.setDefaultTimeout(process.argv.includes('--ux17') ? 30000 : (process.argv.includes('--jc01') || process.argv.some(v=>v.startsWith('--jv06'))) ? 30000 : 5000);
         p.setDefaultNavigationTimeout(20000);
         p.on('pageerror', (e) => errors.push(e.message));
@@ -142,6 +148,15 @@ try {
                         hdPreview: hd && !split ? '../../cdn/' : undefined,
                         getFileSystemManager: window.readJadeRig ? () => ({
                             readFile({ filePath, encoding, success, fail }) {
+                                const moves=filePath==='packs/monsters/assets/rage-moves.json';
+                                if(window.readRage && (moves||filePath==='packs/music/assets/rage-fit.json') &&
+                                    encoding==='utf8'&&window.loadedPacks?.includes(moves?'monsters':'music')){
+                                    window.readRage(moves).then(({data,skin})=>{
+                                        if(skin)window.rageSkin=skin;
+                                        success({data});
+                                    },fail);
+                                    return;
+                                }
                                 if (filePath !== 'packs/wardrobe/assets/jade-fit.json' ||
                                     encoding !== 'utf8' || !window.loadedPacks?.includes('wardrobe'))
                                     return fail();
@@ -176,13 +191,13 @@ try {
                         createImage: () => {
                             const image = new Image();
                             image.addEventListener('load', () => (window.decodedAssets ??= []).push(image.src));
-                            if (window.jadeSkin) {
+                            if (window.jadeSkin||window.rageSkin) {
                                 const src = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src');
                                 Object.defineProperty(image, 'src', {
                                     get: src.get,
                                     set(value) {
                                         src.set.call(this, value === 'packs/wardrobe/assets/jade-skin.webp'
-                                            ? window.jadeSkin : value);
+                                            ? window.jadeSkin : value==='packs/music/assets/rage-skin.webp'?window.rageSkin:value);
                                     },
                                 });
                             }

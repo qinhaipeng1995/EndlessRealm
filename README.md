@@ -2,7 +2,9 @@
 
 [下载御剑使 3D 人物素材](assets/characters/jv01/README.md) · 四套造型，每套含高清、轻量、战斗 GLB 和 Blender 源文件。
 
-当前公共测试版 [dev.16.0.42 毒池与远程齐射](docs/release_16_0_42.md) · [毒池动画与四人对照](docs/art/jv04/pool/r2_play/index.html) · [下载微信、抖音及小游戏联机包](releases/dev16.0.42/) · [网页四人包](build/integration_16_0_42/build/jv04-30/endless-web-party-dev16.0.42.zip)
+当前公共测试版 [dev.16.0.43 血怒战士三套八槽](docs/release_16_0_43.md) · [三端实测画面](docs/art/jv07/pub_43/index.html) · [下载微信、抖音及小游戏联机包](releases/dev16.0.43/) · [网页四人包](build/integration_16_0_43/build/jv07-rage/endless-web-party-dev16.0.43.zip)
+
+上一版 [dev.16.0.42 毒池与远程齐射](docs/release_16_0_42.md) · [毒池动画与四人对照](docs/art/jv04/pool/r2_play/index.html) · [下载微信、抖音及小游戏联机包](releases/dev16.0.42/) · [网页四人包](build/integration_16_0_42/build/jv04-30/endless-web-party-dev16.0.42.zip)
 
 保留 [dev.16.0.41 无广告位时隐藏激励入口](docs/ad01_hide.md) 和各项免费操作。
 

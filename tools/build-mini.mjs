@@ -63,6 +63,11 @@ for (const platform of ['wx', 'tt']) {
     if (split) await split.writePacks(dir, files);
     if(split)for(const name of ['jade-fit.json','jade-skin.webp'])
         await copyFile('client/assets/'+name,dir+'/packs/wardrobe/assets/'+name);
+    if(split){
+        for(const name of ['rage-fit.json','rage-skin.webp'])
+            await copyFile('client/assets/'+name,dir+'/packs/music/assets/'+name);
+        await copyFile('client/assets/rage-moves.json',dir+'/packs/monsters/assets/rage-moves.json');
+    }
     const adUnit=(process.env[platform==='wx'?'WX_REWARDED_AD_UNIT_ID':'TT_REWARDED_AD_UNIT_ID']||'').trim();
     if(adUnit&&!/^[a-zA-Z0-9_-]{4,128}$/.test(adUnit))throw Error('激励视频广告位格式错误');
     // 旧测试构建参数不再启用模拟视频。宿主能力与本端广告位必须同时具备。
@@ -146,7 +151,10 @@ for (const { path, group } of Object.values(files))
         (await readFile('build/hd/cdn/' + path)).toString('base64');
 if(split)textures['packs/wardrobe/assets/jade-skin.webp']='data:image/webp;base64,'+
     (await readFile('client/assets/jade-skin.webp')).toString('base64');
-const fitPreview=split?'wx.jadeFit='+await readFile('client/assets/jade-fit.json','utf8')+';\n':'';
+if(split)textures['packs/music/assets/rage-skin.webp']='data:image/webp;base64,'+
+    (await readFile('client/assets/rage-skin.webp')).toString('base64');
+const fitPreview=split?'wx.rageFit='+await readFile('client/assets/rage-fit.json','utf8')+
+    ';wx.rageMoves='+await readFile('client/assets/rage-moves.json','utf8')+';wx.jadeFit='+await readFile('client/assets/jade-fit.json','utf8')+';\n':'';
 for (const { path, bytes } of sounds)
     textures[split ? split.soundPath(path) : path] = 'data:audio/mpeg;base64,' + bytes.toString('base64');
 for (const name of MINI.assets) {

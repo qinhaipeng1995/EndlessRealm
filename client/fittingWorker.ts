@@ -13,7 +13,7 @@ self.onmessage = async ({ data }: MessageEvent<FittingPose>) => {
         const key = JSON.stringify(data.look);
         if (previous && signature === key) data.look = previous;
         else { previous = data.look; signature = key; }
-        const fit=data.jade?await webJadeFit():undefined;
+        const fit=data.jade?await webJadeFit(data.job==='血怒战士'):undefined;
         if(!pen||!studio?.(pen,data.mage,data.look,data.angle,data.time,0,fit,data.job))throw Error();
         const bitmap = frame.transferToImageBitmap();
         self.postMessage(bitmap, { transfer: [bitmap] });

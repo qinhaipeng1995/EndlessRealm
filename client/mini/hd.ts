@@ -1,3 +1,4 @@
+import { bindRage } from '../rage.ts';
 import { isMage } from '../../shared/equipment.ts';
 import type { Host } from './host.ts';
 import type { JadeData } from '../jadeFitting.ts';
@@ -24,6 +25,8 @@ type Disk = {
     unlinkSync(path: string): void;
 };
 type Device = Host & {
+    rageFit?:JadeData['parts'];
+    rageMoves?:Parameters<typeof bindRage>[1];
     jadeFit?:JadeData['parts'];
     hdPreview?: string;
     splitPreview?: boolean;
@@ -143,17 +146,20 @@ export class Hd {
     giftArt(){return this.requestGroup('guide',this.epoch)}
     get fittingLocal(){return !this.paused && this.quality!==1 && this.ready.has('wardrobe')}
     get generation(){return this.epoch}
-    async jadeFitting():Promise<JadeData>{
-        const epoch=this.epoch;
-        if(this.quality===1)throw Error();
-        await this.requestGroup('wardrobe',epoch);
-        const path='packs/wardrobe/assets/jade-';
-        const parts=this.device.jadeFit??JSON.parse((await attempt<{data:string}>((success,fail)=>{
+    private async json(path:string){
+        return JSON.parse((await attempt<{data:string}>((success,fail)=>{
             const disk=this.device.getFileSystemManager?.();
             if(!disk?.readFile)return fail();
-            disk.readFile({filePath:path+'fit.json',encoding:'utf8',success,fail});
+            disk.readFile({filePath:path+'.json',encoding:'utf8',success,fail});
         })).data);
-        if(epoch!==this.epoch||!Array.isArray(parts)||parts.length!==24)throw Error();
+    }
+    async jadeFitting(rage=false):Promise<JadeData>{
+        const epoch=this.epoch;
+        if(this.quality===1)throw Error();
+        await this.requestGroup(rage?'music':'wardrobe',epoch);
+        const path=rage?'packs/music/assets/rage-':'packs/wardrobe/assets/jade-';
+        const parts=(rage?this.device.rageFit:this.device.jadeFit)??await this.json(path+'fit');
+        if(epoch!==this.epoch||!Array.isArray(parts)||parts.length!==(rage?32:24))throw Error();
         const skin=this.device.createImage();
         await attempt<void>((ok,fail)=>{
             skin.onload=()=>ok();
@@ -332,6 +338,7 @@ export class Hd {
         if (this.images) {
             delete this.images.astral;
             delete this.images.jade;
+            delete this.images.rage;
             delete this.images.vanguard;
             Object.assign(this.images, this.original);
         }
@@ -393,7 +400,8 @@ export class Hd {
         const sword = (scene === 'roster' && !!job) || ((scene === 'field' || scene === 'bag') && swordJob(job)) || (scene === 'field' && peers?.some(p => swordJob(p.job)));
         const astral = scene === 'field' && !!job && job !== '剑士' && job !== '法师';
         const cloth = scene === 'bag' || (scene === 'field' && (worn || peers?.some(p=>p.look?.sets?.some(s=>s>=0))));
-        const flags = (Number(!!cloth) << 15) | (Number(!!sword) << 12) | (Number(astral) << 7) | (Number(!!jade) << 6) | (atlas << 2) | (Number(mixed) << 1) | Number(mage);
+        const rage = ((scene==='field'||scene==='bag')&&job==='血怒战士')||(scene==='field'&&peers?.some(p=>p.job==='血怒战士'));
+        const flags = (Number(!!rage)<<16) | (Number(!!cloth) << 15) | (Number(!!sword) << 12) | (Number(astral) << 7) | (Number(!!jade) << 6) | (atlas << 2) | (Number(mixed) << 1) | Number(mage);
         if (
             this.scene === scene &&
             this.drill === drillKind &&
@@ -440,11 +448,13 @@ export class Hd {
         }
         if (sword) names.unshift('vanguard');
         else delete this.images.vanguard;
+        if(rage)names.unshift('rage');
+        else delete this.images.rage;
         // 已穿戴时，御剑使动作图之后优先取现有的衣装组。仍使用同一下载队列与流量开关。
         if (cloth && worn && job === '御剑使' && scene === 'field') names.splice(1,0,'cloth_fit');
         else if (cloth) names.push('cloth_fit');
         this.wanted = names.filter(
-            (n) => this.pack.files[n] && (this.original[n] || n === 'jade' || n === 'vanguard' || n === 'astral'),
+            (n) => this.pack.files[n] && (this.original[n] || n === 'jade' || n === 'rage' || n === 'vanguard' || n === 'astral'),
         );
         for (const name in this.pack.files)
             if (!this.wanted.includes(name) && this.original[name])
@@ -483,6 +493,8 @@ export class Hd {
                     current,
                 );
                 if (!current()) return;
+                if(name==='rage')bindRage(image,this.device.rageMoves??await this.json('packs/monsters/assets/rage-moves'));
+                if(!current())return;
                 if (epoch === this.epoch && this.wanted.includes(name)) {
                     this.images[name] = image;
                     this.redraw();

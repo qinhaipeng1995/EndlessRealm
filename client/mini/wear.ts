@@ -1,3 +1,4 @@
+import { drawRage } from '../rage.ts';
 import { costume, fitted } from '../costume.ts';
 import { appearance } from '../../shared/appearance.ts';
 import { drawVanguard } from '../vanguard.ts';
@@ -303,6 +304,10 @@ export function drawDressed(
     g.arc(0, 0, 143, 0, 7);
     g.fill();
     g.restore();
+    if(images.rage&&b.job==='血怒战士'&&drawRage(g,images.rage,b.job,wornLook(b,preview),-1,undefined,false,true)){
+        g.restore();
+        return;
+    }
     if(b.job==='御剑使'&&images.jade_idle){
         const id=b.inventory.worn[0];
         jadeStill(g,images.jade_idle,preview?.slot===0?preview.id!==id:!!id);
@@ -329,6 +334,21 @@ export function drawDressed(
     g.restore();
 }
 let previous: Battle['inventory'] | undefined, revision = -1, cached: Appearance;
+export function wornLook(b:Battle,preview?:Piece){
+    const state=b.inventory;
+    if (previous!==state || revision!==state.revision) {
+        cached=appearance(state,true);
+        previous=state;
+        revision=state.revision;
+    }
+    let look=cached;
+    if (preview) {
+        const worn=state.worn.slice();
+        worn[preview.slot]=worn[preview.slot]===preview.id?0:preview.id;
+        look=appearance({...state,worn},true);
+    }
+    return look;
+}
 export function drawWearPose(
     g: Pen,
     b: Battle,
@@ -344,18 +364,7 @@ export function drawWearPose(
     const mage = b.isMage;
     const pose = movingPose ?? anchors(mage, frame);
     if (fitted(sheet)) {
-        const state=b.inventory;
-        if (previous!==state || revision!==state.revision) {
-            cached=appearance(state,true);
-            previous=state;
-            revision=state.revision;
-        }
-        let look=cached;
-        if (preview) {
-            const worn=state.worn.slice();
-            worn[preview.slot]=worn[preview.slot]===preview.id?0:preview.id;
-            look=appearance({...state,worn},true);
-        }
+        const look=wornLook(b,preview);
         return costume(g,sheet,b.job,mage,pose,look,time,step,view,cache);
     }
     for (const slot of ORDER) {

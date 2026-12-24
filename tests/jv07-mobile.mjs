@@ -3,38 +3,48 @@ import {existsSync,readFileSync,mkdirSync} from 'node:fs';
 import {Battle} from '../shared/battle.ts';
 import {atCamp} from './fbFixtures.mjs';
 export async function checkOutfits({p,platform,boot,tap,step,fire,key}) {
-    const folder='build/jv07';
+    const rageOnly=process.argv.includes('--rage');
+    const folder=process.env.JV07_SHOTS||'build/jv07';
     mkdirSync(folder,{recursive:true});
     p.setDefaultTimeout(90000);
     p.setDefaultNavigationTimeout(90000);
     const press=async (x,y)=>{await tap(x,y);await step(2)};
     const jobs=['剑士','血怒战士','御剑使','法师','元素术士','星界召唤师'];
-    for (let r=0;r<6;r++) {
+    const samples=[Array(8).fill(0),Array(8).fill(1),Array(8).fill(2),[1,2,0,1,2,1,0,2],Array(8).fill(-1)];
+    for (let sample=0;sample<(rageOnly?samples.length:6);sample++) {
+        const r=rageOnly?1:sample;
+        const rage=r===1&&existsSync('build/mini/'+platform+'/packs/music/assets/rage-fit.json');
         const mage=r>=3;
         const b=new Battle(mage?'法师':'剑士',7207);
         b.level=23;b.started=true;b.job=jobs[r];b.shield=5000;
         atCamp(b);
         b.inventory.next=10;
-        const sets=r===2?[1,2,0,0,2,0,1,2]:Array(8).fill([0,1,2,0,2,1][r]);
+        const sets=rageOnly?samples[sample]:r===2?[1,2,0,0,2,0,1,2]:Array(8).fill([0,1,2,0,2,1][r]);
         for (let slot=0;slot<9;slot++){
-            const piece={id:slot+1,slot:slot%8,set:sets[slot]??2,quality:3,level:10,plus:slot===0?5:0,
+            const piece={id:slot+1,slot:slot%8,set:sets[slot]<0?0:sets[slot]??2,quality:3,level:10,plus:slot===0?5:0,
                 fail:0,affix:'attack',amount:1,enchant:null};
             b.inventory.items.push(piece);
-            if(slot<8)b.inventory.worn[slot]=piece.id;
+            if(slot<8&&sets[slot]>=0)b.inventory.worn[slot]=piece.id;
         }
         const data=JSON.stringify({version:1,platform,battle:b});
         await boot(mage?'':data,mage?data:'');
         if(mage)await press(285,255);
         await press(195,412);
-        const shot=async label=>p.screenshot({path:folder+'/'+platform+'_'+r+'_'+label+'.png',timeout:90000});
+        const shot=async label=>p.screenshot({path:folder+'/'+platform+'_'+sample+'_'+label+'.png',timeout:90000});
         await step(6);
-        await p.waitForFunction(()=>{window.step(1);return window.hdDrawn.cloth_fit===864},null,{polling:60});
+        if(rage)await p.evaluate(()=>{window.allowFitting=true});
+        await p.waitForFunction(warrior=>{window.step(1);return warrior?window.hdDrawn.rage===2048:window.hdDrawn.cloth_fit===864},rage,{polling:60});
         await step(5);
         await shot('battle');
         const frames=await p.evaluate(()=>window.suitCells.slice(-60));
         const cells=frames.filter(([w])=>w===864);
-        assert(cells.some(([,x,y])=>x===r && y===sets[2]),jobs[r]+JSON.stringify(cells));
-        assert(cells.some(([,x,y])=>x===r && y===sets[0]+3));
+        if(rage){
+            assert.equal(await p.evaluate(()=>window.hdDrawn.rage),2048);
+            assert.equal(cells.length,0);
+        }else{
+            assert(cells.some(([,x,y])=>x===r && y===sets[2]),jobs[r]+JSON.stringify(cells));
+            assert(cells.some(([,x,y])=>x===r && y===sets[0]+3));
+        }
         const path='build/mini/'+platform+'/packs/wardrobe/assets/jade-fit.json';
         const jade=r===2 && existsSync(path);
         if(jade) {
@@ -60,7 +70,7 @@ export async function checkOutfits({p,platform,boot,tap,step,fire,key}) {
         }
         await press(345,103);
         await step(6);
-        if(jade)await p.waitForFunction(()=>{
+        if(jade||rage)await p.waitForFunction(()=>{
             window.step(1);
             return window.fittingSurface && window.labels.includes('图集');
         },null,{polling:60});
@@ -75,7 +85,7 @@ export async function checkOutfits({p,platform,boot,tap,step,fire,key}) {
         const before=await saved();
         assert.equal(before.job,jobs[r]);
         assert.deepEqual(before.inventory.worn,b.inventory.worn);
-        if(r===2){
+        if(r===2||rage){
             await tap(195,172);await fire('TouchMove',304,172);await fire('TouchEnd',304,172);
             await step(8);
             await shot('turn');
@@ -91,8 +101,8 @@ export async function checkOutfits({p,platform,boot,tap,step,fire,key}) {
         }
         await shot('base');
         const fallback=await p.evaluate(()=>window.suitCells.slice(-45));
-        assert(fallback.some(([w])=>w===324),jobs[r]+' base '+JSON.stringify(fallback));
+        if(sets.some(v=>v>=0))assert(fallback.some(([w])=>w===324),jobs[r]+' base '+JSON.stringify(fallback));
         assert.deepEqual((await saved()).inventory,before.inventory);
-        console.log(platform,jobs[r],cells.length,'HD tiles,',fallback.length,'base tiles, inventory unchanged');
+        console.log(platform,jobs[r],rage?'rage 2048 / '+sets.join(','):cells.length,'HD tiles,',fallback.length,'base tiles, inventory unchanged');
     }
 }

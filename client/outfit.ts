@@ -1,3 +1,5 @@
+import { drawRage } from './rage.ts';
+import { rageAtlas } from './rageAtlas.ts';
 import { costume, fitted } from './costume.ts';
 import type { Appearance } from '../shared/appearance.ts';
 import { appearance } from '../shared/appearance.ts';
@@ -332,6 +334,7 @@ export function wardrobe(
     }
     function paintFlat(outfit: Appearance) {
         g.clearRect(0, 0, 444, 444);
+        if(job==='血怒战士'&&rageAtlas().naturalWidth&&drawRage(g,rageAtlas(),job,outfit,-1,undefined,false,true))return;
         if (!image.naturalWidth) return;
         if(jade){
             jadeStill(g,image,outfit.sets[0]>=0);
@@ -380,6 +383,9 @@ export function wardrobe(
         if (canvas.dataset.view === 'flat') paintFlat(shown);
     };
     if(mage)image.onerror=()=>{image.onerror=null;image.src='client/assets/mage.webp'};
+    if(job==='血怒战士'&&!rageAtlas().naturalWidth)rageAtlas().addEventListener('load',()=>{
+        if(canvas.isConnected&&canvas.dataset.view==='flat')paintFlat(shown);
+    },{once:true});
     if (swordJob(job)) image.onerror = () => {
         image.onerror = null;
         image.src = 'client/assets/hero.webp';

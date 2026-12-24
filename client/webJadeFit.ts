@@ -1,12 +1,16 @@
+import ragePortrait from './assets/rage-portrait.json' with {type:'json'};
+import rageParts from './assets/rage-fit.json' with {type:'json'};
 import portrait from './assets/jade-portrait.json' with {type:'json'};
 import parts from './assets/jade-fit.json' with {type:'json'};
 import type { JadeData } from './jadeFitting.ts';
 
 let ready:Promise<JadeData>|undefined;
-export function webJadeFit(){
-    return ready??=load().catch(e=>{ready=undefined;throw e});
+let warrior:Promise<JadeData>|undefined;
+export function webJadeFit(rage=false){
+    if(rage)return warrior??=load(ragePortrait[0],rageParts).catch(e=>{warrior=undefined;throw e});
+    return ready??=load(portrait,parts).catch(e=>{ready=undefined;throw e});
 }
-async function load():Promise<JadeData>{
+async function load(portrait:string,parts:unknown):Promise<JadeData>{
     let skin:HTMLImageElement|ImageBitmap;
     if(typeof document==='undefined'){
         const response=await fetch(portrait);

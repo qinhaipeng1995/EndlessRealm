@@ -1,3 +1,4 @@
+import { drawRage } from '../rage.ts';
 import { basis, place, restoreBasis } from './bladeBatch.ts';
 import { showDamage } from '../monsterArt.ts';
 import type { CrowdSprites } from './crowdSprites.ts';
@@ -53,7 +54,7 @@ import { drawImpact } from './impact.ts';
 import { drawPeerLabels, drawPeers, peerShots } from './peers.ts';
 import type { Peer } from '../partyView.ts';
 import { biomeSprite } from '../biomeArt.ts';
-import { drawWearPose } from './wear.ts';
+import { drawWearPose, wornLook } from './wear.ts';
 import { drawStarPets, drawStarShot } from './starArt.ts';
 import { drawSites } from './guide.ts';
 import type { Battle, Point } from '../../shared/battle.ts';
@@ -743,7 +744,8 @@ export function drawField(
     if (firing) pose.angle = pose.x = pose.y = pose.lift = 0;
     // R7 下身已烘焙起伏，保留受击与转身，不叠加通用走攻位移。
     const blade = images.vanguard ?? (peers ? images.blade_lite : undefined);
-    const sword = b.hp > 0 && vanguardReady(blade, b.job);
+    const rage=b.hp>0&&b.job==='血怒战士'&&images.rage;
+    const sword = b.hp > 0 && (!!rage || vanguardReady(blade, b.job));
     if ((moving && b.hp > 0 && jadeReady(images.jade, b.job)) || (sword && (moving || arc?.stage === 3))) {
         pose.lift = pose.angle = pose.x = pose.y = 0;
     }
@@ -760,31 +762,33 @@ export function drawField(
     if (moving || view.round) g.rotate(pose.angle);
     g.translate(-size * 0.5, -size * (size===98 ? 0.935 : 0.91));
     g.scale(size / 444, size / 444);
-    const upper = moving && gesture(b, arc, upperFrame(!!b.pending, arc?.time, arc?.stage));
-    const body = b.isMage ? images.mage : images.hero_moves;
-    const coat=b.inventory.worn[2];
-    const cape=!!coat && hasCape(images.cloth_fit,b.inventory.items.find(item=>item.id===coat&&item.slot===2)?.set);
-    let anchors = sword ? drawVanguard(g, blade, b.job, !!b.inventory.worn[0],
-        moving ? walk.phase : -1, arc, !!b.pending, b.swordChain === 2, false, face, quiet || view.reduced) : b.hp > 0 ? drawJade(g, images.jade, b.job, !!b.inventory.worn[0],
-        moving ? walk.phase : -1, arc, !!b.pending, hurt, b.timer) : undefined;
-    if(caster && b.hp>0) anchors=drawCaster(g,body,b.job,!!b.inventory.worn[0],
-        moving?walk.phase:-1,arc,!!b.pending,hurt,face,p.x);
-    if (!anchors && moving && images.run_legs) {
-        const part = runPart(b.isMage, idx, upper || 0, legFrame(walk.phase));
-        drawRunner(g, body, images.run_legs, part, walk.phase, walk.lag + pose.drift, pose.twist,cape);
-        anchors = shoulders(part.anchors, pose.twist, pose.drift);
-    } else if (!anchors && idx === IDLE) {
-        drawRest(g, images.hero_states, b.isMage, time, pose.drift,cape);
-    } else if (!anchors) {
-        const part = upper ? stride(b.isMage, idx, upper) : undefined;
-        if (moving) alignStep(g, b.isMage, idx, !!part, 444);
-        if (part) drawStride(g, body, part);
-        else drawActor(g, images, b.isMage, idx,cape);
-        anchors = part && shoulders(part.pose, 0, pose.drift);
+    if(!rage||!drawRage(g,rage,b.job,wornLook(b),moving?walk.phase:-1,arc,!!b.pending)){
+        const upper = moving && gesture(b, arc, upperFrame(!!b.pending, arc?.time, arc?.stage));
+        const body = b.isMage ? images.mage : images.hero_moves;
+        const coat=b.inventory.worn[2];
+        const cape=!!coat && hasCape(images.cloth_fit,b.inventory.items.find(item=>item.id===coat&&item.slot===2)?.set);
+        let anchors = sword && blade ? drawVanguard(g, blade, b.job, !!b.inventory.worn[0],
+            moving ? walk.phase : -1, arc, !!b.pending, b.swordChain === 2, false, face, quiet || view.reduced) : b.hp > 0 ? drawJade(g, images.jade, b.job, !!b.inventory.worn[0],
+            moving ? walk.phase : -1, arc, !!b.pending, hurt, b.timer) : undefined;
+        if(caster && b.hp>0) anchors=drawCaster(g,body,b.job,!!b.inventory.worn[0],
+            moving?walk.phase:-1,arc,!!b.pending,hurt,face,p.x);
+        if (!anchors && moving && images.run_legs) {
+            const part = runPart(b.isMage, idx, upper || 0, legFrame(walk.phase));
+            drawRunner(g, body, images.run_legs, part, walk.phase, walk.lag + pose.drift, pose.twist,cape);
+            anchors = shoulders(part.anchors, pose.twist, pose.drift);
+        } else if (!anchors && idx === IDLE) {
+            drawRest(g, images.hero_states, b.isMage, time, pose.drift,cape);
+        } else if (!anchors) {
+            const part = upper ? stride(b.isMage, idx, upper) : undefined;
+            if (moving) alignStep(g, b.isMage, idx, !!part, 444);
+            if (part) drawStride(g, body, part);
+            else drawActor(g, images, b.isMage, idx,cape);
+            anchors = part && shoulders(part.pose, 0, pose.drift);
+        }
+        if (!anchors && pose.drift) anchors = shoulders(stateAnchors(b.isMage, idx), 0, pose.drift);
+        if (b.inventory.worn.some(Boolean)) drawWearPose(g, b, idx, undefined, anchors, images.cloth_fit,quiet||view.clean||view.reduced||b.hp<=0?undefined:b.timer,moving?walk.phase:undefined,
+            -1,caster && peers?.length===3 && b.enemies.length>24 && b.hp>0);
     }
-    if (!anchors && pose.drift) anchors = shoulders(stateAnchors(b.isMage, idx), 0, pose.drift);
-    if (b.inventory.worn.some(Boolean)) drawWearPose(g, b, idx, undefined, anchors, images.cloth_fit,quiet||view.clean||view.reduced||b.hp<=0?undefined:b.timer,moving?walk.phase:undefined,
-        -1,caster && peers?.length===3 && b.enemies.length>24 && b.hp>0);
     g.restore();
     if (b.shield <= 0 && b.awakened > 0 && !b.enemies.some(e=>e.hp>0&&(e.boss||e.affix)&&e.warning)) {
         g.strokeStyle = '#ffd364';

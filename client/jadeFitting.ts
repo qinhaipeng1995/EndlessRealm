@@ -76,7 +76,47 @@ function geometry([tag,color,raw,encoded,size,extra]:JadeData['parts'][number]){
     return geo;
 }
 
+// 血怒共用顶点解码器。贴图四象限依次是晨风、星砂、青岚和职业内衬。
+// 两位数字分别标记所属槽和附件款式，单个数字为共用网格。
+function rageFit(data:JadeData){
+    const root=new T.Group(), center=new T.Group();
+    center.position.set(-.1,.92,-.19);
+    root.add(center);
+    const skin=new T.Texture(data.skin);
+    skin.flipY=false;
+    skin.colorSpace=T.SRGBColorSpace;
+    skin.repeat.set(.5,.5);
+    const maps=[0,1,2,3].map(i=>{
+        const map=skin.clone();
+        map.offset.set(i%2*.5,(i>>1)*.5);
+        map.needsUpdate=true;
+        return map;
+    });
+    const parts=data.parts.map(part=>{
+        const [tag,c]=part, node=new T.Mesh(geometry(part),new T.MeshPhongMaterial({
+            map:c<0?maps[0]:null,vertexColors:c>=0,side:T.DoubleSide,shininess:22,specular:0x18141a,
+        }));
+        center.add(node);
+        return {slot:+tag[1],kind:tag[2],node};
+    });
+    return {root,center,pose(look:Appearance,angle:number,t:number){
+        for(const {slot,kind,node} of parts){
+            const set=slot>=8?0:look.sets[slot], k=set<0?3:set;
+            if(kind)node.visible=+kind===k;
+            else if(node.material.map)node.material.map=maps[k];
+        }
+        root.rotation.y=angle;
+        root.scale.setScalar(43);
+        root.scale.y*=1+.005*Math.sin(2.3*t);
+    },dispose(){
+        root.removeFromParent();
+        for(const {node} of parts){node.geometry.dispose();node.material.dispose()}
+        maps.forEach(m=>m.dispose());
+        skin.dispose();
+    }};
+}
 export function makeJadeFit(data:JadeData){
+    if(data.parts[0][0]==='R1')return rageFit(data);
     const root=new T.Group(),center=new T.Group();
     center.position.set(-.101,.95,-.165);
     root.add(center);

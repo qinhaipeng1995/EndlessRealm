@@ -1,5 +1,7 @@
 # 无尽荒境项目执行规范
 
+2026-12-24　JV07-RAGE-PUB 已接续 JV04-30-PUB 发布 [dev.16.0.43 公共测试](docs/release_16_0_43.md)，发布占用解除。用户“你可以合并到公共包里面”批准血怒战士三套八槽试玩并授权合包。[三端实测和队友视角](docs/art/jv07/pub_43/index.html)。按 build/integration_16_0_43 的 input.json、touched.json、source.json、release.json 局部接续，previous 独立备份。保留 client/rage、rageAtlas、jadeFitting、webJadeFit、wardrobeScene、试衣线程、mini/field、peers、wear、hd、fitting、tools/build-mini.mjs 和 subpackages.mjs，动作图和索引在 monsters，试衣资源在 music。保留 .42 毒池与怪潮、其他职业、流畅档、无广告位隐藏、六分包、原存档和联机。828 项串行、206 项公共专项、354 个公共文件、四份包与双端四人房模拟已复核，主包各余 1,120 字节，未测真机。
+
 2026-12-24　GIT02 本会话负责从 47a23e3 同步至 dev.16.0.41 的游戏源码、资源、工具、测试、文档和 releases 下 39 个版本的三端发行件。用户指定宣发资料留在本地。验证目录 build/git-sync-47a23e3，不占公共发布，不纳入同步期间新增的 JV07-RAGE 预览和 JV04-30-PUB 候选。
 
 2026-12-24　JV04-30-PUB 已接续 AD01-HIDE-PUB 发布 [dev.16.0.42 公共测试](docs/release_16_0_42.md)，发布占用解除。用户批准 JV04-P01 R2 及气泡、流动、消散动画，授权低端四人密集齐射 30 帧目标优化与验收后合包。[三端实绘和动画](docs/art/jv04/pool/r2_play/index.html)及[帧间隔复测](docs/jv04_perf30.md)可查。按 build/integration_16_0_42 内 input.json、touched.json、source.json、release.json 局部接续，previous 独立备份。保留 client/poisonArt、ranged、monsterArt、mini/crowdSprites、start、field、expedition 雨景、actors、main、双档 ranged.webp 与 tools/venom-cell、pack-jv04，保留前序 CrowdFloor、CrowdPace、无 ID 隐藏、联机、存档和六分包。勿重套 JV04-PERF 旧补丁。825 项串行、154 项公共专项、346 个公共文件和四份包已核对。双端主包各余 3,911 字节。公共四倍降速短测微信 29.43、抖音 29.38 FPS，仍有长帧，未测真机。

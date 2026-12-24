@@ -150,6 +150,11 @@ export async function prepare(files, reuse) {
     const v = await readFile('client/assets/vanguard.webp');
     const asset = 'vanguard_' + createHash('sha256').update(v).digest('hex').slice(0,16) + '.webp';
     files.vanguard = {path:asset, bytes:v.length, crc:crc32(v), w:1280, h:1776, group:'guide'};
+    const rage=await readFile('client/assets/rage.webp');
+    const motion='rage_'+createHash('sha256').update(rage).digest('hex').slice(0,16)+'.webp';
+    files.rage={path:motion,bytes:rage.length,crc:crc32(rage),w:2048,h:1292,group:'monsters'};
+    await writeFile(dir+motion,rage);
+    await writeFile('build/hd/cdn/'+motion,rage);
     await writeFile(dir + asset, v);
     await writeFile('build/hd/cdn/' + asset, v);
     await writeFile(dir + path, jade);

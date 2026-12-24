@@ -28,7 +28,7 @@ for (const platform of ['wx', 'tt']) {
         for (const pack of packs)
             assert.ok(statSync(dir + pack.root + 'game.js').isFile());
         assert.deepEqual([files.cloth_fit.group,files.cloth_fit.w,files.cloth_fit.h],['wardrobe',864,864]);
-        assert.equal(Object.keys(files).length, 20 + Number(!!files.region_forms) + Number(!!files.enemy_fx) + Number(!!files.jade) + Number(!!files.vanguard) + Number(!!files.astral));
+        assert.equal(Object.keys(files).length, 20 + Number(!!files.region_forms) + Number(!!files.enemy_fx) + Number(!!files.jade) + Number(!!files.vanguard) + Number(!!files.astral) + Number(!!files.rage));
         assert.equal(files.hazards.group,'terrain');
         assert.equal(files.enemy_fx.group, 'monsters');
         for (const [name, entry] of Object.entries(files)) {
@@ -36,7 +36,10 @@ for (const platform of ['wx', 'tt']) {
                 dir + 'packs/' + entry.group + '/assets/' + entry.path,
             );
             assert.deepEqual(b, readFileSync(root + 'qiniu/' + entry.path));
-            if (name === 'vanguard') {
+            if(name==='rage'){
+                assert.equal(entry.group,'monsters');
+                assert.deepEqual(b,readFileSync('client/assets/rage.webp'));
+            } else if (name === 'vanguard') {
                 assert.equal(entry.group, 'guide');
                 assert.deepEqual(b, readFileSync('client/assets/vanguard.webp'));
             } else if (name === 'astral') {

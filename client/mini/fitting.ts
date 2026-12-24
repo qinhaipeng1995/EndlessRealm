@@ -20,6 +20,7 @@ export class Fitting {
     private preview = -1;
     private look?: Appearance;
     private jade?:JadeData;
+    private warrior=false;
     private prepared = false;
     private warm = 0;
     private resumeAt = 0;
@@ -53,7 +54,8 @@ export class Fitting {
         wide: boolean,
     ) {
         if (this.failed) return false;
-        const jade=b.job==='御剑使';
+        const rage=b.job==='血怒战士', jade=rage||b.job==='御剑使';
+        if(rage!==this.warrior){this.dropJade();this.warrior=rage}
         if(jade){
             const hd=this.hd;
             if(!hd||hd.quality===1)return false;
@@ -61,8 +63,8 @@ export class Fitting {
                 if(this.generation!==hd.generation){
                     this.generation=hd.generation;
                     const epoch = this.generation;
-                    hd.jadeFitting().then(data => {
-                        if (epoch !== this.generation || epoch !== hd.generation || hd.quality === 1) return;
+                    hd.jadeFitting(rage).then(data => {
+                        if (rage!==this.warrior || epoch !== this.generation || epoch !== hd.generation || hd.quality === 1) return;
                         this.jade = data;
                         this.redraw?.();
                     }, () => {});

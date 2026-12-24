@@ -11,6 +11,7 @@ const awake=process.argv.includes('--awake');
 const platformUnderTest=process.argv.includes('--awake-tt')?'tt':'wx';
 const jobs=['血怒战士','元素术士','御剑使','星界召唤师'];
 const outfits = process.argv.includes('--outfits');
+const rageCheck=process.argv.includes('--rage');
 const jadeCheck = process.argv.includes('--jade');
 if (jadeCheck && (!awake || !outfits)) throw Error('御剑使复核需要四职业及穿戴样例');
 if (outfits && !awake) throw Error('穿戴联机测试需要同时启用 --awake');
@@ -152,10 +153,12 @@ async function prepare(seat, platform = 'wx') {
         route.fulfill({ path: (split ? 'build/subpackages/mini-' : 'build/hd/mini/mini-') + platform + '.html', contentType: 'text/html; charset=utf-8' }));
     page.setDefaultTimeout(12000);
     page.on('pageerror', (error) => errors.push(error.name));
-    if (jadeCheck) await page.addInitScript(() => {
+    if (jadeCheck||rageCheck) await page.addInitScript(() => {
         const draw = CanvasRenderingContext2D.prototype.drawImage;
+        window.rageLayers=0;
         window.jadeDraws = { body: 0, blade: 0 };
         CanvasRenderingContext2D.prototype.drawImage = function(img,...args) {
+            if(img.width===2048&&img.height===1292&&args.length===8)window.rageLayers++;
             if (img.width===2304 && img.height===1368 && args.length===8) {
                 if (args[1]<1080) window.jadeDraws.body++;
                 else window.jadeDraws.blade++;
@@ -250,6 +253,12 @@ try {
     if(awake){
         if (outfits) {
             for (const state of full) verifyLooks(state.peers);
+            if(rageCheck){
+                for(const {page,seat} of players){
+                    await page.waitForFunction(()=>window.rageLayers>=18);
+                    console.log(platformUnderTest,seat,'rage layers',await page.evaluate(()=>window.rageLayers));
+                }
+            }
             if (jadeCheck) {
                 await Promise.all(players.map(async ({ page, seat }) => {
                     await page.waitForFunction(() => window.jadeDraws.body>=2);

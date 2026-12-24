@@ -1,3 +1,4 @@
+import { drawRage } from '../rage.ts';
 import {style} from '../skillQuality.ts';
 import { hasCape } from '../cape.ts';
 import { drawVanguard, vanguardReady } from '../vanguard.ts';
@@ -161,54 +162,56 @@ export function drawPeers(
         if (down || Math.hypot(dx, dy) < 36) g.globalAlpha *= 0.66;
         g.translate(-42, -56);
         g.scale(84 / 444, 84 / 444);
-        const upper =
-            running &&
-            (start || upperFrame(!!p.ready, p.swing?.time, p.swing?.stage));
-        const cape = hasCape(images.cloth_fit, p.look?.sets?.[2]);
-        const clock = quiet || down ? undefined : b.timer;
-        const body = mage ? images.mage : images.hero_moves;
-        const jade = !down && (drawVanguard(g, blade, p.job, (p.look?.sets[0] ?? -1) >= 0,
-            running ? phase : -1, p.swing, !!p.ready, !!p.heavyReady, false, p.facing, quiet) ?? drawJade(g, images.jade, p.job, (p.look?.sets[0] ?? -1) >= 0,
-            running ? phase : -1, p.swing, !!p.ready, p.hurtMs, b.timer));
-        const spell=!down && mage && drawCaster(g,body,p.job,(p.look?.sets[0]??-1)>=0,
-            running?phase:-1,p.swing,!!p.ready,p.hurtMs,p.facing,p.player.x);
-        if(spell)drawPeerWear(g,p.look,spell,true,images.cloth_fit,clock,running?phase:undefined,p.job,
-            peers.length===3 && b.enemies.length>24);
-        else if (jade) {
-            drawPeerWear(g, p.look, jade, false, images.cloth_fit, clock, running ? phase : undefined, p.job);
-        } else if (running && images.run_legs) {
-            const part = runPart(mage, frame, upper || 0, legFrame(phase));
-            drawRunner(
-                g,
-                body,
-                images.run_legs,
-                part,
-                phase,
-                p.walk?.lag ?? 0,
-                0,
-                cape,
-            );
-            drawPeerWear(
-                g,
-                p.look,
-                part.anchors,
-                mage,
-                images.cloth_fit,
-                clock,
-                phase, p.job);
-        } else {
-            const part = upper ? stride(mage, frame, upper) : undefined;
-            if (running) alignStep(g, mage, frame, !!part, 444);
-            if (part) drawStride(g, body, part);
-            else drawActor(g, images, mage, frame, cape);
-            drawPeerWear(
-                g,
-                p.look,
-                part?.pose ?? anchors(mage, frame),
-                mage,
-                images.cloth_fit,
-                clock,
-                running ? phase : undefined, p.job);
+        if(down||!drawRage(g,images.rage,p.job,p.look,running?phase:-1,p.swing,!!p.ready)){
+            const upper =
+                running &&
+                (start || upperFrame(!!p.ready, p.swing?.time, p.swing?.stage));
+            const cape = hasCape(images.cloth_fit, p.look?.sets?.[2]);
+            const clock = quiet || down ? undefined : b.timer;
+            const body = mage ? images.mage : images.hero_moves;
+            const jade = !down && (drawVanguard(g, blade, p.job, (p.look?.sets[0] ?? -1) >= 0,
+                running ? phase : -1, p.swing, !!p.ready, !!p.heavyReady, false, p.facing, quiet) ?? drawJade(g, images.jade, p.job, (p.look?.sets[0] ?? -1) >= 0,
+                running ? phase : -1, p.swing, !!p.ready, p.hurtMs, b.timer));
+            const spell=!down && mage && drawCaster(g,body,p.job,(p.look?.sets[0]??-1)>=0,
+                running?phase:-1,p.swing,!!p.ready,p.hurtMs,p.facing,p.player.x);
+            if(spell)drawPeerWear(g,p.look,spell,true,images.cloth_fit,clock,running?phase:undefined,p.job,
+                peers.length===3 && b.enemies.length>24);
+            else if (jade) {
+                drawPeerWear(g, p.look, jade, false, images.cloth_fit, clock, running ? phase : undefined, p.job);
+            } else if (running && images.run_legs) {
+                const part = runPart(mage, frame, upper || 0, legFrame(phase));
+                drawRunner(
+                    g,
+                    body,
+                    images.run_legs,
+                    part,
+                    phase,
+                    p.walk?.lag ?? 0,
+                    0,
+                    cape,
+                );
+                drawPeerWear(
+                    g,
+                    p.look,
+                    part.anchors,
+                    mage,
+                    images.cloth_fit,
+                    clock,
+                    phase, p.job);
+            } else {
+                const part = upper ? stride(mage, frame, upper) : undefined;
+                if (running) alignStep(g, mage, frame, !!part, 444);
+                if (part) drawStride(g, body, part);
+                else drawActor(g, images, mage, frame, cape);
+                drawPeerWear(
+                    g,
+                    p.look,
+                    part?.pose ?? anchors(mage, frame),
+                    mage,
+                    images.cloth_fit,
+                    clock,
+                    running ? phase : undefined, p.job);
+            }
         }
         g.restore();
         g.restore();

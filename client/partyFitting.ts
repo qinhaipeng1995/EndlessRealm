@@ -32,7 +32,7 @@ function discard() {
 export function primeFitting(job: string, mage: boolean, look: Appearance) {
     if (painting || failed || typeof Worker === 'undefined' || typeof OffscreenCanvas === 'undefined') return;
     discard();
-    const pose = { job, jade: job === '御剑使', mage, look, angle: mage ? -.29 : .32, time: 0 };
+    const pose = { job, jade: job === '御剑使'||job==='血怒战士', mage, look, angle: mage ? -.29 : .32, time: 0 };
     priming = pose;
     requestFitting(pose, () => {});
 }

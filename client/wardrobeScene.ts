@@ -82,6 +82,7 @@ export function createFittingRenderer(
         g.fillRect(-1, -1, 2, 2);
         g.restore();
     }
+    let loaded:JadeData|undefined;
     let jade:ReturnType<typeof makeJadeFit>|undefined;
     const render = (
         g: Pen,
@@ -96,7 +97,9 @@ export function createFittingRenderer(
         if (context.isContextLost()) return false;
         if (data) {
             for(const other of rigs.values())other.root.visible=false;
-            if(!jade){
+            if(!jade||loaded!==data){
+                jade?.dispose();
+                loaded=data;
                 jade=makeJadeFit(data);
                 scene.add(jade.root);
             }
@@ -107,7 +110,7 @@ export function createFittingRenderer(
             renderer.render(scene,camera);
             if(!overlay)g.clearRect(0,0,444,444);
             contact(g,222,405,121,20,.21);
-            for(const x of [-.075,.277]){
+            for(const x of job==='血怒战士'?[-.26,.26]:[-.075,.277]){
                 sole.set(x,-.95,.2).applyMatrix4(jade.center.matrixWorld).project(camera);
                 contact(g,222*(1+sole.x),222*(1-sole.y),37,9,.47);
             }
@@ -196,7 +199,9 @@ export function createFittingRenderer(
     };
     return Object.assign(render, {
         prepareJade(data: JadeData) {
-            if (!jade) {
+            if (!jade || loaded!==data) {
+                jade?.dispose();
+                loaded=data;
                 jade = makeJadeFit(data);
                 jade.root.visible = false;
                 scene.add(jade.root);
@@ -213,7 +218,7 @@ export function createFittingRenderer(
             }
             return end === parts.length;
         },
-        dropJade() { jade?.dispose(); jade = undefined; },
+        dropJade() { jade?.dispose(); jade = loaded = undefined; },
     });
 }
 
@@ -257,6 +262,8 @@ export function dressingView(
     jade = false,
     job?: string,
 ) {
+    const rage=job==='血怒战士';
+    jade ||= rage;
     let data:JadeData|undefined, loading=false;
     const mode =
         canvas.parentElement!.parentElement!.querySelector<HTMLButtonElement>(
@@ -323,7 +330,7 @@ export function dressingView(
                 flat();
                 if(!loading){
                     loading=true;
-                    webJadeFit().then(value=>{
+                    webJadeFit(rage).then(value=>{
                         data=value;
                         if(visible())draw(performance.now());
                     },()=>{
