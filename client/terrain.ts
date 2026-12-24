@@ -1,3 +1,4 @@
+import { drawBridges } from './bridges.ts';
 import { requestWaymarks, drawWaymark } from './waymarks.ts';
 import { paintBiomeSprite, type Scenery } from './biomeArt.ts';
 import { groundDetails } from './biomeGround.ts';
@@ -13,7 +14,7 @@ import {
 import {
     GRID,
     CHANNEL,
-    RIVER_STEP,
+    riverBase,
     BRIDGE_HALF,
     BRIDGE_STEP,
     bridgeSlope,
@@ -301,7 +302,7 @@ function paintWater(g: Pen, world: WorldState, cx: number, cy: number) {
     const top = y - S / 2,
         left = x - S / 2;
     const i = riverIndex(x);
-    if (Math.abs(x - (S + i * RIVER_STEP)) > S + 64) return;
+    if (Math.abs(x - riverBase(i)) > S + 64) return;
     g.save();
     g.translate(-left, -top);
     const water = g.createLinearGradient(left, top, left, top + S);
@@ -390,69 +391,12 @@ function paintWater(g: Pen, world: WorldState, cx: number, cy: number) {
                 g.fill();
             }
         }
-    const k = bridgeBand(i, y);
-    for (let b = k - 1; b <= k + 1; b++) {
-        const by = bridgeY(i, b);
-        if (by < top - 148 || by > top + S + 148) continue;
-        const bx = riverX(world.seed, i, by);
-        g.save();
-        g.translate(bx, by);
-        g.transform(1, bridgeSlope(i, b), 0, 1, 0, 0);
-        if (bridge.naturalWidth) {
-            const area = regionAt(world, { x: bx, y: by }).index;
-            if (area >= 2)
-                g.filter = [
-                    'none',
-                    'none',
-                    'saturate(.5)',
-                    'saturate(.33) brightness(1.18)',
-                    'saturate(.58) brightness(.71)',
-                    'sepia(.4)',
-                    'hue-rotate(236deg) saturate(.65)',
-                ][area];
-            g.shadowColor = '#16383f77';
-            g.shadowBlur = 5;
-            g.shadowOffsetY = 6;
-            g.drawImage(bridge, -77, -91, 154, 182);
-            g.restore();
-            continue;
-        }
-        const dy = BRIDGE_HALF;
-        g.fillStyle = '#4d472b55';
-        g.fillRect(-64, -dy, 128, dy * 2 + 9);
-        for (let p = -64; p < 64; p += 16) {
-            g.fillStyle = p % 32 === 0 ? '#f4ca7d' : '#e9af6b';
-            g.beginPath();
-            g.roundRect(p, -dy, 15.5, dy * 2, 2);
-            g.fill();
-            g.fillStyle = '#ffe6b2';
-            g.fillRect(p + 1, -dy, 2, dy * 2);
-            g.fillStyle = '#b67843';
-            g.fillRect(p + 8, dy - 10, 2, 2);
-            g.fillRect(p + 8, -dy + 8, 2, 2);
-        }
-        for (const side of [-dy, dy]) {
-            g.fillStyle = '#885d3a';
-            g.fillRect(-64, side - 4, 128, 7);
-            g.fillStyle = '#ffe0a7';
-            g.fillRect(-64, side - 4, 128, 3);
-            for (const p of [-62, 0, 62]) {
-                g.fillStyle = '#915425';
-                g.fillRect(p - 5, side - 10, 10, 13);
-                g.fillStyle = '#ffe6ae';
-                g.beginPath();
-                g.ellipse(p, side - 10, 6, 5, 0, 0, 7);
-                g.fill();
-            }
-        }
-        g.restore();
-    }
     g.restore();
 }
 // 河面的动光单独画，避免每帧重建静态地块。
 export function glints(g: Pen, world: WorldState, p: Position, time: number) {
     const i = riverIndex(p.x);
-    if (Math.abs(p.x - S - i * RIVER_STEP) > 335) return;
+    if (Math.abs(p.x - riverBase(i)) > 335) return;
     g.save();
     for (
         let row = Math.floor((p.y - 350) / 23);
@@ -465,7 +409,7 @@ export function glints(g: Pen, world: WorldState, p: Position, time: number) {
         if (
             !Number.isFinite(x) ||
             Math.abs(x - p.x) > 201 ||
-            Math.abs(y - bridgeY(i, bridgeBand(i, y))) < 64
+            Math.abs(y - bridgeY(i, bridgeBand(i, y))) < 134
         )
             continue;
         const pulse = Math.sin(time * 0.0035 + row * 45);
@@ -521,4 +465,5 @@ export function drawTerrain(g: Pen, world: WorldState, player: Position): void {
         Math.abs(player.y - 345) < 715
     )
         g.drawImage(clearing, -17, -19, 424, 730);
+    drawBridges(g, bridge, world.seed, player, 410);
 }

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 const names = [
     'waymarks',
     'biomes',
-    'bosses',
+    // 首领与精英使用 tools/bake-jv06.mjs 的透明分格。
     'bridge',
     'brook',
     'camp',
@@ -27,6 +27,11 @@ let original = 0,
 try {
     const page = await browser.newPage();
     for (const name of selected.length ? selected : names) {
+        // JV04 的透明原稿按动作分格。旧版 PNG 不能恢复这些格子。
+        if (['creatures','jelly_faces'].includes(name)) {
+            console.log(name, '由 tools/pack-jv04.mjs 单独打包');
+            continue;
+        }
         const path = 'client/assets/' + name;
         const source = await readFile(path + '.png');
         const { webp, alphaDiff, meanDiff } = await page.evaluate(

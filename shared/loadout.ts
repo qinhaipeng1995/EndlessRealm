@@ -1,11 +1,17 @@
+import {disabled} from './upkeep.ts';
 import { GEAR } from '../configs/equipment.ts';
 import {
-    addSetStats, mastery, masteryBase, masteryBonus, pieceStats, type GearState, type Piece,
+    addSetStats, protectedGear, pruneSwaps, mastery, masteryBase, masteryBonus, pieceStats, type GearState, type Piece,
 } from './equipment.ts';
+
+import { lighter, load } from './weight.ts';
 
 export type Mode = 'balanced' | 'attack' | 'survival';
 export type Quick = {
     type: 'quick';
+    context?: string;
+    include?: number[];
+    confirmedOld?: boolean;
     mode: Mode | 'recycle';
     rare: boolean;
     slot: number;
@@ -36,7 +42,7 @@ export function recommend(s: GearState, level: number, job: string, mode: Mode):
     const choices = s.worn.map((id, slot) => {
         const worn = s.items.find((p) => p.id === id);
         if (worn?.locked) return [worn];
-        const list = s.items.filter((p) => p.slot === slot && (p.id === id || p.level <= level));
+        const list = s.items.filter((p) => !disabled(p) && p.slot === slot && (p.id === id || p.level <= level));
         return list.length ? list : [undefined];
     });
     const zero = { attack: 0, defense: 0, hp: 0 };
@@ -82,11 +88,14 @@ export function recommend(s: GearState, level: number, job: string, mode: Mode):
 
 export function recycleList(
     s: GearState, level: number, job: string, rare: boolean, slot: number, quality = -1,
+    include: readonly number[] = [],
 ): Piece[] {
     if (level < GEAR.unlock.salvage) return [];
+    const total = load(s);
     const keep = new Set([1, ...s.worn, ...modes.flatMap((mode) => recommend(s, level, job, mode))]);
     return s.items.filter((p) =>
-        !keep.has(p.id) && !p.locked && !p.plus && !p.fail && !p.enchant &&
+        ((!protectedGear(s, p.id) && !lighter(s,p,job,total)) || include.includes(p.id)) &&
+        !disabled(p) && !keep.has(p.id) && !p.locked && !p.polished && !p.plus && !p.fail && !p.enchant &&
         p.quality <= (rare ? 2 : 1) && (quality === -1 || p.quality === quality) &&
         (slot === -1 || p.slot === slot));
 }
@@ -94,12 +103,12 @@ export function recycleList(
 // 全包实例即装备版本，排除击杀自动增加的金币、材料与相关流水号。
 export function quickPreview(
     s: GearState, level: number, job: string, mode: Quick['mode'],
-    rare: boolean, slot: number, quality = -1,
+    rare: boolean, slot: number, quality = -1, include: readonly number[] = [],
 ): string {
     return JSON.stringify([level, job, mode, rare, slot, quality, s.worn, s.items.map((p) => [
         p.id, p.uid, p.slot, p.set, p.quality, p.level, p.plus, p.fail, p.affix,
-        p.amount, p.enchant, !!p.locked, p.armor,
-    ])]);
+        p.amount, p.enchant, !!p.locked, p.armor, p.polished, p.recover, p.used,
+    ]), s.swaps?.map(v => [v.slot, v.old, v.current]), include]);
 }
 
 export function applyQuick(s: GearState, level: number, job: string, a: Quick): string {
@@ -109,10 +118,15 @@ export function applyQuick(s: GearState, level: number, job: string, a: Quick): 
         typeof a.rare !== 'boolean' || !Number.isInteger(a.slot) || a.slot < -1 || a.slot > 7 ||
         !Number.isInteger(q) || q < -1 || q > 2 || (q === 2 && !a.rare))
         return '筛选条件无效';
-    if (quickPreview(s, level, job, a.mode, a.rare, a.slot, q) !== a.preview)
+    const include = a.include === undefined ? [] : a.include;
+    if (!Array.isArray(include) || include.length > 8 || (include.length &&
+        (a.mode !== 'recycle' || a.confirmedOld !== true || new Set(include).size !== include.length ||
+        include.some(id => !protectedGear(s, id) && !s.items.some(p=>p.id===id && lighter(s,p,job)))))) return '请确认刚换下的装备';
+    if (quickPreview(s, level, job, a.mode, a.rare, a.slot, q, include) !== a.preview)
         return '装备已变化，请重新确认';
     if (a.mode === 'recycle') {
-        const list = recycleList(s, level, job, a.rare, a.slot, q);
+        const list = recycleList(s, level, job, a.rare, a.slot, q, include);
+        if (include.some(id => !list.some(p => p.id === id))) return '受保护的装备不可分解';
         if (!list.length) return '没有可快捷分解的装备';
         const stones = list.reduce((sum, p) => sum + p.quality + 1, s.stones);
         if (!Number.isSafeInteger(stones)) return '材料数量已达上限';
@@ -124,6 +138,7 @@ export function applyQuick(s: GearState, level: number, job: string, a: Quick): 
         if (worn.every((id, slot) => id === s.worn[slot])) return '暂无可提升装备';
         s.worn = worn;
     }
+    pruneSwaps(s);
     s.revision++;
     return '';
 }

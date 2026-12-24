@@ -8,12 +8,29 @@ export class RecentGear {
     private active = new Set<number>();
     private revision = -1;
     focus = 0;
+    action?: 'fill' | 'upgrade' | 'keep';
+    delta = '';
+    stones = 0;
+    stoneMs = 0;
+
+    get equipped() {
+        return this.action === 'fill' || this.action === 'upgrade';
+    }
+    advance(ms: number) {
+        if (this.remaining > 0) this.remaining = Math.max(0, this.remaining - ms);
+        else if (this.stoneMs > 0) {
+            this.stoneMs = Math.max(0, this.stoneMs - ms);
+            if (!this.stoneMs) this.stones = 0;
+        }
+    }
     remaining = 0;
 
     observe(b: Battle, reset = false) {
         const inventory = b.inventory;
         if (reset || !b.hp) {
             this.active.clear();
+            this.action = undefined;
+            this.stones = this.stoneMs = 0;
             this.ids.clear();
             this.focus = this.remaining = 0;
             this.revision = -1;
@@ -27,23 +44,41 @@ export class RecentGear {
         for (const id of this.ids) if (!available(id)) this.ids.delete(id);
         const live = new Set<number>();
         let best: Piece | undefined;
+        let choice: typeof this.action;
+        let delta = '';
         for (const f of b.effects) {
             const id = f.pieceId;
             if (f.kind !== 'loot' || !id) continue;
             live.add(id);
             if (reset || !b.hp || this.active.has(id) || this.ids.has(id))
                 continue;
-            const p = available(id);
+            if (f.automatic === 'salvage') {
+                this.stones += f.amount;
+                this.stoneMs = 2100;
+                continue;
+            }
+            const auto = f.automatic === 'fill' || f.automatic === 'upgrade';
+            const p = auto ? inventory.items.find(it => it.id === id && inventory.worn[it.slot] === id) : available(id);
             if (!p) continue;
-            this.ids.add(id);
-            if (!best || best.quality <= p.quality) best = p;
+            if (!auto) this.ids.add(id);
+            if (!best || best.quality < p.quality ||
+                (best.quality === p.quality && (auto || !choice))) {
+                best = p;
+                choice = f.automatic;
+                delta = f.delta ?? '';
+            }
         }
         this.active = live;
-        if (!this.ids.has(this.focus)) this.focus = this.remaining = 0;
+        if (!(this.equipped ? inventory.worn.includes(this.focus) : this.ids.has(this.focus))) {
+            this.focus = this.remaining = 0;
+            this.action = undefined;
+        }
         if (best) {
-            const old = available(this.focus);
+            const old = inventory.items.find(it => it.id === this.focus);
             if (!this.remaining || !old || old.quality <= best.quality) {
                 this.focus = best.id;
+                this.action = choice;
+                this.delta = delta;
                 this.remaining =
                     best.quality >= FEEDBACK.rareFrom
                         ? FEEDBACK.rareMs
@@ -58,7 +93,7 @@ export class RecentGear {
     }
     open(b: Battle) {
         this.observe(b);
-        let next = b.inventory.items.find((p) => p.id === this.focus);
+        let next = b.inventory.items.find((p) => p.id === this.focus && (!this.equipped || this.remaining > 0));
         if (!next)
             for (const item of b.inventory.items) {
                 if (

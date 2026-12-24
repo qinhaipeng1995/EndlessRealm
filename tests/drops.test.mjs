@@ -69,13 +69,13 @@ test('满包保留地面装备，经验独立结算，腾出空间再吸附', ()
     assert.equal(s.items.at(-1).id, left.piece.id);
     assert.equal(nearbyDrops(d, origin).length, 0);
 });
-test('跨区远处地面不执行吸附，不清除装备，换装比较计入套装加成', () => {
+test('跨区屏外装备保留 90 秒，套装比较有效，到期只留经验球', () => {
     const d = createDrops(),
         s = createGear(true, true);
     for (let i = 0; i < 500; i++)
         spawnDrops(d, s, 5, true, -2000 - i * 180, 500, 1, () => 0.15);
     assert.equal(nearbyDrops(d, origin).length, 0);
-    tickDrops(d, s, origin, 1000000);
+    tickDrops(d, s, origin, 89_999);
     const p = nearbyDrops(d, { x: -2000, y: 500 }, 1).find(
         (i) => i.piece,
     ).piece;
@@ -86,4 +86,8 @@ test('跨区远处地面不执行吸附，不清除装备，换装比较计入�
     delete legacy.armor;
     assert.equal(comparePiece(s, legacy), '攻击 +5 · 生命 +24');
     assert.equal(nearbyDrops(d, origin, 999999).length, 1000);
+    assert.equal(tickDrops(d, s, origin, 1).expired, 500);
+    const orbs = nearbyDrops(d, origin, 999999);
+    assert.equal(orbs.length, 500);
+    assert.ok(orbs.every(i => i.xp && !i.piece));
 });

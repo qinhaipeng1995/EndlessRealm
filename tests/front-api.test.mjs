@@ -35,7 +35,7 @@ async function fixture(t) {
         const res = await fetch(server.url + '/party', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
+            body: JSON.stringify({ eliteVersion: 2,
                 ...place,
                 ...who,
                 ...input,

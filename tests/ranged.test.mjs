@@ -71,7 +71,7 @@ test('同屏最多两只新怪蓄力，四人重连后弹道只前进一次',()=
     for(let i=1;i<=4;i++){addMember(party,i,'剑士');inputs[i]={x:0,y:0};}
     tickParty(party,50,inputs);
     const a=party.members[1];
-    const e={...a.enemies[0],ranged:'bat',x:a.player.x-135,y:a.player.y};
+    const e={...a.enemies[0],ranged:'bat',x:a.player.x-135,y:a.player.y+48};
     release(a.waves.shots??=[],e,0,6);
     party=restoreParty(JSON.parse(JSON.stringify(party)));
     tickParty(party,50,inputs);

@@ -1,5 +1,6 @@
 import type { Battle, Point } from '../../shared/battle.ts';
-import { nearbyDrops, type Drop } from '../../shared/drops.ts';
+import { nearbyDrops, dropTime, type Drop } from '../../shared/drops.ts';
+import { timeBadge } from '../dropTime.ts';
 import {
     comparePiece,
     jobIcon,
@@ -227,10 +228,25 @@ function drawTitles(g: Pen, b: Battle, limit: number, online: boolean) {
             GEAR.qualities[q] +
             ' · ' +
             jobName(pieceName(p), b.job);
+        const ms = i < 0 ? dropTime(b.drops, d) : Infinity;
+        const warn = ms <= GEAR.ground.warningMs;
         const diff = i < 0 ? comparison(b, d) : '';
+        if (warn) {
+            // 优先贴近掉落的金冠上沿，避让玩家、受击保护和右上角操作区。
+            const x = Math.max(player.x - 149, Math.min(player.x + 149, d.x));
+            const y = d.y - (d.boss ? 58 : 45);
+            const dx = x - player.x, dy = y - player.y;
+            if (dy > -215 && dy < 103 && !(dx > 65 && dy < -72) &&
+                !(online && dx < -58 && dy < -102) &&
+                (Math.abs(dx) > 105 || dy < -125 || dy > 69)) {
+                timeBadge(g, ms, x, y);
+            } else {
+                timeBadge(g, ms, player.x + (dx < 0 ? -124 : 124), player.y + 54);
+            }
+        }
         for (let side = 0; side < (q >= 3 || d.boss ? 6 : 2); side++) {
             const details = side < 4 ? diff : '';
-            const w = details ? 164 : d.boss ? 146 : 116,
+            const w = details ? (warn || d.boss ? 144 : 164) : d.boss ? 146 : 116,
                 h = details ? 38 : 22;
             const x = Math.max(
                 player.x - 187 + w / 2,
@@ -240,9 +256,9 @@ function drawTitles(g: Pen, b: Battle, limit: number, online: boolean) {
                 ),
             );
             const y =
-                side === 0
-                    ? d.y - Math.max(d.boss ? 49 : 35, HEIGHT[q] + 3) - h / 2
-                    : side === 1
+                (warn || (d.boss && d.y >= player.y) ? side === 1 : side === 0)
+                    ? d.y - Math.max(d.boss ? 49 : 35, HEIGHT[q] + 3) - h / 2 - (warn ? 26 : 0)
+                    : (warn || (d.boss && d.y >= player.y) ? side === 0 : side === 1)
                       ? d.y + 13 + h / 2
                       : side % 2 === 0
                         ? d.y - (d.boss ? 49 : 33) - h / 2
@@ -250,7 +266,7 @@ function drawTitles(g: Pen, b: Battle, limit: number, online: boolean) {
             if (
                 y - h / 2 < player.y - 225 ||
                 y + h / 2 > player.y + 115 ||
-                (Math.abs(x - player.x) < w / 2 + 50 &&
+                (Math.abs(x - player.x) < w / 2 + (warn || d.boss ? 40 : 50) &&
                     Math.abs(y - player.y) < h / 2 + 58) ||
                 (x + w / 2 > player.x + 94 && y - h / 2 < player.y - 77) ||
                 (x - w / 2 < player.x - 62 &&

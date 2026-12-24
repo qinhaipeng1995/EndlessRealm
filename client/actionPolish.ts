@@ -152,6 +152,18 @@ export function reaction(e: Enemy, time: number, face: number, quiet: boolean, p
         pose.squash += (0.15 - pose.squash) * pressure;
         pose.offset -= face * pressure * (quiet ? 1 : 3);
     }
+    if (!view.reduced && !quiet && !e.stun && !e.warning) {
+        const s = e.strike;
+        if (e.swing) {
+            const lean = Math.max(0, 1 - e.swing.left / 190);
+            pose.offset -= 3 * Math.cos(e.swing.angle) * lean;
+            pose.tilt -= .08 * lean;
+        } else if (s?.type === 'touch' && s.left > 0 && s.left <= 240) {
+            const snap = Math.sin(Math.PI * Math.min(1, (1 - s.left / 240) * 1.15));
+            pose.offset += 4 * Math.cos(Math.atan2(s.y - e.y, s.x - e.x)) * snap;
+            pose.tilt += .17 * snap;
+        }
+    }
     return pose;
 }
 const STILL = { lift:0, tilt:0, squash:0, offset:0 };
@@ -183,6 +195,7 @@ export function depart(g: CanvasRenderingContext2D, f: Effect, draw?: (e:Enemy)=
 export class Beat {
     last = -Infinity;
     shake = -Infinity;
+    private suppressed = false;
     update(b: Battle) {
         if (b.timer < this.last) this.last = this.shake = -Infinity;
         const hit = b.effects.find(f => f.time < 80 && f.kind === 'hit' && b.timer-f.time-this.last >= 160);
@@ -190,11 +203,15 @@ export class Beat {
         this.last = b.timer - hit.time;
         if (this.last - this.shake >= 420 && b.effects.some(f => f.time === hit.time && f.kind === 'arc' && f.stage === 3)) {
             this.shake = this.last;
+            this.suppressed = false;
             return 'heavy';
         }
         return 'hit';
     }
-    camera(time: number, quiet: boolean) {
+    camera(time: number, quiet: boolean, hurt = false) {
+        // 受击优先。即使联机时战斗时钟暂时停住，也不在回正后补播这次重击。
+        if (hurt) this.suppressed = true;
+        if (this.suppressed) return 0;
         const t = (time - this.shake) / 105;
         return view.round && !quiet && !view.reduced && t >= 0 && t < 1 ?
             2.3 * Math.cos(t * 8) * (1 - t) ** 2 : 0;

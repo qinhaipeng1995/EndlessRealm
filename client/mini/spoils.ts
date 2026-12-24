@@ -1,45 +1,29 @@
 import { GEAR } from '../../configs/equipment.ts';
 import { FEEDBACK } from '../../configs/feedback.ts';
-import { WAVES } from '../../configs/waves.ts';
 import type { Battle } from '../../shared/battle.ts';
-import { bossDrops, type BossReceipt } from '../../shared/drops.ts';
-import {
-    bagSize,
-    comparePiece,
-    jobIcon,
-    jobName,
-    pieceName,
-} from '../../shared/equipment.ts';
+import { bossDrops, dropTime, type BossReceipt } from '../../shared/drops.ts';
+import { bagSize, jobName, pieceName, type Piece } from '../../shared/equipment.ts';
 import { regionAt } from '../../shared/world.ts';
 import { canExplore } from './exploration.ts';
-import { icon } from './icon.ts';
-import { label, pill } from './hud.ts';
 
 type Destination = 'bag' | 'map' | 'clear' | 'dismiss';
-const PREFIX = ['', 'star_', 'jade_'];
-const COLORS = [
-    '#f2f5fa',
-    '#89f7be',
-    '#87deff',
-    '#ecbbff',
-    '#ffbd81',
-    '#ffe16e',
-];
-
-// 只观察本人战斗回执。金额和卡片从发奖当步读取，装备位置随吸附和穿戴实时变化。
+// 战利品只读取本人回执。当前所处世界、地面编号及装备编号一起确定定位目标。
 export class Spoils {
     private stamp = -Infinity;
-    private receipt?: BossReceipt;
-    private remaining = 0;
-    private title = '';
-    private art = '';
-    private detail = '';
-    private revision = -1;
-    private quality = 0;
-    private status = '';
-    private action = '';
-    private destination: Destination = 'dismiss';
+    private seed = 0;
+    private dropId?: number;
+    private expiry?: number;
+    receipt?: BossReceipt;
+    remaining = 0;
+    title = '';
+    piece?: Piece;
+    status = '';
+    detail = '';
+    action = '';
+    destination: Destination = 'dismiss';
     visible = false;
+    expanded = false;
+    compact = false;
     get showsFull() {
         return this.visible && this.destination === 'clear';
     }
@@ -47,7 +31,7 @@ export class Spoils {
         return this.receipt?.pieceId;
     }
     observe(b: Battle, fresh: boolean, dt: number) {
-        if (fresh) {
+        if (fresh || (b.world.seed !== this.seed && this.receipt)) {
             this.stamp = b.timer;
             this.dismiss();
             return false;
@@ -59,9 +43,11 @@ export class Spoils {
             const stamp = b.timer - f.time;
             if (stamp <= this.stamp + 0.01) continue;
             this.stamp = stamp;
+            this.seed = b.world.seed;
+            this.expanded = false;
+            this.dropId = this.expiry = undefined;
             this.receipt = f.receipt;
             this.remaining = FEEDBACK.bountyMs;
-            this.revision = -1;
             gained = true;
         }
         if (!this.receipt) return false;
@@ -69,132 +55,78 @@ export class Spoils {
             this.dismiss();
             return false;
         }
-        const id = this.pieceId;
-        const item = id
-            ? b.inventory.items.find((p) => p.id === id)
-            : undefined;
-        const drop = id && !item ? bossDrops(b.drops).get(id) : undefined;
-        const piece = item ?? drop?.piece;
-        if (id && !piece) {
+        this.refresh(b);
+        return gained;
+    }
+    refresh(b: Battle) {
+        const r = this.receipt;
+        if (!r || this.seed !== b.world.seed) {
             this.dismiss();
-            return false;
+            return;
         }
-        if (!piece) {
-            this.title = '首领材料已入账';
-            this.art = 'coin';
-            this.quality = 5;
-            this.detail = '达到 ' + GEAR.firstLevel + ' 级后可获得装备';
-            this.status = '已领取';
-            this.action = '收起';
-            this.destination = 'dismiss';
-            return gained;
-        }
-        if (b.inventory.revision !== this.revision) {
+        const id = r.pieceId;
+        const item = id ? b.inventory.items.find((p) => p.id === id) : undefined;
+        const drop = id && !item ? bossDrops(b.drops).get(id) : undefined;
+        const live =
+            drop && (this.dropId === undefined || drop.id === this.dropId) && dropTime(b.drops, drop) > 0
+                ? drop
+                : undefined;
+        const p = (this.piece = item ?? live?.piece);
+        this.action = '收起';
+        this.destination = 'dismiss';
+        this.detail = '';
+        if (!p) {
             this.title =
-                GEAR.qualities[piece.quality] +
-                ' · ' +
-                jobName(pieceName(piece), b.job);
-            this.quality = piece.quality;
-            this.art = PREFIX[piece.set] + jobIcon(piece.slot, b.job);
-            this.detail =
-                b.inventory.worn[piece.slot] === piece.id
-                    ? '已穿戴'
-                    : comparePiece(b.inventory, piece);
-            this.revision = b.inventory.revision;
-        }
-        if (item) {
+                r.blank !== undefined
+                    ? GEAR.qualities[r.blank] + '装备胚'
+                    : id
+                      ? '首领掉落'
+                      : '首领材料已入账';
             this.status =
-                b.inventory.worn[piece.slot] === piece.id ? '已穿戴' : '已入包';
+                r.blank !== undefined
+                    ? '已入材料袋 · 可抵纹章'
+                    : !id
+                      ? '已领取'
+                      : this.expiry !== undefined && (b.drops.clockMs ?? 0) >= this.expiry
+                        ? '已过期 · 未拾取'
+                        : '装备状态已变化';
+            return;
+        }
+        this.title = GEAR.qualities[p.quality] + ' · ' + jobName(pieceName(p), b.job);
+        if (item) {
+            this.status = b.inventory.worn[p.slot] === id ? '已穿戴' : '已入包';
             this.action = '查看 ›';
             this.destination = 'bag';
-        } else if (drop) {
-            const { cx, cy } = regionAt(b.world, drop);
+        } else if (live) {
+            this.dropId = live.id;
+            this.expiry = live.expiresAt;
+            const { cx, cy } = regionAt(b.world, live);
             const locate = canExplore(b) && b.world.explored[cx + ',' + cy];
             const full = bagSize(b.inventory) >= GEAR.capacity;
             this.status = full
                 ? '满包 · 留在地面'
-                : '地面 · ' +
-                  Math.ceil(
-                      Math.hypot(drop.x - b.player.x, drop.y - b.player.y) / 10,
-                  ) +
-                  ' 米';
+                : '地面 · ' + Math.ceil(Math.hypot(live.x - b.player.x, live.y - b.player.y) / 10) + ' 米';
+            this.detail = id === 1 ? '首剑保留' : '余 ' + Math.ceil(dropTime(b.drops, live) / 1000) + ' 秒';
             this.destination = full ? 'clear' : locate ? 'map' : 'dismiss';
             this.action = full ? '整理 ›' : locate ? '定位 ›' : '走近拾取';
         }
-        return gained;
     }
     show(allowed: boolean) {
         this.visible = allowed && this.remaining > 0 && !!this.receipt;
     }
     hit(x: number, y: number) {
-        return this.visible && Math.abs(x - 195) <= 156 && y >= 432 && y <= 537;
+        return this.visible && x >= 23 && x <= 367 && y >= 402 && y <= 515;
     }
     dismiss() {
         this.receipt = undefined;
+        this.piece = undefined;
         this.visible = false;
         this.remaining = 0;
     }
     open() {
         const result = { action: this.destination, pieceId: this.pieceId };
-        this.dismiss();
+        if (this.destination === 'dismiss') this.dismiss();
+        else this.visible = false;
         return result;
-    }
-    draw(g: CanvasRenderingContext2D, atlas: HTMLImageElement) {
-        const r = this.receipt;
-        if (!r || !this.visible) return;
-        const c = COLORS[this.quality];
-        const t = 1 - this.remaining / FEEDBACK.bountyMs;
-        g.save();
-        g.textAlign = 'center';
-        g.textBaseline = 'middle';
-        pill(g, 39, 432, 312, 105, 22, '#ffd272');
-        pill(g, 41, 434, 308, 101, 20, '#12364bf5');
-        pill(g, 49, 442, 109, 23, 11, '#ffe5a2');
-        label(
-            g,
-            WAVES.monsters[r.source].name + ' · 击败',
-            103,
-            454,
-            13,
-            '#6b4116',
-            99,
-        );
-        g.textAlign = 'left';
-        label(
-            g,
-            '金币 +' +
-                r.gold +
-                '   强化石 +' +
-                r.stones +
-                '   ' +
-                GEAR.cards[r.card].name +
-                ' +1',
-            165,
-            454,
-            12,
-            '#fff2c4',
-            174,
-        );
-        pill(g, 52, 474, 49, 49, 14, c);
-        icon(g, atlas, this.art, 76.5, 498, 42);
-        label(g, this.title, 111, 483, 16, c, 143);
-        label(g, this.detail, 111, 508, 13, '#ebfffc', 145);
-        g.textAlign = 'center';
-        label(g, this.status, 299, 482, 12, '#fff2c4', 82);
-        pill(g, 263, 493, 72, 26, 12, '#216275');
-        label(g, this.action, 299, 506, 14, '#edfffb', 66);
-        pill(g, 110, 524, 214 * (1 - t), 3, 1.5, c);
-        if (t < 0.16) {
-            g.globalAlpha = 1 - t / 0.16;
-            for (let i = 0; i < 5; i++) {
-                const a = i * 1.257 + t * 3;
-                const x = 76 + Math.cos(a) * (30 + t * 55),
-                    y = 498 + Math.sin(a) * (30 + t * 55);
-                g.fillStyle = '#fff7bd';
-                g.fillRect(x - 1, y - 5, 2, 10);
-                g.fillRect(x - 4, y - 1, 8, 2);
-            }
-        }
-        g.restore();
     }
 }

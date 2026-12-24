@@ -8,6 +8,8 @@ import { label, pill } from './hud.ts';
 
 const LOCKS = new WeakMap<Battle, { front: string; id: number }>();
 const WARNINGS = {
+    sweep: '侧移躲横扫',
+    ring: '贴近或退到圈外',
     shot: '躲开落点',
     dash: '侧移避冲锋',
     slam: '躲开震地',
@@ -137,10 +139,11 @@ export function drawCombatCues(g: CanvasRenderingContext2D, b: Battle) {
                   : e.boss
                     ? '留意震地'
                     : '拉开距离');
-    // 避开 y87 开始的巡查标签，右侧留给背包。
+    // 左侧给常驻小地图留出方向标和触控空间。
     g.save();
     g.textAlign = 'center';
     g.textBaseline = 'middle';
+    g.translate(80,0);g.scale(.78,1);
     pill(g, 9, 61, 295, 24, 12, 'rgba(12,45,58,.92)');
     pill(g, 218, 63, 83, 20, 10, warning ? '#ffb89f' : '#bcf6df');
     const y = e.boss ? 71 : 73;

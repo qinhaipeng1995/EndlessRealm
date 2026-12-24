@@ -11,7 +11,7 @@ test('大视野内远怪持续追，折返或队友接近后重新计时', () =>
     b.world = undefined;
     b.enemies.length = 1;
     const e = b.enemies[0];
-    Object.assign(e, { x: 1200, y: 0, age: 3000, arrival: 0 });
+    Object.assign(e, { x: 1100, y: 0, age: 3000, arrival: 0 });
     const p = { x: 0, y: 0 };
     const q = { x: 0, y: 0 };
     function run(n) {
@@ -19,18 +19,19 @@ test('大视野内远怪持续追，折返或队友接近后重新计时', () =>
     }
     views.set(p, { left: 200, right: 1250, top: 300, bottom: 300 });
     run(30);
-    assert.ok(e.x < 1200 && e.x > 640);
+    assert.ok(e.x < 1100 && e.x > 640);
     assert.equal(e.retire, undefined);
     views.delete(p);
-    e.x = 2000;
+    e.x = 1100;
+    p.x=q.x=-700;
     run(32);
     p.x = e.x - 500;
     run(1);
-    p.x = 0;
+    p.x = -700;
     run(32);
     q.x = e.x - 500;
     run(1);
-    q.x = 0;
+    q.x = -700;
     run(34);
     assert.ok(b.enemies.includes(e));
     run(1);
@@ -55,7 +56,7 @@ test('首屏六只，带安全区双视野的普通增援不落水、不入镜',
         }
     }
 });
-test('跨界四十次，预警、残血、待发攻击唯一，卡住保留坐标连续性',()=>{
+test('跨界四十次，预警和残血留在原区、待发攻击中断，卡住保留坐标连续性',()=>{
     const b=new Battle('剑士',91);
     b.front='0,0';
     const e=b.enemies[0];
@@ -65,15 +66,16 @@ test('跨界四十次，预警、残血、待发攻击唯一，卡住保留坐�
         b.player.x=i%2?1168:1172;
         soloFront(b);
         stepWaves(b,50);
-        assert.equal(e.warning.left,2950-i*50);
+        assert.equal(e.warning.left,3000-Math.floor((i+1)/2)*50);
         assert.equal(e.hp,1);
-        assert.equal(b.pending.id,e.id);
-        assert.ok(b.enemies.includes(e));
-        assert.ok(Object.values(b.resting).every(f=>!f.enemies.includes(e)));
+        assert.equal(b.pending,undefined);
+        assert.equal(b.enemies.includes(e),!!(i%2));
+        assert.equal(Object.values(b.resting).some(f=>f.enemies.includes(e)),!(i%2));
     }
     delete e.warning;
     e.stalled=1900;
     e.x=980;
+    e.y=393; // 避开东侧扩大后的营地边缘，单测追兵连续性。
     stepWaves(b,50);
     assert.ok(Math.abs(e.x-980)<12);
 });
@@ -117,7 +119,7 @@ test('分队留守、往返与重连不重复持有同一怪物',()=>{
     const ids=Object.values(p.fronts).flatMap(f=>f.enemies.map(e=>e.id));
     assert.equal(ids.length,new Set(ids).size);
 });
-test('旧档相邻战区的重复编号只转换一次，待发攻击跟随原目标',()=>{
+test('旧档相邻战区的重复编号只转换一次，切区清除待发攻击',()=>{
     const b=new Battle('剑士',91);
     b.front='1,0';
     b.player={x:1210,y:345};
@@ -134,7 +136,8 @@ test('旧档相邻战区的重复编号只转换一次，待发攻击跟随原�
     b.player.x=1160;
     soloFront(b);
     assert.equal(e.id,converted);
-    assert.equal(b.pending.id,converted);
-    assert.equal(b.enemies.find(x=>x.id===converted),e);
+    assert.equal(b.pending,undefined);
+    assert.ok(b.resting['1,0'].enemies.includes(e));
+    assert.ok(!b.enemies.includes(e));
     assert.equal(new Set(b.enemies.map(x=>x.id)).size,b.enemies.length);
 });

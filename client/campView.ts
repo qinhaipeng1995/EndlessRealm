@@ -1,3 +1,4 @@
+import { campArt } from './campArt.ts';
 import type { Command } from '../shared/partyActions.ts';
 import {
     campAt,
@@ -21,35 +22,13 @@ export function drawCamps(g: CanvasRenderingContext2D, b: Battle) {
     if (!atlas.naturalWidth || !campVisible(b)) return;
     const { world: w, player: p } = b;
     const { cx, cy } = regionAt(w, p);
-    const tile = atlas.naturalWidth / 2;
-    function sprite(i: number, x: number, y: number, r: number) {
-        g.fillStyle = '#174d453f';
-        g.beginPath();
-        g.ellipse(x, y, r * 0.42, r * 0.11, 0, 0, 7);
-        g.fill();
-        g.drawImage(
-            atlas,
-            (i % 2) * tile,
-            Math.floor(i / 2) * tile,
-            tile,
-            tile,
-            x - r / 2,
-            y - r * 0.9,
-            r,
-            r,
-        );
-    }
     g.save();
     for (let i = cx - 1; i <= cx + 1; i++)
         for (let j = cy - 1; j <= cy + 1; j++) {
             const c = campAt(w, i, j);
             if (!c || Math.abs(c.x - p.x) > 270 || Math.abs(c.y - p.y) > 470)
                 continue;
-            const { x, y } = c;
-            sprite(0, x, y, 98);
-            sprite(1, x + 63, y + 12, 51);
-            if (!w.completed?.[c.key]) sprite(2, x - 48, y + 11, 36);
-            sprite(3, x - 23, y + 17, 40);
+            campArt(g,b,c,atlas);
         }
     const q = patrolInfo(w);
     if (q && !q.done) {
@@ -174,7 +153,7 @@ export function openCamp(
     const reward =
         '金币 ' +
         route.gold +
-        ' · 强化石 ' +
+        ' · 晶石 ' +
         route.stones +
         ' · ' +
         GEAR.cards[route.card].name;

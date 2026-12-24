@@ -7,7 +7,7 @@ test('果冻王锁定预警位置，走开免伤', () => {
     for (const dodge of [false, true]) {
         const b = new Battle();
         b.enemies.length = 1;
-        Object.assign(b.enemies[0], { boss: true, x: 80, y: 110, hp: 500 });
+        Object.assign(b.enemies[0], { boss: true, x: 290, y: 110, hp: 500 });
         b.started = true;
         for (let i = 0; i < 26; i++) b.step(50, { x: dodge ? 1 : 0, y: 0 });
         assert.equal(b.hp, dodge ? 120 : 82);
@@ -29,6 +29,8 @@ test('未输入不追击，首波六只，击杀得经验', () => {
 });
 test('升级和首领，反复穿戴不叠加，倒地保留成长', () => {
     const b = new Battle();
+    // 此用例验证手动穿戴三次，默认自动补位由 eq01 覆盖。
+    b.inventory.auto = { version: 2, wear: 0, salvage: 0 };
     b.step(20, { x: 1, y: 0 });
     for (let i = 0; i < 5000 && b.wave < 5; i++) {
         if (!b.hp) b.revive();

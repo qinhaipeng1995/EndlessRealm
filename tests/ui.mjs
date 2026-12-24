@@ -52,7 +52,8 @@ try {
     await p.locator('#bag').tap();
     await p.screenshot({ path: '.test-bag.png' });
     // 控制两次触控间隔，避免慢设备渲染超过 450 毫秒防连点窗口。
-    const start = Date.now();
+    await p.getByText('卸下', { exact: true }).tap();
+    const start = Date.now() + 600;
     await p.clock.setFixedTime(start);
     await p.getByText('穿戴', { exact: true }).tap();
     await p.clock.setFixedTime(start + 100);

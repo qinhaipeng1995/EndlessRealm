@@ -1,3 +1,21 @@
+import { setupCasterWear, releaseCasterWear } from './casterWear.ts';
+import { samplePartyStride } from '../motion.ts';
+import { CrowdFloor } from './crowdFloor.ts';
+import { DENSE, CrowdPace } from '../crowd.ts';
+import { swordJob, vanguardReady } from '../vanguard.ts';
+import { campMail } from '../campMail.ts';
+import { GiftPanel } from './gifts.ts';
+import { configuredVideo,type AdHost } from '../rewardVideo.ts';
+import { syncAdTime } from '../../shared/incentives.ts';
+declare const AD_UNIT:string;
+import {journal} from '../../shared/journal.ts';
+import {initQuality} from '../skillQuality.ts';
+import { BattleSpeed } from '../battleSpeed.ts';
+import { drawSpeed, speedChoice, speedHit } from './speed.ts';
+import {icon} from './icon.ts';
+import {beginShow,show,showing} from '../fusionShow.ts';
+import {Adventure} from './adventure.ts';
+import {localAction,visitClock} from './visit.ts';
 import { views } from '../../shared/waves.ts';
 import { SkillDemo } from './demo.ts';
 import { Tones, type AudioHost } from './tones.ts';
@@ -19,15 +37,17 @@ import { viewport, loadImages, type Host } from './host.ts';
 import { loadCharacters } from './save.ts';
 import { Roster } from './roster.ts';
 import { SkillBook } from './skills.ts';
-import { comboTip, info } from '../skillInfo.ts';
-import { RULES } from '../../configs/battle.ts';
-import { SKILLS, type BaseJob } from '../../configs/skills.ts';
+import { SkillGoal, learnedMask } from '../skillGoal.ts';
+import { upgradeMessage } from '../fusionInfo.ts';
+import { type BaseJob } from '../../configs/skills.ts';
 import { Fitting } from './fitting.ts';
 import { drawField } from './field.ts';
 import { view as actionView } from '../actionPolish.ts';
 import { drawHurtFlash } from '../hurtFlash.ts';
-import { drawHud, hitHud, type HudState } from './hud.ts';
+import { feedbackAge, HurtCamera } from '../hurtCamera.ts';
+import { canPromote, drawHud, hitHud, type HudState } from './hud.ts';
 import { protectionHint } from '../../shared/survival.ts';
+import { loadView } from '../../shared/swap.ts';
 import { Bag } from './bag.ts';
 import { applyGear } from './gearCommand.ts';
 import { WorldMap, type MapAction } from './map.ts';
@@ -42,8 +62,9 @@ declare const wx: Host, tt: Host;
 
 function start(host: Host & Partial<RequestHost> & AudioHost) {
     const canvas = host.createCanvas();
-    const fitting = new Fitting(host, canvas);
+    const floor = new CrowdFloor(host), pace = new CrowdPace();
     const hd = typeof HD_PACK !== 'undefined' && HD_PACK ? new Hd(host, HD_PACK, PLATFORM, schedule, resize) : undefined;
+    const fitting = new Fitting(host, canvas, hd, schedule);
     let view = viewport(host);
     const g = canvas.getContext('2d')!;
     const mix = new GameAudio(host, hd);
@@ -51,9 +72,15 @@ function start(host: Host & Partial<RequestHost> & AudioHost) {
         getStorageSync: (key: string) => host.getStorageSync('audio-test.' + key),
         setStorageSync: (key: string, value: string) => host.setStorageSync('audio-test.' + key, value),
     } : host;
+    const qualityKey='endless-realm.effects.'+PLATFORM;
+    initQuality(()=>storage.getStorageSync(qualityKey),level=>storage.setStorageSync(qualityKey,level));
     const { slots, initial } = loadCharacters(storage, PLATFORM);
+    const mail=campMail(PLATFORM,k=>storage.getStorageSync(k),(k,v)=>storage.setStorageSync(k,v));
+    for(const slot of Object.values(slots))mail.deliver(slot.battle);
     let active: BaseJob = initial ?? '剑士';
     let { store, battle: b } = slots[active];
+    const goal = new SkillGoal(key => storage.getStorageSync(key), (key, value) => storage.setStorageSync(key,value));
+    goal.load(b, PLATFORM);
     let roster = initial
         ? undefined
         : new Roster(slots.剑士.battle, slots.法师.battle, undefined);
@@ -67,13 +94,15 @@ function start(host: Host & Partial<RequestHost> & AudioHost) {
     let sparkleTimer: ReturnType<typeof setTimeout> | undefined;
     const tones = new Tones(host);
     const rewards = new Rewards(tones, PLATFORM, storage, mix);
+    const camera = new HurtCamera();
+    const speed = new BattleSpeed();
     const audioPanel = mix ? new AudioPanel(mix, storage, PLATFORM) : undefined;
     rewards.observe(b, true);
     const state: HudState = {
         rewards,
         paused: !!initial,
         stick: null,
-        notice: '',
+        notice: '',goal,
     };
     const input = { x: 0, y: 0 };
     let finger: number | undefined;
@@ -81,7 +110,6 @@ function start(host: Host & Partial<RequestHost> & AudioHost) {
     let hidden = false,
         failed = false,
         last: number | undefined,
-        debt = 0,
         scheduled = false;
     let savedAt = b.timer,
         savedCheck = b.checkpoint;
@@ -89,9 +117,57 @@ function start(host: Host & Partial<RequestHost> & AudioHost) {
         lobby: Lobby | undefined,
         rescueFinger: number | undefined;
     let message = '';
+    const desk=new Adventure((layer,id)=>{
+        if(layer==='locate'){
+            save();
+            const target=new WorldMap(b,link?.report);
+            if(id&&target.focusBoss(b,id))map=target;
+            else notify('装备已变化，请刷新地图');
+        }else if(layer==='promote')state.picking=true;
+        else if(layer==='map'){
+            map=new WorldMap(b,link?.report);
+            save();
+        }
+        else if(layer==='camp')camp=new CampPanel(b);
+        else if(layer==='pause')state.paused=true;
+        else{bag=new Bag(b,id||undefined,rewards.recent);if(layer==='auto')bag.openAuto();save()}
+    },(cmd,done)=>{
+        if(link){
+            if(link.busy||link.status||!link.active){done('正在同步，请稍后重试');return}
+            link.send(cmd,err=>{desk.b=b;done(err);schedule()});return
+        }
+        const error=localAction(b,cmd,next=>store.save(next));
+        if(!error)rewards.observe(b,true);
+        done(error);
+    });
+    const adsHost=host as Host & AdHost;
+    const gifts=desk.bonus=new GiftPanel({
+        get:()=>b,peer:()=>slots[active==='法师'?'剑士':'法师'].store.daily(),
+        write:next=>store.save(next,true),solo:()=>!link&&!lobby&&!roster,
+        wake:()=>{tap=undefined;release();last=undefined;schedule()},
+        play:configuredVideo(adsHost,typeof AD_UNIT==='undefined'?'':AD_UNIT),
+        load:loadGiftArt,redraw:schedule
+    });
+    let giftLoading=false;
+    function loadGiftArt(){
+        if(giftLoading||!images||images.gifts)return;
+        giftLoading=true;
+        const im=host.createImage();
+        im.onload=()=>{giftLoading=false;if(images)images.gifts=im;schedule()};
+        im.onerror=()=>{giftLoading=false};
+        const use=()=>{im.src=(hd?'packs/guide/':'')+'assets/gifts.webp'};
+        if(hd)hd.giftArt().then(use,()=>{giftLoading=false});
+        else use();
+    }
+    if(host.request)void miniTransport(host as Host&RequestHost,PARTY_URL).request({op:'adTime'}).then(r=>{
+        if(r.statusCode===200)syncAdTime((r.data as {time:number}).time)
+    }).catch(()=>{});
+    let clock=0;
     const prefKey = 'endless-realm.mini.' + PLATFORM + '.party.v1';
     const code = () => String(Math.floor(100000 + Math.random() * 900000));
+    desk.goals=goal;desk.spoils=rewards.spoils;
     function openLobby() {
+        speed.reset();
         slots[active].battle = b;
         let opts: Partial<Room> = {};
         try {
@@ -114,14 +190,51 @@ function start(host: Host & Partial<RequestHost> & AudioHost) {
             ? '单机进度独立 · 同平台好友输入相同房号'
             : '请用 start-mini.cmd 启动本机联机';
     }
+    // 仅在流畅档联机遇到近战职业时解码一次。内存告警或离房即释放，
+    // 已失败的资源不在战斗循环中重试。异步回调不得写进下一局。
+    let bladeRoom: PartyLink | undefined;
+    let bladeEpoch = 0;
+    function releaseBlade() {
+        bladeEpoch++;
+        bladeRoom = undefined;
+        if (images) delete images.blade_lite;
+    }
+    function loadBlade() {
+        if (!link || !hd || hd.memoryLimited || hd.quality !== 1) {
+            if (bladeRoom) releaseBlade();
+            return;
+        }
+        if (link === bladeRoom || !(swordJob(b.job) || link.peers.some(p=>swordJob(p.job)))) return;
+        bladeRoom = link;
+        const epoch = ++bladeEpoch;
+        try {
+            const im = host.createImage();
+            im.onload = () => {
+                if (epoch !== bladeEpoch || !link || link !== bladeRoom || !images || !hd || hd.memoryLimited || hd.quality !== 1 ||
+                    im.width !== 640 || im.height !== 888) return;
+                images.blade_lite = im;
+                schedule();
+            };
+            im.onerror = () => {};
+            im.src = 'assets/blade_lite.webp';
+        } catch { /* 保留常驻分层动作 */ }
+    }
     function exitParty(reason?: string) {
+        samplePartyStride(b);
+        releaseCasterWear();
+        releaseBlade();
         audioPanel?.close();
-        const prev = link;
+        desk.reset();const prev = link;
         release();
         link = undefined;
-        if (prev) mix?.ui('leave');
+        floor.drop();
+        if (prev) {
+            for(const slot of Object.values(slots))mail.deliver(slot.battle);
+            mix?.ui('leave');
+        }
         prev?.leave();
         b = slots[active].battle;
+        goal.load(b, PLATFORM);
         bag = camp = map = book = demo = bestiary = undefined;
         mapFinger = undefined;
         state.paused = true;
@@ -130,20 +243,24 @@ function start(host: Host & Partial<RequestHost> & AudioHost) {
         state.picking = false;
         state.notice = '';
         last = undefined;
-        debt = 0;
+        speed.reset();
         lobby = reason && prev ? new Lobby(prev.opts) : undefined;
         message = reason || '';
         schedule();
     }
     function connect(opts: Room) {
         if (!host.request || link) return;
+        b.clearEmber();
         const session = new PartyLink(
             opts,
             () => input,
             (battle, first) => {
                 if (link !== session) return;
                 b = battle;
+                mail.observe(b);
                 if (first) {
+                    desk.reset();
+                    goal.load(b, PLATFORM, opts.account || opts.room + '.' + opts.seat);
                     lobby = undefined;
                     state.online = opts.room + ' · ' + opts.seat + '号';
                     state.paused = false;
@@ -188,8 +305,13 @@ function start(host: Host & Partial<RequestHost> & AudioHost) {
         }
         const previousPlus = mix && command.type === 'gear' && command.verb === 'enhance'
             ? b.inventory.items.find(p => p.id === command.id)?.plus : undefined;
+        const before = command.type === 'learn' ? learnedMask(b) : -1;
         link.send(command, (error) => {
-            if (command.type === 'quick') {
+            if (!error && before >= 0) goal.learned(b, before);
+            if (command.type === 'swapBack') {
+                mix?.gear('toggle',true,!error);
+                if (!error) rewards.observe(b,false,false);
+            } else if (command.type === 'quick') {
                 mix?.gear(command.mode === 'recycle' ? 'batch' : 'toggle', true, !error);
                 if (!error) rewards.observe(b, false, false);
             } else if (mix && command.type === 'gear') {
@@ -201,11 +323,13 @@ function start(host: Host & Partial<RequestHost> & AudioHost) {
                 rewards.equipped();
             if (!error && command.type === 'travel') mix?.ui('travel');
             if (!error && command.type === 'travel') rewards.observe(b, true);
+            if (error && command.type === 'learn') stripUntil = 0;
             if (panel && panel === bag) panel.result(b, error || success || '装备已更新');
             else if (error || success) notify(error || success);
         });
     }
     function notify(text: string) {
+        beginShow(b,text);
         state.notice = text;
         noticeUntil = b.timer + 2400;
     }
@@ -246,14 +370,17 @@ function start(host: Host & Partial<RequestHost> & AudioHost) {
         finger = undefined;
     }
     function choose(job: BaseJob) {
+        if (active !== job) {b.clearEmber(); slots[job].battle.journal=journal()}
+        desk.reset();
         slots[active].battle = b;
         active = job;lastLevel=0;state.picking=false;
         store = slots[job].store;
         b = slots[job].battle;
+        goal.load(b, PLATFORM);
         savedAt = b.timer;
         savedCheck = b.checkpoint;
         release();
-        debt = 0;
+        speed.reset();
         last = undefined;
         roster = undefined;
         state.paused = false;
@@ -269,6 +396,8 @@ function start(host: Host & Partial<RequestHost> & AudioHost) {
     }
     function blocked() {
         return (
+            desk.active ||
+            speed.open ||
             !!lobby ||
             !!link?.status ||
             !!roster ||
@@ -283,16 +412,23 @@ function start(host: Host & Partial<RequestHost> & AudioHost) {
         );
     }
     let lastLevel=0,lastSpent=-1,stripUntil=0,opened=0;
+    let wasPaused = state.paused;
+    const introduced = new Set<string>();
+    let glowUntil = 0;
     function render() {
         const spent=b.level-b.points;
-        if(b.points && (lastLevel!==b.level || lastSpent!==spent)){
+        if(b.points && (lastLevel!==b.level || lastSpent!==spent || (wasPaused && !state.paused))){
             opened=Date.now();stripUntil=Date.now()+6000;
         }
+        wasPaused = state.paused;
         lastLevel=b.level;lastSpent=spent;
         state.strip=!!b.points && Date.now()<stripUntil && !b.enemies.some(e=>e.warning && e.warning.y-b.player.y+e.warning.radius>=254);
+        if (tap && !validTap(tap)) tap = undefined;
+        state.pressed = tap?.slot;
         if(state.strip && !b.started && !blocked())schedule();state.fade=Math.min(1,(Date.now()-opened)/130);
         if(!b.novice)state.picking=false;
         const { dpr, scale, x, y, w, h } = view;
+        desk.gardenScale=Math.max(1+2*x/scale/390,1+2*y/scale/693,2*(w-x)/scale/390-1,2*(h-y)/scale/693-1);
         g.save();
         g.scale(dpr, dpr);
         g.fillStyle = '#183e40';
@@ -300,23 +436,47 @@ function start(host: Host & Partial<RequestHost> & AudioHost) {
         g.translate(x, y);
         g.scale(scale, scale);
         if (images) {
+            // 按基础职业提示一次，联机快照、收起选卡和“稍后”不重播。
+            if (canPromote(b) && !blocked() && !introduced.has(b.job)) {
+                introduced.add(b.job);
+                glowUntil = Date.now() + 550;
+            }
+            const remaining = glowUntil - Date.now();
+            state.promotionGlow = remaining > 0 && !actionView.reduced
+                ? .24 * Math.sin(Math.PI * remaining / 550) : 0;
+            if (remaining > 0 && !blocked()) schedule();
             hd?.update(
-                bag ? 'bag' : bestiary ? 'guide' : roster ? 'roster' : 'field',
+                desk.active||b.world.spirit&&!b.world.spirit.away?'service':bag ? 'bag' : bestiary ? 'guide' : roster ? 'roster' : 'field',
                 bestiary?.regionTrial?.battle.isMage ?? b.isMage,
-                bestiary?.regionTrial ? 'region' : bestiary?.drill?.battle.enemies[0]?.kind,
+                desk.active?desk.page:bestiary?.regionTrial ? 'region' : bestiary?.regionPage ? 'regionPage' : bestiary?.drill?.battle.enemies[0]?.kind,
                 link?.peers,
                 b.enemies,
+                demo?.previewJob ?? b.job,
+                b.inventory.worn.some(Boolean),
             );
+            if (!bag && !lobby && !roster && !demo && !hidden && !state.stick && b.hp &&
+                b.job === '御剑使' && hd?.fittingLocal && (!b.started || b.waves.phase === 'rest' || (!link && state.paused)))
+                fitting.prime(b);
+            loadBlade();
+            const blade = images.vanguard ?? images.blade_lite;
             mix?.scene(!!(camp || roster || map || book || bestiary), !!bag,
-                state.paused || !b.hp || !!lobby || !!link?.status, !!link && canRescue(b, link.peers));
+                speed.open || state.paused || !b.hp || !!lobby || !!link?.status, !!link && canRescue(b, link.peers));
             rewards.show(
                 !blocked() &&
-                    !b.warning &&
+                    !b.warning && (rewards.spoils.receipt||!(state.strip && (rewards.recent.action || rewards.recent.stones))) &&
                     (!link || !canRescue(b, link.peers)),
             );
+            desk.quiet=rewards.occupied||!!(link&&canRescue(b,link.peers));
+            const contactMs = feedbackAge(b, blocked() || !!demo || !!link?.status, link?.hurtMs, speed.rate);
+            const ms = actionView.reduced ? Infinity : contactMs;
             if (!roster && !demo && !bag) {
                 g.save();
                 if(link){g.beginPath();g.rect(0,0,390,693);g.clip()}
+                const dense = link?.peers.length === 3 && (b.enemies.length >= DENSE ||
+                    (hd?.quality === 1 && (swordJob(b.job) || b.isMage) && b.enemies.length >= 36));
+                if (link && (link.peers.length < 3 || b.enemies.length < 36)) floor.drop();
+                camera.sample(b, ms);
+                if (camera.active) g.translate(camera.x, camera.y);
                 drawField(
                     g,
                     b,
@@ -326,30 +486,45 @@ function start(host: Host & Partial<RequestHost> & AudioHost) {
                     rewards.spoils.showsFull,
                     !!link?.status,
                     link ? 360 : Math.max(345 + y / scale, (h - y) / scale - 345) + 12,
+                    camera.active,
+                    contactMs,
+                    undefined,
+                    dense && hd && !hd.memoryLimited ? floor.atScale(dpr * scale) : undefined,
+                    dense && b.isMage && hd?.quality === 1,
                 );
                 if (!blocked()) rewards.pulse.draw(g, b);
                 g.restore();
                 // 回到真实屏幕边缘，避开长屏安全区和联机战场的裁剪框。
-                if (!actionView.reduced && !blocked())
-                    drawHurtFlash(g, b, w / scale, h / scale, link?.hurtMs, -x / scale, -y / scale);
+                if (ms < Infinity)
+                    drawHurtFlash(g, b, w / scale, h / scale, ms, -x / scale, -y / scale);
             }
+            const merge=showing(b,blocked()||actionView.reduced||!!demo||ms<180||!state.notice);
             if (lobby) lobby.draw(g, message, !!link);
             else if (roster) roster.draw(g, images);
             else if (bestiary) bestiary.draw(g, images);
             else if (demo) demo.draw(g, images, !!link);
             else if (book) book.draw(g, b, images);
             else if (camp) camp.draw(g, b, images);
-            else if (map) map.draw(g, b, images.map_sprites, images.map_frame);
+            else if (map) {
+                map.draw(g,b,images.map_sprites,images.map_frame,link?.peers,images.wardrobe_items);
+                if(!link)gifts.map(g,images,b,map.lostAt(b));
+            }
             else if (bag) bag.draw(g, b, images, fitting, view);
-            else
+            else if(!desk.active||['fairy','features','port','expired'].includes(desk.page))
                 drawHud(
                     g,
                     b,
-                    state,
+                    merge?{...state,notice:""}:state,
                     images.gear,
-                    b.isMage ? images.mage : images.hero,
+                    b.isMage ? images.mage : vanguardReady(blade, b.job) ? blade : images.hero,
                     images.map_button,
+                    images.wardrobe_items,
+                    images.skill_badges,
+                    images.jade_wings,
                 );
+            if(merge)show(g,b,(name,size)=>icon(g,images!.gear,name,0,0,size),cue=>mix.ui(cue));
+            if(!lobby&&!roster&&!demo&&!book&&!bestiary&&!camp&&!map&&!bag&&!state.paused&&!choosing(b,state))desk.draw(g,b,images,link?.peers,!!state.strip);
+            if (speed.open || (!blocked() && !demo)) drawSpeed(g, speed, !!link, b, images.speed_book);
             if (audioPanel && state.paused && !lobby && !roster && !bestiary && !book && !camp && !map && !bag)
                 audioPanel.draw(g, rewards.enabled);
             if (hd && !audioPanel?.open && state.paused && !lobby && !roster && !bestiary && !book && !camp && !map && !bag)
@@ -375,9 +550,17 @@ function start(host: Host & Partial<RequestHost> & AudioHost) {
             }
             if (!link && !lobby && !store.writable && !roster) {
                 g.textAlign = 'center';
-                g.fillStyle = '#842426';
-                g.font = 'bold 13px sans-serif';
-                g.fillText('存档异常 · 已保护原记录，本次不保存', 195, 615);
+                if (bag) {
+                    g.save();
+                    g.textBaseline = 'middle';
+                    pill(g, 62, 53, 266, 30, 15, '#8b3c2b');
+                    label(g, '存档异常 · 已保护原记录，本次不保存', 195, 68, 13);
+                    g.restore();
+                } else {
+                    g.fillStyle = '#842426';
+                    g.font = 'bold 13px sans-serif';
+                    g.fillText('存档异常 · 已保护原记录，本次不保存', 195, 615);
+                }
             }
         } else {
             g.textAlign = 'center';
@@ -394,6 +577,9 @@ function start(host: Host & Partial<RequestHost> & AudioHost) {
         g.restore();
     }
     function resize() {
+        setupCasterWear(host,hd?.quality===1 && !hd.memoryLimited);
+        floor.drop();
+        if(hd?.quality===1)fitting.dropJade();
         bestiary?.drill?.suspend();
         bag?.cancelTurn();
         mapFinger = undefined;
@@ -404,10 +590,18 @@ function start(host: Host & Partial<RequestHost> & AudioHost) {
         release();
         render();
     }
+    function frameHandler() {
+        // 每次恢复只创建一个回调，上一轮尚未交付的旧帧不能再启动第二个渲染循环。
+        const run = (now: number) => {
+            if (currentFrame === run) frame(now);
+        };
+        return run;
+    }
+    let currentFrame = frameHandler();
     function schedule() {
         if (hidden || scheduled || !images) return;
         scheduled = true;
-        requestAnimationFrame(frame);
+        requestAnimationFrame(currentFrame);
     }
     function frame(now: number) {
         scheduled = false;
@@ -428,35 +622,35 @@ function start(host: Host & Partial<RequestHost> & AudioHost) {
         if (link || lobby) {
             if (link && !lobby) {
                 link.interpolate();
+                if (b.isMage) samplePartyStride(b, link.peers.length===3 && !link.status ? now : undefined);
                 if (link.status || (link.rescue && !canRescue(b, link.peers)))
                     release();
-                schedule();
+                // 联机背包已有快照、触摸和回执驱动刷新，待机与离线共用低频计时。
+                if (!bag || bag.animating) schedule();
+                if (!pace.ready(now, hd?.quality === 1 && link.peers.length === 3 &&
+                    (b.enemies.length >= DENSE || (!link.status && (swordJob(b.job) || (b.isMage && b.enemies.length>24)))) &&
+                    !link.rescue && !canRescue(b, link.peers) && !blocked())) return;
             }
             render();
+            idleBag();
             return;
         }
         if (!Number.isFinite(now)) now = Date.now();
-        debt = Math.min(
-            C.frameMs * C.catchup,
-            debt + Math.max(0, now - (last ?? now)),
-        );
+        const elapsed = now - (last ?? now);
         last = now;
-        const wasStarted = b.started;
-        while (debt >= C.frameMs && !blocked()) {
-            views.set(b.player,{left:195+view.x/view.scale,right:(view.w-view.x)/view.scale-195,
-                top:345+view.y/view.scale,bottom:(view.h-view.y)/view.scale-345});
-            b.step(C.frameMs, input);
-            if (b.timer >= noticeUntil) state.notice = '';
-            if (checkArrival(b) && !state.notice) notify('已到达目的地');
-            rewards.observe(b);
-            debt -= C.frameMs;
+        if(!gifts.view&&clock&&blocked()&&!speed.open&&b.world.spirit&&!b.world.spirit.away){
+            visitClock(b,Date.now()-clock);
+            if(b.world.spirit)schedule();
         }
+        clock=Date.now();
+        const wasStarted = b.started;
+        if (!blocked()) speed.run(b, elapsed, advance);
         if (blocked()) {
             release();
-            debt = 0;
+            speed.suspend();
             last = undefined;
-            if (!bag && !camp && !map) save();
-            if (bag?.animating) schedule();
+            if (!gifts.view && !speed.open && !bag && !camp && !map && (desk.journey.playing?savedCheck!==b.checkpoint:(!b.world.spirit||savedCheck!==b.checkpoint))) save();
+            if (desk.journey.playing||bag?.animating||b.world.spirit&&!b.world.spirit.away) schedule();
         } else {
             if (
                 (!wasStarted && b.started) ||
@@ -464,16 +658,30 @@ function start(host: Host & Partial<RequestHost> & AudioHost) {
                 (savedCheck !== b.checkpoint && b.timer - savedAt >= 1000)
             )
                 save();
-            if (b.started || state.stick) schedule();
+            if (b.started || state.stick || speed.tip) schedule();
         }
         render();
-        // 离线背包暂停战斗，仅在展示模型或高品质物品时低频刷新。
+        idleBag();
+    }
+    function idleBag() {
         if (bag?.idleEffects && !scheduled && sparkleTimer === undefined) {
             sparkleTimer = setTimeout(() => {
                 sparkleTimer = undefined;
                 if (bag?.idleEffects) schedule();
             }, 125);
         }
+    }
+    function advance(ms: number, lootMs: number) {
+        views.set(b.player,{left:195+view.x/view.scale,right:(view.w-view.x)/view.scale-195,
+            top:345+view.y/view.scale,bottom:(view.h-view.y)/view.scale-345});
+        b.step(ms, input, lootMs);
+        const extra = ms - ms / speed.rate;
+        if (state.notice) noticeUntil += extra;
+        goal.extendNotice(extra);
+        if (b.timer >= noticeUntil) state.notice = '';
+        if (checkArrival(b) && !state.notice) notify('已到达目的地');
+        rewards.observe(b, false, true, speed.rate);
+        if (b.effects.some(f => f.automatic && f.time === 0)) save();
     }
     function load() {
         failed = false;
@@ -492,8 +700,19 @@ function start(host: Host & Partial<RequestHost> & AudioHost) {
         );
     }
     type Touch={identifier:number; clientX:number;clientY:number};
-    let tap:{t:Touch;slot:number;spent:number;hero:typeof b}|undefined, lock=0;
-    host.onTouchStart(({changedTouches})=>{for(const t of changedTouches)press(t,false)});
+    type PendingTap = {t: Touch; hero: typeof b} & (
+        {slot: 'promote'} | {slot: number; index: number; spent: number}
+    );
+    let tap: PendingTap | undefined, lock=0;
+    function validTap(p: PendingTap) {
+        if (blocked() || p.hero !== b && (!link || p.hero.job !== b.job)) return false;
+        if (p.slot === 'promote') return canPromote(b);
+        return state.strip && p.hero === b && p.spent === b.level - b.points &&
+            p.index === b.offers[p.slot] && Date.now() < stripUntil;
+    }
+    host.onTouchStart(({changedTouches})=>{
+        for(const t of changedTouches) if (press(t,false) === true) break;
+    });
     function press(t:Touch,up:boolean){
         if (hidden) return;
         if (failed) return load();
@@ -503,6 +722,30 @@ function start(host: Host & Partial<RequestHost> & AudioHost) {
         mix?.unlock();
         const x = (t.clientX - view.x) / view.scale,
             y = (t.clientY - view.y) / view.scale;
+        if(!up && (gifts.touch(x,y)||map&&!link&&gifts.mapTap(x,y))){
+            mapFinger=undefined;
+            if(map&&gifts.view){map=undefined;desk.b=b}
+            schedule();return true;
+        }
+        if (speed.open || (!blocked() && !demo && speedHit(x,y))) {
+            if (link) speed.notify('好友房统一使用 1×');
+            else {
+                tap = undefined;
+                if (speed.open) {
+                    const choice = speedChoice(x, y);
+                    if (choice) speed.select(b, choice);
+                    else speed.open = false;
+                } else if (speed.rate > 1) speed.select(b, 1);
+                else {
+                    release();
+                    speed.open = true;
+                    speed.suspend();
+                }
+                last = undefined;
+            }
+            schedule();
+            return true;
+        }
         if (state.paused && !lobby && !roster && !bestiary && !book && !camp && !map && !bag &&
             ((hd && !audioPanel?.open && tapQuality(hd, x, y)) || audioPanel?.start(t.identifier, x, y))) {
             schedule();
@@ -532,11 +775,25 @@ function start(host: Host & Partial<RequestHost> & AudioHost) {
                 if (demo.touch(x, y) === 'close') demo = undefined;
             } else {
                 const result = book.touch(x, y);
-                if (result === 'close') book = undefined;
+                if(typeof result==='object'){
+                    const current=book;
+                    if(link){
+                        if(link.busy||link.status||!link.active)current.result('正在同步，请稍后重试');
+                        else link.send(result,(error)=>{ if(!error)goal.reconcile(b);current.result(error);schedule(); });
+                    }else{
+                        const error=b.switchPair(result.recipe,result.version,result.spent);
+                        if(!error)goal.reconcile(b);
+                        current.result(error||(!store.save(b)?'存档不可用，搭配仅本次有效':''));
+                    }
+                }
+                else if (result === 'cards') {
+                    book=undefined;state.paused=false;stripUntil=Date.now()+6000;opened=Date.now();release();
+                }
+                else if (result === 'close') book = undefined;
                 else if (result === 'career' && b.job !== '法师' && b.job !== '剑士')
                     demo = new SkillDemo(b.isMage ? '法师' : '剑士', 2, b.job);
                 else if (typeof result === 'number')
-                    demo = new SkillDemo(b.isMage ? '法师' : '剑士', result);
+                    demo = new SkillDemo(b.isMage ? '法师' : '剑士', result, undefined, book.fusion);
             }
             schedule();
             return;
@@ -551,24 +808,41 @@ function start(host: Host & Partial<RequestHost> & AudioHost) {
             if (bag.startTurn(t.identifier, x, y)) return;
             const trying = bag.isTrying;
             const result = bag.touch(x, y, b, link?.busy);
+            if(result&&typeof result==='object'&&'compare' in result){
+                bag=undefined;desk.b=b;desk.access('compare',result.compare);schedule();return;
+            }
+            if(result&&typeof result==='object'){
+                const act='action' in result?result.action:'mode' in result&&result.mode==='recycle'?'batch':null;
+                if(act==='salvage'||act==='enhance'||act==='batch'){
+                    bag=undefined;desk.b=b;desk.access(act,'id' in result?result.id:0);schedule();return;
+                }
+            }
             if (trying !== bag.isTrying && !result) mix?.ui('fitting');
             if (result === 'close') bag = undefined;
+            else if (result && 'type' in result && result.type === 'autoGear') {
+                if (link) send(result, '设置已同步', bag);
+                else {
+                    const message = applyGear(b, result, () => store.save(b));
+                    bag.result(b, message);
+                    mix.ui(message === '设置已同步' ? 'accept' : 'error');
+                }
+            }
             else if (result && 'type' in result) {
-                if (link) send(result, bag.quickMessage, bag);
+                if (link) send(result, result.type === 'swapBack' ? '已换回' : bag.quickMessage, bag);
                 else {
                     const before = b.inventory;
-                    const message = applyGear(b, result, () => store.save(b));
-                    mix?.gear(result.mode === 'recycle' ? 'batch' : 'toggle', true, before !== b.inventory);
+                    const message = applyGear(b, result, () => store.save(b,result.type === 'swapBack'));
+                    mix?.gear(result.type === 'quick' && result.mode === 'recycle' ? 'batch' : 'toggle', true, before !== b.inventory);
                     rewards.observe(b, false, false);
                     bag.result(b, message);
                 }
             }
             else if (result && link) {
-                const { action, id, card, preview = '' } = result;
+                const { action, id, card, context, preview = '' } = result;
                 send(
                     action === 'batch'
                         ? { type: 'batch', preview }
-                        : { type: 'gear', verb: action, id, card, preview },
+                        : { type: 'gear', verb: action, id, card, preview, context },
                     '',
                     bag,
                 );
@@ -597,6 +871,9 @@ function start(host: Host & Partial<RequestHost> & AudioHost) {
             link.rescue = true;
             return;
         }
+        if(!state.paused&&!choosing(b,state)&&!up&&desk.touch(x,y)){
+            release();schedule();return;
+        }
         const action = hitHud(x, y, b, state);
         if (action === null) {
             if (!link?.rescue && !blocked() && finger === undefined) {
@@ -608,30 +885,35 @@ function start(host: Host & Partial<RequestHost> & AudioHost) {
             return;
         }
         if(action==='pick') {stripUntil=state.strip?0:Date.now()+6000;opened=Date.now();}
-        else if(action==='promote') state.picking=true;
+        else if (action === 'promote') {
+            if (!up) {
+                if (!tap) tap = {t, slot: action, hero: b};
+                schedule();
+                return true;
+            }
+            glowUntil = 0;
+            state.picking = true;
+        }
         else if (action === 'later') state.picking = false;
         else if (action === 'lobby') openLobby();
         else if (action === 'leave') return exitParty();
         else if (typeof action === 'number') {
             if(!up){
-                if(Date.now()>=lock && !tap)tap={t,slot:action,spent:b.level-b.points,hero:b};
+                if (Date.now() >= lock && !tap) {
+                    tap = { t, slot: action, index: b.offers[action], spent: b.level - b.points, hero: b };
+                    schedule();
+                }
                 return;
             }
             lock=Date.now()+320;
             const index = b.offers[action];
-            const pair = SKILLS.combos.find(
-                (c) => c.active === index || c.passive === index,
-            );
-            const msg =
-                pair && comboTip(b, index)?.changed
-                    ? '组合进化 · ' + info(b, pair.active)[1]
-                    : index === 2 && b.ranks[2] + 1 === RULES.evolution
-                      ? '普攻进化 · ' + info(b, index)[1]
-                      : '';
+            const msg = upgradeMessage(b, index);
             const spent = b.level - b.points;
             if (link) send({ type: 'learn', index, spent }, msg);
             else {
+                const before = learnedMask(b);
                 b.learn(index);
+                if (b.level - b.points > spent) goal.learned(b,before);
                 if (msg && b.level - b.points > spent) notify(msg);
             }
         } else if (link && (action === 'revive' || action === 'awaken'))
@@ -647,7 +929,7 @@ function start(host: Host & Partial<RequestHost> & AudioHost) {
         else if (action === 'roster') {
             slots[active].battle = b;
             roster = new Roster(slots.剑士.battle, slots.法师.battle, active);
-        } else if (action === 'skills') book = new SkillBook(b);
+        } else if (action === 'skills') book = new SkillBook(b,goal);
         else if (action === 'pause' || action === 'resume') {
             state.paused = action === 'pause';
             mix?.ui(state.paused ? 'menu' : 'back');
@@ -655,39 +937,35 @@ function start(host: Host & Partial<RequestHost> & AudioHost) {
         else if (action === 'revive') b.revive();
         else if (action === 'awaken') b.awaken();
         else if (action === 'map') map = new WorldMap(b, link?.report);
-        else if (action === 'camp') camp = new CampPanel(b);
-        else if (action === 'spoils') {
-            const reward = rewards.spoils.open();
-            const id = reward.pieceId;
-            if (id && b.inventory.items.some((p) => p.id === id)) {
-                bag = new Bag(b, id, rewards.recent);
-            } else if (reward.action === 'clear') {
-                bag = new Bag(b, undefined, rewards.recent);
-                notify('腾出空位后，走近皇冠拾取');
-            } else if (reward.action === 'map' && id) {
-                const target = new WorldMap(b, link?.report);
-                if (target.focusBoss(b, id)) map = target;
-                else notify('请走近皇冠拾取');
-            }
-        } else if (action === 'protect') {
+        else if (action === 'camp') desk.open('gate');
+        else if(action==='guide'||action==='stats'){state.paused=false;desk.openChapter(action)}
+        else if (action === 'protect') {
             const pick = protectionHint(b);
             if (pick) bag = new Bag(b, pick.piece.id, rewards.recent);
         } else if (action === 'bag') {
             const focus = rewards.recent.open(b)?.focus;
-            bag = new Bag(b, focus, rewards.recent);
+            const overview = y<500 && (rewards.recent.action==='upgrade' ||
+                (focus && loadView(b.inventory,b.level,b.job,focus,b.extras[3])));
+            bag = new Bag(b, overview ? undefined : focus, rewards.recent);
         } else if (action === 'branch0' || action === 'branch1')
             b.promote(b.branches[action === 'branch0' ? 0 : 1]);
         if (blocked()) release();
         save();
         schedule();
     }
-    function moved(t:Touch){return tap && Math.hypot(t.clientX-tap.t.clientX,t.clientY-tap.t.clientY)>10*view.scale}
+    function moved(t: Touch) {
+        return tap && (tap.slot !== 'promote' && Math.hypot(t.clientX - tap.t.clientX, t.clientY - tap.t.clientY) > 10 * view.scale ||
+            hitHud((t.clientX - view.x) / view.scale, (t.clientY - view.y) / view.scale, b, state) !== tap.slot);
+    }
     host.onTouchMove(({ changedTouches }) => {
         if(bestiary?.drill){
             for(const t of changedTouches)bestiary.drill.move(t.identifier,(t.clientX-view.x)/view.scale,(t.clientY-view.y)/view.scale);
             return;
         }
-        for(const t of changedTouches)if(t.identifier===tap?.t.identifier && moved(t))tap=undefined;
+        for (const t of changedTouches) if (t.identifier === tap?.t.identifier && moved(t)) {
+            tap = undefined;
+            schedule();
+        }
         if (audioPanel?.open) {
             for (const t of changedTouches) audioPanel.move(t.identifier, (t.clientX - view.x) / view.scale);
             schedule();
@@ -739,10 +1017,10 @@ function start(host: Host & Partial<RequestHost> & AudioHost) {
             return;
         }
         for(const t of changedTouches)if(tap && tap.t.identifier===t.identifier){
-            const valid=!moved(t)&&!blocked()&&tap.hero===b && tap.spent===b.level-b.points &&
-             hitHud((t.clientX-view.x)/view.scale,(t.clientY-view.y)/view.scale,b,state)===tap.slot;
-            tap=undefined;
-            if(valid)press(t,true);
+            const valid = !moved(t) && validTap(tap);
+            tap = undefined;
+            if (valid) press(t, true);
+            schedule();
         }
         if (audioPanel?.open) {
             for (const t of changedTouches) audioPanel.end(t.identifier);
@@ -783,7 +1061,7 @@ function start(host: Host & Partial<RequestHost> & AudioHost) {
             if (!b.started) schedule();
         }
     });
-    host.onTouchCancel(() => {tap=undefined;
+    host.onTouchCancel(() => {tap=undefined; schedule();
         if(bestiary?.drill){bestiary.drill.suspend();schedule();return;}
         audioPanel?.end();
         bag?.cancelTurn();
@@ -791,29 +1069,47 @@ function start(host: Host & Partial<RequestHost> & AudioHost) {
         release();
     });
     host.onHide(() => {tap=undefined;
+        releaseCasterWear();
+        floor.drop();
+        if (hidden) return;
+        gifts.suspend();
         audioPanel?.close();
         hidden = true;
+        // 宿主可能直接丢弃已预约的帧，恢复时不能等待该帧来解除 scheduled。
+        currentFrame = frameHandler();
+        scheduled = false;
+        feedbackAge(b, true);
         hd?.suspend(true);
         bestiary?.drill?.suspend();
         demo = undefined;
         tones.stop();
         mix?.stop();
-        if (link) exitParty('已离线 · 点进入重新连接');
+        release();
+        if (link) {
+            link.suspend();
+            bag?.cancelTurn();
+            mapFinger = undefined;
+            last = undefined;
+            return;
+        }
         bag = undefined;
         map = camp = undefined;
         mapFinger = undefined;
-        release();
-        state.paused = true;
+        if(!gifts.view)state.paused = true;
         last = undefined;
-        debt = 0;
+        speed.reset();
         if (images) save();
     });
     host.onShow(() => {
         if (!hidden) return;
         hidden = false;
+        link?.resume();
         hd?.suspend(false);
         resize();
         schedule();
+    });
+    host.onNetworkStatusChange?.(state => {
+        if (state.isConnected ?? (state.networkType !== 'none')) link?.networkRestored();
     });
     host.onWindowResize?.(resize);
     resize();

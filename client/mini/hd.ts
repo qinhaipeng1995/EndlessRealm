@@ -1,5 +1,6 @@
 import { isMage } from '../../shared/equipment.ts';
 import type { Host } from './host.ts';
+import type { JadeData } from '../jadeFitting.ts';
 
 type Entry = {
     group?: string;
@@ -16,12 +17,14 @@ export type Pack = {
 };
 type Reply<T> = { success: (v: T) => void; fail: () => void };
 type Disk = {
+    readFile?(o:Reply<{data:string}>&{filePath:string;encoding:string}):void;
     readFileSync(path: string): ArrayBuffer;
     copyFileSync(from: string, to: string): void;
     readdirSync(path: string): string[];
     unlinkSync(path: string): void;
 };
 type Device = Host & {
+    jadeFit?:JadeData['parts'];
     hdPreview?: string;
     splitPreview?: boolean;
     loadSubpackage?(options: {
@@ -40,6 +43,8 @@ type Device = Host & {
     onNetworkStatusChange?(fn: (v: { networkType: string }) => void): void;
     onMemoryWarning?(fn: () => void): void;
 };
+import { swordJob } from '../vanguard.ts';
+
 const COMMON = 1,
     REGION = 2,
     BOSS_ACTION = 4,
@@ -134,6 +139,29 @@ export class Hd {
                 throw Error();
             }
         }
+    }
+    giftArt(){return this.requestGroup('guide',this.epoch)}
+    get fittingLocal(){return !this.paused && this.quality!==1 && this.ready.has('wardrobe')}
+    get generation(){return this.epoch}
+    async jadeFitting():Promise<JadeData>{
+        const epoch=this.epoch;
+        if(this.quality===1)throw Error();
+        await this.requestGroup('wardrobe',epoch);
+        const path='packs/wardrobe/assets/jade-';
+        const parts=this.device.jadeFit??JSON.parse((await attempt<{data:string}>((success,fail)=>{
+            const disk=this.device.getFileSystemManager?.();
+            if(!disk?.readFile)return fail();
+            disk.readFile({filePath:path+'fit.json',encoding:'utf8',success,fail});
+        })).data);
+        if(epoch!==this.epoch||!Array.isArray(parts)||parts.length!==24)throw Error();
+        const skin=this.device.createImage();
+        await attempt<void>((ok,fail)=>{
+            skin.onload=()=>ok();
+            skin.onerror=fail;
+            skin.src=path+'skin.webp';
+        });
+        if(epoch!==this.epoch)throw Error();
+        return {parts,skin};
     }
     private async requestGroup(name: string, epoch: number) {
         if (this.ready.has(name)) return;
@@ -240,6 +268,7 @@ export class Hd {
             this.resize();
         });
     }
+    get memoryLimited() { return this.limited; }
     get quality() {
         return this.limited ? 1 : this.mode || (this.low ? 1 : 2);
     }
@@ -300,7 +329,12 @@ export class Hd {
         this.scene = '';
         this.wanted = [];
         this.resident = 0;
-        if (this.images) Object.assign(this.images, this.original);
+        if (this.images) {
+            delete this.images.astral;
+            delete this.images.jade;
+            delete this.images.vanguard;
+            Object.assign(this.images, this.original);
+        }
         if (!this.paused) this.redraw();
     }
     private resident = 0;
@@ -316,13 +350,16 @@ export class Hd {
         scene: string,
         mage: boolean,
         drillKind?: string,
-        peers?: readonly { job: string }[],
+        peers?: readonly { job: string; look?: { sets: number[] } }[],
         enemies?: readonly {
             variant?: number;
             kind?: string;
             boss?: boolean;
+            affix?: string;
             ranged?: unknown;
         }[],
+        job?: string,
+        worn = false,
     ) {
         if (!this.images || this.paused || this.quality === 1 || this.noSource)
             return;
@@ -343,18 +380,20 @@ export class Hd {
             else
                 for (const e of enemies) {
                     if (e.ranged) continue;
+                    if (e.affix) atlas |= BOSS_BODY;
                     if (e.boss) {
-                        atlas |= BOSS_ACTION;
-                        if (e.kind === 'elder' || e.kind === 'queen')
-                            atlas |= BOSS_BODY;
-                        else atlas |= COMMON;
+                        atlas |= BOSS_ACTION | BOSS_BODY;
                     } else if (e.variant) atlas |= REGION;
                     else if (e.kind !== 'jelly') atlas |= COMMON;
                 }
             this.resident |= atlas & (COMMON | REGION);
             atlas |= this.resident;
         } else this.resident = 0;
-        const flags = (atlas << 2) | (Number(mixed) << 1) | Number(mage);
+        const jade = scene === 'field' && (job === '御剑使' || peers?.some(p => p.job === '御剑使'));
+        const sword = (scene === 'roster' && !!job) || ((scene === 'field' || scene === 'bag') && swordJob(job)) || (scene === 'field' && peers?.some(p => swordJob(p.job)));
+        const astral = scene === 'field' && !!job && job !== '剑士' && job !== '法师';
+        const cloth = scene === 'bag' || (scene === 'field' && (worn || peers?.some(p=>p.look?.sets?.some(s=>s>=0))));
+        const flags = (Number(!!cloth) << 15) | (Number(!!sword) << 12) | (Number(astral) << 7) | (Number(!!jade) << 6) | (atlas << 2) | (Number(mixed) << 1) | Number(mage);
         if (
             this.scene === scene &&
             this.drill === drillKind &&
@@ -379,6 +418,7 @@ export class Hd {
                           'turf',
                       ];
         if (scene === 'field') {
+            names.push('biomes','waymarks','hazards');
             let index = 2;
             if (mixed) names.splice(index++, 0, mage ? 'hero_moves' : 'mage');
             if (atlas & BOSS_ACTION) names.splice(index++, 0, 'boss_states');
@@ -386,9 +426,25 @@ export class Hd {
             if (atlas & REGION) names.splice(index++, 0, 'region_forms');
             if (atlas & COMMON)
                 names.splice(index, 0, 'creatures', 'creature_states');
+            if (atlas) names.push('enemy_fx');
         }
+        if (astral) names.unshift('astral');
+        else delete this.images.astral;
+        if ((scene==='bag' && mage || scene==='roster') && this.pack.files.mage?.w===2400) names.unshift('mage');
+        if (jade) names.unshift('jade');
+        else delete this.images.jade;
+        if(scene==='service'){
+            names.splice(0,names.length);
+            if(drillKind==='gate'||drillKind==='town')names.push(drillKind==='town'?'courtyard':'gate');
+            names.push('friends','wardrobe_items','wardrobe_garden','hero_states');
+        }
+        if (sword) names.unshift('vanguard');
+        else delete this.images.vanguard;
+        // 已穿戴时，御剑使动作图之后优先取现有的衣装组。仍使用同一下载队列与流量开关。
+        if (cloth && worn && job === '御剑使' && scene === 'field') names.splice(1,0,'cloth_fit');
+        else if (cloth) names.push('cloth_fit');
         this.wanted = names.filter(
-            (n) => this.pack.files[n] && this.original[n],
+            (n) => this.pack.files[n] && (this.original[n] || n === 'jade' || n === 'vanguard' || n === 'astral'),
         );
         for (const name in this.pack.files)
             if (!this.wanted.includes(name) && this.original[name])
@@ -397,10 +453,11 @@ export class Hd {
             this.discardLoad();
         void this.pump();
     }
-    // 图鉴翻页只用插画。进入小场景才补本职业和当前招式，普通果冻沿用主包表情。
+    // 地域卡片复用战斗形态图。进入小场景才补本职业和当前招式。
     private guideAssets(kind: string | undefined, mage: boolean) {
         const names = ['guide_book'];
         if (!kind) return names;
+        if (kind === 'regionPage') return [...names, 'region_forms'];
         if (kind === 'region') names.push('region_forms', 'hero_states');
         else if (kind === 'king' || kind === 'elder' || kind === 'queen')
             names.push('boss_states');

@@ -34,7 +34,7 @@ function attack(a, affix) {
         elite: true,
         kind: 'guard',
         id: 1,
-        x: 70,
+        x: affix === 'sweep' ? 95 : 70,
         y: 345,
         hp: 999,
         max: 999,
@@ -79,7 +79,7 @@ test('第 4 波起只强化近战精英，每区最多同时一只，首领波�
     }
     assert.deepEqual(seen, new Set(ELITES.rotation));
 });
-test('精英三招锁定原落点，提前走开免伤，击杀取消攻击，存档恢复剩余读条', () => {
+test('精英五招锁定原落点，提前走开免伤，击杀取消攻击，存档恢复剩余读条', () => {
     for (const key of ELITES.rotation) {
         const a = arena(7),
             e = attack(a, key);
@@ -134,6 +134,34 @@ test('好友房读档和创建者离线后保留双星两处落点，空房冻�
     assert.ok(peer.hp < before);
     assert.equal(peer.enemies[0].warning, undefined);
 });
+for (const affix of ['sweep','ring']) {
+    test(affix+' · 房主离线后预警冻结，四席恢复按锁定点结算，内外安全区不受伤', () => {
+        const p = createParty(93);
+        const players = [1,2,3,4].map(i=>addMember(p,i,i%2?'剑士':'法师'));
+        const e = attack(players[0], affix);
+        e.x = 95; e.y = 393;
+        const coords = [[195,393],[180,393],[95,233],[95,453]];
+        const idle = {x:0,y:0};
+        for(const [j,b] of players.entries()){
+            b.attack=6000;
+            b.player={x:coords[j][0], y:coords[j][1]};
+        }
+        tickParty(p, 50, {1:idle,2:idle,3:idle});
+        assert.equal(e.warning.type,affix);
+        const restored=restoreParty(JSON.parse(JSON.stringify(p)));
+        tickParty(restored,500,{});
+        assert.deepEqual(restored.members[2].enemies[0].warning,e.warning);
+        const first=restored.members[2].hp;
+        tickParty(restored,e.warning.left,{2:idle,3:idle,4:idle});
+        assert.ok(restored.members[2].hp<first);
+        for (const j of [3,4])
+            assert.equal(restored.members[j].hp,players[j-1].hp);
+        assert.ok(!restored.members[2].enemies[0].warning);
+        const after=restored.members[2].hp;
+        tickParty(restored,170,{1:idle,2:idle,3:idle,4:idle});
+        assert.equal(restored.members[2].hp,after);
+    });
+}
 test('第二波分批投放，存档恢复不重复，清场补怪不超过上限，时钟保持 30 秒', () => {
     const a = arena(2);
     const first = a.enemies.length;

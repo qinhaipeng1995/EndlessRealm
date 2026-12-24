@@ -20,10 +20,11 @@ function client(server, id) {
         return state;
     };
 }
-async function waitWave(request, wave) {
+async function waitWave(request, wave, teammate) {
     for (let i = 0; i < 140; i++) {
         await sleep(100);
-        const s = await request();
+        // 联机阶段两人都要轮询。慢机器上只轮询房主会让好友超过离线时限。
+        const [s] = await Promise.all([request(), teammate?.()]);
         if (s.wave >= wave) return s;
     }
     assert.fail('未进入第' + wave + '波');
@@ -48,7 +49,7 @@ test('好友共同击杀、独立领取、离线继续、重启恢复', async (t
         friend('move', { seq: 2, x: 220, y: 260 }),
     ]);
     await friend('move', { seq: 1, x: 0, y: 0 });
-    const first = await waitWave(host, 2);
+    const first = await waitWave(host, 2, friend);
     const second = await friend();
     assert.equal(first.wave, second.wave);
     assert.equal(first.drop, 10);

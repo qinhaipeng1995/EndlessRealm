@@ -1,3 +1,4 @@
+import {baseAt,foot,spiritHere} from './boundaries.ts';
 import { enemiesAt, relocated } from './fronts.ts';
 import { CAMPS as C } from '../configs/camps.ts';
 import {
@@ -35,7 +36,7 @@ export function campAt(world: WorldState, cx: number, cy: number): Camp | null {
         world,
         d === 0 ? { x: 94, y: 241 } : { x: center.x, y: center.y - 87 },
     );
-    return { ...spot, cx, cy, key: key(cx, cy), name: name + '营地' };
+    return { ...spot, cx, cy, key: key(cx, cy), name: d===0?'晨曦营地':name + '营地' };
 }
 export function discoveredCamps(world: WorldState): Camp[] {
     return Object.keys(world.explored).flatMap((id) => {
@@ -44,74 +45,49 @@ export function discoveredCamps(world: WorldState): Camp[] {
         return c ? [c] : [];
     });
 }
-export function campVisible(b: Battle) {
-    return (
-        b.level >= C.unlock ||
-        !!b.world.explored['1,0'] ||
-        !!b.world.explored['-1,0'] ||
-        !!b.world.explored['0,1'] ||
-        !!b.world.explored['0,-1'] ||
-        regionAt(b.world, b.player).danger > 1
-    );
-}
-export function nearbyCamp(b: Battle) {
-    if (!b.hp || !b.started || !campVisible(b)) return null;
-    const { cx, cy } = regionAt(b.world, b.player);
-    const camp = campAt(b.world, cx, cy);
-    return camp && near(b.player, camp, C.radius) ? camp : null;
-}
-function byKey(w: WorldState, id: string) {
+export function campVisible(_b:Battle){return true;}
+export function nearbyCamp(b: Battle){return b.hp?baseAt(b.world,foot(b.player)):null;}
+export function byKey(w: WorldState, id: string) {
     if (!w.explored[id]) return null;
     const [x, y] = id.split(',').map(Number);
     const c = campAt(w, x, y);
     return c?.key === id ? c : null;
 }
-export function reviveSpot(b: Battle, random = Math.random) {
-    const candidates = discoveredCamps(b.world).filter(
-        (c) => regionAt(b.world, c).danger <= 1 + Math.floor(b.level / 4),
-    );
-    const options = [
-        centerOf(0, 0),
-        { x: 300, y: 490 },
-        ...candidates.map(({ x, y }) => ({ x, y })),
-    ]
-        .map((p) => safePlayer(b.world, p))
-        .filter(
-            (p) =>
-                enemiesAt(b, p).every(
-                    (e) =>
-                        !near(e, p, 100) &&
-                        (!e.warning ||
-                            [e.warning, ...(e.warning.extras ?? [])].every(
-                                (t) => !near(t, p, e.warning!.radius + 10),
-                            )),
-                ) && !b.lost.chests.some((c) => near(p, c, 70)),
-        );
-    return options[Math.floor(random() * options.length)] ?? centerOf(0, 0);
+export function reviveCamp(b:Battle,home=false){
+    const c=!home&&b.world.boundCamp?byKey(b.world,b.world.boundCamp):null;
+    return c??campAt(b.world,0,0)!;
+}
+export function reviveSpot(b:Battle,home=false){
+    const c=reviveCamp(b,home);
+    return safePlayer(b.world,{x:c.x,y:c.y-28});
 }
 import {landing} from './contact.ts';
 export function travel(b: Battle, id: string) {
     const from = nearbyCamp(b),
         dest = byKey(b.world, id);
     if (
-        !from ||
+        (!from && !spiritHere(b)&&!(b.world.spirit?.fallback&&!b.world.spirit.away&&b.world.spirit.until>b.timer)) ||
         !dest ||
-        dest.key === from.key ||
-        b.waves.phase === 'boss' ||
-        b.warning
+        (from && b.waves.phase==='boss') ||
+        dest.key === from?.key ||
+        (!from && !b.world.spirit)
     )
         return false;
     const previous = b.player;
-    b.player = { x: dest.x, y: dest.y + 32 };
+    b.player = { x: dest.x, y: dest.y - 28 };
     b.player = safePlayer(b.world, b.player);
     b.player = landing(b.world, b.player, enemiesAt(b, b.player), previous);
     if (b.player === previous) return false;
+    // 传送已离开复活营地，剩余保护按原规则在新地点消耗。
+    b.shieldCamp = undefined;
     relocated(b, previous);
+    b.toxin=null;
     b.clearCast();
     if (b.timer >= (b.world.nextProtection ?? 0)) {
         b.shield = Math.max(b.shield, C.shield);
         b.world.nextProtection = b.timer + 30000;
     }
+    delete b.world.spirit;
     delete b.world.waypoint;
     b.effects = [];
     b.checkpoint++;
@@ -199,6 +175,8 @@ export function turnIn(b: Battle) {
     const info = patrolInfo(b.world);
     if (!info?.done || nearbyCamp(b)?.key !== info.home) return false;
     const inv = b.inventory;
+    b.journal.gold+=info.gold;
+    b.journal.stones+=info.stones;
     inv.gold += info.gold;
     inv.stones += info.stones;
     inv.cards[info.card]++;

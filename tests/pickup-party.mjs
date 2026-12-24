@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { startPartyServer } from '../server/party.mjs';
 import { createParty, addMember } from '../shared/party.ts';
 import { createGear } from '../shared/equipment.ts';
-import { spawnDrops } from '../shared/drops.ts';
+import { legacyDrop as spawnDrops } from './fbFixtures.mjs';
 
 const dir = await mkdtemp(join(tmpdir(), 'pickup-party-'));
 const db = join(dir, 'check.sqlite');
@@ -20,6 +20,7 @@ try {
     a.level = b.level = 12;
     a.shield = b.shield = 40000;
     a.inventory = createGear(true, true);
+    a.inventory.auto = { version: 2, wear: 0, salvage: 0 }; // 手动穿戴后验证他人外观
     a.waves.phase = 'rest';
     a.waves.left = 30000;
     a.enemies.length = 0;

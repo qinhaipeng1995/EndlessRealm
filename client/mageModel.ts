@@ -1,13 +1,14 @@
 import * as T from 'three';
 import { Parts } from './modelParts.ts';
 
-const INDIGO = 0x49347e;
 const VIOLET = 0x7652bb;
 const GOLD = 0xffc04a;
-const CYAN = 0x22cced;
 
 // 利用逐圈偏移的帽冠形成柔软的弯尖轮廓。局部原点在帽檐中心。
-export function mageHat(p: Parts) {
+export function mageHat(p: Parts, dye?: {main: number; deep: number; gem: number}) {
+    const INDIGO = dye?.deep ?? 0x49347e;
+    const VIOLET = dye?.main ?? 0x7652bb;
+    const CYAN = dye?.gem ?? 0x22cced;
     p.ball(INDIGO, 0, -0.9, 0, 30.5, 2.4, 26, 0, 0, 0, 36);
     p.ball(VIOLET, 0, 0, 0, 30, 2.3, 25.8, 0, 0, 0, 36);
     const rings = [
@@ -93,6 +94,7 @@ export function mageHat(p: Parts) {
             0,
             Math.PI / 2,
         );
+    if (dye) return;
     const moon = new T.Shape();
     moon.moveTo(3, 6);
     moon.bezierCurveTo(-9, 7, -9, -7, 3, -6);

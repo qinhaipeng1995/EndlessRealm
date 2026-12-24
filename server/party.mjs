@@ -1,5 +1,6 @@
 import { reportFronts } from '../shared/fronts.ts';
 import { realms } from './realms.mjs';
+import { ELITES } from '../configs/elites.ts';
 import { appearance } from '../shared/appearance.ts';
 import { visibleDrops } from '../shared/drops.ts';
 // 仅限本机开发的好友世界。固定席位模拟身份，不能直接用于公网。
@@ -39,9 +40,15 @@ const FILES = new Set([
     '/client/worlds.css',
     '/client/map.css',
     '/client/camp.css',
+    '/docs/art/fb01/camp_r1.png',
+    '/docs/art/fb01_b/friends.png',
+    '/docs/art/fb01_b/courtyard.png',
+    '/docs/art/fb01_b/wardrobe_items_hd.webp',
+    ...['hero','mage','hero_states','wardrobe_garden','wardrobe_items','gear','camp',
+        'creatures','bosses','meadow','map_frame','map_sprites'].map(name => '/client/mini/assets/' + name + '.webp'),
 ]);
 const ART =
-    /^\/client\/assets\/(?:[a-z0-9_]+\.(?:png|webp)|ruin_(?:clue|gate|open|cache)\.svg|icons\/[a-z0-9_]+\.svg)$/;
+    /^\/client\/assets\/(?:[a-z0-9_]+\.(?:png|webp)|ruin_(?:clue|gate|open|cache)\.svg|icons\/(?:[a-z0-9_]+\.svg|(?:wind|star|fire|bolt|frost|moon|ember|lotus|glacier|volta|blaze|twin)\.webp))$/;
 function issue(status, error) {
     return [status, { error }];
 }
@@ -114,6 +121,7 @@ function snapshot(room, seat, time, error = '', compact = false) {
         if (id === seat) continue;
         const b = room.party.members[id];
         peers.push({
+            rally: b.hp>0 && b.rally?.until>time ? {x:b.rally.x,y:b.rally.y} : undefined,
             seat: id,
             player: { x: b.player.x, y: b.player.y },
             hp: b.hp,
@@ -124,6 +132,9 @@ function snapshot(room, seat, time, error = '', compact = false) {
             facing: b.facing,
             downMs: b.downMs ?? 0,
             rescueMs: b.rescueMs ?? 0,
+            // 同区仅同步最近一条雷链的几何信息，不包含技能等级和伤害。
+            lightning: b.hp>0 && b.front===self.front ?
+                b.effects.find(f=>f.kind==='bolt' && f.stage===1 && f.time<300)?.path : undefined,
             swing: b.effects.find(
                 (f) => (f.kind === 'arc' || f.kind === 'star') && f.time < 250,
             ),
@@ -131,6 +142,8 @@ function snapshot(room, seat, time, error = '', compact = false) {
             awakened: b.hp > 0 && b.awakened > 0 ? b.awakened : undefined,
             hurtMs: b.effects.find((f) => f.kind === 'hurt' && f.time < 150)?.time,
             ready: !!b.pending,
+            // 旧客户端忽略这个可选提示。技能也能推高连击层数，不能从上次挥击猜第三斩。
+            heavyReady: b.pending && b.job === '血怒战士' && b.swordChain === 2 || undefined,
             moving:
                 b.hp > 0 &&
                 time - session.moved < STOP &&
@@ -140,10 +153,13 @@ function snapshot(room, seat, time, error = '', compact = false) {
     return [
         200,
         {
+            eliteVersion: ELITES.version,
             ticket: room.sessions.get(seat).ticket,
             tick: room.party.tick,
             battle: {
                 ...self,
+                // 未结算战区的伤害只在服务端恢复，避免每帧随战区数增加同步量。
+                journal: self.journal.paused ? { ...self.journal, paused: undefined } : self.journal,
                 drops: visibleDrops(self.drops, self.player, self.world),
             },
             peers,
@@ -181,6 +197,8 @@ export async function startPartyServer({
     function dispatch(m) {
         if (!seatValid(m))
             return issue(400, '请选择平台、六位房号和 1～4 号座位');
+        if (m.op === 'join' && m.eliteVersion !== ELITES.version)
+            return issue(409, '战场版本不同，请更新游戏和四人包后重试');
         if (m.account !== undefined) return worlds.dispatch(m);
         const key = m.platform + ':' + m.room;
         const time = now(),
@@ -199,7 +217,10 @@ export async function startPartyServer({
                 store.save(room);
             }
             detach(room, seat, replacedMessage);
+            room.party.members[seat].groundReady=m.groundVersion===3;
+            for(const t of room.party.members[seat].waves.ground??[])t.warned&=~(1<<seat);
             room.sessions.set(seat, {
+                pools:m.pools===1,
                 ticket: randomUUID(),
                 last: time,
                 moved: -Infinity,
@@ -214,6 +235,7 @@ export async function startPartyServer({
         c.last = time;
         switch (m.op) {
             case 'leave':
+                room.party.members[seat]?.clearEmber();
                 detach(room, seat, endedMessage);
                 if (!room.sessions.size) rooms.delete(key);
                 return [200, { ok: true }];
@@ -256,7 +278,7 @@ export async function startPartyServer({
                 }
                 const result = applyPartyAction(
                     room.party.members[seat],
-                    m.action,
+                    m.action, time,
                 );
                 if (typeof result !== 'string')
                     throw Error('操作未返回有效结果');
@@ -325,6 +347,7 @@ export async function startPartyServer({
             return send(...issue(400, '请求内容错误'));
         }
         try {
+            if(message?.op==='adTime')return send(200,{time:Date.now()});
             return send(...dispatch(message));
         } catch (err) {
             const room = rooms.get(message.platform + ':' + message.room);
@@ -353,7 +376,7 @@ export async function startPartyServer({
             for (const [seat, c] of room.sessions)
                 input[seat] = time - c.moved < STOP ? c.input : IDLE;
             try {
-                tickParty(room.party, STEP, input);
+                tickParty(room.party, STEP, input,[...room.sessions.values()].every(s=>s.pools));
                 store.save(room);
             } catch (err) {
                 discard(room, err);

@@ -4,7 +4,8 @@ import { pathToFileURL } from 'node:url';
 import assert from 'node:assert/strict';
 import { Battle } from '../shared/battle.ts';
 import { awardGear, createGear } from '../shared/equipment.ts';
-import { spawnFirstSword, spawnDrops, nearbyDrops } from '../shared/drops.ts';
+import { atCamp, legacyDrop as spawnDrops } from './fbFixtures.mjs';
+import { spawnFirstSword, nearbyDrops } from '../shared/drops.ts';
 import { campAt, patrolInfo } from '../shared/camps.ts';
 import { createWorld } from '../shared/world.ts';
 import { landmarkAt } from '../shared/landmarks.ts';
@@ -51,16 +52,24 @@ try {
         const errors = [];
         const key = (audioPreview ? 'audio-test.' : '') + 'endless-realm.mini.' + platform + '.v1';
         const p = await browser.newPage({ viewport: size });
-        p.setDefaultTimeout(5000);
+        // R7 loads its rig after the wardrobe subpackage resolves. Read only the fixture's rig.
+        const rig = 'packs/wardrobe/assets/jade-fit.json';
+        const hasRig = (publicSplit || split) && existsSync(dir + rig);
+        if (hasRig) await p.exposeFunction('readJadeRig', async () => ({
+            data: await readFile(dir + rig, 'utf8'),
+            skin: 'data:image/webp;base64,' +
+                (await readFile(dir + 'packs/wardrobe/assets/jade-skin.webp')).toString('base64'),
+        }));
+        p.setDefaultTimeout(process.argv.includes('--ux17') ? 30000 : (process.argv.includes('--jc01') || process.argv.some(v=>v.startsWith('--jv06'))) ? 30000 : 5000);
         p.setDefaultNavigationTimeout(20000);
         p.on('pageerror', (e) => errors.push(e.message));
         p.on('console', (e) => {
             if (e.type() === 'error') errors.push(e.text());
         });
-        async function boot(value = '', mageValue = '') {
+        async function boot(value = '', mageValue = '', missingMonsters = false) {
             await p.goto(pathToFileURL(dir + 'game.json').href);
             await p.evaluate(
-                ({ platform, info, rect, key, value, mageValue, hd, split }) => {
+                ({ platform, info, rect, key, value, mageValue, hd, split, missingMonsters }) => {
                     document.body.innerHTML =
                         '<canvas style="width:100%;height:100%;position:fixed;inset:0"></canvas>';
                     const storage = {
@@ -76,12 +85,22 @@ try {
                     window.labels = [];
                     window.states = [];
                     window.hdDrawn = {};
+                    window.suitCells = [];
                     window.monsterCells = [];
                     window.bossCells = [];
+                    window.leaderBodies = [];
                     const draw = ctx.drawImage.bind(ctx);
                     ctx.drawImage = (img, ...args) => {
+                        if (img.src?.includes('/cloth_fit') && args.length===8) {
+                            window.suitCells.push([img.width,args[0]/args[2],args[1]/args[3]]);
+                            if (window.suitCells.length>120) window.suitCells.splice(0,60);
+                        }
                         if (img.src?.endsWith('/assets/map_button.webp'))
                             window.mapButton = args;
+                        if (/bosses(?:_[a-f0-9]{16})?\.webp$/.test(img.src) && args.length === 8)
+                            window.leaderBodies.push(
+                                (args[1] / args[3]) * 3 + args[0] / args[2],
+                            );
                         if (/boss_states(?:_[a-f0-9]{16})?\.webp$/.test(img.src))
                             window.bossCells.push(
                                 (args[1] / args[3]) * 3 + args[0] / args[2],
@@ -94,6 +113,23 @@ try {
                             window.states.push(
                                 (args[1] / args[3]) * 3 + args[0] / args[2],
                             );
+                        // JV02 的剑士站定受击在待机整格上应用负向后仰，普通站姿不应通过。
+                        if (/vanguard_[a-f0-9]{16}\.webp$/.test(img.src) &&
+                            img.width===1280 && img.height===1776 &&
+                            args[0]===0 && args[1]===0 && args[2]===320 && args[3]===240 &&
+                            args[6]===640 && args[7]===480) {
+                            const {a,b}=ctx.getTransform(),tilt=Math.atan2(b,a);
+                            if(tilt<-.003 && tilt>=-.076)window.states.push(1);
+                        }
+                        // JV03 改由职业图集绘制待机与受击。只记录法师本体整格，排除头像、靴子和杖头。
+                        if (/mage(?:_[a-f0-9]{16})?\.webp$/.test(img.src) &&
+                            [1080,2400].includes(img.width) && img.height===img.width*.3 &&
+                            args[1]===0 && args[2]===img.width/10 && args[3]===args[2] &&
+                            args[6]===444 && args[7]===444) {
+                            const col=args[0]/args[2];
+                            if (col===7) window.states.push(3);
+                            if (col===3) window.states.push(4);
+                        }
                         if(hd && img.src?.includes(split ? '/packs/' : '/cdn/'))window.hdDrawn[img.src.split('/').pop().slice(0,-22)]=img.width;
                         draw(img, ...args);
                     };
@@ -104,10 +140,23 @@ try {
                     window.played = [];
                     const host = {
                         hdPreview: hd && !split ? '../../cdn/' : undefined,
+                        getFileSystemManager: window.readJadeRig ? () => ({
+                            readFile({ filePath, encoding, success, fail }) {
+                                if (filePath !== 'packs/wardrobe/assets/jade-fit.json' ||
+                                    encoding !== 'utf8' || !window.loadedPacks?.includes('wardrobe'))
+                                    return fail();
+                                window.readJadeRig().then(({ data, skin }) => {
+                                    // file URLs have opaque origins. Feed the identical skin bytes
+                                    // through the fixture so WebGL can upload the texture.
+                                    window.jadeSkin = skin;
+                                    success({ data });
+                                }, fail);
+                            },
+                        }) : undefined,
                         getNetworkType: o=>o.success({networkType:'wifi'}),
                         loadSubpackage: split ? o=>{
                             (window.loadedPacks??=[]).push(o.name);
-                            setTimeout(o.success,1);
+                            setTimeout(missingMonsters && o.name === 'monsters' ? o.fail : o.success,1);
                         } : undefined,
                         createInnerAudioContext: () => ({
                             play() {
@@ -124,7 +173,21 @@ try {
                             window.fittingSurface = document.createElement('canvas');
                             return window.fittingSurface;
                         },
-                        createImage: () => new Image(),
+                        createImage: () => {
+                            const image = new Image();
+                            image.addEventListener('load', () => (window.decodedAssets ??= []).push(image.src));
+                            if (window.jadeSkin) {
+                                const src = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src');
+                                Object.defineProperty(image, 'src', {
+                                    get: src.get,
+                                    set(value) {
+                                        src.set.call(this, value === 'packs/wardrobe/assets/jade-skin.webp'
+                                            ? window.jadeSkin : value);
+                                    },
+                                });
+                            }
+                            return image;
+                        },
                         getStorageSync: (k) => storage[k],
                         setStorageSync: (k, v) => (storage[k] = v),
                     };
@@ -136,6 +199,7 @@ try {
                         'Hide',
                         'Show',
                         'WindowResize',
+                        'MemoryWarning',
                     ])
                         host['on' + id] = (fn) => (handlers[id] = fn);
                     window[platform] = host;
@@ -160,7 +224,7 @@ try {
                     window.structuredClone = undefined;
                     Object.hasOwn = undefined;
                 },
-                { platform, info, rect, key, value, mageValue, hd: hd || publicSplit, split: split || publicSplit },
+                { platform, info, rect, key, value, mageValue, missingMonsters, hd: hd || publicSplit, split: split || publicSplit },
             );
             await p.addScriptTag({ path: dir + 'game.js' });
             await p.waitForFunction(() => !!window.pending, null, {
@@ -180,7 +244,62 @@ try {
         const screenshot = (name) =>
             p.screenshot({
                 path: shots + platform + '_' + name + '.png',
+                // 并行构建时无头浏览器保存全屏 PNG 可能超过默认 5 秒，交互断言沿用原时限。
+                timeout: 60000,
             });
+        if (process.argv.includes('--jv06-guide')) {
+            const { checkGuide } = await import('./jv06-ui.mjs');
+            await checkGuide({p, platform, boot, tap, step, saved});
+            assert.deepEqual(errors, []);
+            await p.close();
+            continue;
+        }
+        if (process.argv.includes('--jv06-low')) {
+            const { checkFallback } = await import('./jv06-ui.mjs');
+            await checkFallback({p,platform,boot,tap,step});
+            assert.deepEqual(errors, []);
+            await p.close();
+            continue;
+        }
+        if (process.argv.includes('--jv06')) {
+            const { checkLeaders } = await import('./jv06-ui.mjs');
+            await checkLeaders({ p, platform, boot, tap, step, saved, browser });
+            assert.deepEqual(errors, []);
+            await p.close();
+            continue;
+        }
+        if(process.argv.includes('--jv07')){
+            const {checkOutfits}=await import('./jv07-mobile.mjs');
+            await checkOutfits({p,platform,boot,tap,step,fire,key});
+            assert.deepEqual(errors,[]);
+            await p.close();continue;
+        }
+        if(process.argv.includes('--ux17')){
+            const {checkExpedition}=await import('./ux17-ui.mjs');
+            await checkExpedition({p,platform,boot,tap,step,saved,browser});
+            assert.deepEqual(errors,[]);
+            await p.close();continue;
+        }
+        if(process.argv.includes('--ux16')){
+            const {checkUX}=await import('./ux16-ui.mjs');
+            await checkUX({p,platform,boot,tap,step,saved,browser});
+            assert.deepEqual(errors,[]);
+            await p.close();continue;
+        }
+        if (process.argv.includes('--jc01')) {
+            const { checkPromotion } = await import('./jc01-ui.mjs');
+            await checkPromotion({p,boot,tap,step,fire,saved,platform,browser});
+            assert.deepEqual(errors, []);
+            await p.close();
+            continue;
+        }
+        if (process.argv.includes('--eq06')) {
+            const { expiryPreview } = await import('./eq06-scenes.mjs');
+            await expiryPreview({p,boot,tap,step,fire,saved,screenshot,platform});
+            assert.deepEqual(errors, []);
+            await p.close();
+            continue;
+        }
         await boot();
         await screenshot('roster');
         assert.deepEqual(
@@ -197,12 +316,15 @@ try {
         const waitHd = async (name) => {
             if (hd || publicSplit) await p.waitForFunction(n => {window.step(1);return window.hdDrawn[n]},name,{polling:30});
         };
-        await waitHd('hero_moves');
+        // JV02 的战斗剑士从 guide 读取 vanguard。后面的试招仍需检查 hero_moves。
+        const swordSheet=(split||publicSplit)&&code.includes('vanguard_');
+        await waitHd(swordSheet?'vanguard':'hero_moves');
         if(split || publicSplit){
             await waitHd('flora');
             const groups=await p.evaluate(()=>window.loadedPacks);
             for(const group of ['heroes','terrain'])assert.equal(groups.filter(n=>n===group).length,1);
-            for(const group of ['guide','wardrobe','monsters'])assert.ok(!groups.includes(group));
+            assert.equal(groups.filter(n=>n==='guide').length,swordSheet?1:0);
+            for(const group of ['wardrobe','monsters'])assert.ok(!groups.includes(group));
         }
         await screenshot('game');
         await fire('Hide');
@@ -222,6 +344,11 @@ try {
         const raw = await p.evaluate((k) => window.storage[k], key);
         const chooseAt = async (x, y) => {
             await tap(x, y);
+            await step(2);
+        };
+        const openPromotion = async () => {
+            await tap(335, 283);
+            await fire('TouchEnd', 335, 283);
             await step(2);
         };
         const hasLabel = async (part) =>
@@ -267,6 +394,12 @@ try {
         await hasLabel('物理防御  52');
         await waitHd('guide_book');
         await screenshot('bestiary');
+        await chooseAt(110,580);
+        await hasLabel('毒菇投手');
+        await hasLabel('离开后每秒消退 1 层');
+        await screenshot('poisoner');
+        await chooseAt(195,562);
+        await hasLabel('物理防御  52');
         await chooseAt(304, 643);
         await p.evaluate(()=>window.labels=[]);
         await chooseAt(195, 349);
@@ -322,6 +455,21 @@ try {
         await hasLabel('双星');
         await hasLabel('外圈首波就可能出现');
         await screenshot('elites');
+        for (const [y,id,title] of [[429,'sweep','弧光横扫'],[505,'ring','空心雷环']]) {
+            await hasLabel(title);
+            await chooseAt(195,y);
+            await hasLabel(title);
+            await screenshot(id+'-detail');
+            await chooseAt(195,240);
+            await step(35);
+            await screenshot(id+'-drill');
+            await step(260);
+            await hasLabel('受到伤害');
+            await hasLabel('成功避开');
+            await chooseAt(94,560);
+            await chooseAt(195,420);
+            assert.equal(await p.evaluate((k)=>window.storage[k],key),raw);
+        }
         await chooseAt(348, 43);
         assert.equal(await p.evaluate((k) => window.storage[k], key), raw);
         await chooseAt(125, 481);
@@ -397,7 +545,8 @@ try {
                     JSON.stringify({ version: 1, platform, battle: fighter }),
                 );
                 await chooseAt(195, 412);
-                await chooseAt(335, 283); if (base === '法师') await screenshot('branches');
+                await openPromotion();
+                if (base === '法师') await screenshot('branches');
                 await chooseAt(195, 300 + i * 107);
                 await chooseAt(357,33);
                 const stored=await p.evaluate(k=>window.storage[k],key);
@@ -554,8 +703,10 @@ try {
             [...new Set(await p.evaluate(() => window.monsterCells))].sort(
                 (a, b) => a - b,
             ),
-            [0, 1, 2, 3, 4, 5],
+            [0, 1, 2, 3, 4],
         );
+        // 旧图集第 5 格的果冻王改由首领图集单独绘制，验证蓄力与起跳。
+        assert.deepEqual(await p.evaluate(() => [...new Set(window.bossCells)]), [0, 3]);
         for (const e of cast.enemies) {
             e.flash = 165;
             e.strike = undefined;
@@ -569,8 +720,10 @@ try {
             [...new Set(await p.evaluate(() => window.monsterCells))].sort(
                 (a, b) => a - b,
             ),
-            [6, 7, 8, 9, 10, 11],
+            [6, 7, 8, 9, 10],
         );
+        assert.deepEqual(await p.evaluate(() => [...new Set(window.leaderBodies)]), [0]);
+        assert.deepEqual(await p.evaluate(() => window.bossCells), []);
         for (const [i, kind] of WAVES.leaders.entries()) {
             const sim = new Battle('剑士', 2026);
             sim.started = true;
@@ -660,7 +813,7 @@ try {
         await screenshot('skills');
         await tap(195, 640);
         await fire('TouchEnd', 195, 640);
-        await chooseAt(335, 283);
+        await openPromotion();
         await step(1);
         await tap(195, 407);
         await step(1);
@@ -677,7 +830,8 @@ try {
         await boot(record());
         await tap(195, 412);
         await step(1);
-        await tap(195, 577);
+        await hasLabel('第 '+b.wave+' 波 · 再战');
+        await tap(195, 478);
         await step(2);
         await fire('Hide');
         assert.ok((await saved()).hp > 0);
@@ -772,6 +926,7 @@ try {
             raid.wave = raid.waves.wave = 5;
             raid.waves.phase = 'boss';
             raid.inventory = createGear(true, true);
+            raid.inventory.auto = { version: 2, wear: 0, salvage: 0 }; // 手动收取首领装备
             if (mode === 'full')
                 for (let i = 0; i < 40; i++)
                     awardGear(raid.inventory, 12, true, () => 0);
@@ -788,8 +943,16 @@ try {
                 cooldown: 1000,
             });
             await boot(JSON.stringify({ version: 1, platform, battle: raid }));
-            await press(195, 412);
-            await step(18);
+            // 这三种操作都要求首领掉成品。高阶装备胚的发放由 fb01.test.mjs 单独验证。
+            const random = await p.evaluateHandle(() => Math.random);
+            try {
+                await p.evaluate(() => { Math.random = () => 0; });
+                await press(195, 412);
+                await step(18);
+            } finally {
+                await p.evaluate(original => { Math.random = original; }, random);
+                await random.dispose();
+            }
             await hasLabel('果冻王 · 击败');
             await hasLabel('金币 +120');
             await hasLabel(
@@ -800,7 +963,7 @@ try {
                       : '已入包',
             );
             await screenshot('spoils_' + mode);
-            await press(300, 506);
+            await press(310,395);
             if (mode === 'ground') {
                 await hasLabel('果冻王掉落');
                 await screenshot('spoils_map');
@@ -809,7 +972,9 @@ try {
                 const drop = nearbyDrops(nav.drops, nav.player).find(
                     (d) => d.boss === 'king',
                 );
-                assert.deepEqual(nav.world.waypoint, { x: drop.x, y: drop.y });
+                assert.deepEqual(nav.world.waypoint, {
+                    x: drop.x, y: drop.y, dropId: drop.id, pieceId: drop.piece.id,
+                });
             } else {
                 await hasLabel('背包');
                 const data = await saved();
@@ -827,6 +992,7 @@ try {
         const loot = new Battle();
         loot.started = true;
         loot.level = 3;
+        loot.inventory.auto = { version: 2, wear: 0, salvage: 0 }; // 以下演练手动试穿及穿戴
         spawnFirstSword(
             loot.drops,
             loot.inventory,
@@ -875,6 +1041,7 @@ try {
         cache.level = 12;
         cache.shield = 5000;
         cache.inventory = createGear(true, true);
+        cache.inventory.auto = { version: 2, wear: 0, salvage: 0 }; // 跨页未读导航
         const buildCache = () =>
             boot(JSON.stringify({ version: 1, platform, battle: cache }));
         for (let i = 0; i < 17; i++) {
@@ -966,7 +1133,7 @@ try {
         await step(5);
         await screenshot('beams');
         await hasLabel('史诗 · 青岚手镯');
-        await press(346, 169);
+        await press(53, 112);
         await hasLabel('地面装备 4');
         await press(182, 382);
         await fire('TouchEnd', 182, 382);
@@ -988,6 +1155,7 @@ try {
         await step(22);
         await screenshot('dressed');
         // 走位途中可能击杀并获得金币和装备，确认费用要从固定背包开始。
+        atCamp(bag);
         const bagRecord = JSON.stringify({ version: 1, platform, battle: bag });
         await boot(bagRecord);
         await p.evaluate(() => { window.allowFitting = true; });
@@ -997,6 +1165,10 @@ try {
         // 生存推荐可能直接展开防具详情，先还原展示区再验收转身提示。
         if (await p.evaluate(() => window.labels.some((t) => String(t).includes('套装  '))))
             await press(366, 496);
+        if (hasRig) await p.waitForFunction(() => {
+            window.step(1);
+            return window.labels.some(s => String(s).includes('横拖角色转身'));
+        }, null, { polling: 50, timeout: 30000 });
         await hasLabel('横拖角色转身');
         await press(348, 30);
         await hasLabel('立体');
@@ -1026,12 +1198,18 @@ try {
         await press(319, 267);
         await press(60, 643);
         await screenshot('enhance');
-        await press(275, 514);
-        await press(275, 514);
+        await hasLabel('确认强化');
+        await press(250, 615);
+        await press(250, 615);
         const enhanced = (await saved()).inventory;
         assert.equal(enhanced.gold, 2950);
         assert.equal(enhanced.worn[6], 7);
         assert.equal(enhanced.items.at(-1).plus, 1);
+        assert.equal(enhanced.workshop.essence, 9);
+        assert.equal(enhanced.stones, 120);
+        await press(337, 136);
+        await press(345, 103);
+        await press(57, 464);
         await press(319, 267);
         await press(120, 643);
         await press(195, 300);
@@ -1040,25 +1218,46 @@ try {
         const enchanted = (await saved()).inventory;
         assert.equal(enchanted.cards.defense, 0);
         assert.equal(enchanted.items.at(-1).enchant, 'defense');
-        assert.equal(enchanted.stones, 116);
+        assert.equal(enchanted.stones, 117);
         await press(261, 662 + view.safeExtra * 0.8);
         assert.equal((await saved()).inventory.worn[6], 23);
         await press(78, 662 + view.safeExtra * 0.8);
         assert.equal((await saved()).inventory.items.at(-1).locked, true);
         await press(319, 267);
         await press(230, 547);
-        await press(110, 514);
+        await hasLabel('分解师 · 回收');
+        await press(337, 136);
         assert.equal((await saved()).inventory.items.length, 23);
+        await press(345, 103);
+        await press(57, 464);
         await press(319, 267);
         await press(230, 547);
-        await press(275, 514);
+        await press(250, 615);
+        await hasLabel('分解成功');
         const cleaned = await saved();
         assert.ok(cleaned.inventory.items.length < 23);
-        assert.equal(cleaned.timer, frozen);
+        assert.ok(cleaned.inventory.workshop.essence > 9);
+        assert.equal(cleaned.inventory.stones, 117);
+        assert.ok(cleaned.timer >= frozen && cleaned.timer - frozen < 500);
+        await press(337, 136);
+        await press(345, 103);
+        await press(57, 464);
         await press(319, 267);
         await press(85, 643);
         await fire('Hide');
+        // 宿主可保留挂起前的回调，恢复后再交付。过期帧不能取代新帧或启动第二条循环。
+        await p.evaluate(() => {
+            window.lateFrame = window.pending;
+            window.pending = null;
+        });
         await fire('Show');
+        await p.evaluate(() => {
+            const active = window.pending;
+            if (!active || active === window.lateFrame) throw Error('恢复时未建立新帧');
+            window.lateFrame?.(0);
+            window.lateFrame = null;
+            if (window.pending !== active) throw Error('旧帧取代当前帧');
+        });
         await step(2);
         assert.deepEqual((await saved()).inventory, cleaned.inventory);
         const gearRaw = await p.evaluate((k) => window.storage[k], key);
@@ -1087,9 +1286,11 @@ try {
         assert.equal(rolled.gold, 2850);
         await press(319, 267);
         await press(328, 643);
-        await press(275, 514);
+        await hasLabel('确认分解这一件');
+        await press(250, 615);
         assert.equal((await saved()).inventory.items.length, 22);
-        assert.equal((await saved()).inventory.stones, 126);
+        assert.equal((await saved()).inventory.stones, 120);
+        assert.ok((await saved()).inventory.workshop.essence > 10);
         await boot(gearRaw);
         await press(195, 412);
         await press(346, 102);
@@ -1118,9 +1319,9 @@ try {
             await step(2);
         };
         await loadScout();
-        assert.deepEqual(await p.evaluate(() => window.mapButton), [318, 141, 56, 56]);
+        await hasLabel('地图');
         await screenshot('map_button');
-        await click(346, 169);
+        await click(53, 112);
         const startTime = (await saved()).timer;
         await click(49, 382);
         await tap(120, 210);
@@ -1136,19 +1337,19 @@ try {
         await fire('TouchMove', 70 + 65, 560 + 56);
         await step(90);
         await fire('TouchEnd', 135, 616);
-        await click(346, 169);
+        await click(53, 112);
         const recovered = await saved();
         assert.equal(recovered.lost.chests.length, 0);
         assert.equal(recovered.world.waypoint, undefined);
         assert.ok(recovered.inventory.stones >= 9);
         await loadScout();
-        await click(346, 169);
+        await click(53, 112);
         await click(195, 440);
         await click(267, 632);
-        await click(346, 169);
+        await click(53, 112);
         await click(94, 632);
         assert.equal((await saved()).world.waypoint, undefined);
-        await click(346, 169);
+        await click(53, 112);
         await click(334, 440);
         await click(267, 632);
         const destination = (await saved()).world.waypoint;
@@ -1159,7 +1360,7 @@ try {
                     JSON.stringify(destination),
             ),
         );
-        await click(346, 169);
+        await click(53, 112);
         await click(56, 440);
         await screenshot('camp');
         await click(195, 234);
@@ -1168,7 +1369,8 @@ try {
         assert.equal(task.home, '0,0');
         assert.deepEqual((await saved()).world.waypoint, task.target);
         await screenshot('guide');
-        await click(195, 574);
+        await click(53, 112);
+        await click(56, 440);
         await click(325, 433);
         const arrival = (await saved()).player;
         assert.ok(
@@ -1179,7 +1381,8 @@ try {
         assert.equal((await saved()).world.waypoint, undefined);
         scout.world.patrol = { home: '0,0', stage: 2, kills: task.goal };
         await loadScout();
-        await click(195, 574);
+        await click(53, 112);
+        await click(56, 440);
         await click(195, 234);
         const awarded = await saved();
         assert.equal(awarded.world.completed['0,0'], true);

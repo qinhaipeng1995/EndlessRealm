@@ -48,6 +48,18 @@ function setup(platform, network = 'wifi', missing = false) {
     return { groups, decoded, images, events, hd };
 }
 for (const platform of ['wx', 'tt']) {
+    test(platform + ' JV05 仅在地域页补图，转入试炼复用，内存告警回退', async () => {
+        const { hd, decoded, images, events } = setup(platform);
+        hd.update('guide', false, 'regionPage');
+        await tick();
+        assert.equal(images.region_forms.width, 256);
+        assert.equal(images.hero_moves.width, 64);
+        hd.update('guide', false, 'region');
+        await tick();
+        assert.equal(decoded.filter(k => k === 'region_forms').length, 1);
+        events.memory();
+        assert.equal(images.region_forms.width, 64);
+    });
     test(platform + ' 地域怪延迟解码，试炼切换职业和内存告警回退', async () => {
         const { hd, decoded, groups, images, events } = setup(platform);
         hd.update('field', false, undefined, [], [{}]);

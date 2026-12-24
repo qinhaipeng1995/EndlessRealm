@@ -1,9 +1,10 @@
+import {applyService,type Service} from './services.ts';
 import type { Battle, Point } from './battle.ts';
 import type { Career } from '../configs/skills.ts';
 import { GEAR } from '../configs/equipment.ts';
 import { acceptPatrol, turnIn, travel, nearbyCamp } from './camps.ts';
 import {
-    transact,
+    transact, gearPreview, wearContext,
     salvagePreview,
     salvageBatch,
     type GearState,
@@ -11,46 +12,77 @@ import {
     type Stat,
 } from './equipment.ts';
 import { safePoint } from './navigation.ts';
+import { trackedDrop } from './drops.ts';
+import { regionAt } from './world.ts';
 import { applyQuick, recycleList, type Quick } from './loadout.ts';
 
+import { applySwap, type SwapCommand } from './swap.ts';
+import { changeAuto, type AutoCommand } from './autoGear.ts';
+
 export type GearCommand =
+    | SwapCommand
+    | AutoCommand
     | Quick
-    | { type: 'gear'; id: number; verb: Action; preview: string; card?: Stat }
+    | { type: 'gear'; id: number; verb: Action; context?: string; preview: string; card?: Stat }
     | { type: 'batch'; preview: string };
 export type Command =
+    | {type:'rally'}
+    | Service
     | GearCommand
     | { type: 'learn'; index: number; spent: number }
+    | { type:'pair'; recipe:number; version:number; spent:number }
     | { type: 'promote'; job: Career }
-    | { type: 'revive' | 'awaken' }
+    | { type: 'revive'; home?:boolean; retreat?: number }
+    | { type: 'awaken' }
     | { type: 'accept' | 'turnIn'; origin: string }
     | { type: 'travel'; origin: string; target: string }
-    | { type: 'navigate'; target: Point | null };
+    | { type: 'navigate'; target: (Point & { dropId?: number; pieceId?: number }) | null };
 
-// 被动获得金币会改变 revision，但不会改变玩家确认过的装备和继承来源。
-export function gearPreview(s: GearState, id: number) {
-    const p = s.items.find((p) => p.id === id);
-    if (!p) return '';
-    const source = s.items.find((q) => q.id === s.worn[p.slot]);
-    return JSON.stringify([p, source]);
-}
+export { gearPreview };
 export function batchPreview(s: GearState) {
     return salvagePreview(s)
         .map((p) => p.id)
         .join(',');
 }
 
-export function applyPartyAction(b: Battle, raw: unknown): string {
+export function applyPartyAction(b: Battle, raw: unknown, serverTime?:number): string {
     const invalid = '操作不可用，请刷新后重试';
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return invalid;
-    const a = raw as Command;
+    const result=applyCommand(b,raw as Command,serverTime);
+    if(!result)b.noticeSet();
+    return result;
+}
+function applyCommand(b:Battle,a:Command,serverTime?:number){
+    const invalid = '操作不可用，请刷新后重试';
     const s = b.inventory;
     if (a.type === 'revive') {
         if (b.hp > 0 || b.downMs > 0) return '当前无法复活';
-        b.revive();
+        if (!b.revive(a.home===true, a.retreat)) return invalid;
         return '';
     }
     if (!b.hp) return '请先等待救援或复活';
+    if ((a.type === 'swapBack' || a.type === 'gear' || a.type === 'quick') &&
+        a.context !== undefined && a.context !== wearContext(b.job, b.level, b.extras[3]))
+        return '移速已变化，请重新比较';
+    if(a.type==='service')return applyService(b,a);
+    if(a.type==='gear'&&['enhance','salvage'].includes(a.verb)||a.type==='quick'&&a.mode==='recycle')
+        return '请使用营地或首领精灵服务';
     switch (a.type) {
+        case 'rally': {
+            const now=serverTime;
+            if(now===undefined || (b.rally?.until??0)>now)return '暂时无法集合';
+            b.rally={x:b.player.x,y:b.player.y,until:now+15000};
+            return '';
+        }
+        case 'pair':
+            return b.switchPair(a.recipe,a.version,a.spent);
+        case 'swapBack': {
+            const error = applySwap(s, b.level, b.job, a);
+            if (!error) b.hp = Math.min(b.hp, b.maxHealth);
+            return error;
+        }
+        case 'autoGear':
+            return changeAuto(s, b.level, a);
         case 'quick': {
             const issue = applyQuick(s, b.level, b.job, a);
             if (!issue) b.hp = Math.min(b.hp, b.maxHealth);
@@ -99,13 +131,7 @@ export function applyPartyAction(b: Battle, raw: unknown): string {
             b.hp = Math.min(b.hp, b.maxHealth);
             return '';
         }
-        case 'batch':
-            if (!a.preview || batchPreview(s) !== a.preview)
-                return '分解清单已变化，请重新确认';
-            // 旧客户端的清单没有排除推荐件。整批拒绝，避免与预览反馈不一致。
-            if (recycleList(s, b.level, b.job, false, -1).map((p) => p.id).join(',') !== a.preview)
-                return '含推荐装备，请改用快捷分解';
-            return salvageBatch(s, b.level, s.revision) ? '' : invalid;
+        case 'batch':return '请使用分解台';
         case 'navigate': {
             if (a.target === null) {
                 delete b.world.waypoint;
@@ -120,7 +146,16 @@ export function applyPartyAction(b: Battle, raw: unknown): string {
                 )
             )
                 return invalid;
-            b.world.waypoint = safePoint(b.world, a.target);
+            const { dropId, pieceId } = a.target;
+            if (dropId !== undefined || pieceId !== undefined) {
+                const item = dropId !== undefined && trackedDrop(b.drops, dropId, pieceId);
+                if (!item) return '该装备已不在地面';
+                const { cx, cy } = regionAt(b.world, item);
+                if (!b.world.explored[cx + ',' + cy] ||
+                    (!item.boss && Math.hypot(item.x - b.player.x, item.y - b.player.y) > GEAR.ground.visibleRadius))
+                    return '超出地图可见范围';
+                b.world.waypoint = { ...safePoint(b.world, item), dropId, pieceId };
+            } else b.world.waypoint = safePoint(b.world, a.target);
             return '';
         }
         case 'accept':

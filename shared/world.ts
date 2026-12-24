@@ -1,8 +1,12 @@
 export type Position = { x: number; y: number };
 export type WorldState = {
+    ground?: {version:number;skip:Record<string,true>};
+    danger?: (Position & {r:number})[];
     seed: number;
     explored: Record<string, true>;
-    waypoint?: Position;
+    waypoint?: Position & { dropId?: number; pieceId?: number };
+    boundCamp?:string;
+    spirit?: Position & {until:number;set:number;wave:number;kind?:'king'|'elder'|'queen';away?:boolean;fallback?:boolean};
     nextProtection?: number;
     patrol?: { home: string; stage: number; kills: number };
     completed?: Record<string, true>;
@@ -24,7 +28,7 @@ export const BIOMES = [
 export function createWorld(
     seed = Math.floor(Math.random() * 0x100000000),
 ): WorldState {
-    return { seed: seed >>> 0, explored: { '0,0': true } };
+    return { seed: seed >>> 0, ground:{version:1,skip:{}}, explored: { '0,0': true } };
 }
 export function centerOf(cx: number, cy: number): Position {
     return { x: 195 + cx * CHUNK_SIZE, y: 345 + cy * CHUNK_SIZE };

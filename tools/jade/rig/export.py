@@ -3,8 +3,8 @@ from pathlib import Path
 import bpy as b
 s=b.context.scene
 out=Path(b.data.filepath).parent
-assert out.name=='rig' or (out.name=='original' and out.parent.name=='polish')
-s.frame_set(1)
+assert out.name=='rig' or (out.name=='original' and out.parent.name in ('polish','JV01-C2'))
+s.frame_set(s.frame_start)
 for o in s.objects:
     o.hide_set(False)
     if o.type=='MESH': o['alternative']=o.hide_render

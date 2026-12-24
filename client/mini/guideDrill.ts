@@ -82,7 +82,7 @@ export class GuideDrill {
         this.index = index;
         this.elite = elite;
         const kind = WAVES.leaders[index];
-        const move = ELITES.moves[ELITES.rotation[index]];
+        const move = ELITES.moves[ELITES.guide[index]];
         this.name = shooter
             ? RANGED[shooter].name
             : elite
@@ -104,14 +104,16 @@ export class GuideDrill {
             angle: attacker.cast?.angle ?? 0,
         };
         // 首领可有多个安全出口，演示必须沿战斗层给出的箭头移动。
-        const twin = elite && ELITES.rotation[index] === 'twin';
-        this.path = escapeRay(this.battle) ?? (twin ? EAST : NORTH);
+        const twin = elite && ELITES.guide[index] === 'twin';
+        this.path = escapeRay(this.battle) ?? (twin || (elite && move.type === 'ring') ? EAST : NORTH);
         this.direction = shooter
             ? shooter === 'bean'
                 ? '横向移出种子的飞行路线'
                 : '避开中线，留意两侧月牙'
             : elite
-              ? twin
+              ? move.type === 'sweep' ? '向上侧移，越过红扇边缘'
+                : move.type === 'ring' ? '贴近或退到圈外'
+                : twin
                   ? '向右离开两个落点'
                   : '向上移出红圈'
               : kind === 'queen'
@@ -122,23 +124,25 @@ export class GuideDrill {
     private spawn() {
         const b = new Battle(this.job, 2026);
         b.started = true;
+        // 整体下移，让教学靶脱离晨曦营地安全圈，保留与玩家的相对距离。
+        b.player.y += 48;
         b.waves.wave = b.wave = 1;
         b.waves.phase = this.elite || this.shooter ? 'fight' : 'boss';
         b.waves.batch = 100;
         const kind = this.shooter
             ? 'jelly'
             : this.elite
-              ? (['jelly', 'guard', 'sprinter'] as const)[this.index]
+              ? (['shell', 'guard', 'sprinter', 'guard', 'shell'] as const)[this.index]
               : WAVES.leaders[this.index];
         const enemy: Enemy = {
             id: 1,
-            x: b.player.x - 132,
+            x: b.player.x - (this.elite && this.index >= 3 ? 88 : 132),
             y: b.player.y,
             kind,
             boss: !this.elite && !this.shooter,
             ranged: this.shooter,
             elite: this.elite,
-            affix: this.elite ? ELITES.rotation[this.index] : undefined,
+            affix: this.elite ? ELITES.guide[this.index] : undefined,
             hp: this.rage ? Math.floor(WAVES.rage.hpThreshold / 100) : 100,
             max: 100,
             depth: 0,
@@ -255,7 +259,7 @@ export class GuideDrill {
                           ? '白线是你的路线，已避开飞行弹'
                           : '离开视野，怪物停止蓄力'
                     : !this.hit
-                      ? '白线是你的路线，终点在圈外'
+                      ? '白线是你的路线，终点已脱险'
                       : secondary
                         ? '走进了相邻红圈，试试斜移'
                         : this.direction;

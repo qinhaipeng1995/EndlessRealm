@@ -1,5 +1,7 @@
 import { GEAR as C } from '../configs/equipment.ts';
 import { armorName, gearStats, mastery, masteryCount, type GearState, type Piece } from '../shared/equipment.ts';
+import { wearContext } from '../shared/equipment.ts';
+import { load, loadText } from '../shared/weight.ts';
 import { quickPreview, recommend, recycleList, type Quick } from '../shared/loadout.ts';
 
 const modes = { balanced: '综合提升', attack: '攻击优先', survival: '生存优先' };
@@ -8,7 +10,7 @@ const option = (text: string, value: number, selected: number) =>
 
 export function quickGear(
     root: HTMLElement, s: GearState, level: number, job: string, recycle: boolean,
-    title: (p: Piece) => string, submit: (action: Quick, message: string) => void,
+    title: (p: Piece) => string, submit: (action: Quick, message: string) => void, steps=0,
 ) {
     const modal = document.createElement('dialog');
     modal.className = 'quick-gear';
@@ -23,7 +25,7 @@ export function quickGear(
         const rare = filter >= 2;
         const quality = filter === 3 ? -1 : filter;
         const action: Quick = {
-            type: 'quick', mode, rare, slot, quality,
+            type: 'quick', context:wearContext(job,level,steps), mode, rare, slot, quality,
             preview: quickPreview(s, level, job, mode, rare, slot, quality),
         };
         let html = '', disabled = false, message = '已一键穿戴', ask = false;
@@ -70,6 +72,7 @@ export function quickGear(
                 C.affixes.map(k => '<div>' + C.labels[k] + '<b>' + oldStats[k] + ' → ' + stats[k] + '</b></div>').join('') +
                 C.sets.map((label,i) => '<div>' + label + '<b>' + count(s.worn,i) + ' 件 → ' + count(worn,i) + ' 件</b></div>').join('') +
                 '<div>' + armorName(mastery(job)) + '精通<b>' + masteryCount(s, job) + '/4 → ' + masteryCount(next, job) + '/4</b></div>' +
+                '<div>'+loadText(load(s),load(next),job,steps)+'</div>' +
                 '<small>已保留锁定的穿戴件</small>';
         }
         modal.innerHTML = '<strong>' + (recycle ? '快捷分解' : '一键穿戴') + '</strong>' + html +

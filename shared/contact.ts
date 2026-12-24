@@ -179,7 +179,7 @@ export function walk(b: Walker, dx: number, dy: number, ms: number) {
             e.elite ||
             e.boss ||
             e.warning ||
-            e.cast ||
+            e.cast || e.bottle ||
             (e.x - p.x) * dx + (e.y - p.y) * dy <= 0
         )
             continue;
@@ -200,6 +200,7 @@ export function directHit(e: Enemy, owner: number, amount: number) {
     if (e.hp <= 0 || amount <= 0) return;
     if (!e.boss && !e.warning && !e.stun && !e.resist) {
         e.stun = e.elite ? C.elite : C.stagger;
+        if(e.bottle)delete e.bottle;
         if (e.swing) {
             delete e.swing;
             e.recovery = C.recovery;

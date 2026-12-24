@@ -1,3 +1,5 @@
+import { nearPlate } from './motion.ts';
+import {crownLift} from './leaderMotion.ts';
 import { CONTACT } from '../configs/contact.ts';
 import { body } from '../shared/contact.ts';
 import type { Battle } from '../shared/battle.ts';
@@ -114,7 +116,14 @@ export function danger(g: Pen, e: Enemy) {
     g.restore();
     return true;
 }
-export function compression(e: Enemy) {
+export function compression(e: Enemy, reduced = false) {
+    if (!reduced && !e.stun) {
+        const mark = e.swing ?? e.warning;
+        if (mark && mark.left < 190 && !e.boss && (e.swing || e.kind === 'shell' || e.kind === 'ram'))
+            return (e.swing ? .1 : .09) + .045 * (1 - mark.left / 190);
+        if (!mark && e.strike?.type === 'touch' && e.strike.left > 32)
+            return -.03 * Math.sin(Math.PI * (240 - e.strike.left) / 208);
+    }
     return e.stun
         ? 0.17
         : e.swing
@@ -208,20 +217,58 @@ function wound(g: Pen, e: Enemy, x: number, y: number, full: boolean) {
     g.fillStyle = '#fff';
     g.fillText(s, x + 11, y + 4);
 }
-export function contactCues(g: Pen, b: Battle) {
+type Allies = readonly {player: {x: number; y: number}}[];
+const tagX = new Float32Array(5), tagY = new Float32Array(5);
+// 四人血怒同时命中大群普通怪时，用血条旁小标保留流血状态。数字优先留给近身和精英。
+function compactWounds(g: Pen, b: Battle, allies: Allies, focus?: Enemy) {
+    const p = b.player;
+    let count = 0;
+    for (let pass = 0; pass < 2; pass++) {
+        for (const e of b.enemies) {
+            if (!e.wounds?.length || e.hp <= 0 || e.warning || e.swing || e.strike) continue;
+            if ((pass === 0) !== (e === focus || !!e.boss || !!e.elite)) continue;
+            const x = e.x + 21, y = e.y - (e.boss ? 96 : e.elite ? 76 : 48);
+            if (Math.abs(x - p.x) > 214 || Math.abs(y - p.y) > 545) continue;
+            let clear = true;
+            for (let j = -1; j < allies.length; j++) {
+                const a = j < 0 ? p : allies[j].player;
+                if (Math.abs(x - a.x) < 56 && y > a.y - 90 && y < a.y + 24) {
+                    clear = false;
+                    break;
+                }
+            }
+            if (!clear || nearPlate(x - p.x, y - p.y)) continue;
+            let free = count < tagX.length;
+            for (let j = 0; free && j < count; j++)
+                if (Math.abs(tagX[j] - x) < 44 && Math.abs(tagY[j] - y) < 21) free = false;
+            if (free) {
+                tagX[count] = x;
+                tagY[count++] = y;
+                wound(g, e, x, y, false);
+            } else {
+                g.fillStyle = '#8f1736';
+                g.fillRect(x - 3, y + 11, 6, 6);
+                g.fillStyle = '#ffc2a7';
+                g.fillRect(x - 1, y + 11, 2, 3);
+            }
+        }
+    }
+}
+
+export function contactCues(g: Pen, b: Battle, allies?: Allies) {
     g.save();
     g.lineCap = 'round';
     g.lineJoin = 'round';
     g.textAlign = 'left';
     g.font = 'bold 11px sans-serif';
     const p = b.player;
-    let nearest = Infinity,
+    let nearest = Infinity, bleeding = 0,
         focus: Enemy | undefined;
     for (const e of b.enemies) {
         if (e.hp <= 0 || Math.abs(e.x - p.x) > 420 || Math.abs(e.y - p.y) > 580)
             continue;
-        const h = e.boss ? 73 : e.elite ? 55 : e.kind === 'sprinter' ? 39 : 46;
-        const y = e.y - h;
+        const h = e.boss ? 70 : e.elite ? e.affix ? 42 : 55 : e.kind === 'sprinter' ? 39 : 46;
+        const y = e.y - h - (e.boss?crownLift(e):0);
         if (e.warning || e.boss) {
             g.beginPath();
             g.moveTo(e.x - 8, y - 3);
@@ -255,14 +302,16 @@ export function contactCues(g: Pen, b: Battle) {
             if (b.enemies.length <= 24) spark(g, e.x + 26, y + 24, 3);
         }
         if (e.wounds?.length) {
-            const d = Math.hypot(e.x - p.x, e.y - p.y);
+            bleeding++;
+            const d = (e.x-p.x)**2 + (e.y-p.y)**2;
             if (d < nearest) {
                 nearest = d;
                 focus = e;
             }
         }
     }
-    for (const e of b.enemies)
+    if (allies?.length === 3 && bleeding > 8) compactWounds(g,b,allies,focus);
+    else if (bleeding) for (const e of b.enemies)
         if (
             e.hp > 0 &&
             e.wounds?.length &&
@@ -277,7 +326,7 @@ export function contactCues(g: Pen, b: Battle) {
                 e.y -
                 (e.boss ? 96 : e.elite ? 76 : 48) -
                 (full && (e.warning || e.boss) ? 16 : 0);
-            if (Math.abs(x - p.x) < 55 && Math.abs(y - p.y) < 39) y = p.y - 50;
+            if (Math.abs(x - p.x) < 55 && y > p.y - 75 && y < p.y + 25) y = p.y - 82;
             wound(g, e, x, y, full);
         }
     if (b.staggerMs) {

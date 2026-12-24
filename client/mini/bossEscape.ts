@@ -126,8 +126,12 @@ export function escapeRay(b: Battle) {
     return best < 0 ? undefined : RAYS[best];
 }
 
-export function drawBossEscape(g: CanvasRenderingContext2D, b: Battle): void {
-    const dir = escapeRay(b);
+// 文字提示和箭头共用当帧选出的方向，避免重复搜索地形。
+export function shownEscape(b: Battle) {
+    const h = HINTS.get(b);
+    return h && h.front === b.front ? RAYS[h.ray] : undefined;
+}
+export function drawBossEscape(g: CanvasRenderingContext2D, b: Battle, dir = escapeRay(b)): void {
     if (!dir) return;
     g.save();
     g.translate(b.player.x, b.player.y);

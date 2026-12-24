@@ -11,8 +11,13 @@ export function bossPose(e: Enemy) {
     const i = e.kind === 'queen' ? 2 : e.kind === 'elder' ? 1 : 0;
     if (e.warning) {
         // 果冻王落地前先举臂，复用原本的起跳帧。
-        if (e.kind === 'king' && e.warning.left <= 260) return -1;
-        if (e.enraged && e.warning.left > e.warning.total * 0.48) return i + 6;
+        if (e.kind === 'king' && e.warning.left <= 260) return i + 3;
+        if (
+            e.enraged &&
+            (e.warning.powered ?? e.warning.radius > WAVES.attacks[species(e)].radius) &&
+            e.warning.left > e.warning.total * 0.48
+        )
+            return i + 6;
         return i;
     }
     if (e.strike) return i + 3;
@@ -24,8 +29,7 @@ export function phaseText(e: Enemy) {
     if (mark) {
         const n = 1 + (mark.extras?.length ?? 0);
         // 老存档只保存判定半径，按发招数据恢复阶段文案。
-        const powered =
-            mark.powered ?? mark.radius > WAVES.attacks[species(e)].radius;
+        const powered = mark.powered ?? mark.radius > WAVES.attacks[species(e)].radius;
         return (
             (powered ? '强化' : '') +
             TITLES[species(e)] +

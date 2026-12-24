@@ -1,3 +1,4 @@
+import { castLayer } from './astral.ts';
 import type { Battle } from '../shared/battle.ts';
 import { RULES } from '../configs/battle.ts';
 
@@ -63,14 +64,16 @@ export function drawAwakening(
     b: Battle,
     _time: number,
     quiet: boolean,
+    sheet?: HTMLImageElement,
 ): void {
     if (b.awakened <= 0 || !b.hp) return;
+    if (sheet && !quiet) castLayer(g, b, sheet, false);
     const job = b.job;
     const color = wakeColor(job);
     const age = Math.max(0, RULES.rageTime - b.awakened);
     // 飞剑与星兽已有独立环绕层，避免在头顶再叠一套同形图标。
     const companions = job === '星界召唤师' || job === '御剑使';
-    const count = companions ? 2 : 6;
+    const count = sheet && job !== '星界召唤师' ? 0 : companions ? 2 : 6;
     const phase = age * 0.0012;
     const opacity = Math.min(1, b.awakened / 250);
     const radius = job === '星界召唤师' ? 78 : 56;
@@ -111,7 +114,8 @@ export function drawAwakening(
         g.lineWidth = 3;
         g.strokeStyle = job === '血怒战士' ? '#a63140' : '#364190';
         g.fillStyle = job === '元素术士' && i % 2 ? '#ffa84a' : color;
-        crest(g, job);
+        if (sheet) g.drawImage(sheet,86,160,96,94,-12,-12,24,24);
+        else crest(g, job);
         g.restore();
     }
     g.restore();

@@ -1,9 +1,18 @@
+import {BagFilters,facets,options} from '../bagFilters.ts';
+import { drag, limit, load, loadText, speedText, weigh, weight } from '../../shared/weight.ts';
+import { wearContext } from '../../shared/equipment.ts';
+import { weightPanel } from './weightPanel.ts';
+import { swapView, loadView, viewIssue, type SwapCommand, type SwapView } from '../../shared/swap.ts';
+import { drawSwap, badge, swapToast } from './swapPanel.ts';
 import { gearPreview } from '../../shared/partyActions.ts';
+import { AutoPanel, autoButton } from './autoPanel.ts';
+import type { AutoCommand } from '../../shared/autoGear.ts';
 import type { Quick } from '../../shared/loadout.ts';
 import { QuickBag } from './quickBag.ts';
 import type { Battle } from '../../shared/battle.ts';
 import { GEAR as C } from '../../configs/equipment.ts';
 import {
+    protectedGear,
     bagSize,
     armorName,
     mastery,
@@ -18,6 +27,7 @@ import {
 } from '../../shared/equipment.ts';
 import { JADE_ORDER, wardrobeCell } from '../wardrobeItems.ts';
 import { drawDressed } from './wear.ts';
+import { casterReady } from '../casters.ts';
 import { icon } from './icon.ts';
 import { pill, label } from './hud.ts';
 import { drawForge, hitForge, type ForgeAction } from './forge.ts';
@@ -27,6 +37,9 @@ import type { RecentGear } from '../recentGear.ts';
 
 type Tab = 0 | 1 | 2 | 3;
 type Touch =
+    | 'compare'
+    | 'weight'
+    | 'autoGear'
     | 'outfit'
     | 'close'
     | 'fold'
@@ -40,6 +53,7 @@ type Touch =
     | 'toggle'
     | 'lock'
     | ForgeAction
+    | { filter:number; value?:number }
     | { tab: Tab }
     | { item: number };
 type Button = { x: number; y: number; w: number; h: number; action: Touch };
@@ -70,7 +84,21 @@ function matches(p: Piece, tab: Tab) {
 }
 
 export class Bag {
+    openAuto(){this.auto=new AutoPanel()}
+    private auto?: AutoPanel;
+    private showingWeight = false;
+    private wearPreview = '';
+    private wearStamp = '';
+    private lastBag?: Battle['inventory'];
     private quick?: QuickBag;
+    private swap?: SwapView;
+    private swapped?: SwapView;
+    private swapPending = false;
+    private swapStale = '';
+    private swapError = '';
+    private tipUntil = 0;
+    private facets = new BagFilters();
+    private choosing=-1;
     private qualityFilter = -1;
     private slotFilter = -1;
     private job = '';
@@ -124,7 +152,7 @@ export class Bag {
         return false;
     }
     startTurn(id: number, x: number, y: number) {
-        if (this.quick) return false;
+        if (this.choosing>=0 || this.showingWeight || this.quick || this.auto || this.swap) return false;
         if (this.drag || this.repeatedTap(x, y)) return true;
         if (
             !this.more &&
@@ -185,7 +213,7 @@ export class Bag {
         return this.trying;
     }
     get idleEffects() {
-        return (this.model || this.sparkling) && !this.more && !this.forge && !this.quick;
+        return (this.model || this.sparkling || !!this.tipUntil) && !this.more && !this.forge && !this.quick && !this.auto && !this.swap;
     }
     get animating() {
         return Date.now() < this.flashUntil;
@@ -200,7 +228,14 @@ export class Bag {
     private readonly recent?: RecentGear;
     constructor(b: Battle, focus?: number, recent?: RecentGear) {
         this.angle = b.isMage ? -0.29 : 0.32;
-        this.expanded = !!focus || b.inventory.items.length <= 1;
+        this.flat = b.isMage;
+        if (focus) {
+            this.swap = swapView(b.inventory,b.level,b.job,focus,b.extras?.[3]) ??
+                loadView(b.inventory,b.level,b.job,focus,b.extras?.[3]);
+            if (this.swap?.manual) recent?.read(focus);
+        }
+        this.expanded = !this.swap && (!!focus || b.inventory.items.length <= 1);
+        if (!focus && b.inventory.swaps?.length) this.tipUntil = Date.now()+2400;
         this.recent = recent;
         this.selected =
             focus ??
@@ -211,7 +246,7 @@ export class Bag {
     private list(b: Battle) {
         const inv = b.inventory;
         return inv.items
-            .filter((p) => !inv.worn.includes(p.id) && matches(p, this.tab))
+            .filter((p) => !inv.worn.includes(p.id) && matches(p, this.tab) && this.facets.matches(p))
             .sort(
                 (a, b) =>
                     (this.quality ? b.quality - a.quality : 0) || b.id - a.id,
@@ -225,6 +260,21 @@ export class Bag {
         return b.inventory.items.find((p) => p.id === this.selected);
     }
     result(b: Battle, message: string) {
+        if (this.swap && this.swapPending) {
+            this.swapPending = false;
+            if (!(this.swap.manual ? ['已穿戴','装备已更新'].includes(message) : message==='已换回') || b.inventory.worn[this.swap.old.slot] !== this.swap.old.id) {
+                this.swapError = message;
+                return;
+            }
+            this.swapped = this.swap;
+            this.selected = this.swap.old.id;
+            this.swap = undefined;
+            this.swapError = this.message = '';
+            this.tipUntil = Date.now()+2600;
+            this.fold();
+            return;
+        }
+        if (this.auto) return this.auto.result(message);
         const quick = !!this.quickMessage;
         this.quickMessage = '';
         if (
@@ -254,9 +304,40 @@ export class Bag {
         y: number,
         b: Battle,
         busy = false,
-    ): 'close' | GearCommand | Quick | undefined {
+    ): 'close' | {compare:number} | GearCommand | Quick | AutoCommand | SwapCommand | undefined {
         if (this.repeatedTap(x, y)) return;
         this.dismissed = undefined;
+        if (this.showingWeight) {
+            if (y>=573 && y<=632 && x>=25 && x<=365) this.showingWeight=false;
+            return;
+        }
+        if (this.swap) {
+            if (this.swapPending || busy) return;
+            const bottom = y>=605 && y<=662;
+            if ((x>=321 && x<=372 && y>=170 && y<=219) || (bottom && x>=25 && x<=172)) {
+                this.swap = undefined;
+                this.swapStale = this.swapError = '';
+                this.buttons = [];
+                this.dismissed = {x,y,at:Date.now()};
+            } else if (bottom && x>=177 && x<=365 &&
+                !this.swapStale && !viewIssue(b.inventory,b.level,b.job,b.extras?.[3]??0,this.swap)) {
+                this.swapPending = true;
+                this.dismissed = {x,y,at:Date.now()};
+                const c=this.swap.command;
+                if(c.type==='gear') return {action:c.verb,id:c.id,preview:c.preview,context:c.context,revision:b.inventory.revision};
+                return c;
+            }
+            return;
+        }
+        if (this.auto) {
+            if (busy) return;
+            const result = this.auto.touch(x, y, b.inventory);
+            if (result !== 'close') return result;
+            this.auto = undefined;
+            this.buttons = [];
+            this.dismissed = { x, y, at: Date.now() };
+            return;
+        }
         if (this.quick) {
             if (busy) return;
             const command = this.quick.touch(x, y, b);
@@ -296,13 +377,38 @@ export class Bag {
             else if (a) this.card = a;
             return;
         }
-        const a = this.buttons.find(
+        const r = this.buttons.find(
             (r) => Math.abs(x - r.x) < r.w / 2 && Math.abs(y - r.y) < r.h / 2,
-        )?.action;
+        );
+        if (!r) return;
+        const a = r.action;
         if (!a || (busy && a !== 'close')) return;
-        this.buttons = [];
+        // 提交穿戴后屏幕仍可能停在上一帧。只保留该帧已有的返回热区，禁止重复提交。
+        this.buttons = a === 'toggle' ? this.buttons.filter(b => b.action === 'close') : [];
         this.message = '';
+        this.tipUntil = 0;
+        this.swapped = undefined;
         this.flashUntil = 0;
+        if(typeof a==='object'&&'filter'in a){
+            if(a.filter===-2){this.choosing=-1;return}
+            if(a.filter>=0 && a.value===undefined){this.choosing=a.filter;return}
+            if(a.filter<0)this.facets.clear();
+            else this.facets.values[a.filter]=a.value!;
+            this.choosing=-1;
+            this.tab=0;
+            this.page=0;
+            this.selected=this.list(b)[0]?.id??b.inventory.worn.find(Boolean)??b.inventory.items[0]?.id??0;
+            return;
+        }
+        if(a==='compare')return {compare:this.selected};
+        if (a === 'weight') {
+            this.showingWeight=true;
+            return;
+        }
+        if (a === 'autoGear') {
+            this.auto = new AutoPanel();
+            return;
+        }
         if (a === 'fold') {
             this.fold();
             return;
@@ -322,16 +428,21 @@ export class Bag {
             return;
         }
         this.more = this.trying = false;
-        if (a === 'outfit' || a === 'batch') {
-            this.quick = a === 'outfit' ? new QuickBag(b, 'balanced') :
-                new QuickBag(b, 'recycle', this.qualityFilter, this.slotFilter);
+        if (a==='batch'||a==='enhance'||a==='salvage')return cmd(a);
+        if (a === 'outfit') {
+            this.quick=new QuickBag(b,'balanced');
             return;
         }
         if (typeof a === 'object') {
             if ('item' in a) {
+                if (!this.expanded && protectedGear(b.inventory,a.item) && y>=r.y-4) {
+                    this.swap = swapView(b.inventory,b.level,b.job,a.item,b.extras?.[3]);
+                    if (this.swap) return;
+                }
                 this.expanded = true;
                 this.selected = a.item;
             } else {
+                this.facets.clear();
                 this.tab = a.tab;
                 this.page = 0;
                 this.selected = this.list(b)[0]?.id ?? 0;
@@ -352,6 +463,7 @@ export class Bag {
                     best = item;
             }
             if (best) {
+                if(!this.facets.matches(best))this.facets.clear();
                 if (!matches(best, this.tab)) this.tab = 0;
                 this.expanded = true;
                 this.selected = best.id;
@@ -378,9 +490,16 @@ export class Bag {
                 this.message = '需要 Lv.' + p.level + ' · 当前 Lv.' + b.level;
                 return;
             }
+            if (this.wearPreview!==gearPreview(b.inventory,this.selected) ||
+                this.wearStamp!==wearContext(b.job,b.level,b.extras?.[3])) {
+                this.message='装备已变化，请重新比较';
+                return;
+            }
+            this.swap=loadView(b.inventory,b.level,b.job,this.selected,b.extras?.[3]);
+            if(this.swap)return;
             this.delta = p ? comparePiece(b.inventory, p, b.job) : '';
             this.guardUntil = Date.now() + 450;
-            return cmd(a);
+            return {...cmd(a),context:this.wearStamp};
         } else if (a === 'lock') return cmd(a);
         else {
             this.preview = gearPreview(b.inventory, this.selected);
@@ -433,7 +552,7 @@ export class Bag {
         const lift = Math.min(44, extra);
         const panelY = wide ? 392 : 245;
         const footer = wide ? 673 : 489;
-        const statY = wide ? 366 : 227;
+        const statY = wide ? 349 : 219;
         const footY = wide ? 310 : 198;
         const height = wide ? 693 : 452;
         const unread = this.recent?.ids.size ?? 0;
@@ -516,7 +635,8 @@ export class Bag {
             pill(g, 10, panelY, 370, paging ? 260 : 228, 24, '#ffffffde');
             pill(g, 12, panelY + 2, 366, paging ? 256 : 224, 23, '#f7f7dce8');
         }
-        if (this.upgradeRevision !== inv.revision || this.job !== b.job || this.level !== b.level) {
+        if (this.lastBag !== inv || this.upgradeRevision !== inv.revision || this.job !== b.job || this.level !== b.level) {
+            this.lastBag = inv;
             this.job = b.job;
             this.level = b.level;
             this.comparedId = -1;
@@ -527,12 +647,14 @@ export class Bag {
                 const worn = inv.worn.slice();
                 worn[item.slot] = item.id;
                 const next = gearStats({ ...inv, worn }, b.job);
-                if (C.affixes.every(k => next[k] >= this.totals[k]) &&
+                if (weigh(inv,item,b.job).loss<=0 && C.affixes.every(k => next[k] >= this.totals[k]) &&
                     C.affixes.some(k => next[k] > this.totals[k])) this.upgrades.add(item.id);
             }
             this.upgradeRevision = inv.revision;
         }
+        this.wearStamp=wearContext(b.job,b.level,b.extras?.[3]);
         if (p && this.comparedId !== p.id) {
+            this.wearPreview=gearPreview(inv,p.id);
             this.comparedId = p.id;
             const worn = inv.worn.slice();
             worn[p.slot] = worn[p.slot] === p.id ? 0 : p.id;
@@ -565,7 +687,7 @@ export class Bag {
         }
         const slot = (x: number, y: number, p?: Piece, empty = '') => {
             const active = !wide && p && p.id === this.selected;
-            const half = wide ? (empty ? 31 : 30) : 21;
+            const half = wide ? (empty ? 31 : 27) : 21;
             const radius = wide ? 17 : 13;
             pill(
                 g,
@@ -606,6 +728,7 @@ export class Bag {
                 label(g, empty, x, y, 12, MUTED);
                 return;
             }
+            const marked = !!protectedGear(inv,p.id);
             const cell = wardrobeCell(p, b.isMage);
             const tile = images.wardrobe_items.width / 5;
             g.drawImage(
@@ -614,10 +737,10 @@ export class Bag {
                 Math.floor(cell / 5) * tile,
                 tile,
                 tile,
-                x - half + 1,
+                x - half + (marked ? 5 : 1),
                 y - half + 1,
-                2 * half - 2,
-                2 * half - 2,
+                2 * half - (marked ? 10 : 2),
+                2 * half - (marked ? 10 : 2),
             );
             if (p.quality >= 3) {
                 this.sparkling = true;
@@ -652,6 +775,13 @@ export class Bag {
                 pill(g, x + 6, y + 6, 18, 17, 6, '#17564e');
                 label(g, armorName(p.armor)[0], x + 15, y + 15, 11, PAPER);
             }
+            if (marked) {
+                badge(g,x,y+half-9,!wide);
+                if (p.locked) {
+                    pill(g,x+5,y-half,20,16,5,INK);
+                    label(g,'锁',x+15,y-half+8,11,PAPER);
+                }
+            }
             if (this.recent?.ids.has(p.id)) {
                 pill(g, x + 5, y - 25, 20, 18, 7, '#bc4827');
                 label(g, '新', x + 15, y - 16, 12, PAPER);
@@ -668,7 +798,7 @@ export class Bag {
             const index = JADE_ORDER[i];
             const x = wide ? (i < 4 ? 53 : 337) : i < 4 ? 49 : 341,
                 y = wide
-                    ? 109 + (i % 4) * 66.3
+                    ? 109 + (i % 4) * 64
                     : 69 - lift + (i % 4) * (46 + lift / 3);
             slot(
                 x,
@@ -695,6 +825,7 @@ export class Bag {
             g.scale(scale, scale);
             g.translate(-195, -238);
         }
+        const caster=casterReady(images.mage,b.job);
         this.model =
             !this.flat &&
             (fitting?.draw(
@@ -716,8 +847,10 @@ export class Bag {
                 (wide ? footY - 100 : 238 - 67) - 6 * bounce,
                 (wide ? 255 : 173) + 10 * bounce,
                 this.trying ? p : undefined,
+                this.angle,
             );
         g.restore();
+        if(caster && this.flat)this.model=true;
         if (this.model || this.flat)
             button(
                 348,
@@ -758,13 +891,13 @@ export class Bag {
             );
         else label(g, job, 195, 66 - lift, 15, INK);
         const barX = wide ? 17 : 81;
-        if (wide) pill(g, 16, 348, 358, 36, 18, '#fffef4');
+        if (wide) pill(g, 16, 335, 358, 29, 15, '#fffef4');
         pill(
             g,
             barX,
-            statY - (wide ? 16.5 : 16),
+            wide ? 336 : 209,
             390 - barX * 2,
-            wide ? 33 : 32,
+            wide ? 27 : 35,
             18,
             '#f8eddaed',
         );
@@ -790,11 +923,25 @@ export class Bag {
                     (this.trying && p ? this.future[k] : this.totals[k]),
                 x + (wide ? 12 : 0),
                 statY,
-                wide ? 16 : 12,
+                wide ? 15 : 12,
                 '#415238',
                 wide ? 81 : 73,
             );
         });
+        const steps=b.extras?.[3]??0, n=load(inv), loss=drag(n,b.job), cap=limit(b.job);
+        if (wide) {
+            pill(g,16,362,358,31,15,'#ffe69d');
+            pill(g,18,364,354,27,14,loss?'#8e441a':'#105542');
+            label(g,'负重 '+n+' / '+cap,81,377,15,PAPER);
+            pill(g,142,373,85,9,5,'#082d28');
+            pill(g,142,373,85*n/40,9,5,loss?'#ffc465':'#85eca3');
+            pill(g,141+85*cap/40,370,2,15,1,'#fff4bf');
+            label(g,'移速 '+speedText(n,b.job,steps)+(loss?'  -'+loss+'%':'')+'  ›',298,377,15,PAPER,132);
+            this.buttons.push({x:195,y:377,w:358,h:32,action:'weight'});
+        } else if (p) {
+            const w=weigh(inv,p,b.job,n);
+            label(g,'重 '+weight(p)+'　'+loadText(n,w.after,b.job,steps),195,235,12,w.loss>0?'#a43115':TEAL,218);
+        }
         const size = bagSize(inv),
             full = size >= C.capacity;
         label(
@@ -805,7 +952,10 @@ export class Bag {
             16,
             full ? '#a9513c' : INK,
         );
-        if (!wide)
+        if (b.level >= C.firstLevel && (wide || !p)) {
+            autoButton(g, 215, panelY + 22);
+            this.buttons.push({ x: 215, y: panelY + 22, w: 96, h: 42, action: 'autoGear' });
+        } else if (!wide)
             button(
                 222,
                 panelY + 22,
@@ -818,16 +968,16 @@ export class Bag {
                 13,
             );
         const sortFill = g.createLinearGradient(0, panelY + 5, 0, panelY + 39);
-        sortFill.addColorStop(0, '#8ac961');
-        sortFill.addColorStop(1, '#407e31');
+        sortFill.addColorStop(0, '#32b8a3');
+        sortFill.addColorStop(1, '#066e61');
         if (wide) pill(g, 272, panelY + 3, 94, 39, 18, '#fffef3');
         button(
             319,
             panelY + 22,
             91,
             35,
-            wide ? '整理' : '更多 ›',
-            'more',
+            wide ? this.facets.active?'重置 · '+list.length:'整理' : '更多 ›',
+            wide&&this.facets.active?{filter:-1}:'more',
             wide ? sortFill : PAPER,
             wide ? PAPER : TEAL,
             14,
@@ -845,20 +995,25 @@ export class Bag {
                     this.tab === i ? PAPER : MUTED,
                 ),
             );
+        if(wide)for(let i=0;i<3;i++){
+            const active=this.facets.values[i]>=0;
+            button(79+116*i,448,110,30,this.facets.title(i)+'  ﹀',{filter:i},active?TEAL:'#fff6de',active?PAPER:'#735022',14);
+        }
         for (let i = 0; i < COUNT; i++)
             slot(
                 wide ? 60 + (i % 5) * 67.5 : 57 + (i % 5) * 69,
                 wide
-                    ? 469 + Math.floor(i / 5) * 66
+                    ? 490 + Math.floor(i / 5) * 58
                     : 348 + Math.floor(i / 5) * 50,
                 list[this.page * COUNT + i],
             );
         if (wide) {
             const jade = g.createLinearGradient(0, 651, 0, 689);
-            jade.addColorStop(0, '#82bf48');
-            jade.addColorStop(1, '#306c27');
-            button(paging ? 59 : 103, 670, paging ? 96 : 172, 38, '一键穿戴', 'outfit', jade, PAPER, 16);
-            button(paging ? 331 : 287, 670, paging ? 96 : 172, 38, '快捷分解', 'batch', '#ffe3a0', '#693d18', 16);
+            jade.addColorStop(0, '#21c8a7');
+            jade.addColorStop(1, '#037765');
+            button(paging ? 59 : 103, 670, paging ? 96 : 172, 38, '一键穿戴', 'outfit', '#fff3da', '#693d18', 16);
+            button(paging ? 331 : 287, 670, paging ? 96 : 172, 38, '快捷分解', 'batch', jade, PAPER, 16);
+            if(!list.length) {pill(g,84,526,222,42,18,PAPER);label(g,'暂无匹配装备',195,547,15,INK)}
             if (this.page) button(129, 670, 36, 37, '‹', 'previous', PAPER, INK, 20);
             if (this.page + 1 < pages) button(261, 670, 36, 37, '›', 'next', PAPER, INK, 20);
             if (unread) button(195, 670, 90, 36, '新装备 ×' + unread, 'unread', '#ffe08a', INK, 13);
@@ -1137,10 +1292,11 @@ export class Bag {
                 g.restore();
                 pill(g, 45, actionY - 3, 14, 11, 3, INK);
                 pill(g, 51, actionY, 2, 5, 1, PAPER);
+                button(193,actionY,86,buttonH,'对比','compare','#ffe7a6',INK,16);
                 button(
-                    261,
+                    309,
                     actionY,
-                    222,
+                    128,
                     buttonH,
                     !worn && p.level > b.level ? '需要 Lv.' + p.level : worn && full ? '满包' : action,
                     'toggle',
@@ -1256,8 +1412,30 @@ export class Bag {
             pill(g, 82, statY - 16, 226, 33, 14, INK);
             label(g, this.message, 195, statY, 14, PAPER, 215);
         }
+        if (this.tipUntil && now>=this.tipUntil) this.tipUntil = 0;
+        if (wide && this.tipUntil && !this.swap && (this.swapped || inv.swaps?.length))
+            swapToast(g,this.swapped);
+        if (this.swap) drawSwap(g,this.swap,b.isMage,images.wardrobe_items,atlas,
+            this.swapStale ||= viewIssue(inv,b.level,b.job,steps,this.swap),this.swapPending,this.swapError,bagSize(inv)>=C.capacity);
+        if(this.choosing>=0){
+            this.buttons=[];
+            const k=this.choosing;
+            g.fillStyle='#0a3638aa';g.fillRect(0,0,390,693);
+            pill(g,18,289,354,377,25,'#eba842');
+            pill(g,20,291,350,371,24,'#fffae9');
+            label(g,'按'+facets[k]+'筛选',195,325,20,INK);
+            button(335,325,44,42,'×',{filter:-2},'#f4e9cf',INK,21);
+            for(const [i,t]of ['全部',...options[k]].entries()){
+                const on=this.facets.values[k]===i-1;
+                button(91+i%3*104,384+Math.floor(i/3)*60,95,48,t,{filter:k,value:i-1},on?TEAL:'#f3e6c4',on?PAPER:INK,16);
+            }
+            label(g,'按所选条件同时筛选 · 不移动装备',195,557,13,MUTED);
+            button(195,609,302,48,'重置全部条件',{filter:-1},TEAL,PAPER,16);
+        }
         if (this.forge) drawForge(g, b, p, this.forge, this.card);
-        this.quick?.draw(g, b, images.wardrobe_items);
+        this.quick?.draw(g, b, images.wardrobe_items, atlas);
+        this.auto?.draw(g, inv, atlas);
+        if(this.showingWeight) weightPanel(g,inv,b.job,steps,b.level,b.isMage,images.wardrobe_items);
         g.restore();
     }
 }

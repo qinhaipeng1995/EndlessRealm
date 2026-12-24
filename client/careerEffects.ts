@@ -42,7 +42,7 @@ export function careerEffects(scene: T.Scene, trial: boolean) {
         fragments.setMatrixAt(fragments.count, pen.matrix);
         fragments.setColorAt(fragments.count++, color.setHex(tint));
     }
-    return (b: Battle, reduced: boolean) => {
+    return (b: Battle, reduced: boolean, projected = false) => {
         fragments.count = 0;
         for (const s of swords) s.visible = false;
         for (const pet of pets) pet.visible = false;
@@ -53,7 +53,7 @@ export function careerEffects(scene: T.Scene, trial: boolean) {
             b.enemies.some((e) => !!e.warning);
         const p = b.player;
         const time = b.timer;
-        if (trial && b.job === '御剑使' && !quiet) {
+        if (trial && !projected && b.job === '御剑使' && !quiet) {
             if (!swords.length) {
                 const blade = flyingSword();
                 for (let i = 0; i < CAREERS.blades; i++) {
@@ -77,7 +77,7 @@ export function careerEffects(scene: T.Scene, trial: boolean) {
                 sword.scale.setScalar(0.93 + 0.13 * depth);
             }
         }
-        if (trial && b.pets) {
+        if (trial && !projected && b.pets) {
             if (!pets.length) {
                 const model = starBeast();
                 model.visible = false;

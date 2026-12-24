@@ -10,7 +10,7 @@
     "bake:mini": "node tools/bake-mini.mjs && node tools/bake-mini-gear.mjs",
     "build:mini": "tsc && node tools/build-mini.mjs",
     "check:mini": "npm run build:mini && node tests/mini-ui.mjs && node tests/mini-party-ui.mjs",
-    "build": "tsc && esbuild client/main.ts --bundle --minify --outfile=client/play.js",
+    "build": "tsc && esbuild client/web.ts --bundle --minify --outfile=client/play.js",
     "patrol": "node tests/patrol.mjs",
     "pace": "node tests/pace.mjs",
     "check:edge": "node tests/ui.mjs && node tests/adventure.mjs && node tests/mage.mjs && node tests/camp-ui.mjs",

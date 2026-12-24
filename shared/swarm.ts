@@ -79,7 +79,7 @@ export function spreadSwarm(enemies: Enemy[], ms: number, world?: WorldState, pl
     for (let i = 0; i < n; i++) {
         const e = order[i];
         r[i] = bodyRadius(e);
-        fixed[i] = e.swing || e.warning || e.cast || e.boss || e.strike?.type === 'dash' ? 1 : 0;
+        fixed[i] = e.swing || e.warning || e.cast || e.bottle || e.boss || e.strike?.type === 'dash' ? 1 : 0;
     }
     for (let pass = 0; pass < passes; pass++) {
         heads.clear();

@@ -7,10 +7,13 @@ import {
     type WorldState,
 } from './world.ts';
 
-export const RIVER_STEP = 3 * CHUNK_SIZE;
+// 种子、桥带、石路与植被走廊保留原河号。
+const ORIGINAL_STEP = 3 * CHUNK_SIZE;
+export const RIVER_STEP = 2 * ORIGINAL_STEP;
 export const CHANNEL = 36;
 export const BRIDGE_STEP = 640;
-export const BRIDGE_HALF = 38;
+export const BRIDGE_HALF = 66;
+export const BRIDGE_REACH = 29;
 export const FOOT = 28;
 export const SOLE = 7;
 export function deck(seed: number, x: number, y: number) {
@@ -45,10 +48,16 @@ type Prop = Position & {
 };
 
 export function riverBase(i: number) {
-    return CHUNK_SIZE + i * RIVER_STEP;
+    return CHUNK_SIZE + i * ORIGINAL_STEP;
 }
 export function riverIndex(x: number) {
-    return Math.round((x - CHUNK_SIZE) / RIVER_STEP);
+    return 2 * Math.round((x - CHUNK_SIZE) / RIVER_STEP);
+}
+function oldIndex(x: number) {
+    return Math.round((x - CHUNK_SIZE) / ORIGINAL_STEP);
+}
+export function retiredBridge(x: number) {
+    return oldIndex(x) % 2 !== 0;
 }
 export function riverX(seed: number, i: number, y: number) {
     // 晨曦谷原画的溪水在石桥下斜穿，源头与北侧溪流之间有干地。
@@ -70,10 +79,10 @@ function riverXNormal(seed: number, i: number, y: number) {
     );
 }
 export function bridgeY(i: number, k: number) {
-    return 90 + k * BRIDGE_STEP - i * RIVER_STEP;
+    return 90 + k * BRIDGE_STEP - i * ORIGINAL_STEP;
 }
 export function bridgeBand(i: number, y: number) {
-    return Math.round((y - 90 + i * RIVER_STEP) / BRIDGE_STEP);
+    return Math.round((y - 90 + i * ORIGINAL_STEP) / BRIDGE_STEP);
 }
 export function bridgeSlope(i: number, k: number) {
     return i === 0 && k === 0 ? -0.67 : -0.26;
@@ -94,6 +103,27 @@ function inRiver(seed: number, x: number, y: number) {
     return !deck(seed, x, y);
 }
 
+// 毒池和精英范围攻击按外半径保守避让桥面与两端引道。
+export function nearCrossing(seed: number, x: number, y: number, reach = 0) {
+    const i = riverIndex(x), k = bridgeBand(i, y), by = bridgeY(i, k);
+    const dx = x - riverX(seed, i, by), slope = bridgeSlope(i, k);
+    if (Math.abs(x - riverX(seed, i, y)) <= CHANNEL + 24) return true;
+    if (Math.abs(dx) <= 95 && Math.abs(y - by - slope * dx) <= BRIDGE_HALF * 1.23) return true;
+    if (!reach) return false;
+    const len = Math.abs(slope) > .5 ? 59 : 80;
+    if (Math.abs(dx) > len + reach) return false;
+    // 求点到包含桥口的斜平行四边形的最短距离，避免用外接矩形误拦远处的招式。
+    for (const side of [-1, 1]) {
+        const h = BRIDGE_HALF * 1.23;
+        const dy = y - by - side * h;
+        const u = Math.max(-len, Math.min(len, (dx + slope * dy) / (1 + slope * slope)));
+        if (Math.hypot(dx - u, dy - slope * u) <= reach ||
+            Math.hypot(dx - side * len, Math.max(0, Math.abs(y - by - slope * side * len) - h)) <= reach)
+            return true;
+    }
+    return false;
+}
+
 export function bridgeTarget(
     world: WorldState,
     from: Position,
@@ -109,7 +139,9 @@ export function bridgeTarget(
         by = bridgeY(i, k),
         bx = riverX(world.seed, i, by);
     const slope = bridgeSlope(i, k);
-    if (Math.abs(from.x - x) < CHANNEL && Math.abs(from.y - by) < 66) {
+    // 展宽的斜桥边角也可能在水道内。必须按真实桥面走向出口，
+    // 避免怪物从下游外角直追同岸目标时撞上桥口与河岸之间的窄水带。
+    if (Math.abs(from.x - x) < CHANNEL && deck(world.seed, from.x, from.y)) {
         const exit = Math.sign(to.x - destX) * 70;
         return { x: bx + exit, y: by + slope * exit };
     }
@@ -122,7 +154,7 @@ export function bridgeTarget(
 
 export function pathY(x: number, band: number, seed: number) {
     const phase = (terrainHash(seed, band, 87) % 600) / 100;
-    const i = riverIndex(x);
+    const i = oldIndex(x);
     const by = bridgeY(i, band),
         bx = riverX(seed, i, by);
     const weight = Math.min(1, Math.max(0, (Math.abs(x - bx) - 65) / 170));
@@ -144,7 +176,7 @@ function makeProp(world: WorldState, i: number, j: number): Prop | null {
     const x = i * GRID + ((hash >>> 10) % 32) + 32,
         y = j * GRID + ((hash >>> 16) % 32) + 32;
     if (isMeadow(x, y, 28)) return null;
-    if (Math.abs(x - riverX(world.seed, riverIndex(x), y)) < 97) return null;
+    if (Math.abs(x - riverX(world.seed, oldIndex(x), y)) < 97) return null;
     const region = regionAt(world, { x, y });
     const set = plants[region.index];
     const d = Math.abs(
@@ -172,7 +204,7 @@ function makeProp(world: WorldState, i: number, j: number): Prop | null {
     // 预留所有地标可能落点（中心 ±85）以及拾取缓冲，领取后地貌也不会改变。
     if (radius && Math.abs(x - c.x) < 125 && Math.abs(y - c.y) < 125)
         return null;
-    if (radius && Math.abs(x - riverX(world.seed, riverIndex(x), y + 30)) < 90)
+    if (radius && Math.abs(x - riverX(world.seed, oldIndex(x), y + 30)) < 90)
         return null;
     return { x, y, size, id, flip: !!(hash & 1), radius };
 }

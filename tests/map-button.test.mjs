@@ -1,3 +1,4 @@
+import {Adventure} from '../client/mini/adventure.ts';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Battle } from '../shared/battle.ts';
@@ -5,7 +6,7 @@ import { loadImages } from '../client/mini/host.ts';
 import { drawHud, hitHud } from '../client/mini/hud.ts';
 
 for (const missing of [false, true]) {
-    test(missing ? '按钮缺图仍可启动并打开地图' : '地图按钮从主包加载并沿用触区', async () => {
+    test(missing ? '按钮缺图仍可启动并打开地图' : '一级常驻可点小地图', async () => {
         const images = await loadImages({
             createImage: () => ({
                 set src(path) {
@@ -16,7 +17,7 @@ for (const missing of [false, true]) {
         });
         const b = new Battle();
         b.started = true;
-        b.level = 7;
+        b.level = 1;
         b.world.waypoint = { x: 94, y: 241 };
         const state = { paused: false, stick: null };
         const labels = [];
@@ -30,8 +31,12 @@ for (const missing of [false, true]) {
             measureText: () => ({ width: 20 }),
         }, { get: (o, k) => o[k] ?? (() => {}) });
         drawHud(pen, b, state, images.gear, images.hero, images.map_button);
-        assert.deepEqual(calls, missing ? [] : [[318, 141, 56, 56]]);
-        assert.equal(labels.includes('地图'), missing);
-        assert.equal(hitHud(346, 169, b, state), 'map');
+        let opened='';
+        const d=new Adventure(layer=>opened=layer,()=>{});
+        d.draw(pen,b,images);
+        assert.equal(calls.length,0);
+        assert.equal(labels.some(t=>String(t).includes('地图')),true);
+        assert.equal(d.touch(57,118),true);
+        assert.equal(opened,'map');
     });
 }

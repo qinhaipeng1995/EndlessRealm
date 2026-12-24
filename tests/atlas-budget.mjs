@@ -117,7 +117,31 @@ try {
             await snapshot('首领离场', 'field', false, undefined, [], []),
             common,
         );
-        assert.ok(boss - common >= 8 * 1048576 && boss - intro >= 15 * 1048576);
+        // JV06 缩小了首领图。按实际解码尺寸逐项核对，不能用旧图的最低占用代替加载与释放检查。
+        function added(from, to, expected) {
+            const a = report[from], b = report[to];
+            assert.deepEqual(b.names.filter(n => !a.names.includes(n)).sort(), [...expected].sort(), to);
+            assert.deepEqual(a.names.filter(n => !b.names.includes(n)), [], to);
+            const expectedBytes = expected.reduce((sum, k) => {
+                const f = files[k];
+                assert.deepEqual(sizes['packs/' + f.group + '/assets/' + f.path], [f.w, f.h], k);
+                return sum + f.w * f.h * 4;
+            }, 0);
+            assert.equal(b.bytes - a.bytes, expectedBytes, to);
+        }
+        added('开局', '普通战斗', ['creatures', 'creature_states', 'enemy_fx']);
+        added('普通战斗', '普通怪与长老', ['bosses', 'boss_states']);
+        assert.equal(common - intro, (1152 * 768 + 864 * 1152 + files.enemy_fx.w * files.enemy_fx.h) * 4);
+        assert.equal(boss - common, (960 * 640 + 960 * 960) * 4);
+        assert.deepEqual(report['首领离场'].names, report['普通战斗'].names);
+        const role = await snapshot('御剑使本人', 'field', false, undefined, [], [{kind:'guard'}], '御剑使');
+        // JV08 的觉醒图只随本人转职加载，队友仅需御剑使战斗图。
+        added('普通战斗', '御剑使本人', ['jade','astral']);
+        const peer = await snapshot('御剑使队友', 'field', false, undefined, [{job:'御剑使'}], [{kind:'guard'}]);
+        added('普通战斗', '御剑使队友', ['jade']);
+        assert.equal(peer - common, 2304 * 1368 * 4);
+        assert.equal(role - peer, files.astral.w * files.astral.h * 4);
+        assert.equal(await snapshot('御剑使离队', 'field', false, undefined, [], [{kind:'guard'}]), common);
         await snapshot(
             '混合队伍与地域怪及长老',
             'field',
@@ -135,6 +159,7 @@ try {
         await snapshot('角色', 'roster', false);
         warn();
         assert.equal(await snapshot('内存告警', 'field', false), sum);
+        assert.equal(await snapshot('内存告警后御剑使', 'field', false, undefined, [], [], '御剑使'), sum);
         assert.equal(new Set(groups).size, groups.length);
     }
     assert.deepEqual(reports.wx, reports.tt);

@@ -1,6 +1,8 @@
+import {foot,confine,blockedLine,inside} from './boundaries.ts';
 import { CONTACT as K } from '../configs/contact.ts';
 import { body, constrain, type ContactState } from './contact.ts';
-import { RANGED } from '../configs/ranged.ts';
+import { type Pool, type Victim, observe, lockBottle, agePools } from './poison.ts';
+import { VENOM, waveBonus, shooterSlots, shooterGap, RANGED } from '../configs/ranged.ts';
 import { fly, release, type Cast, type Shooter, type Missile } from './enemyProjectiles.ts';
 import { SKILLS } from '../configs/skills.ts';
 import { spreadSwarm } from './swarm.ts';
@@ -9,14 +11,18 @@ import { FEEDBACK } from '../configs/feedback.ts';
 import { ELITES, type Affix } from '../configs/elites.ts';
 import { WAVES as C } from '../configs/waves.ts';
 import { dangerAt, regionAt, type WorldState } from './world.ts';
-import { moveActor, safePoint, bridgeTarget, isWalkable } from './navigation.ts';
+import { moveActor, safePoint, bridgeTarget, isWalkable, retiredBridge, BRIDGE_REACH, nearCrossing, FOOT } from './navigation.ts';
 
 type Point = { x: number; y: number };
 export type EnemyKind = keyof typeof C.monsters;
 export type Enemy = Point &
     ContactState & {
         id: number;
+        adRevived?: boolean;
         ranged?: Shooter;
+        toxic?:boolean;
+        bottle?:Pool;
+        aimWait?:number;
         cast?: Cast;
         home?: Point;
         native?: boolean;
@@ -45,7 +51,9 @@ export type Enemy = Point &
         via?: Point;
         strike?: Point & {
             left: number;
-            type: 'touch' | 'slam' | 'shot' | 'dash' | 'fault' | 'star';
+            type: 'touch' | 'slam' | 'shot' | 'dash' | 'fault' | 'star' | 'sweep' | 'ring';
+            radius?: number;
+            heading?: number;
             powered?: boolean;
             extras?: Point[];
         };
@@ -53,12 +61,20 @@ export type Enemy = Point &
             left: number;
             total: number;
             radius: number;
-            type: 'slam' | 'shot' | 'dash' | 'fault' | 'star';
+            heading?: number;
+            type: 'slam' | 'shot' | 'dash' | 'fault' | 'star' | 'sweep' | 'ring';
             powered?: boolean;
             extras?: Point[];
         };
     };
-type Waves = {
+export type Waves = {
+    retries?: number;
+    restart?: boolean;
+    ground?: import('./hazards.ts').Hazard[];
+    renewal?: import('./hazards.ts').GroundCycle;
+    pools?:Pool[];
+    bottleDelay?:number;
+    bottleId?:number;
     combatVersion?: number;
     starts?: Record<number, number>;
     shots?: Missile[];
@@ -76,7 +92,7 @@ type Waves = {
     batch: number;
     serial: number;
 };
-type Arena = {
+type Arena = Victim & {
     level?: number;
     wave: number;
     waves: Waves;
@@ -113,6 +129,7 @@ const variants = C.regions.map((t) => t && { ...C.monsters[t.kind], ...t });
 const deep = C.regions[6];
 const blue = { ...C.monsters.guard, ...deep, ...deep.alternate };
 export function enemySpec(e: Enemy) {
+    if(e.toxic && e.ranged==='bean')return {...RANGED.bean,name:VENOM.name};
     if (e.ranged && e.kind === 'jelly' && !e.elite) return RANGED[e.ranged];
     const t = traitOf(e);
     if (t?.kind === 'guard' && e.hp * 2 <= e.max) return blue;
@@ -295,9 +312,13 @@ function spawn(a: Arena, first: boolean, allies: number, part: 0 | 1 | 2 = 0) {
         s.phase === 'fight' &&
         elapsed >= (s.nextAffixAt ?? 0) &&
         !a.enemies.some((e) => e.affix && e.hp > 0);
-    let rangedCount = a.enemies.filter(
-        (e) => e.hp > 0 && (e.ranged || e.kind === 'spark'),
-    ).length;
+    const limit=shooterSlots(w);
+    let rangedCount=0, toxicCount=0;
+    for(const set of [a.enemies,s.waiting??[]])for(const e of set){
+        if(e.hp<=0)continue;
+        if(e.ranged||e.kind==='spark')rangedCount++;
+        if(e.toxic)toxicCount++;
+    }
     const batch = s.batch;
     const offset = batch * 2.39996 + w * 0.52;
     if (part === 1) s.splitSize = count;
@@ -331,11 +352,17 @@ function spawn(a: Arena, first: boolean, allies: number, part: 0 | 1 | 2 = 0) {
         }
         // 用普通怪名额替换，不额外增加在场总数和精英数。
         let ranged: Shooter | undefined;
+        let toxic=false;
         if (!elite && !variant && s.phase === 'fight' && w >= RANGED.firstWave.bean) {
-            if (rangedCount < RANGED.limit && id >= (s.nextShooter ?? 0)) {
-                ranged = w >= RANGED.firstWave.bat && s.lastShooter !== 'bat' ? 'bat' : 'bean';
-                kind = 'jelly';
-            } else if (kind === 'spark' && rangedCount >= RANGED.limit) kind = 'jelly';
+            if(rangedCount<limit && id >= (s.nextShooter??0) &&
+                (w<11||kind==='jelly'||kind==='sprinter')){
+                // 保留第一只蝙蝠的教学，投手只占原本的射手名额。
+                toxic=w>=VENOM.wave && toxicCount<(w>=31&&allies>0?2:1) &&
+                    s.lastShooter==='bat';
+                ranged= !toxic && w>=RANGED.firstWave.bat && s.lastShooter!=='bat'?'bat':'bean';
+                if(toxic)toxicCount++;
+                kind='jelly';
+            }else if(kind==='spark' && rangedCount>=limit)kind='jelly';
         }
         const scale = boss
             ? 1 +
@@ -380,16 +407,18 @@ function spawn(a: Arena, first: boolean, allies: number, part: 0 | 1 | 2 = 0) {
         occupied++;
         if (ranged || kind === 'spark') rangedCount++;
         if (ranged) {
-            s.nextShooter = id + (w < 6 ? 10 : w < 11 ? 8 : 6);
+            s.nextShooter = id + shooterGap(w);
             s.lastShooter = ranged;
         }
         const location = point ?? ring(p, offset + i, a.world);
+        if(a.world)confine(a.world,location,p);
         const enemy: Enemy = {
             ...location,
             bornWave: w,
             id: (s.zone ?? 0) + id,
             home: location,
             ...(ranged ? { ranged } : {}),
+            ...(toxic ? {toxic}:{}),
             native,
             age: intro ? 5000 : 0,
             arrival: elite ? (boss ? 1800 : 1100) : intro ? 0 : (id % 5) * 95,
@@ -443,7 +472,10 @@ function rest(a: Arena) {
 }
 function schedule(a: Arena, ms: number, allies: number) {
     const s = a.waves;
-    if (s.wave !== a.wave) begin(a, allies);
+    if (s.wave !== a.wave || s.restart) {
+        delete s.restart;
+        begin(a, allies);
+    }
     else if (a.enemies.length && !a.enemies[0].kind) normalizeLegacyWaves(a);
     if (s.phase === 'boss') {
         if (!a.enemies.some((e) => e.boss && e.hp > 0)) rest(a);
@@ -455,6 +487,7 @@ function schedule(a: Arena, ms: number, allies: number) {
         if (s.left <= 0) {
             for (const e of a.enemies) e.bornWave ??= a.wave;
             a.wave++;
+            delete s.retries;
             s.combatVersion = K.version;
             s.wave = a.wave;
             s.batch = 0;
@@ -512,11 +545,12 @@ function chase(
     stop: number,
     ms: number,
     world?: WorldState,
+    local=false,
 ) {
     if (d <= stop) return;
-    if (world) {
+    if (world&&!local) {
         // 过桥中线后仍须走到原定桥头。此时按同岸直追会从侧面撞上河岸。
-        if (e.via && Math.hypot(e.x - e.via.x, e.y - e.via.y) < 5) e.via = undefined;
+        if (e.via && Math.hypot(e.x - e.via.x, e.y - e.via.y) < BRIDGE_REACH) e.via = undefined;
         const target = e.via ?? bridgeTarget(world, e, p);
         if (target !== p) {
             e.via = target;
@@ -560,6 +594,7 @@ function resolve(e: Enemy, ms: number, players: Point[], world?: WorldState) {
             mark.x = e.x;
             mark.y = e.y;
         }
+        if (e.x !== x || e.y !== y) mark.heading = Math.atan2(e.y - y, e.x - x);
     }
     mark.left -= ms;
     if (mark.left > 0) return;
@@ -567,6 +602,15 @@ function resolve(e: Enemy, ms: number, players: Point[], world?: WorldState) {
     return mark;
 }
 function inWarning(e: Enemy, p: Point, mark: NonNullable<Enemy['warning']>) {
+    if (mark.type === 'ring' || mark.type === 'sweep') {
+        const dx = p.x - mark.x, dy = p.y - mark.y;
+        const d = Math.hypot(dx, dy);
+        if (d > mark.radius + 1e-7) return false;
+        if (mark.type === 'ring') return d >= ELITES.moves.ring.inner - 1e-7;
+        const a = mark.heading;
+        return a !== undefined && dx * Math.cos(a) + dy * Math.sin(a) >=
+            d * Math.cos(ELITES.moves.sweep.halfAngle) - 1e-7;
+    }
     if (mark.type === 'dash' && Math.hypot(e.x - p.x, e.y - p.y) > mark.radius) return false;
     return (
         Math.hypot(p.x - mark.x, p.y - mark.y) <= mark.radius ||
@@ -609,7 +653,10 @@ export function stepTeamWaves(
     players: Point[],
     sources?: Enemy[],
     watchers = players,
-    members?: readonly { level: number; combatSeat?: number }[],
+    members?: readonly (Victim & {level:number})[],
+    allowToxin=true,
+    down:Point[]=[],
+    rings:readonly Point[]=[],
 ) {
     // 逐个玩家记录结算采用的最大伤害来源。同额时保留先命中者。
     if (sources) sources.length = 0;
@@ -620,28 +667,58 @@ export function stepTeamWaves(
         if (Math.hypot(p.x - a.player.x, p.y - a.player.y) <= C.party.radius) allies++;
     observers.set(a.waves, watchers);
     schedule(a, ms, Math.max(0, allies));
+    if(a.world)for(const e of a.enemies)confine(a.world,e,a.player,undefined,rings);
     if (ms === 0) return damage;
+    const s=a.waves;
+    const team=members??[a];
+    if(!allowToxin){
+        delete s.pools;
+        for(const v of team)v.toxin=null;
+        for(const set of [a.enemies,s.waiting??[]])for(const e of set){
+            delete e.bottle;
+            delete e.toxic;
+        }
+    }else{
+        agePools(s,ms);
+        for(const [i,v] of team.entries())
+            if(v.toxin||a.wave>=VENOM.wave||s.pools?.length||a.enemies.some(e=>e.toxic))observe(v,players[i],ms);
+    }
     const shots = (a.waves.shots ??= []);
-    if (shots.length) fly(shots, players, ms, damage, sources);
+    if (shots.length) fly(shots, players, ms, damage, sources,a.world,rings);
     const goals =
         a.wave > 1
             ? planPursuit(a.waves, a.enemies, players, ms, a.world, members, a.level)
             : undefined;
     let charging = 0;
+    // 预留蓄力中的全部弹道。三发扇形和毒瓶都在同一个上限内。
+    let reserved=shots.length+(s.pools?.filter(q=>q.left>VENOM.duration).length??0);
+    // 先选等候最久的可见射手，不改变数组和伤害同额顺序。
+    const ready:Enemy[]=[];
     for (const e of a.enemies) {
         if (e.retire !== undefined) delete e.retire;
+        if (e.via && retiredBridge(e.via.x)) delete e.via;
         if (e.ranged && (e.kind !== 'jelly' || e.elite || e.variant)) {
             delete e.ranged;
             delete e.cast;
         }
-        if (e.cast && e.hp > 0) charging++;
+        if((e.cast||e.bottle) && e.hp>0){
+            charging++;
+            reserved+=e.cast&&e.ranged?RANGED[e.ranged].spread.length:1;
+        }
+        else if(e.hp>0 && e.ranged && !e.toxic && !e.arrival && !e.stun && !e.freezeMs &&
+            e.cooldown<=ms && players.some(p=>visible(p,e,-14)&&Math.hypot(p.x-e.x,p.y-e.y)<=RANGED.range)){
+            e.aimWait=(e.aimWait??0)+ms;
+            ready.push(e);
+        }else if(e.aimWait)delete e.aimWait;
     }
     const starts = (a.waves.starts ??= {});
     const active: Record<number, number> = {};
     for (const id in starts) starts[+id] = Math.max(0, starts[+id] - ms);
     for (const e of a.enemies)
         if (e.hp > 0 && e.swing) active[e.swing.target] = (active[e.swing.target] ?? 0) + 1;
-    let marks = charging;
+    let marks = charging+(s.pools?.filter(p=>p.left>VENOM.duration).length??0);
+    ready.sort((a,b)=>b.aimWait!-a.aimWait!||a.id-b.id);
+    ready.length=Math.min(ready.length,Math.max(0,RANGED.charging-charging));
     for (const e of a.enemies) if (e.warning && e.hp > 0) marks++;
     for (const e of a.enemies) {
         if (e.hp <= 0) continue;
@@ -656,12 +733,14 @@ export function stepTeamWaves(
                 d = Infinity;
             for (let i = 0; i < players.length; i++) {
                 const candidate = players[i];
+                if(!inside(e,candidate))continue;
                 const dist = Math.hypot(candidate.x - e.x, candidate.y - e.y);
                 if (dist < d) {
                     target = i;
                     d = dist;
                 }
             }
+            if(!Number.isFinite(d))continue;
             const p = players[target];
             if (e.strike && (e.strike.left -= ms) <= 0) delete e.strike;
             const slowed = Math.min(ms, e.slowMs ?? 0);
@@ -673,6 +752,16 @@ export function stepTeamWaves(
             if (e.basic) e.basic = Math.max(0, e.basic - ms);
             if (e.recovery) e.recovery = Math.max(0, e.recovery - ms);
             if (e.resist) e.resist = Math.max(0, e.resist - ms);
+            if(e.bottle){
+                const q=e.bottle;
+                if(e.stun||frozen||s.phase==='boss')delete e.bottle;
+                else if((q.left-=ms)<=0){
+                    q.left+=VENOM.flight+VENOM.duration;
+                    (s.pools??=[]).push(q);
+                    delete e.bottle;
+                }
+                continue;
+            }
             if (e.stun) {
                 e.stun = Math.max(0, e.stun - ms);
                 if (!e.stun) e.resist = K.immune;
@@ -727,7 +816,8 @@ export function stepTeamWaves(
             );
             const baseAttack = Math.round(
                 spec.attack *
-                    (1 + 0.04 * ((e.bornWave ?? a.wave) - 1) + 0.11 * Math.sqrt(e.depth)) *
+                    (1 + 0.04 * ((e.bornWave ?? a.wave) - 1) + 0.11 * Math.sqrt(e.depth)
+                     + (e.boss?0:waveBonus(e.bornWave??a.wave)*(e.elite||trait ? .5 : 1))) *
                     (e.elite && !e.boss ? 1.3 : 1),
             );
             const heavy =
@@ -756,7 +846,7 @@ export function stepTeamWaves(
                     const i = players.findIndex(
                         (_, j) => (members?.[j]?.combatSeat ?? j) === swing.target,
                     );
-                    if (i < 0) continue;
+                    if (i < 0||!inside(e,players[i])) continue;
                     const q = players[i],
                         dx = q.x - e.x,
                         dy = q.y - e.y;
@@ -795,9 +885,25 @@ export function stepTeamWaves(
                 }
                 continue;
             }
+            const goal=goals?.get(e);
+            const lane=goal?.role==='queue'&&goal.target===p&&!e.strike?goal:undefined;
             if (e.ranged) {
                 const shot = RANGED[e.ranged];
                 const seen = visible(p, e, -14);
+                if(e.toxic && allowToxin && !e.cast){
+                    if(!e.cooldown && !frozen && charging<RANGED.charging && marks<C.warningLimit &&
+                        reserved<RANGED.cap &&
+                        lockBottle(e,s,a.enemies,a.world,players,team,visible,down)){
+                        charging++;marks++;reserved++;continue;
+                    }
+                    if(!e.cooldown)e.cooldown=250;
+                    if(d<95 && d>0)
+                        chase(e,{x:2*e.x-p.x,y:2*e.y-p.y},d,speed,0,ms-frozen,a.world,true);
+                    else if(lane)chase(e,lane,Math.hypot(lane.x-e.x,lane.y-e.y),speed,5,ms-frozen,a.world,true);
+                    else if(d>RANGED.range||!seen||d>174)
+                        chase(e,p,d,d>RANGED.range?Math.min(155,speed*2.9):speed,seen?153:26,ms-frozen,a.world);
+                    continue;
+                }
                 if (e.cast) {
                     if (!seen) {
                         delete e.cast;
@@ -809,20 +915,23 @@ export function stepTeamWaves(
                     continue;
                 }
                 if (
-                    seen &&
+                    (ready.includes(e)||e.toxic) && seen &&
                     d <= RANGED.range &&
                     !e.cooldown &&
                     !frozen &&
                     charging < RANGED.charging &&
                     marks < C.warningLimit &&
-                    shots.length + shot.spread.length <= RANGED.cap
+                    reserved + shot.spread.length <= RANGED.cap
                 ) {
+                    reserved+=shot.spread.length;
+                    delete e.aimWait;
                     e.cast = { angle: Math.atan2(p.y - e.y, p.x - e.x), left: shot.cast };
                     charging++;
                     marks++;
                     continue;
                 }
-                chase(
+                if(lane)chase(e,lane,Math.hypot(lane.x-e.x,lane.y-e.y),speed,5,ms-frozen,a.world,true);
+                else chase(
                     e,
                     p,
                     d,
@@ -843,12 +952,14 @@ export function stepTeamWaves(
                         x: at.x,
                         y: at.y,
                         type: mark.type,
+                        radius: mark.radius,
+                        heading: mark.heading,
                         left: 240,
                         extras: mark.extras,
                         powered: mark.powered,
                     };
                     for (let i = 0; i < players.length; i++) {
-                        if (attack > damage[i] && inWarning(e, players[i], mark)) {
+                        if (attack > damage[i] && inside(e,players[i])&&(!a.world||!blockedLine(a.world,e,foot(players[i]),rings))&& inWarning(e, players[i], mark)) {
                             damage[i] = attack;
                             if (sources) sources[i] = e;
                         }
@@ -880,6 +991,11 @@ export function stepTeamWaves(
                 !frozen &&
                 !e.recovery &&
                 d <= pattern.range &&
+                (!('min' in pattern) || (d >= pattern.min && !e.via &&
+                    (!a.world || (!nearCrossing(a.world.seed, e.x, e.y, pattern.radius) &&
+                        !nearCrossing(a.world.seed, p.x, p.y + FOOT) &&
+                        !nearCrossing(a.world.seed, p.x, p.y) &&
+                        bridgeTarget(a.world, e, p) === p)))) &&
                 !e.cooldown &&
                 marks < C.warningLimit
             ) {
@@ -891,6 +1007,12 @@ export function stepTeamWaves(
                     radius: pattern.radius + (e.enraged ? C.rage.radiusBonus : 0),
                     type: pattern.type,
                 };
+                if (pattern.type === 'sweep' || pattern.type === 'ring') {
+                    e.warning.x = e.x;
+                    e.warning.y = e.y;
+                    if (pattern.type === 'sweep')
+                        e.warning.heading = Math.atan2(p.y - e.y, p.x - e.x);
+                }
                 if (e.boss) {
                     e.warning.powered = !!e.enraged;
                     bossPattern(e, e.warning);
@@ -916,9 +1038,8 @@ export function stepTeamWaves(
                 continue;
             }
             const stop = Math.max(body(e) + K.hero, k === 'spark' ? 110 : e.boss ? 45 : 26);
-            const goal = goals?.get(e);
-            const aim =
-                goal?.target === p && d > 40 && !e.via && !e.stalled && !e.strike ? goal : p;
+            const aim=lane&&d>reach?lane:
+                goal?.target===p && goal.role!=='queue' && d>40 && !e.via && !e.stalled && !e.strike ?goal:p;
             chase(
                 e,
                 aim,
@@ -926,7 +1047,7 @@ export function stepTeamWaves(
                 d > 155 ? Math.min(155, speed * 2.9) : speed,
                 aim === p ? stop : 0,
                 ms - frozen - (Math.max(0, slowed - frozen) * SKILLS.slowRate) / 10000,
-                a.world,
+                a.world,aim===lane,
             );
             const id = members?.[target]?.combatSeat ?? target;
             if (
@@ -951,6 +1072,11 @@ export function stepTeamWaves(
             }
         } finally {
             constrain(e, oldX, oldY, players, a.world);
+            if(a.world){
+                const prev={x:oldX,y:oldY};
+                if(Math.hypot(e.x-oldX,e.y-oldY)>12&&blockedLine(a.world,prev,e,rings)){e.x=oldX;e.y=oldY;}
+                confine(a.world,e,a.player,prev,rings);
+            }
         }
     }
     for (let i = a.enemies.length - 1; i >= 0; i--) {
@@ -973,5 +1099,6 @@ export function stepTeamWaves(
         } else if (e.unseenMs) e.unseenMs = 0;
     }
     spreadSwarm(a.enemies, ms, a.world, players);
+    if(a.world)for(const e of a.enemies)confine(a.world,e,a.player,undefined,rings);
     return damage;
 }

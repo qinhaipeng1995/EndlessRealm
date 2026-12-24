@@ -102,7 +102,7 @@ test('掉落、穿脱、分解和满包边界', () => {
     assert.ok(transact(s, 3, s.revision, 3, 'salvage').ok);
     assert.equal(bagSize(s), 39);
 });
-test('强化等级门槛、消耗、重复提交和保底', () => {
+test('强化等级门槛、消耗、重复提交和无失败保底', () => {
     const s = createGear(true, true);
     assert.ok(!transact(s, 10, 0, 1, 'enhance').ok);
     s.gold = 10000;
@@ -114,9 +114,12 @@ test('强化等级门槛、消耗、重复提交和保底', () => {
     assert.ok(!transact(s, 10, 0, 1, 'enhance').ok);
     assert.deepEqual(s, snapshot);
     for (let i = 0; i < 8; i++) roll();
-    assert.equal(s.items[0].fail, 4);
+    assert.equal(s.items[0].fail, 0);
     assert.equal(s.items[0].plus, 5);
+    s.items[0].fail=4; // 历史失败计数不再改变判定
     roll();
+    assert.equal(s.items[0].plus,5);
+    assert.ok(transact(s,10,s.revision,1,'enhance',()=>.6999).ok);
     assert.equal(s.items[0].plus, 6);
     assert.equal(s.items[0].fail, 0);
 });

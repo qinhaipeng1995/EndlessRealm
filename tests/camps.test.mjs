@@ -22,10 +22,10 @@ function setup(seed = 93) {
     b.player = { x: 94, y: 241 };
     return b;
 }
-test('初始隐藏营地，探索解锁，营地和任务点可走', () => {
+test('出生可见营地，探索解锁其他营地，营地和任务点可走', () => {
     const b = setup();
     b.level = 1;
-    assert.equal(nearbyCamp(b), null);
+    assert.equal(nearbyCamp(b).key, '0,0');
     explore(b.world, { x: 440, y: 380 });
     assert.equal(nearbyCamp(b).key, '0,0');
     for (let n = 0; n < 8; n++) {
@@ -100,19 +100,18 @@ test('营地传送仅限已探索区域，首领封锁，快速往返不刷新�
     assert.ok(travel(b, '0,0'));
     assert.equal(b.shield, 350);
 });
-test('复活优先排除敌人、远区及遗失箱，倒地不清空委托', () => {
+test('仅返回已探索的绑定营地，异常回出生点，倒地不清空委托', () => {
     const b = setup(),
         w = b.world;
     const c = campAt(w, 2, 0);
     explore(w, c);
     b.enemies = [];
     assert.ok(acceptPatrol(b));
-    assert.equal(reviveSpot(b, () => 0.999).x, c.x);
-    b.level = 1;
-    assert.notEqual(reviveSpot(b, () => 0.999).x, c.x);
-    b.level = 10;
-    b.lost.chests.push({ ...c, id: 1, items: [], stones: 3 });
-    assert.notEqual(reviveSpot(b, () => 0.999).x, c.x);
+    w.boundCamp=c.key;
+    assert.equal(reviveSpot(b).x, c.x);
+    assert.equal(reviveSpot(b,true).x, 94);
+    w.boundCamp='200,300';
+    assert.equal(reviveSpot(b).x,94);
     b.hp = 0;
     b.revive();
     assert.ok(w.patrol);

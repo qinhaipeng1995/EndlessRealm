@@ -1,8 +1,5 @@
 import type { Battle } from '../../shared/battle.ts';
 import {
-    bridgeBand,
-    bridgeSlope,
-    bridgeY,
     riverBase,
     riverIndex,
     riverX,
@@ -81,18 +78,6 @@ export function drawBrook(
             g.scale(1, -1);
         }
         g.drawImage(images.brook, 0, 2 * sy, 256, 2 * h, -64, 0, 128, h + 0.5);
-        g.restore();
-    }
-    const k = bridgeBand(i, p.y);
-    for (let j = k - 1; j <= k + 1; j++) {
-        const y = bridgeY(i, j);
-        if (Math.abs(p.y - y) > HALF_VIEW + 110) continue;
-        const x = riverX(seed, i, y);
-        if (Math.abs(x - p.x) > 405) continue;
-        g.save();
-        g.translate(x, y);
-        g.rotate(Math.atan(bridgeSlope(i, j)));
-        g.drawImage(images.bridge, -77, -91, 154, 182);
         g.restore();
     }
 }

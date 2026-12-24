@@ -56,7 +56,7 @@ for (const job of ['剑士', '法师'])
         [false, true],
         [true, false],
     ])
-        for (let i = 0; i < 3; i++) {
+        for (let i = 0; i < (elite ? ELITES.guide.length : 3); i++) {
             test(
                 job +
                     ' 手动练习 ' +
@@ -74,7 +74,7 @@ for (const job of ['剑士', '法师'])
                     d.begin(4, 100, 460);
                     const dir =
                         escapeRay(d.battle) ??
-                        (i === 1 ? { x: 1, y: 0 } : { x: 0, y: -1 });
+                        (i === 1 || i === 4 ? { x: 1, y: 0 } : { x: 0, y: -1 });
                     d.move(4, 100 + dir.x * 80, 460 + dir.y * 80);
                     tick(d, 660);
                     d.release(4);
@@ -99,7 +99,7 @@ for (const job of ['剑士', '法师'])
                 job +
                     ' · ' +
                     (elite
-                        ? ELITES.moves[ELITES.rotation[i]].name
+                        ? ELITES.moves[ELITES.guide[i]].name
                         : WAVES.monsters[WAVES.leaders[i]].name) +
                     (rage ? ' 狂暴' : '') +
                     ' 两轮落点相同，原地受击、走位无伤',
@@ -118,7 +118,7 @@ for (const job of ['剑士', '法师'])
                         );
                     assert.equal(
                         warning.extras?.length ?? 0,
-                        elite ? [0, 1, 0][i] : [0, 2, rage ? 4 : 2][i],
+                        elite ? [0, 1, 0, 0, 0][i] : [0, 2, rage ? 4 : 2][i],
                     );
                     drill.update(5);
                     drill.suspend();

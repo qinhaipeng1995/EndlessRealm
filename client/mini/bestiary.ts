@@ -1,10 +1,16 @@
+import { fungus } from '../poisonArt.ts';
+import { hasPoses, poseTile } from '../monsterArt.ts';
 import { WAVES as W } from '../../configs/waves.ts';
 import { RANGED } from '../../configs/ranged.ts';
 import { ELITES } from '../../configs/elites.ts';
 import { BIOMES } from '../../shared/world.ts';
 import { label, pill } from './hud.ts';
 import { RegionTrial } from './regionTrial.ts';
+import { regionPortrait } from './regionPortrait.ts';
 import { GuideDrill } from './guideDrill.ts';
+import { drawBossWarning } from '../boss.ts';
+import type { Enemy } from '../../shared/waves.ts';
+import { eliteWarning } from '../eliteStrike.ts';
 import { drawField } from './field.ts';
 type Pen = CanvasRenderingContext2D;
 type Atlas = Record<string, HTMLImageElement>;
@@ -18,6 +24,34 @@ type Entry = { stats: Stats; area: string; hint: string };
 const INK = '#134942',
     PAPER = '#fff6df',
     TEAL = '#027365';
+function diagram(g: Pen, images: Atlas, i: number, x: number, y: number, w: number, h: number, boss = false) {
+    const key = ELITES.guide[i], m = ELITES.moves[key];
+    const a = images.bosses, u = a.width / 3, tile = boss ? i : [3,4,5,4,3][i];
+    g.save();
+    pill(g, x, y, w, h, 18, '#c8db7c');
+    g.clip();
+    const field = images.meadow;
+    g.drawImage(field, 0, .34*field.height, field.width, .32*field.height, x, y, w, h);
+    g.translate(x+w*(boss || i === 4 ? .5 : .28), y+h*(boss ? .56 : .5));
+    if (!boss) {
+        // 前三招展示锁定落点。后两招保留扇区缺口与内圈留白。
+        const z = h / (i === 4 ? 310 : 224);
+        g.scale(z, z);
+        const point = {x:i>=3 ? 0 : 138, y:i===1 ? -47 : 0};
+        const warning = {...point, type:m.type, heading:0, radius:m.radius,
+            left:305, total:m.warning, extras:i===1 ? [{x:138,y:47}] : undefined};
+        if (!eliteWarning(g, warning)) drawBossWarning(g,{x:0,y:0,affix:key,warning} as Enemy);
+        g.scale(1/z,1/z);
+    }
+    const side = h*(boss ? 1 : i===4 ? .44 : .68);
+    g.fillStyle = '#57330760';
+    g.beginPath();
+    g.ellipse(0,side*.28,side*.38,side*.09,0,0,Math.PI*2);
+    g.fill();
+    if (tile >= 4) g.scale(-1,1);
+    g.drawImage(a,tile%3*u,Math.floor(tile/3)*u,u,u,-side*.5,-side*.59,side,side);
+    g.restore();
+}
 const TABS = ['常见', '首领', '地域', '精英'];
 const TIPS = {
     jelly: '慢慢靠近，拉成一团再用范围技能清理',
@@ -93,6 +127,20 @@ function frame(g: Pen, x: number, y: number, w: number, h: number, on = false) {
     pill(g, x - 2, y - 3, w + 4, h + 5, 21, on ? '#ffcf45' : '#fffefa');
     pill(g, x, y, w, h, 19, on ? '#fff0af' : PAPER);
 }
+function portrait(g:Pen, images:Atlas, index:number,x:number,y:number,w:number,h:number) {
+    const field = images.meadow;
+    const size = Math.min(w,h)*.94;
+    const cx=x+w/2,cy=y+h/2-(w>140 && index>=6?14:0);
+    if(field?.width)g.drawImage(field,field.width*.26,field.height*.42,field.width*.47,field.height*.27,x,y,w,h);
+    g.fillStyle='#41332f45';
+    g.beginPath();g.ellipse(cx,cy+size*.36,size*.31,size*.068,0,0,Math.PI*2);g.fill();
+    if(index>=6)poseTile(g,images.ranged,index-6,cx,cy,size);
+    else if(!index)g.drawImage(images.jelly_faces,0,0,192,174,cx-size*.5,cy-size*.46,size,size*.91);
+    else{
+        const u=images.creatures.width/3, v=images.creatures.height/2;
+        g.drawImage(images.creatures,(index-1)%3*u,Math.floor((index-1)/3)*v,u,v,cx-size*.5,cy-size*.5,size,size);
+    }
+}
 function picture(
     g: Pen,
     a: HTMLImageElement,
@@ -101,10 +149,17 @@ function picture(
     y: number,
     w: number,
     h: number,
+    images?: Atlas,
+    index = -1,
 ) {
     g.save();
     pill(g, x, y, w, h, 18, PAPER);
     g.clip();
+    if(images && index>=0 && hasPoses(images.ranged)){
+        portrait(g,images,index,x,y,w,h);
+        g.restore();
+        return;
+    }
     const k = a.width / 960;
     g.drawImage(
         a,
@@ -206,7 +261,7 @@ function review(g: Pen, d: GuideDrill) {
             g.stroke();
         }
     }
-    if (mark)
+    if (mark && !eliteWarning(g, mark))
         for (let i = -1; i < (mark.extras?.length ?? 0); i++) {
             const q = i < 0 ? mark : mark.extras![i];
             const inside =
@@ -241,10 +296,14 @@ function review(g: Pen, d: GuideDrill) {
 }
 
 export class Bestiary {
+    private venom=false;
     private page = 0;
     private selected = 0;
     private expanded = false;
     drill?: GuideDrill | RegionTrial;
+    get regionPage() {
+        return this.page === 2;
+    }
     get regionTrial() {
         return this.drill instanceof RegionTrial ? this.drill : undefined;
     }
@@ -262,6 +321,7 @@ export class Bestiary {
         }
         if (page !== this.page) {
             this.drill = undefined;
+            this.venom=false;
             this.page = page;
             this.selected = 0;
             this.expanded = false;
@@ -311,6 +371,10 @@ export class Bestiary {
             }
             return;
         }
+        if(this.venom){this.venom=false;return}
+        if(!this.expanded&&this.page===0&&x>=39&&x<=162&&y>=562&&y<=599){
+            this.venom=true;return;
+        }
         if (this.expanded) {
             if (
                 this.page === 2 &&
@@ -344,9 +408,10 @@ export class Bestiary {
             return;
         }
         if (this.page % 2) {
-            for (let i = 0; i < 3; i++)
+            const elite = this.page === 3;
+            for (let i = 0; i < (elite ? ELITES.guide.length : 3); i++)
                 if (
-                    Math.abs(y - 222 - i * 127) < 60 &&
+                    Math.abs(y - (elite ? 201 + i * 76 : 222 + i * 127)) < (elite ? 36 : 60) &&
                     Math.abs(x - 195) < 163
                 ) {
                     this.selected = i;
@@ -425,18 +490,33 @@ export class Bestiary {
         }
         if (this.drill instanceof RegionTrial) this.drill.draw(g, images);
         else if (this.drill) this.showDrill(g, images, this.drill);
-        else if (this.expanded) this.detail(g, a);
-        else if (this.page % 2) this.rows(g, a);
-        else this.grid(g, a);
+        else if(this.venom){
+            frame(g,35,144,320,444);
+            if(hasPoses(images.ranged))poseTile(g,images.ranged,2,195,233,159);
+            else fungus(g,195,238,1.95);
+            label(g,'毒菇投手',195,337,23,INK);
+            label(g,'第 16 波起  ·  毒池持续 6 秒',195,372,16,TEAL);
+            for(const [i,line] of [
+                '看见红圈就移开，毒瓶不会追人',
+                '抬瓶 0.8 秒，打断起手可取消投掷',
+                '每秒叠 1 层，最多 5 层，伤害逐层加深',
+                '每层少回 10%，移出毒池立即停止掉血',
+                '离开后每秒消退 1 层',
+            ].entries())label(g,line,195,411+i*27,15,INK,298);
+            label(g,'轻触返回',195,562,15,TEAL);
+        }
+        else if (this.expanded) this.detail(g, images);
+        else if (this.page % 2) this.rows(g, images);
+        else this.grid(g, a, images);
         g.restore();
     }
-    private grid(g: Pen, a: HTMLImageElement) {
+    private grid(g: Pen, a: HTMLImageElement, images: Atlas) {
         const cards = PAGES[this.page];
         for (let n = 0; n < cards.length; n++) {
             const { x, y, index: i, width: w } = slot(this.page, n),
                 on = i === this.selected;
             frame(g, x - w / 2, y - 55, w, 110, on);
-            picture(
+            if (this.page !== 2 || !regionPortrait(g, images, i, x - w / 2 + 2, y - 53, w - 4, 81)) picture(
                 g,
                 a,
                 tile(this.page, i),
@@ -444,13 +524,15 @@ export class Bestiary {
                 y - 53,
                 w - 4,
                 this.page === 0 ? 76 : 85,
+                images, this.page===0?i:-1,
             );
             label(g, cards[i].stats.name, x, y + 40, 14, INK, w - 4);
             if (on) label(g, '✦', x + w / 2 - 12, y - 42, 22, '#ffdb46');
         }
         const e = cards[this.selected];
         frame(g, 33, 403, 324, 193);
-        picture(g, a, tile(this.page, this.selected), 49, 406, 117, 117);
+        if (this.page !== 2 || !regionPortrait(g, images, this.selected, 49, 406, 117, 117))
+            picture(g, a, tile(this.page, this.selected), 49, 406, 117, 117, images, this.page === 0 ? this.selected : -1);
         label(g, e.stats.name, 269, 429, 20, INK);
         pill(g, 204, 446, 130, 27, 14, '#ffe2a2');
         label(g, e.area, 269, 460, 14, '#78521d');
@@ -458,6 +540,14 @@ export class Bestiary {
         label(g, first, 269, 490, 14, INK, 158);
         label(g, second || '', 269, 511, 14, INK, 158);
         stats(g, e.stats, 546);
+        if(this.page===0){
+            pill(g,41,562,119,32,15,'#60407d');
+            if(hasPoses(images.ranged))poseTile(g,images.ranged,2,61,578,31);
+            else fungus(g,61,580,.36);
+            label(g,'毒菇投手 ›',113,579,14,'#fbffd8');
+            label(g,this.selected>=6?'弹道与走位练习 ›':'减伤与攻击建议 ›',253,580,14,TEAL);
+            return;
+        }
         const blue = W.regions[6].alternate;
         label(
             g,
@@ -476,7 +566,8 @@ export class Bestiary {
             TEAL,
         );
     }
-    private rows(g: Pen, a: HTMLImageElement) {
+    private rows(g: Pen, images: Atlas) {
+        const a = images.guide_book;
         const elite = this.page === 3;
         label(
             g,
@@ -489,20 +580,22 @@ export class Bestiary {
             INK,
             320,
         );
-        for (let i = 0; i < 3; i++) {
+        for (let i = 0; i < (elite ? ELITES.guide.length : 3); i++) {
+            if (elite) {
+                const y = 201 + i * 76;
+                const m = ELITES.moves[ELITES.guide[i]];
+                frame(g, 34, y - 35, 322, 70);
+                diagram(g, images, i, 39, y - 31, 106, 62);
+                label(g, m.name, 207, y - 13, 17, INK);
+                label(g, m.warning / 1000 + ' 秒', 301, y - 13, 14, TEAL);
+                label(g, m.hint, 246, y + 13, 15, INK, 188);
+                continue;
+            }
             const y = 222 + i * 127,
                 e = PAGES[1][i],
-                m = ELITES.moves[ELITES.rotation[i]];
+                m = ELITES.moves[ELITES.guide[i]];
             frame(g, 34, y - 58, 322, 116);
-            picture(
-                g,
-                a,
-                [i * 320, elite ? 1012 : 824, 320, 188],
-                36,
-                y - 56,
-                184,
-                112,
-            );
+            diagram(g, images, i, 36, y - 56, 184, 112, true);
             const fade = g.createLinearGradient(193, 0, 220, 0);
             fade.addColorStop(0, 'rgba(255,246,223,0)');
             fade.addColorStop(1, PAPER);
@@ -572,7 +665,7 @@ export class Bestiary {
         const follow = (v: number, limit: number) =>
             Math.sign(v) * Math.max(0, Math.abs(v) - limit);
         g.translate(
-            198 - follow(dx, 99),
+            (d.elite && d.index === 4 ? 224 : 198) - follow(dx, 99),
             (wide ? 315 : d.elite ? 324 : 309) - follow(dy, 68),
         );
         g.scale(scale, scale);
@@ -649,6 +742,7 @@ export class Bestiary {
                     ? d.direction
                     : d.shooter
                       ? '观察虚线，下一遍演示躲避'
+                      : d.elite && d.index === 3 ? '观察红扇，下一遍演示侧移'
                       : '观察红圈，下一遍演示躲避',
                 195,
                 509,
@@ -663,28 +757,19 @@ export class Bestiary {
         button(g, 296, 560, 94, 40, false);
         label(g, d.manual ? '看演示' : '重新播放', 296, 560, 15, INK);
     }
-    private detail(g: Pen, a: HTMLImageElement) {
+    private detail(g: Pen, images: Atlas) {
+        const a = images.guide_book;
         const i = this.selected,
             elite = this.page === 3,
             boss = this.page === 1,
             shooter = this.page === 0 ? SHOOTERS[i - 6] : undefined;
         const e = PAGES[this.page]?.[i],
-            m = ELITES.moves[ELITES.rotation[i]];
+            m = ELITES.moves[ELITES.guide[i]];
         pill(g, 25, 133, 340, 465, 22, '#f7e7cc');
         frame(g, 35, 144, 320, 444);
-        const source =
-            elite || boss
-                ? [320 * i, elite ? 1012 : 824, 320, 188]
-                : tile(this.page, i);
-        picture(
-            g,
-            a,
-            source,
-            elite || boss ? 46 : 117,
-            153,
-            elite || boss ? 298 : 156,
-            156,
-        );
+        if (elite || boss) diagram(g, images, i, 46, 153, 298, 156, boss);
+        else if (this.page !== 2 || !regionPortrait(g, images, i, 117, 153, 156, 156, true))
+            picture(g, a, tile(this.page, i), 117, 153, 156, 156, images, this.page === 0 ? i : -1);
         if (elite || boss || shooter || this.page === 2) {
             pill(g, 122, 265, 146, 38, 19, 'rgba(0,75,71,.91)');
             label(
@@ -702,7 +787,8 @@ export class Bestiary {
             label(g, '预警 ' + m.warning / 1000 + ' 秒', 195, 411, 19, INK);
             label(
                 g,
-                '范围半径 ' +
+                (m.type === 'ring' ? '内外半径 ' + m.inner + ' / ' :
+                    m.type === 'sweep' ? '90° 扇形 · 半径 ' : '范围半径 ') +
                     m.radius +
                     '   ·   间隔 ' +
                     m.interval / 1000 +

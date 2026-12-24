@@ -86,11 +86,15 @@ test('旧席位档分散探索与边界会合，书写和恢复都只推进一�
     x.player = { x: 1150, y: 345 };
     y.player = { x: 1190, y: 345 };
     tickParty(q, 50, pair);
-    assert.equal(x.enemies, y.enemies);
-    assert.equal(q.fronts['1,0'].waves.left, pause);
+    assert.notEqual(x.enemies, y.enemies);
+    assert.equal(q.fronts['1,0'].waves.left,pause-50);
+    y.player.x=1160;
+    tickParty(q,50,pair);
+    assert.equal(x.enemies,y.enemies);
+    assert.equal(q.fronts['1,0'].waves.left,pause-50);
     y.player = { ...east };
     tickParty(q, 50, pair);
-    assert.equal(y.waves.left, pause - 50);
+    assert.equal(y.waves.left, pause - 100);
     assert.notEqual(x.enemies, y.enemies);
 });
 test('外围首波增援有上限，波次和时长不跳级', () => {

@@ -11,7 +11,10 @@ import {
 assert.equal(new Set(ICON_NAMES).size, ICON_NAMES.length);
 const sources = await Promise.all(
     ICON_NAMES.map(async (name) => {
-        const file = await readFile('client/assets/icons/' + name + '.svg');
+        const dir = 'client/assets/icons/' + name;
+        if (['wind','fire','moon','ember','star','frost','bolt','lotus','glacier','volta','blaze','twin'].includes(name))
+            return 'data:image/webp;base64,' + (await readFile(dir + '.webp')).toString('base64');
+        const file = await readFile(dir + '.svg');
         return 'data:image/svg+xml;base64,' + file.toString('base64');
     }),
 );
@@ -33,7 +36,7 @@ try {
                 const y = Math.floor(index / columns) * cell + inset;
                 g.drawImage(img, x, y, size, size);
             }
-            const encoded = canvas.toDataURL('image/webp', 0.96);
+            const encoded = canvas.toDataURL('image/webp', 0.78);
             const decoded = new Image();
             decoded.src = encoded;
             await decoded.decode();

@@ -82,11 +82,12 @@ export function createScene(canvas: HTMLCanvasElement, mage = false, trial = fal
     let shot: Battle['effects'][number] | undefined;
     let inventory: Battle['inventory'] | undefined;
     let revision = -1;
+    let dressedJob = '';
     let owner: Battle | undefined;
     let yaw = trial ? 1.16 : mage ? 0.64 : 0.87,
         last = 0,
         targetYaw = yaw;
-    return (b: Battle, input: Point, now: number) => {
+    return (b: Battle, input: Point, now: number, projected = false) => {
         if (trial && b !== owner) {
             owner = b;
             targetYaw = yaw = 1.16;
@@ -217,17 +218,18 @@ export function createScene(canvas: HTMLCanvasElement, mage = false, trial = fal
             h.pivot.rotateX(0.28 + 0.94 * release - 0.33 * lift);
             h.pivot.rotateY(-0.48);
         }
-        if (inventory !== b.inventory || revision !== b.inventory.revision) {
+        if (inventory !== b.inventory || revision !== b.inventory.revision || dressedJob !== b.job) {
             inventory = b.inventory;
             revision = inventory.revision;
-            h.dress(appearance(inventory, true));
+            dressedJob = b.job;
+            h.dress(appearance(inventory, true), b.job);
         }
         h.shine(t);
         dressJob(b);
-        effects(b, reduced.matches);
+        effects(b, reduced.matches, projected);
         const quiet = reduced.matches || b.enemies.length > 24 ||
             b.enemies.some((e) => !!e.warning);
-        awaken(b, quiet);
+        awaken(b, quiet || projected);
         if (!quiet && b.awakened > 0) awakePose(h, b);
         pose(b, arc, charge, moving, age);
         if (!reduced.matches) {

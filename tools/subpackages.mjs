@@ -12,9 +12,10 @@ const GROUPS = {
         'creature_states',
         'boss_states',
         'region_forms',
+        'enemy_fx',
     ],
-    terrain: ['turf', 'bridge', 'flora'],
-    wardrobe: ['wardrobe_garden', 'wardrobe_items'],
+    terrain: ['turf', 'bridge', 'flora','gate','courtyard','biomes','waymarks','hazards'],
+    wardrobe: ['wardrobe_garden', 'wardrobe_items','friends'],
     guide: ['guide_book'],
 };
 export const MUSIC = ['bgfieldb', 'bgfieldc', 'bgfieldd', 'bgcamp', 'bgboss'];
@@ -38,9 +39,20 @@ export async function prepare(files, reuse) {
         const page = await browser?.newPage();
         for (const [group, names] of Object.entries(GROUPS)) {
             for (const name of names) {
+                if (name === 'mage') {
+                    // JV03 两档的武器、动作及靴子裁切相同，不能再按旧八格缩放。
+                    const bytes = await readFile('client/assets/casters.webp');
+                    const path = 'mage_' + createHash('sha256').update(bytes).digest('hex').slice(0,16) + '.webp';
+                    files.mage = {path, bytes:bytes.length, crc:crc32(bytes), w:2400, h:720, group};
+                    small.mage = await readFile('client/assets/casters_base.webp');
+                    await writeFile('build/hd/cdn/'+path, bytes);
+                    await writeFile(dir+path, bytes);
+                    await writeFile(ROOT+'/base/mage.webp', small.mage);
+                    continue;
+                }
                 const f = files[name];
                 // 旧版十三图清单由主包独立提供地域图。
-                if (name === 'region_forms' && !f) continue;
+                if ((name === 'region_forms' || name === 'enemy_fx') && !f) continue;
                 const bytes = await readFile('build/hd/cdn/' + f.path);
                 if (
                     bytes.length !== f.bytes ||
@@ -58,7 +70,14 @@ export async function prepare(files, reuse) {
                 await writeFile(dir + f.path, bytes);
                 f.group = group;
                 const path = ROOT + '/base/' + name + '.webp';
-                if (page) {
+                if (name === 'region_forms') {
+                    // JV05 的低清帧由原画直接采样，避免高清有损图再压一次。
+                    small[name] = await readFile('client/mini/assets/region_forms.webp');
+                    await writeFile(path, small[name]);
+                    continue;
+                }
+                // JV06 两档均由 tools/bake-jv06.mjs 从原稿一次采样生成。
+                if (page && name !== 'bosses' && name !== 'boss_states') {
                     const data = await page.evaluate(
                         async ({ name, url }) => {
                             const image = new Image();
@@ -67,15 +86,16 @@ export async function prepare(files, reuse) {
                             const c = document.createElement('canvas');
                             // 保证帧宽高为整数，书页沿用原始 960:1330 比例。
                             const sizes = {
+                                friends:[324,324], gate:[270,480],courtyard:[270,480],biomes:[384,256],waymarks:[350,175],hazards:[318,314],
                                 hero_moves: [640, 320],
                                 mage: [640, 320],
                                 hero_states: [480, 320],
-                                bosses: [400, 200],
-                                boss_states: [360, 360],
+                                bosses: [324, 216],
+                                boss_states: [324, 324],
                                 creatures: [360, 240],
                                 creature_states: [360, 480],
-                                region_forms: [480, 840],
-                                flora: [450, 450],
+                                enemy_fx: [162, 162],
+                                flora: [390, 390],
                                 guide_book: [672, 931],
                                 wardrobe_items: [300, 360],
                                 wardrobe_garden: [450, 800],
@@ -86,8 +106,15 @@ export async function prepare(files, reuse) {
                             const g = c.getContext('2d');
                             g.imageSmoothingQuality = 'high';
                             g.drawImage(image, 0, 0, c.width, c.height);
+                            if (name === 'enemy_fx') {
+                                // 54 像素小帧的辉光分级，避免透明背景噪点占满基础图。
+                                const pixels = g.getImageData(0, 0, c.width, c.height);
+                                for (let i = 3; i < pixels.data.length; i += 4)
+                                    pixels.data[i] = 17 * Math.round(pixels.data[i] / 17);
+                                g.putImageData(pixels, 0, 0);
+                            }
                             return c
-                                .toDataURL('image/webp', 0.61)
+                                .toDataURL('image/webp', name === 'hero_moves' ? 0.53 : ['guide_book','flora','creature_states','wardrobe_garden'].includes(name) ? 0.46 : 0.61)
                                 .split(',')[1];
                         },
                         {
@@ -105,6 +132,28 @@ export async function prepare(files, reuse) {
     } finally {
         await browser?.close();
     }
+    // 仅高清战斗使用，主包继续用 hero_moves 和 hero_states。
+    const astral = await readFile('client/assets/astral.webp');
+    const fxPath = 'astral_' + createHash('sha256').update(astral).digest('hex').slice(0,16) + '.webp';
+    files.astral = {path:fxPath, bytes:astral.length, crc:crc32(astral), w:512, h:256, group:'heroes'};
+    await writeFile(dir + fxPath, astral);
+    await writeFile('build/hd/cdn/' + fxPath, astral);
+    const cloth = await readFile('client/assets/cloth_fit.webp');
+    const plate = 'cloth_fit_' + createHash('sha256').update(cloth).digest('hex').slice(0,16) + '.webp';
+    files.cloth_fit = {path:plate, bytes:cloth.length, crc:crc32(cloth), w:864, h:864, group:'wardrobe'};
+    await writeFile(dir + plate, cloth);
+    await writeFile('build/hd/cdn/' + plate, cloth);
+    const jade = await readFile('client/assets/jade.webp');
+    const path = 'jade_' + createHash('sha256').update(jade).digest('hex').slice(0,16) + '.webp';
+    files.jade = {path, bytes:jade.length, crc:crc32(jade), w:2304, h:1368, group:'heroes'};
+    // JV02 供战斗、选角和试衣复用，借用图鉴包的空间，给英雄和衣装包留出余量。
+    const v = await readFile('client/assets/vanguard.webp');
+    const asset = 'vanguard_' + createHash('sha256').update(v).digest('hex').slice(0,16) + '.webp';
+    files.vanguard = {path:asset, bytes:v.length, crc:crc32(v), w:1280, h:1776, group:'guide'};
+    await writeFile(dir + asset, v);
+    await writeFile('build/hd/cdn/' + asset, v);
+    await writeFile(dir + path, jade);
+    await writeFile('build/hd/cdn/' + path, jade);
     await writeFile(
         dir + 'manifest.json',
         JSON.stringify(files, null, 4) + '\n',

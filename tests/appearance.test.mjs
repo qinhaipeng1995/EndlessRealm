@@ -1,3 +1,4 @@
+import {atCamp,strengthenAtCamp} from './fbFixtures.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { tmpdir } from 'node:os';
@@ -78,11 +79,12 @@ async function fixture(t, accounts) {
     server = await startPartyServer({ db, port: 0 });
     const party = createParty(57);
     const b = addMember(party, 1, '剑士');
-    b.inventory = outfit();
+    b.inventory = outfit();atCamp(b);
     b.level = 31;
     const sql = new DatabaseSync(db);
     try {
         if (accounts) {
+            sql.prepare('INSERT INTO visits VALUES(?,?,?,?)').run('wx:900001:剑士','wx:'+HOME,JSON.stringify({player:b.player}),0);
             sql.prepare(
                 'INSERT INTO travelers(k,place,state) VALUES(?,?,?)',
             ).run(
@@ -105,7 +107,7 @@ async function fixture(t, accounts) {
             const res = await fetch(server.url + '/party', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
+                body: JSON.stringify({ eliteVersion: 2,
                     op,
                     platform,
                     room,
@@ -173,7 +175,7 @@ for (const accounts of [false, true]) {
                     preview: gearPreview(current.battle.inventory, id),
                 },
             });
-            current = await actor('act', gear(1, 'enhance', 'enhance'));
+            current = await actor('act', {requestId:'enhance',action:strengthenAtCamp(current.battle)});
             assert.equal(current.error, '');
             peerLook(await friend(), { ...base, glow: 1 });
             const swap = gear(9, 'toggle', 'swap');

@@ -1,0 +1,27 @@
+// 由 tools/bake-casters.mjs 生成，沿用 wearPoses 的 444 坐标。
+export const CASTERS = [
+    "bOoKI3IQRZ4g]fRR?[CX",
+    "fAn5F/HOQY4d\\fQN:Z>X",
+    "c]obJ2IOQZ7fTjSQBWET",
+    "ZM\\?E3HNUQIg`bPJ6T;R",
+    "]NbCO1FNPSGgYfPM@YCV",
+    "YO\\FN0MNSTMiQhTMMZLW",
+    ">O=DQ2ZNQVXgGgPNaZ^W",
+    "`NdCM2MNXTIgYhUMEZHW",
+    "_PrJV=GLPW7dbgUMDVBS",
+    "`>h+U3EAQMAa\\fP@VQRP",
+    "]Zp[]<JJRU4i]jVLDWCS",
+    "aI_3J3CGTMEfcbPD8U<S",
+    "`La8Q2FEONIeUeOBCTCQ",
+    "WKY8N3KDPNMfOfQCKUKQ",
+    ">M=8S3YCONVfJfPA^U]Q",
+    "_La7Q1DEQNAgUgQCCTAP",
+    "`SrNQ>IRP[;g^gRV5R:S",
+    "_Dd0P7HLRW;eTgPO8O;O",
+    "]Zp]V9MPSX7gQkVR7N:O",
+    "bLd9M9CNRUGh]eTM7V>T",
+    "bNf<Q8ENPWGiWiQN=M@L",
+    "XMZ9N6GKRUKiPhQJFOFM",
+    "<M:=Q9[NOWVjHjPMcLaM",
+    "_Mb;Q6DJQUHiVhQK9K<K"
+];

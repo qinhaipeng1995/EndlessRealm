@@ -4,12 +4,12 @@ import {
     type GearState,
     type Piece,
     bagSize,
-    restoreGear,
+    restoreGear, pruneSwaps,
 } from './equipment.ts';
 import type { Drops } from './drops.ts';
 
 type Position = { x: number; y: number };
-export type Chest = Position & { id: number; items: Piece[]; stones: number };
+export type Chest = Position & { leaveFirst?:boolean; id: number; items: Piece[]; stones: number };
 export type Lost = {
     version: 1;
     next: number;
@@ -66,6 +66,7 @@ export function onDeath(
     }
     inventory.stones -= stones;
     inventory.items = remaining;
+    pruneSwaps(inventory);
     inventory.revision++;
     lost.chests.push(chest);
     lost.deathMessage =
@@ -94,9 +95,11 @@ export function recover(
         if (
             Math.hypot(player.x - chest.x, player.y - chest.y) > C.recoverRadius
         ) {
+            delete chest.leaveFirst;
             fullNotified.delete(chest);
             continue;
         }
+        if(chest.leaveFirst)continue;
         const taken = chest.items.splice(
             0,
             Math.max(0, GEAR.capacity - bagSize(inventory)),
@@ -169,6 +172,7 @@ export function restoreLost(
                 throw Error('遗失装备无效或重复');
             restoreGear({
                 ...inventory,
+                swaps: undefined,
                 items: [piece],
                 worn: Array(8).fill(0),
             });

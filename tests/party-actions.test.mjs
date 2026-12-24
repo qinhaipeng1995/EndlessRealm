@@ -1,3 +1,4 @@
+import {requestService,eligible} from '../shared/services.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createParty, addMember, tickParty } from '../shared/party.ts';
@@ -57,13 +58,16 @@ test('装备确认不受拾取金币影响，拒绝过期穿戴和新加入批�
     awardGear(s, 20, false, () => 0);
     assert.ok(act(b, bulk));
     assert.equal(s.items.length, 3);
-    assert.match(act(b, { ...bulk, preview: batchPreview(s) }), /推荐装备/);
+    assert.match(act(b, { ...bulk, preview: batchPreview(s) }), /分解台/);
+    b.player={x:94,y:213};
+    assert.match(act(b,requestService(b,{verb:'dismantle',ids:[2,3]})),/保护/);
     assert.equal(s.items.length, 3);
-    // 已穿件比待分解件强，旧客户端确认可继续使用。
+    // 已穿件比待分解件强，新分解台重报价后可处理。
     s.items[0].plus = 3;
     s.revision++;
-    assert.equal(act(b, { ...bulk, preview: batchPreview(s) }), '');
-    assert.equal(s.items.length, 1);
+    assert.equal(act(b,requestService(b,{verb:'dismantle',ids:eligible(b).map(p=>p.id)})), '');
+    assert.equal(b.inventory.items.length, 1);
+    assert.equal(b.inventory.workshop.essence,2);
 });
 test('守烽火的附近伙伴获得协作进度与觉醒，仅一人计入击杀', () => {
     const party = createParty(1),

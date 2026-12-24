@@ -2,7 +2,8 @@ import { chromium } from 'playwright-core';
 import { pathToFileURL } from 'node:url';
 import assert from 'node:assert/strict';
 import { Battle } from '../shared/battle.ts';
-import { spawnDrops, spawnFirstSword } from '../shared/drops.ts';
+import { spawnFirstSword } from '../shared/drops.ts';
+import { legacyDrop as spawnDrops } from './fbFixtures.mjs';
 import { createGear } from '../shared/equipment.ts';
 
 const browser = await chromium.launch({ channel: 'msedge', headless: true });
@@ -57,6 +58,7 @@ try {
                     () => 0,
                 );
         }
+        b.inventory.auto = { version: 2, wear: 0, salvage: 0 }; // 保留手动拾取和翻页场景
         const key = 'endless-realm.preview.1' + (mage ? '.mage' : '');
         await p.addInitScript(
             ({ key, state }) => {

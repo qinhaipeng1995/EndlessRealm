@@ -68,7 +68,7 @@ test('负区块与地图边界桥梁唯一、坐标与通行判定一致', () =>
             const matches = mapPins(w).filter(
                 (p) => p.kind === 'bridge' && p.x === x && p.y === y,
             );
-            assert.equal(matches.length, 1);
-            assert.ok(isWalkable(w, matches[0]));
+            assert.equal(matches.length, i % 2 ? 0 : 1);
+            assert.ok(isWalkable(w, {x,y}));
         }
 });

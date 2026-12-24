@@ -1,6 +1,10 @@
+import { costume, fitted } from './costume.ts';
 import type { Appearance } from '../shared/appearance.ts';
 import { appearance } from '../shared/appearance.ts';
 import { dressingView } from './wardrobeScene.ts';
+import { JADE_IDLE } from './jadeIdle.ts';
+import { jadeStill } from './jadeStill.ts';
+import { drawCaster } from './casters.ts';
 import { cloth } from './cloth.ts';
 import { armorTrim } from './armorTrim.ts';
 import type { GearState, Piece } from '../shared/equipment.ts';
@@ -76,8 +80,18 @@ function inlay(
     g.stroke(shape);
     g.restore();
 }
-function paint(g: Pen, mage: boolean, frame: number, look: Appearance, upper: number, moving?: number[]) {
+let sheet: HTMLImageElement | undefined;
+function atlas() {
+    if(!sheet && typeof Image!=='undefined') {
+        sheet=new Image();
+        sheet.src='client/assets/cloth_fit.webp';
+    }
+    return sheet;
+}
+export function paint(g: Pen, mage: boolean, frame: number, look: Appearance, upper: number, moving?: number[], job?: string, time?: number, step?: number, view=-1) {
     const pose = moving ?? (upper ? stride(mage, frame, upper).pose : mage ? wizard[Math.max(0, frame)] : sword[frame + 1]);
+    const fit=atlas();
+    if (fitted(fit)) return costume(g,fit,job,mage,pose,look,time,step,view);
     const [
         baseX,
         baseY,
@@ -236,9 +250,15 @@ export function drawWear(
     w: number,
     upper = 0,
     moving?: { step: number; anchors: number[] },
+    job?: string,
 ) {
     if (!look || look.sets.every((v) => v < 0)) return;
-    const key =
+    if (fitted(atlas())) {
+        g.save(); g.translate(x,y); g.scale(w/444,w/444);
+        paint(g,mage,frame,look,upper,moving?.anchors,job,0,moving?.step);
+        g.restore(); return;
+    }
+    const key = (job || '') +
         Number(mage) +
         ':' +
         frame +
@@ -260,17 +280,21 @@ export function drawWear(
         layer.width = layer.height = 288;
         const pen = layer.getContext('2d')!;
         pen.scale(288 / 444, 288 / 444);
-        paint(pen, mage, frame, look, upper, moving?.anchors);
+        paint(pen, mage, frame, look, upper, moving?.anchors,job);
         if (layers.size >= 36) layers.delete(layers.keys().next().value!);
     }
     layers.set(key, layer);
     g.drawImage(layer, x, y, w, w);
 }
+import { drawVanguard, swordJob } from './vanguard.ts';
 export function wardrobe(
     canvas: HTMLCanvasElement,
     state: GearState,
     mage: boolean,
     selected?: Piece,
+    online = false,
+    jade = false,
+    job = mage?'法师':'剑士',
 ) {
     const look = appearance(state, true);
     const image = new Image();
@@ -279,7 +303,7 @@ export function wardrobe(
     const g = canvas.getContext('2d')!;
     let preview = false;
     let shown = look;
-    const draw = dressingView(canvas, mage, () => paintFlat(shown));
+    const draw = dressingView(canvas, mage, () => paintFlat(shown), online, jade, job);
     function show() {
         const outfit = {
             sets: [...look.sets],
@@ -309,6 +333,18 @@ export function wardrobe(
     function paintFlat(outfit: Appearance) {
         g.clearRect(0, 0, 444, 444);
         if (!image.naturalWidth) return;
+        if(jade){
+            jadeStill(g,image,outfit.sets[0]>=0);
+            drawWear(g,false,-1,outfit,0,0,444,0,{step:-7,anchors:JADE_IDLE}, job);
+            return;
+        }
+        const caster = drawCaster(g,image,job,outfit.sets[0]>=0,-1,undefined,false,0,1,0,4);
+        if(caster)return paint(g,true,0,outfit,0,caster,job,0,undefined,4);
+        const pose = drawVanguard(g, image, job, outfit.sets[0] >= 0, -1, undefined, false, false, true);
+        if (pose) {
+            paint(g, false, -1, outfit, 0, pose,job);
+            return;
+        }
         if (mage)
             g.drawImage(
                 image,
@@ -322,7 +358,7 @@ export function wardrobe(
                 444,
             );
         else g.drawImage(image, 0, 0, 444, 444);
-        drawWear(g, mage, mage ? 0 : -1, outfit, 0, 0, 444);
+        drawWear(g, mage, mage ? 0 : -1, outfit, 0, 0, 444, 0, undefined, job);
     }
     const toggle = () => {
         if (selected) {
@@ -331,14 +367,23 @@ export function wardrobe(
         }
     };
     const button = canvas.closest('button')!;
-    button.disabled = !selected;
+    button.disabled = !selected && !jade;
     button.onclick = (e) => {
         e.stopPropagation();
         toggle();
     };
+    const fit=atlas();
+    if(fit && !fit.complete) fit.addEventListener('load',()=>{
+        if(canvas.isConnected && canvas.dataset.view==='flat') paintFlat(shown);
+    },{once:true});
     image.onload = () => {
         if (canvas.dataset.view === 'flat') paintFlat(shown);
     };
-    image.src = 'client/assets/' + (mage ? 'mage' : 'hero') + '.webp';
+    if(mage)image.onerror=()=>{image.onerror=null;image.src='client/assets/mage.webp'};
+    if (swordJob(job)) image.onerror = () => {
+        image.onerror = null;
+        image.src = 'client/assets/hero.webp';
+    };
+    image.src = jade ? 'client/assets/jade_idle.webp' : 'client/assets/' + (mage ? 'casters' : swordJob(job) ? 'vanguard' : 'hero') + '.webp';
     show();
 }

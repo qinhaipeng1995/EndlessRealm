@@ -1,9 +1,14 @@
+import {style} from './skillQuality.ts';
 import { openingLift, peerCrest, peerOpening } from './awakening.ts';
 import { drawWear } from './outfit.ts';
+import { swordImage, webSword } from './vanguardWeb.ts';
+import { jadeImage, webJade } from './jadeWeb.ts';
+import { casterImage, webCaster } from './casterWeb.ts';
+import { casterTip } from './casters.ts';
 import { alignStep, drawStride, stride, upperFrame } from './stride.ts';
 import { drawRunner, legFrame, runPart } from './runner.ts';
 import { runAtlas } from './runAtlas.ts';
-import { applyPeerImpact, lean, runFrame, type Gait } from './motion.ts';
+import { beginPlates, plateShift, applyPeerImpact, lean, runFrame, type Gait } from './motion.ts';
 import { isMage } from '../shared/equipment.ts';
 import type { Appearance } from '../shared/appearance.ts';
 import type { Battle, Point } from '../shared/battle.ts';
@@ -17,6 +22,7 @@ type Invite = {
     job: '剑士' | '法师';
 };
 export type Peer = {
+    rally?: Point;
     look?: Appearance;
     seat: number;
     player: Point;
@@ -28,10 +34,12 @@ export type Peer = {
     downMs: number;
     rescueMs: number;
     ready?: boolean;
+    heavyReady?: boolean;
     hurtMs?: number;
     awakened?: number;
     walk?: Gait;
-    swing?: { time: number; kind: string; angle: number; path?: Point[]; stage?: number };
+    lightning?:Point[];
+    swing?: { time: number; kind: string; angle: number; path?: Point[]; stage?: number; castFacing?:number; x?:number };
     moving: boolean;
 };
 
@@ -250,6 +258,28 @@ function drawDirection(
     g.restore();
 }
 export function drawPeers(g: Pen, b: Battle, peers: Peer[], time: number, quiet = false) {
+    beginPlates();
+    for(const peer of peers){
+        const f=peer.swing;
+        if(peer.hp<=0 || f?.kind!=='star' || !f.path?.[0] ||
+            Math.abs(peer.player.x-b.player.x)>177 || Math.abs(peer.player.y-b.player.y)>261)continue;
+        const tip=casterImage(peer.job) && casterTip(peer.job,f,peer.facing,peer.player.x,82,404*82/444-55.6);
+        const tx=f.path[0].x-peer.player.x,ty=f.path[0].y-peer.player.y;
+        g.save();
+        g.translate(peer.player.x,peer.player.y);
+        g.globalAlpha=style.peer(quiet)*(1-f.time/250);
+        g.strokeStyle='#e9ffff';
+        g.lineWidth=3;
+        if(!quiet){g.shadowColor=seatColors[peer.seat-1];g.shadowBlur=6}
+        g.beginPath();
+        if(f.time<105){
+            g.moveTo(tip?.x??0,tip?.y??0);
+            if(tip && tip.x*tx<0)g.quadraticCurveTo((tip.x+tx)/2,(tip.y+ty)/2-96,tx,ty);
+            else g.lineTo(tx,ty);
+        }else g.arc(tx,ty,6+(f.time-105)*.1,0,2*Math.PI);
+        g.stroke();
+        g.restore();
+    }
     for (const peer of peers) {
         const dx = peer.player.x - b.player.x,
             dy = peer.player.y - b.player.y;
@@ -284,14 +314,28 @@ export function drawPeers(g: Pen, b: Battle, peers: Peer[], time: number, quiet 
                   ? 4
                   : 0;
             g.save();
-            g.scale(peer.facing < 0 ? -1 : 1, 1);
+            const sword = peer.hp > 0 && swordImage(peer.job);
+            const casting=casterImage(peer.job) && peer.swing && peer.swing.time<105;
+            g.scale(casting ? peer.swing!.castFacing ?? peer.facing : peer.facing < 0 ? -1 : 1, 1);
             if(start)g.translate(0,-openingLift(peer)*(running?.35:1));
-            applyPeerImpact(g, peer, running);
-            if (running) g.rotate(lean(!!peer.ready, peer.swing?.time, peer.swing?.stage));
+            if (!casting) applyPeerImpact(g, peer, running);
+            if (!casting && running && !sword) g.rotate(lean(!!peer.ready, peer.swing?.time, peer.swing?.stage));
             if (peer.hp <= 0) {
                 g.rotate(-1.2);
                 g.globalAlpha = 0.68;
             }
+            const jade = peer.hp > 0 && jadeImage(peer.job);
+            const caster=peer.hp>0 && casterImage(peer.job);
+            if(caster){
+                g.translate(-41,-55.6);
+                g.scale(82/444,82/444);
+                webCaster(g,caster,peer.job,peer.look,running?phase:-1,peer.swing,!!peer.ready,peer.hurtMs,peer.facing,peer.player.x);
+            } else if (sword || jade) {
+                g.translate(-41,-49);
+                g.scale(82/444,82/444);
+                if (sword) webSword(g, sword, peer.job, peer.look, running ? phase : -1, peer.swing, !!peer.ready, !!peer.heavyReady, peer.facing, true);
+                else if (jade) webJade(g, jade, peer.look, running ? phase : -1, peer.swing, !!peer.ready, peer.hurtMs, time);
+            } else {
             const upper = running ? start || upperFrame(!!peer.ready, peer.swing?.time, peer.swing?.stage) : 0;
             const part = running && runAtlas.naturalWidth
                 ? runPart(isMage(peer.job), frame, upper, legFrame(phase)) : undefined;
@@ -323,32 +367,28 @@ export function drawPeers(g: Pen, b: Battle, peers: Peer[], time: number, quiet 
                 peer.hp <= 0 ? -38 : -49,
                 82,
                 upper,
-                part,
+                part, peer.job,
             );
+            }
             g.restore();
         }
-        if (peer.swing && peer.hp > 0) {
+        if (peer.swing?.kind==='arc' && peer.hp > 0) {
             const f = peer.swing;
             g.save();
-            g.globalAlpha = 0.75 * (1 - f.time / 250);
+            g.globalAlpha = style.peer(quiet) * (1 - f.time / 250);
             g.strokeStyle = '#e9ffff';
             g.lineWidth = 3;
             g.shadowColor = color;
             g.shadowBlur = 6;
             g.beginPath();
-            if (f.kind === 'star' && f.path?.[0]) {
-                g.moveTo(0, 0);
-                g.lineTo(
-                    f.path[0].x - peer.player.x,
-                    f.path[0].y - peer.player.y,
-                );
-            } else g.arc(0, 0, 47 + f.time / 6, f.angle - 1, f.angle + 1);
+            g.arc(0, 0, 47 + f.time / 6, f.angle - 1, f.angle + 1);
             g.stroke();
             g.restore();
         }
         g.globalAlpha = 1;
         g.font = 'bold 11px system-ui';
         g.textAlign = 'center';
+        g.translate(0, plateShift(dx, dy, -51, true, b, peers));
         const label = down
             ? peer.seat + '号 · 倒地 ' + seconds(peer.downMs)
             : peer.seat + '号 ' + (peer.hp > 0 ? peer.job : '等待复活');

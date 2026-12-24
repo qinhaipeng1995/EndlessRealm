@@ -12,7 +12,7 @@ type Metrics = {
 export interface Host {
     createCanvas(): HTMLCanvasElement;
     createOffscreenCanvas?(options: {
-        type: 'webgl';
+        type: 'webgl' | '2d';
         width: number;
         height: number;
     }): HTMLCanvasElement;
@@ -28,6 +28,7 @@ export interface Host {
     onTouchCancel(callback: TouchHandler): void;
     onHide(callback: () => void): void;
     onShow(callback: () => void): void;
+    onNetworkStatusChange?(callback: (state: { networkType: string; isConnected?: boolean }) => void): void;
     onWindowResize?(callback: () => void): void;
 }
 export function viewport(host: Host) {
@@ -58,7 +59,7 @@ export function viewport(host: Host) {
 export async function loadImages(host: Host) {
     const images: Record<string, HTMLImageElement> = {};
     await Promise.all(
-        C.assets.map(
+        [...C.assets,'speed_book','hazards','friends','courtyard','gate'].map(
             (name) =>
                 new Promise<void>((resolve, reject) => {
                     const image = host.createImage();
@@ -67,7 +68,8 @@ export async function loadImages(host: Host) {
                         resolve();
                     };
                     image.onerror = () =>
-                        name === 'cloth_fit' || name === 'map_sprites' || name === 'map_frame' || name === 'map_button'
+                        name === 'jade_idle' ||
+                        name === 'jade_wings' || name === 'skill_badges' || name === 'speed_book' || name === 'hazards'||name === 'enemy_fx' || name === 'friends'||name === 'gate'||name === 'courtyard'||name === 'cloth_fit' || name === 'map_sprites' || name === 'map_frame' || name === 'map_button'
                             ? resolve()
                             : reject(new Error(name));
                     image.src = 'assets/' + name + '.webp';

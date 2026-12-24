@@ -1,14 +1,19 @@
 import * as T from 'three';
-import type { Appearance } from '../shared/appearance.ts';
+import { appearance, type Appearance } from '../shared/appearance.ts';
 import { makeHero } from './models.ts';
 import { prepareBlink } from './wardrobePortrait.ts';
+import { requestFitting } from './partyFitting.ts';
+import { makeJadeFit, type JadeData } from './jadeFitting.ts';
+import { webJadeFit } from './webJadeFit.ts';
+
+type Pen = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 
 // 背包重绘会替换显示画布。复用一个离屏上下文和每职业一套关节。
 export function makeStudio() {
     return createFittingRenderer(document.createElement('canvas'));
 }
 export function createFittingRenderer(
-    canvas: HTMLCanvasElement,
+    canvas: HTMLCanvasElement | OffscreenCanvas,
     size = 384,
     overlay = false,
 ) {
@@ -60,7 +65,7 @@ export function createFittingRenderer(
         new T.Euler(0.08, -0.18, 0.36),
     );
     function contact(
-        g: CanvasRenderingContext2D,
+        g: Pen,
         x: number,
         y: number,
         w: number,
@@ -77,15 +82,39 @@ export function createFittingRenderer(
         g.fillRect(-1, -1, 2, 2);
         g.restore();
     }
-    return (
-        g: CanvasRenderingContext2D,
+    let jade:ReturnType<typeof makeJadeFit>|undefined;
+    const render = (
+        g: Pen,
         mage: boolean,
         look: Appearance,
         angle: number,
         t: number,
         slot = 0,
+        data?: JadeData,
+        job?: string,
     ) => {
         if (context.isContextLost()) return false;
+        if (data) {
+            for(const other of rigs.values())other.root.visible=false;
+            if(!jade){
+                jade=makeJadeFit(data);
+                scene.add(jade.root);
+            }
+            jade.root.visible=true;
+            jade.pose(look,angle,t);
+            // 御剑使使用下面的三处接触阴影，模型本身不投射或接收阴影贴图。
+            renderer.shadowMap.autoUpdate = false;
+            renderer.render(scene,camera);
+            if(!overlay)g.clearRect(0,0,444,444);
+            contact(g,222,405,121,20,.21);
+            for(const x of [-.075,.277]){
+                sole.set(x,-.95,.2).applyMatrix4(jade.center.matrixWorld).project(camera);
+                contact(g,222*(1+sole.x),222*(1-sole.y),37,9,.47);
+            }
+            g.drawImage(canvas,0,0,444,444);
+            return true;
+        }
+        if(jade)jade.root.visible=false;
         const id = slot * 2 + Number(mage);
         let h = rigs.get(id);
         if (!h) {
@@ -102,13 +131,15 @@ export function createFittingRenderer(
             scene.add(h.root);
         }
         for (const other of rigs.values()) other.root.visible = other === h;
-        h.dress(look);
+        h.dress(look,job);
         const breath = Math.sin(t * 2.3);
         h.root.rotation.y = angle;
         h.root.scale.setScalar(mage ? 0.92 : 0.965);
         if (!mage) h.root.scale.x *= -1;
         h.head.scale.setScalar(mage ? 0.93 : 0.86);
-        h.body.scale.y = 1.07;
+        const heavy=job==='血怒战士';
+        h.body.scale.set(heavy?1.19:1,1.07,heavy?1.09:1);
+        if(heavy) h.head.scale.x*=.92;
         h.legs[0].position.x = -7.5;
         h.legs[1].position.x = 7.5;
         h.legs[0].rotation.y = -0.38;
@@ -152,6 +183,7 @@ export function createFittingRenderer(
             h.pivot.scale.setScalar(1.03);
         }
         h.shine(t);
+        renderer.shadowMap.autoUpdate = true;
         renderer.render(scene, camera);
         if (!overlay) g.clearRect(0, 0, 444, 444);
         if (!overlay) contact(g, 228, 408, 127, 25, 0.21);
@@ -162,18 +194,70 @@ export function createFittingRenderer(
         g.drawImage(canvas, 0, 0, 444, 444);
         return true;
     };
+    return Object.assign(render, {
+        prepareJade(data: JadeData) {
+            if (!jade) {
+                jade = makeJadeFit(data);
+                jade.root.visible = false;
+                scene.add(jade.root);
+            }
+        },
+        warmJade(look: Appearance, first: number) {
+            if (!jade) return true;
+            if (!first) jade.pose(look, 0, 0);
+            const parts = jade.center.children;
+            // 逐组提交可见材质，避免首次画角色时集中编译所有程序。
+            const end = Math.min(first + 6, parts.length);
+            for (let i = first; i < end; i++) {
+                if (parts[i].visible) renderer.compile(parts[i], camera, scene);
+            }
+            return end === parts.length;
+        },
+        dropJade() { jade?.dispose(); jade = undefined; },
+    });
 }
 
 let studio: ReturnType<typeof makeStudio>;
 let useModel = true;
 let unavailable = false;
+
+// 单人页和 file 试玩走原有主线程渲染器，只在休息或菜单空闲期逐步准备。
+let pending = false, localStage = 0;
+export function primeLocalJade(inventory: Parameters<typeof appearance>[0], idle: () => boolean) {
+    if (pending || localStage < 0 || unavailable || !useModel || typeof requestIdleCallback === 'undefined') return;
+    pending = true;
+    requestIdleCallback(async deadline => {
+        try {
+            if (deadline.timeRemaining() < 5 || !idle() || localStage < 0) return;
+            const data = await webJadeFit();
+            if (!idle() || localStage < 0) return;
+            if (!studio) {
+                studio = makeStudio();
+                if (!studio) localStage = -1;
+            } else if (!localStage) {
+                studio.prepareJade(data);
+                localStage = 1;
+            } else {
+                const done = studio.warmJade(appearance(inventory, true), localStage - 1);
+                localStage = done ? -1 : localStage + 6;
+            }
+        } catch {
+            // 预热失败仍允许主动打开时走原有加载及图集回退。
+            localStage = -1;
+        } finally { pending = false; }
+    });
+}
 const facing = new WeakMap<Element, number>();
 
 export function dressingView(
     canvas: HTMLCanvasElement,
     mage: boolean,
     flat: () => void,
+    online = false,
+    jade = false,
+    job?: string,
 ) {
+    let data:JadeData|undefined, loading=false;
     const mode =
         canvas.parentElement!.parentElement!.querySelector<HTMLButtonElement>(
             '.wear-mode',
@@ -188,27 +272,71 @@ export function dressingView(
     let angle = facing.get(panel) ?? (mage ? -0.29 : 0.32);
     let last = -Infinity,
         frame = 0;
+    const visible = () => canvas.isConnected && !veil?.hidden;
+    let inFlight: Appearance | undefined;
+    function modelReady(now: number) {
+        last = now;
+        if (canvas.dataset.view !== 'model') {
+            canvas.dataset.view = 'model';
+            mode.textContent = '图集';
+        }
+        if (!reduced.matches) frame = requestAnimationFrame(tick);
+    }
     function draw(now: number) {
         cancelAnimationFrame(frame);
-        if (!canvas.isConnected || veil?.hidden) return;
+        if (!visible()) return;
         if (useModel && !unavailable) {
+            const time = reduced.matches ? 0 : now / 1000;
+            if (online) {
+                // 同一套装备转动时先呈现完成帧，再追赶最新角度。
+                // 新衣装或新画布仍经试衣线程淘汰旧请求。
+                if (inFlight === pose) return;
+                const sent = inFlight = pose;
+                const sentAngle = angle;
+                requestFitting({ mage, look: pose, angle, time, jade, job }, (bitmap) => {
+                    if (sent !== inFlight) return;
+                    inFlight = undefined;
+                    if (!visible() || !useModel) return;
+                    if (!bitmap) {
+                        unavailable = true;
+                        useModel = false;
+                        draw(performance.now());
+                        return;
+                    }
+                    g.clearRect(0, 0, 444, 444);
+                    g.drawImage(bitmap, 0, 0);
+                    modelReady(now);
+                    if (sentAngle !== angle) draw(performance.now());
+                });
+                // 预热命中时已同步呈现完整模型，跳过图集贴装和清屏。
+                if (inFlight === sent && canvas.dataset.view !== 'model') {
+                    canvas.dataset.view = 'flat';
+                    mode.textContent = '图集';
+                    flat();
+                }
+                return;
+            }
+            if (jade) localStage = -1;
+            if(jade&&!data){
+                canvas.dataset.view='flat';
+                mode.textContent='图集';
+                flat();
+                if(!loading){
+                    loading=true;
+                    webJadeFit().then(value=>{
+                        data=value;
+                        if(visible())draw(performance.now());
+                    },()=>{
+                        loading=false;
+                        if(visible()){useModel=false;draw(performance.now())}
+                    });
+                }
+                return;
+            }
             try {
                 studio ??= makeStudio();
-                if (
-                    studio?.(
-                        g,
-                        mage,
-                        pose,
-                        angle,
-                        reduced.matches ? 0 : now / 1000,
-                    )
-                ) {
-                    last = now;
-                    if (canvas.dataset.view !== 'model') {
-                        canvas.dataset.view = 'model';
-                        mode.textContent = '图集';
-                    }
-                    if (!reduced.matches) frame = requestAnimationFrame(tick);
+                if (studio?.(g, mage, pose, angle, time, 0, data, job)) {
+                    modelReady(now);
                     return;
                 }
                 unavailable = !studio;
@@ -224,7 +352,8 @@ export function dressingView(
     }
     function tick(now: number) {
         if (!canvas.isConnected || veil?.hidden) return;
-        if (now - last >= 40) draw(now);
+        const idleInterval = online && navigator.hardwareConcurrency <= 4 ? 100 : 40;
+        if (now - last >= idleInterval) draw(now);
         else frame = requestAnimationFrame(tick);
     }
     mode.onclick = (e) => {
@@ -232,13 +361,14 @@ export function dressingView(
         useModel = !useModel;
         draw(performance.now());
     };
-    let origin = 0,
+    let dragWidth = 0, origin = 0,
         base = 0,
         moved = false;
     button.onpointerdown = (e) => {
         if (!e.isPrimary) return;
         moved = false;
         if (!useModel) return;
+        dragWidth = button.clientWidth;
         origin = e.clientX;
         base = angle;
         button.setPointerCapture(e.pointerId);
@@ -249,7 +379,7 @@ export function dressingView(
         const dx = e.clientX - origin;
         if (Math.abs(dx) < 5 && !moved) return;
         moved = true;
-        angle = base + (dx * 5) / button.clientWidth;
+        angle = base + (dx * 5) / (dragWidth || button.clientWidth || 1);
         facing.set(panel, angle);
         draw(performance.now());
     };

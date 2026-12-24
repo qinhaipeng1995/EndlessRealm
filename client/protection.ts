@@ -9,26 +9,31 @@ const TOP = -117;
 const HIGH = -165;
 const paints = new WeakMap<Pen, ReturnType<typeof palette>>();
 
+const FADE_MS = 450;
+const PERIOD_MS = 1600;
+
+function rim(g: Pen, ending: boolean) {
+    const glass = g.createLinearGradient(-62, 0, -30, 0);
+    glass.addColorStop(0, ending ? '#f9b834d9' : '#13d8ccc9');
+    glass.addColorStop(.45, ending ? '#ffdf7852' : '#59fff64d');
+    glass.addColorStop(1, 'rgba(255,255,255,0)');
+    const line = g.createLinearGradient(0, -74, 0, 28);
+    line.addColorStop(0, '#fffffe');
+    line.addColorStop(.23, ending ? '#fff2b9' : '#affff7');
+    line.addColorStop(.51, ending ? '#ffd573' : '#16ebdf');
+    line.addColorStop(.74, ending ? '#fff5c4' : '#c7ffff');
+    line.addColorStop(1, ending ? '#ffe58157' : '#acfff473');
+    return { glass, line, glow: ending ? '#ffc443' : '#00e0cf' };
+}
 function palette(g: Pen) {
-    const glass = g.createLinearGradient(-56, 0, -19, 0);
-    glass.addColorStop(0, 'rgba(2,133,184,.85)');
-    glass.addColorStop(0.17, 'rgba(35,217,239,.75)');
-    glass.addColorStop(0.5, 'rgba(103,255,250,.32)');
-    glass.addColorStop(1, 'rgba(191,251,255,0)');
-    const rim = g.createLinearGradient(0, -67, 0, 27);
-    rim.addColorStop(0, 'rgba(239,255,255,.15)');
-    rim.addColorStop(0.23, '#d8ffff');
-    rim.addColorStop(0.55, '#57fcff');
-    rim.addColorStop(0.83, '#eaffff');
-    rim.addColorStop(1, 'rgba(140,247,255,.02)');
     const bar = g.createLinearGradient(0, 0, 0, 33);
     bar.addColorStop(0, '#164c5b');
     bar.addColorStop(1, '#102d41');
-    return { glass, rim, bar };
+    return { mint: rim(g, false), gold: rim(g, true), bar };
 }
 
-function star(g: Pen, x: number, y: number, s: number) {
-    g.fillStyle = '#fff';
+function star(g: Pen, x: number, y: number, s: number, color = '#fff') {
+    g.fillStyle = color;
     g.beginPath();
     g.moveTo(x, y - 7 * s);
     g.quadraticCurveTo(x + s, y - s, x + 5 * s, y);
@@ -38,38 +43,47 @@ function star(g: Pen, x: number, y: number, s: number) {
     g.fill();
 }
 
-function edge(g: Pen, paint: ReturnType<typeof palette>) {
+// 左右边框共用弧线。底部在鞋侧收尖，中间保持通透，给武器和脚底预警留白。
+function edge(g: Pen, paint: ReturnType<typeof rim>, pulse: number, fade: number, right: boolean) {
+    const alpha = g.globalAlpha;
+    const intensity = alpha * (1 - fade) * (.77 + .23 * pulse);
+    g.beginPath();
+    g.moveTo(0,-75);
+    g.quadraticCurveTo(-15,-60,-37,-64);
+    g.quadraticCurveTo(-46,-50,-60,-52);
+    g.bezierCurveTo(-63,-22,-52,2,-23,27);
+    g.strokeStyle = paint.glow;
+    g.globalAlpha = intensity * .27;
+    g.lineWidth = 7 + pulse * 2;
+    g.stroke();
+    g.globalAlpha = intensity;
+    g.lineWidth = 3.7;
+    g.strokeStyle = paint.line;
+    g.stroke();
+    g.lineWidth = 1;
+    g.strokeStyle = '#f5ffff';
+    g.stroke();
+    g.bezierCurveTo(-43,2,-52,-17,-52,-45);
+    g.quadraticCurveTo(-40,-47,-34,-57);
+    g.quadraticCurveTo(-14,-56,0,-69);
     g.fillStyle = paint.glass;
-    g.beginPath();
-    g.moveTo(-20, -67);
-    g.quadraticCurveTo(-36, -54, -51, -55);
-    g.quadraticCurveTo(-58, -52, -55, -26);
-    g.quadraticCurveTo(-51, 10, -21, 26);
-    g.quadraticCurveTo(-40, 3, -37, -45);
     g.fill();
-    g.strokeStyle = paint.rim;
-    g.lineWidth = 3;
-    g.beginPath();
-    g.moveTo(-19, -67);
-    g.quadraticCurveTo(-35, -55, -50, -56);
-    g.quadraticCurveTo(-57, -56, -56, -42);
-    g.quadraticCurveTo(-56, 6, -22, 27);
+    g.strokeStyle = paint.line;
+    g.lineWidth = 1.1;
     g.stroke();
-    g.lineWidth = 1.3;
-    g.beginPath();
-    g.moveTo(-25, -58);
-    g.quadraticCurveTo(-36, -50, -48, -50);
-    g.quadraticCurveTo(-54, -24, -39, -3);
-    g.stroke();
-    g.fillStyle = 'rgba(201,255,255,.52)';
-    g.beginPath();
-    g.moveTo(-50, -47);
-    g.lineTo(-42, -36);
-    g.lineTo(-49, -18);
-    g.lineTo(-54, -31);
-    g.fill();
-    star(g, -55, -29, 1);
-    star(g, -41, -60, 0.53);
+    const x = right ? -58 : -60, y = right ? -21 : -42;
+    star(g,x,y,1.65 + pulse*.5,paint.glow);
+    star(g,x,y,.95 + pulse*.35);
+    if (fade > 0) {
+        // 最后 450 ms 内，碎光沿两翼向外飘散。免疫到期时不残留特效。
+        g.globalAlpha = alpha * Math.sin(Math.PI * fade);
+        for (let i=0; i<4; ++i) {
+            const dx = i===0 ? -32 : i===3 ? -44 : -57;
+            const dy = -61 + i*25 + (right ? 4 : 0);
+            star(g,dx - fade*(7 + 3*i),dy - fade*(14 + 3*i),.42 + (i%2)*.17,'#fff5bf');
+        }
+    }
+    g.globalAlpha = alpha;
 }
 
 function icon(g: Pen, tint: string) {
@@ -94,7 +108,7 @@ function icon(g: Pen, tint: string) {
         g.quadraticCurveTo(sign * 6, 4, 0, 8);
         g.fill();
     }
-    star(g, 0, 0, 0.65);
+    star(g, 0, 0, 0.65, tint === GOLD ? GOLD : '#fff');
     g.restore();
 }
 
@@ -149,27 +163,40 @@ export function drawProtectionEdges(
     quiet: boolean,
     peers?: readonly Teammate[],
 ) {
-    if (quiet || b.hp <= 0 || !(b.shield > 0) || !Number.isFinite(b.shield)) return;
+    if (quiet || b.shieldCamp || b.hp <= 0 || !(b.shield > 0) || !Number.isFinite(b.shield)) return;
     const p = b.player;
+    // 出营瞬间首批可能都在屏外，仅按贴身拥挤程度让位。
+    if (b.effects.length > 36 || b.waves.ground?.some(t => (t.phase === 'warn' || t.phase === 'active') &&
+        Math.hypot(t.x-p.x,t.y-p.y-28) < 150)) return;
+    let close = 0;
     for (const e of b.enemies) {
-        if (e.hp > 0 && (e.warning || (e.swing && Math.hypot(e.x - p.x, e.y - p.y) < 125))) return;
+        if (e.hp <= 0) continue;
+        if (e.warning || e.strike) return;
+        if ((e.x-p.x)**2 + (e.y-p.y)**2 < 125**2 && (e.swing || ++close >= 6)) return;
     }
     if (peers)
         for (const peer of peers)
             if (Math.hypot(peer.player.x - p.x, peer.player.y - p.y) < 96) return;
-    const paint = colors(g);
+    // 复用战斗时钟，暂停、读档和切换倍速不会重播进场效果。
+    const pulse = .5 + .5 * Math.cos(b.shield * (Math.PI * 2 / PERIOD_MS));
+    const fade = Math.max(0, 1 - b.shield / FADE_MS);
+    const paint = b.shield <= ENDING_MS + 1e-7 ? colors(g).gold : colors(g).mint;
     g.save();
     g.translate(p.x, p.y);
     g.lineCap = 'round';
     g.lineJoin = 'round';
-    edge(g, paint);
-    g.scale(-1, 1);
-    edge(g, paint);
+    edge(g,paint,pulse,fade,false);
+    g.scale(-1,1);
+    edge(g,paint,pulse,fade,true);
+    g.globalAlpha *= (1-fade)*(.87 + pulse*.13);
+    star(g,0,-74,1.14,'#fff6c8');
+    star(g,0,-74,.91,'#ffbf36');
+    star(g,0,-74,.49,'#fffbe6');
     g.restore();
 }
 
 export function drawProtection(g: Pen, b: Battle, peers?: readonly Teammate[]) {
-    if (b.hp <= 0) return;
+    if (b.hp <= 0 || b.shieldCamp) return;
     const time = protectionTime(b.shield);
     if (!time) return;
     const ending = b.shield <= ENDING_MS + 1e-7;

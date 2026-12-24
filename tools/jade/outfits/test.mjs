@@ -2,8 +2,9 @@ import {chromium} from 'playwright-core'
 import {pathToFileURL} from 'node:url'
 import {readFileSync,writeFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
-const polish=process.argv.includes('--polish')
-const dir=polish?'build/dev16/JV01/polish/':'build/dev16/JV01/outfits/'
+const refine=process.argv.includes('--refine')
+const polish=refine||process.argv.includes('--polish')
+const dir=refine?'build/dev16/JV01-C2/':polish?'build/dev16/JV01/polish/':'build/dev16/JV01/outfits/'
 const counts=JSON.parse(readFileSync(dir+'assets.json'))
 const browser=await chromium.launch({channel:'msedge',args:['--enable-unsafe-swiftshader']})
 try{
@@ -12,7 +13,7 @@ try{
     page.on('pageerror',e=>{errors.push(e.message);console.log(e.message)})
     page.on('console',m=>{if(m.type()==='error'||m.type()==='warning')console.log(m.text().slice(0,180))})
     const visit=()=>page.goto(pathToFileURL(dir+'index.html').href)
-    const click=q=>page.locator(q).click()
+    const click=q=>page.locator(q.startsWith('[data-frame')?'button'+q:q).click()
     const wait=t=>page.waitForSelector('canvas[data-version="'+t+'"]',{timeout:25000})
     const state=()=>page.locator('canvas').evaluate(el=>({...el.dataset}))
     const shot=async name=>{
@@ -28,6 +29,10 @@ try{
         const imgs=[]
         for(const [i,key] of ['wind','star','jade'].entries()){
             await click('#suits button:nth-child('+(i+1)+')')
+            if(refine){
+                await click('#angles button:first-child')
+                await click('[data-frame="13"]')
+            }
             await shot(key+'_'+tier)
             const data=await state()
             console.log(key,tier,data)
@@ -70,6 +75,7 @@ try{
         },imgs.filter((_,i)=>i%8===0))
         writeFileSync(dir+tier+'_front.png',Buffer.from(front.split(',')[1],'base64'))
         await click('#reset')
+        if(refine)await click('#angles button:first-child')
         await click('#mix')
         await shot('mix_'+tier)
         await click('#bare')
@@ -92,6 +98,10 @@ try{
     await click('[data-frame="55"]')
     await page.waitForFunction(()=>+document.querySelector('canvas').dataset.frame>56)
     await click('#play')
+    if(refine){
+        await click('#angles button:first-child')
+        await click('[data-frame="13"]')
+    }
     await click('#compare')
     assert.equal(await page.locator('#plate').isVisible(),false)
     await click('#compare')

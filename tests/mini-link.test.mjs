@@ -11,7 +11,7 @@ test('单机与组队选卡均不中断走位，主动转职才展开面板', ()
     b.points = 1;
     const s = { online: '123456', paused: false, stick: null, notice: '' };
     assert.equal(choosing(b, s), false);
-    assert.equal(hitHud(335, 232, b, s), 'pick');
+    assert.equal(hitHud(335, 543, b, s), 'pick');
     for (const online of ['123456', undefined]) {
         s.online = online;
         s.strip = true;
@@ -47,7 +47,7 @@ test(
                     o.success({
                         statusCode: 200,
                         data: {
-                            ticket: 'test',
+                            eliteVersion: 2, ticket: 'test',
                             tick: ops.length,
                             battle: JSON.parse(JSON.stringify(b)),
                             peers: [],

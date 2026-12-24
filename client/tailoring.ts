@@ -5,9 +5,9 @@ import { ARMOR_TONES } from './armorTrim.ts';
 
 const GOLD = 0xe9b665;
 export const FABRICS = [
-    { main: 0x699bda, deep: 0x3c5687, light: 0xfff6df, gem: 0x4ec4ff },
-    { main: 0x60448c, deep: 0x302548, light: 0xb68be4, gem: 0x5acaff },
-    { main: 0x57945b, deep: 0x285744, light: 0xb9d678, gem: 0x32db9e },
+    { main: 0x4d85e0, deep: 0x233e85, light: 0xfff6df, gem: 0x4ec4ff },
+    { main: 0x713bb0, deep: 0x391c60, light: 0xc593ff, gem: 0xb662ff },
+    { main: 0x468144, deep: 0x1c533a, light: 0xb9d678, gem: 0x32db9e },
     { main: 0xfff5e4, deep: 0x4d3740, light: 0xbad9df, gem: 0x16bfc2 },
 ];
 type V = [number, number, number];
@@ -120,9 +120,10 @@ export function robe(
     mage: boolean,
     jade = false,
     armor?: Armor,
+    role = -1,
 ) {
     const c =
-            armor ? { ...ARMOR_TONES[armor], gem: FABRICS[set].gem }
+            armor && role < 0 ? { ...ARMOR_TONES[armor], gem: FABRICS[set].gem }
             : jade && set === 0
                 ? {
                       main: 0xf7f1e1,
@@ -138,9 +139,11 @@ export function robe(
                   ? 0x785cb7
                   : 0x14acb6
               : c.main;
+    const lining = role >= 0 && set !== 1 && (set === 2 || role === 0 || mage);
+    const facing = armor ? ARMOR_TONES[armor].main : c.light;
     p.put(
         new T.CylinderGeometry(9.3, 8.9, 13, 24),
-        c.main,
+        lining ? (set === 2 ? 0xe2f0cf : 0xf9f2dd) : c.main,
         0,
         3,
         0,
@@ -149,7 +152,9 @@ export function robe(
         0.91,
     );
     p.ball(c.main, 0, 7, 0, 10, 5, 8.7);
-    const count = set === 2 ? 8 : 5;
+    const count = role === 1 ? 6 : set === 2 ? 8 : 5;
+    const drop = role < 0 ? 0 : [9,9,13,16,14,7][role] +
+        (armor === "cloth" ? 1.6 : armor === "leather" ? -1.2 : 0);
     for (let i = 0; i < count; i++) {
         const a = ((i + 0.5) * 2 * Math.PI) / count;
         const cut: Surface = (u, v) => {
@@ -160,18 +165,17 @@ export function robe(
             // 在原裁片上形成从腰间散开的褶，边缘保持原半径，滚边跟随同一曲面。
             const arch = Math.sin(Math.PI * u);
             const fold = arch * Math.cos(4 * Math.PI * u + 0.7 * v);
-            const flare = armor === 'leather' ? 4 : armor === 'cloth' ? 9 : 7;
+            const flare = role >= 0 ? [6,7,8,10,9,6][role] : armor === 'leather' ? 4 : armor === 'cloth' ? 9 : 7;
             const r = 8.6 + v * (flare + arch * 1.6 + fold * 0.68) + (i % 2) * 0.5;
-            const tip =
-                set === 2
-                    ? 5 * Math.sin(Math.PI * u)
-                    : 1.7 * Math.sin(Math.PI * u);
+            const tip = role === 1 ? 1.5 * arch :
+                set === 2 ? 4 * arch :
+                set === 1 || role === 4 ? (1 - Math.abs(2*u - 1)) * 4 : 1.7 * arch;
             return [
                 Math.sin(theta) * r,
                 -2 -
                     v *
-                        ((armor === 'cloth' ? 16 : armor === 'leather' ? 7 :
-                            armor ? 11 : mage ? 14 : jade ? 13 : 10) +
+                        ((drop || (armor === 'cloth' ? 16 : armor === 'leather' ? 7 :
+                            armor ? 11 : mage ? 14 : jade ? 13 : 10)) +
                             tip -
                             2.6 * Math.cos(theta)),
                 Math.cos(theta) * r * 0.78,
@@ -179,11 +183,12 @@ export function robe(
         };
         panel(
             p,
-            i % 2 === 0 ? c.main : set === 3 ? c.light : c.deep,
+            lining && (i === 0 || i === count - 1) ? 0xfff1d9 :
+                i % 2 === 0 ? c.main : set === 3 ? c.light : c.deep,
             cut,
-            q >= 1,
+            role >= 0 || q >= 1,
         );
-        if ((jade || armor === 'cloth') && (i === 0 || i === count - 1)) {
+        if ((jade || armor === 'cloth' || (role >= 0 && set === 0)) && (i === 0 || i === count - 1)) {
             // 金线沿裁片卷回，转身时纹样与褶皱保持同一深度。
             const cloud: V[] = [];
             for (const [u, v] of [
@@ -201,21 +206,32 @@ export function robe(
             strand(p, GOLD, cloud, 0.3, 0.16);
         }
     }
-    if (q >= 3 && !jade)
+    if (role === 1) {
+        // Rounded cuirass. The narrow centre inlay follows the worn armour material.
+        p.ball(GOLD,0,3,4,10.8,6.1,6.8);
+        p.ball(c.deep,0,3.4,4.3,10.6,5.5,6.7);
+        p.put(new T.OctahedronGeometry(),facing,0,3,10.5,8,4.4,1.7);
+    } else if (role === 5) {
+        p.ball(0x734125,0,3,0,9.8,6,9);
+        p.put(new T.BoxGeometry(),0x613421,6,-4,9,6,6,3,-.18);
+        p.put(new T.BoxGeometry(),0xb66d37,6,-2.8,10.6,6.4,3,1,-.18);
+        p.ball(GOLD,6,-3.7,11.1,1,1,.45);
+    }
+    if ((role < 0 ? q >= 3 : set === 2 || role === 4 || role === 1) && !jade)
         for (const s of [-1, 1]) {
             panel(
                 p,
-                c.light,
+                set === 2 ? c.main : c.light,
                 (u, v) => {
                     const theta = s * (0.12 + u * 1.28 + v * 0.35);
-                    const r = 9 + 10 * v;
+                    const r = 9 + (role === 5 ? 8 : 10) * v;
                     return [
                         r * Math.sin(theta),
                         -2 - v * (6 + 3 * Math.sin(Math.PI * u)),
                         r * 0.8 * Math.cos(theta),
                     ];
                 },
-                q >= 4,
+                role >= 0 || q >= 4,
             );
         }
     for (const s of [-1, 1]) {
@@ -245,7 +261,7 @@ export function robe(
     }
     p.put(
         new T.CylinderGeometry(10.1, 10.6, 3.8, 24),
-        set === 1 ? c.deep : 0x654236,
+        armor && role >= 0 ? facing : set === 1 ? c.deep : 0x654236,
         0,
         -1.6,
         0,
@@ -272,9 +288,9 @@ export function robe(
     }
     p.ball(GOLD, 0, -2, 10, 2.9, 2.6, 1);
     p.put(new T.OctahedronGeometry(), c.gem, 0, -2, 11, 2.1, 2.4, 1.1);
-    if (jade) {
+    if (jade || role === 2 || (mage && role !== 5)) {
         for (const s of [-1, 1]) {
-            p.ball(0x11ac99, s * 2.15, -2, 10.95, 1.85, 1.55, 0.86);
+            p.ball(jade ? 0x11ac99 : c.main, s * 2.15, -2, 10.95, 1.85, 1.55, 0.86);
             strand(
                 p,
                 GOLD,
@@ -287,7 +303,7 @@ export function robe(
                 0.6,
             );
         }
-        p.ball(0x7bffe0, 0, -1.6, 12.2, 1.45, 1.55, 0.7);
+        p.ball(jade ? 0x7bffe0 : c.gem, 0, -1.6, 12.2, 1.45, 1.55, 0.7);
         p.ball(GOLD, 0, -5.6, 12, 1.25, 1.3, 1.25);
         for (let i = -2; i <= 2; i++)
             strand(
@@ -302,12 +318,12 @@ export function robe(
                 0.8,
             );
     }
-    if (set === 1 && q >= 3) {
+    if (set === 1 && (role >= 0 || q >= 3)) {
         p.put(new T.OctahedronGeometry(), GOLD, 0, -2, 11, 4.1, 1.6, 0.7);
         p.put(new T.OctahedronGeometry(), GOLD, 0, -2, 11, 1.6, 4.1, 0.7);
         p.put(new T.OctahedronGeometry(), c.gem, 0, -2, 12, 2.3, 2.6, 0.9);
     }
-    if ((!jade && set === 3) || (q >= 2 && set === 2))
+    if ((!jade && set === 3) || ((q >= 2 || role >= 0) && set === 2))
         for (const s of [-1, 1])
             p.ball(accent, s * 2, -6, 11, 1.6, 4.6, 0.9, s * 0.43);
     p.ball(accent, 0, 9, -1, 11, 3.3, 10.7, -0.12);
@@ -331,19 +347,20 @@ export function drape(
     q: number,
     mage: boolean,
     jade = false,
+    role = -1,
 ) {
     const c = jade
             ? { main: 0x13bdca, deep: 0x03878d, light: 0x93f4e4 }
             : FABRICS[set],
         sign = mage ? -1 : 1;
-    const ribbons = set === 0 || set === 3;
-    const length = q >= 3 || set === 3 || jade ? 35 : 29;
+    const ribbons = role < 0 ? set === 0 || set === 3 : role === 2;
+    const length = role >= 0 ? [14,12,38,22,18,24][role] : q >= 3 || set === 3 || jade ? 35 : 29;
     p.ball(set === 3 ? 0x009caa : c.deep, 0, 0, -1, 5.3, 3.2, 4.1);
     for (let i = 0; i < (ribbons ? 2 : 1); i++) {
         const at: Surface = (u, v) => {
             const wave = Math.sin(v * 7 + u * 1.1 + i * 1.6);
-            const width = ribbons ? 5 + 3 * v : 5 + 20 * v;
-            const edge =
+            const width = ribbons ? 5 + 4 * v : 5 + 20 * v;
+            const edge = role >= 0 ? (set===2 ? 3.1 : 1.9) * Math.sin(Math.PI*u) :
                 set === 2
                     ? Math.sin(u * 10) * 3.5
                     : set === 1
@@ -363,7 +380,7 @@ export function drape(
             at,
             q >= 3 && !ribbons,
         );
-        if (set === 1 && q >= 2) {
+        if (set === 1 && (q >= 2 || role >= 0)) {
             const points: V[] = [];
             for (let j = 0; j < 5; j++) {
                 const pt = at(0.44 + 0.14 * Math.sin(j * 2), 0.46 + j * 0.11);
@@ -416,7 +433,7 @@ export function hairpin(p: Parts, set: number, q: number, mage: boolean) {
     } else {
         for (let j = 0; j < (set === 2 ? 3 : 2); j++) {
             p.ball(
-                j ? c.light : c.main,
+                set === 0 ? 0xfff9ef : j ? c.light : c.main,
                 x + s * (j * 3 - 1),
                 y + 3,
                 z,

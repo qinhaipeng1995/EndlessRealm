@@ -1,4 +1,8 @@
+import {UPKEEP as U} from '../configs/hazards.ts';
+import {disabled,stableItem} from './upkeep.ts';
+import {verifyShop,counter,type Workshop} from './workshop.ts';
 import { GEAR as C } from '../configs/equipment.ts';
+import { weigh } from './weight.ts';
 export type Stat = keyof typeof C.units;
 export type Armor = keyof typeof C.armor;
 const armors = Object.keys(C.armor) as Armor[];
@@ -15,6 +19,8 @@ export function masteryCount(s: GearState, job: string) {
 }
 type Stats = Record<Stat, number>;
 export type Piece = {
+    used?: number;
+    usedMs?: number;
     armor?: Armor;
     id: number;
     uid?: string;
@@ -28,8 +34,18 @@ export type Piece = {
     amount: number;
     enchant: Stat | null;
     locked?: boolean;
+    polished?: boolean;
+    recover?: boolean;
 };
+// 两项独立记录最近一次开启的版本。0 为关闭，旧档不批量迁移。
+export type AutoGear = { version: number; wear: number; salvage: number };
+export const autoGear = (s: GearState): Readonly<AutoGear> =>
+    s.auto ?? { version: 1, wear: 1, salvage: 0 };
 export type GearState = {
+    auto?: AutoGear;
+    // 每槽最多一条，current 为 0 时仅保留分解保护。
+    swaps?: { slot: number; old: number; current: number }[];
+    workshop?: Workshop;
     version: 1;
     items: Piece[];
     worn: number[];
@@ -100,6 +116,13 @@ export function restoreGear(
         s.next === 0
     )
         throw Error('装备存档格式异常');
+    verifyShop(s.workshop);
+    if (s.auto !== undefined) {
+        const a = s.auto;
+        if (!a || !valid(a.version) || a.version < 1 ||
+            !valid(a.wear, a.version) || !valid(a.salvage, a.version) || a.salvage === 1)
+            throw Error('自动装备设置异常');
+    }
     const ids = new Set<number>();
     const uids = new Set<string>();
     if (s.starterPending !== undefined && typeof s.starterPending !== 'boolean')
@@ -121,13 +144,16 @@ export function restoreGear(
                     uids.has(p.uid))) ||
             ids.has(p.id) ||
             !valid(p.slot, 7) ||
+            (p.used!==undefined&&(p.slot!==0||p.id===1||!valid(p.used,U.full+U.limit+1))) ||
+            (p.usedMs!==undefined&&(p.slot!==0||p.id===1||!Number.isFinite(p.usedMs)||p.usedMs<0||p.usedMs>=U.interval)) ||
             (p.armor !== undefined &&
                 (p.slot < 1 || p.slot > 4 || !armors.includes(p.armor))) ||
             !valid(p.quality, 5) ||
             !valid(p.level) ||
             !valid(p.set, 2) ||
             !valid(p.plus, C.enhanceOdds.length) ||
-            !valid(p.fail, C.pity) ||
+            !valid(p.fail, 4) ||
+            (p.polished!==undefined&&p.polished!==true)||(p.recover!==undefined&&(p.recover!==true||p.plus<10||p.plus>13))||
             !valid(p.amount) ||
             (p.locked !== undefined && typeof p.locked !== 'boolean') ||
             !C.affixes.includes(p.affix) ||
@@ -141,11 +167,23 @@ export function restoreGear(
         s.worn.some(
             (id, slot) =>
                 id !== 0 &&
-                !s.items.some((p) => p.id === id && p.slot === slot),
+                !s.items.some((p) => p.id === id && p.slot === slot && (!disabled(p)||!s.items.some(q=>q.id===1&&q.slot===0))),
         ) ||
         bagSize(s) > C.capacity
     )
         throw Error('穿戴记录异常');
+    if (s.swaps !== undefined) {
+        const slots = new Set<number>();
+        if (!Array.isArray(s.swaps) || s.swaps.length > 8) throw Error('换装记录异常');
+        for (const pair of s.swaps) {
+            if (!pair || !valid(pair.slot, 7) || slots.has(pair.slot) ||
+                !s.items.some(p => p.id === pair.old && p.slot === pair.slot) ||
+                s.worn[pair.slot] === pair.old ||
+                (pair.current !== 0 && pair.current !== s.worn[pair.slot]))
+                throw Error('换装记录异常');
+            slots.add(pair.slot);
+        }
+    }
     return structuredClone({ ...s, cards: s.cards ?? blank() });
 }
 export const bagSize = (s: GearState) =>
@@ -167,6 +205,7 @@ export const jobIcon = (slot: number, job: string) =>
 const blank = (): Stats => ({ attack: 0, defense: 0, hp: 0 });
 export function pieceStats(p: Piece, job = '', full = false) {
     const stats = blank();
+    if(disabled(p))return stats;
     stats[C.main[p.slot]] = Math.round(
         ((C.values[p.slot] + Math.floor(p.level / 5)) *
             C.multiplier[p.quality] *
@@ -178,7 +217,9 @@ export function pieceStats(p: Piece, job = '', full = false) {
         const ratio = C.armor[p.armor];
         for (const k of C.affixes) stats[k] = Math.round(stats[k] * ratio[k] / 100);
     }
+    if(p.polished)stats[C.main[p.slot]]+=C.main[p.slot]==='hp'?3:1;
     if (p.enchant) stats[p.enchant] += C.cardPower * C.units[p.enchant];
+    if(p.slot===0&&(p.used??0)>=U.full)stats.attack=Math.round(stats.attack*U.power/100);
     // 单件详情展示该件的精通贡献。整套结算在 gearStats 中汇总后再取整。
     if (job && p.armor) {
         const bonus = masteryBonus(masteryBase(p, stats, job), full ? 4 : 1);
@@ -210,7 +251,7 @@ export function gearStats(s: GearState, job = '') {
     const stats = blank(),
         counts = [0, 0, 0];
     for (const p of s.items) {
-        if (s.worn[p.slot] !== p.id) continue;
+        if (s.worn[p.slot] !== p.id||disabled(p)) continue;
         counts[p.set]++;
         const part = pieceStats(p);
         if (p.armor) {
@@ -232,6 +273,21 @@ export function addSetStats(stats: Stats, counts: number[]) {
     }
     return stats;
 }
+export function protectedGear(s: GearState, id: number) {
+    return s.swaps?.find(pair => pair.old === id);
+}
+
+// 只在背包、穿戴发生改变时调用。手动换走后再穿回来也不能沿用原换回指令。
+export function pruneSwaps(s: GearState) {
+    if (!s.swaps) return;
+    s.swaps = s.swaps.filter(pair => {
+        if (!s.items.some(p => p.id === pair.old) || s.worn[pair.slot] === pair.old) return false;
+        if (s.worn[pair.slot] !== pair.current) pair.current = 0;
+        return true;
+    });
+    if (!s.swaps.length) delete s.swaps;
+}
+
 export function reserveSword(s: GearState) {
     if (s.next !== 1 && !s.starterPending) return;
     if (s.next === 1) s.next++;
@@ -291,6 +347,13 @@ export function awardGear(
     s.items.push(p);
     return pieceName(p);
 }
+// 预览依赖全身穿戴，其他槽位变化也会改变换装后的速度。金币变化不影响确认。
+export function gearPreview(s: GearState, id: number) {
+    const p = s.items.find(p=>p.id===id);
+    return p ? JSON.stringify([p, s.worn, s.items.filter(q=>s.worn[q.slot]===q.id)],stableItem) : '';
+}
+export const wearContext = (job: string, level: number, steps=0) => job + '/' + level + '/' + steps;
+
 export function comparePiece(s: GearState, p: Piece, job = '') {
     const before = gearStats(s, job);
     const worn = s.worn.slice();
@@ -299,6 +362,7 @@ export function comparePiece(s: GearState, p: Piece, job = '') {
         ? s.items
         : [...s.items, p];
     const after = gearStats({ ...s, worn, items }, job);
+    const { loss } = weigh(s, p, job);
     return (
         C.affixes
             .filter((k) => before[k] !== after[k])
@@ -307,7 +371,7 @@ export function comparePiece(s: GearState, p: Piece, job = '') {
                 return C.labels[k] + ' ' + (diff > 0 ? '+' : '') + diff;
             })
             .join(' · ') || '属性不变'
-    );
+    ) + (loss ? '　移速 ' + (loss > 0 ? '-' : '+') + Math.abs(loss) + '%' : '');
 }
 export function quote(p: Piece, action: Action) {
     const cost =
@@ -324,7 +388,7 @@ export function quote(p: Piece, action: Action) {
             : action === 'enchant'
               ? 3
               : 0;
-    const odds = p.fail >= C.pity ? 10000 : (C.enhanceOdds[p.plus] ?? 0);
+    const odds = C.enhanceOdds[p.plus] ?? 0;
     return { cost, stones, odds };
 }
 export function transact(
@@ -341,8 +405,10 @@ export function transact(
     if (!valid(level) || level < C.unlock[action]) return reject('等级不足');
     const p = s.items.find((i) => i.id === id);
     if (!p) return reject('装备不存在');
+    if(disabled(p)&&action!=='lock'&&!(action==='toggle'&&s.worn[0]===p.id))return reject('装备停用，请先重铸');
     const worn = s.worn[p.slot] === id;
     const source = s.items.find((i) => i.id === s.worn[p.slot]);
+    if(action==='inherit'&&source&&disabled(source))return reject('请先重铸原件');
     const { cost, stones, odds } = quote(p, action);
     if (s.gold < cost || s.stones < stones) return reject('金币或强化石不足');
     let message = '已更新';
@@ -363,7 +429,7 @@ export function transact(
                 p.fail = 0;
                 message = '强化成功';
             } else {
-                p.fail++;
+                p.fail = 0;
                 message = '强化未成功，装备保留';
             }
             break;
@@ -378,6 +444,7 @@ export function transact(
                 return reject('仅可继承到无强化及附魔的装备');
             p.plus = source.plus;
             p.fail = source.fail;
+            if(source.recover){p.recover=true;delete source.recover;}
             p.enchant = source.enchant;
             source.plus = source.fail = 0;
             source.enchant = null;
@@ -418,6 +485,7 @@ export function transact(
         default:
             return reject('操作无效');
     }
+    if (action === 'toggle' || action === 'salvage') pruneSwaps(s);
     s.gold -= cost;
     s.stones -= stones;
     s.revision++;
@@ -431,11 +499,12 @@ export function salvagePreview(s: GearState) {
     return s.items.filter(
         (p) =>
             p.id !== 1 &&
+            !protectedGear(s, p.id) &&
             p.quality < 2 &&
-            !p.locked &&
+            !p.locked && !disabled(p) &&
             !s.worn.includes(p.id) &&
             !p.plus &&
-            !p.fail &&
+            !p.fail && !p.polished &&
             !p.enchant,
     );
 }

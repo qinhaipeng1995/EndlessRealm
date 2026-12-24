@@ -1,13 +1,24 @@
 import assert from 'node:assert/strict'
 import {readFileSync,writeFileSync} from 'node:fs'
 import {allParts,resolve} from './slots.mjs'
-const polish=process.argv.includes('--polish')
-const dir=polish?'build/dev16/JV01/polish/':'build/dev16/JV01/outfits/'
+const refine=process.argv.includes('--refine')
+const polish=refine||process.argv.includes('--polish')
+const dir=refine?'build/dev16/JV01-C2/':polish?'build/dev16/JV01/polish/':'build/dev16/JV01/outfits/'
 const suits=['wind','star','jade']
 const info=JSON.parse(readFileSync(dir+'assets.json'))
 const summary={}
 if(polish){
     for(const key of ['original',...suits]){
+        if(refine){
+            const rows=JSON.parse(readFileSync(dir+key+'/sample.json'))
+            assert.equal(rows.length,49)
+            for(const row of rows){
+                for(const field of ['trousers','boot','hand','ribbons','hair'])assert.equal(row[field],0,key+' '+field+' '+row.frame)
+                assert(row.ground>=-.0001,key+' below ground')
+                if(row.frame<=51||row.frame>=55&&(row.frame-55)%9<=5)assert(Math.abs(row.ground)<.0001)
+            }
+            continue
+        }
         const {summary:motion,records}=JSON.parse(readFileSync(dir+key+'/stride.json'))
         assert.equal(records.length,25)
         assert.equal(motion.air,6)

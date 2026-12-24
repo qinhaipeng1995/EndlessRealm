@@ -89,3 +89,25 @@
         animation: none;
     }
 }
+
+#pickup[data-summary] {
+    left: 16%;
+    width: 68%;
+    min-height: 10cqw;
+    border-color: #ffedb0;
+    pointer-events: none;
+}
+#pickup[data-summary] img { background: none; width: 8cqw; height: 8cqw }
+#pickup[data-summary] small { display: none }
+#pickup[data-summary] strong { color: white }
+#pickup[data-summary] em { color: #ffe089; font-size: 3.6cqw }
+#pickup.swap-pick:not([data-summary]) { width: 87%; left: 6.5%; min-height: 18cqw }
+#pickup.swap-pick:not([data-summary]) em {
+    color: #673c16;
+    font-size: 3.7cqw;
+    border-radius: 3cqw;
+    padding: 3cqw;
+    background: linear-gradient(#fff5b7,#ffc865);
+    box-shadow: 0 .8cqw #ad732f;
+    text-shadow: none;
+}

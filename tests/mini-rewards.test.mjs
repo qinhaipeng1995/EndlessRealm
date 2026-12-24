@@ -1,10 +1,10 @@
+import {legacyDrop} from './fbFixtures.mjs';
 import { WorldMap } from '../client/mini/map.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Battle } from '../shared/battle.ts';
 import { Rewards } from '../client/mini/rewards.ts';
 import { Tones } from '../client/mini/tones.ts';
-import { spawnDrops } from '../shared/drops.ts';
 import { createGear } from '../shared/equipment.ts';
 import { makeTone } from '../tools/mini-tones.mjs';
 
@@ -19,6 +19,7 @@ function setup() {
     b.started = true;
     b.level = 12;
     b.inventory = createGear(true, true);
+    b.inventory.auto = { version: 2, wear: 0, salvage: 0 }; // 手动模式的未读列表
     const r = new Rewards(
         { play: (name) => played.push(name), stop() {} },
         'wx',
@@ -28,7 +29,7 @@ function setup() {
     return { b, r, played };
 }
 function pick(b, n) {
-    spawnDrops(
+    legacyDrop(
         b.drops,
         b.inventory,
         b.level,
@@ -160,7 +161,7 @@ test('六种音效分别为可复现、无削波的单声道 PCM', () => {
 test('地图仅轮换本人可见且已探索的装备，锁定前重验丢失的落点', () => {
     const { b } = setup();
     const p = b.player;
-    spawnDrops(
+    legacyDrop(
         b.drops,
         b.inventory,
         b.level,
@@ -170,7 +171,7 @@ test('地图仅轮换本人可见且已探索的装备，锁定前重验丢失�
         0,
         () => 0.9999,
     );
-    spawnDrops(
+    legacyDrop(
         b.drops,
         b.inventory,
         b.level,
@@ -180,7 +181,7 @@ test('地图仅轮换本人可见且已探索的装备，锁定前重验丢失�
         0,
         () => 0.9985,
     );
-    spawnDrops(
+    legacyDrop(
         b.drops,
         b.inventory,
         b.level,
@@ -193,11 +194,11 @@ test('地图仅轮换本人可见且已探索的装备，锁定前重验丢失�
     const map = new WorldMap(b);
     map.start(182, 382, b);
     assert.deepEqual(map.start(267, 632, b), {
-        target: { x: p.x - 100, y: p.y },
+        target: { x: p.x - 100, y: p.y, dropId: 2, pieceId: 3 },
     });
     map.start(182, 382, b);
     assert.deepEqual(map.start(267, 632, b), {
-        target: { x: p.x + 90, y: p.y },
+        target: { x: p.x + 90, y: p.y, dropId: 3, pieceId: 4 },
     });
     b.drops.cells = {};
     assert.equal(map.start(267, 632, b), undefined);

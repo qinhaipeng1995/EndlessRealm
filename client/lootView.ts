@@ -1,6 +1,7 @@
 import { gearIcon } from './gearPanel.ts';
 import type { Battle } from '../shared/battle.ts';
-import { nearbyDrops, type Drop } from '../shared/drops.ts';
+import { nearbyDrops, dropTime, type Drop } from '../shared/drops.ts';
+import { timeBadge } from './dropTime.ts';
 import { comparePiece, pieceName, jobName } from '../shared/equipment.ts';
 import { GEAR } from '../configs/equipment.ts';
 
@@ -321,7 +322,8 @@ export function drawLoot(g: CanvasRenderingContext2D, game: Battle) {
         const cell = Math.floor(d.x / 28) + Math.floor(d.y / 28) * 100;
         if (d.piece) {
             const dist = distance(d, player);
-            if (dist < nearDist) {
+            if (dist < 145 ** 2 && (!nearest || (d.boss && !nearest.boss) ||
+                (!!d.boss === !!nearest.boss && dist < nearDist))) {
                 nearest = d;
                 nearDist = dist;
             }
@@ -434,6 +436,18 @@ export function drawLoot(g: CanvasRenderingContext2D, game: Battle) {
         for (const item of visible)
             avoid.push({ x: item.x, y: item.y - 19, w: 38, h: 46 });
         if (nearest) {
+            const ms = dropTime(game.drops, nearest);
+            if (ms <= GEAR.ground.warningMs) {
+                const x = Math.max(left + 40, Math.min(right - 40, nearest.x));
+                const y = nearest.y - 68;
+                const badge = { x, y, w: 70, h: 24 };
+                if (avoid.some(a => overlap(a, badge))) {
+                    badge.x = player.x + (x < player.x ? -118 : 118);
+                    badge.y = player.y + 58;
+                }
+                avoid.push(badge);
+                timeBadge(g, ms, badge.x, badge.y);
+            }
             const i = visible.indexOf(nearest);
             if (i > 0) {
                 visible.splice(i, 1);

@@ -73,14 +73,13 @@ test('晨曦谷干地两端各有水源，斜河对齐桥面与碰撞折点', ()
         assert.equal(x, riverX(seed, 0, y));
         assert.ok(Math.abs(x + slope * h - riverX(seed, 0, y + h)) < 1e-7);
     }
-    assert.equal(bridges.length, 2);
-    assert.equal(bridges[1].angle, Math.atan(bridgeSlope(0, 0)));
-    assert.equal(bridges[1].x, riverX(seed, 0, bridgeY(0, 0)));
+    // 桥面单独绘制在晨曦底图之上，水层不再包含旧窄桥。
+    assert.equal(bridges.length, 0);
 });
 
 test('负坐标长屏覆盖和分片稳定，每条河身最多 51 次绘制，无剪切接口也可显示', () => {
     const y = -2599;
-    const x = riverX(seed, -1, y);
+    const x = riverX(seed, -2, y);
     for (const shear of [true, false]) {
         const { strips } = trace(x, y, shear);
         if (shear) assert.ok(strips.length <= 51);

@@ -1,6 +1,6 @@
 import { GEAR } from '../configs/equipment.ts';
 import type { Battle } from './battle.ts';
-import { bagSize, createGear, restoreGear, type Piece } from './equipment.ts';
+import { bagSize, createGear, pruneSwaps, restoreGear, type Piece } from './equipment.ts';
 
 export const VAULT_CAPACITY = GEAR.capacity;
 export type Vault = { revision: number; items: Piece[] };
@@ -145,6 +145,7 @@ export function applyVault(b: Battle, v: Vault, cmd: unknown): string {
         s.next = id + 1;
     }
     source.splice(index, 1);
+    if (deposit) pruneSwaps(s);
     s.revision++;
     v.revision++;
     b.checkpoint++;

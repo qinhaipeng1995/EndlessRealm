@@ -46,7 +46,7 @@ test('首领掉落按装备编号居中，仅列出本人已探索区及附近�
     assert.equal(map.focusBoss(b, 5), true);
     const { x, y } = centerOf(-8, 1);
     assert.deepEqual(map.project({ x, y }), { x: 195, y: 238 });
-    assert.deepEqual(map.start(267, 632, b), { target: { x, y } });
+    assert.deepEqual(map.start(267, 632, b), { target: { x, y, dropId: 1, pieceId: 5 } });
     const labels = [];
     const pen = new Proxy(
         {
@@ -71,7 +71,7 @@ test('点击地图皇冠可选择装备，实际拾取后不能再导航到该�
     map.start(x, y - 21, b);
     map.end(x, y - 21, b);
     assert.equal(map.selectedDrop.piece.id, 9);
-    assert.deepEqual(map.start(267, 632, b), { target: pos });
+    assert.deepEqual(map.start(267, 632, b), { target: { ...pos, dropId: 5, pieceId: 9 } });
     tickDrops(b.drops, b.inventory, pos, 50);
     assert.equal(map.focusBoss(b, 9), false);
     assert.ok(map.focusBoss(b, 5));

@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { Battle } from '../shared/battle.ts';
 import * as V from '../shared/skillValues.ts';
 function place(b, ...angles) {
+    // 保持所有方向的靶子都在安全圈外。
+    b.player.y += 48;
     b.enemies = angles.map((angle, i) => ({
         ...b.enemies[0],
         kind: 'jelly',

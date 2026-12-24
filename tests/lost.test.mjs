@@ -97,7 +97,8 @@ test('兼容旧档，拒绝装备跨背包、地面、宝箱复制和无效位�
     assert.equal(l.chests.length, 0);
     recover(l, s, far);
     supply(s, 10);
-    spawnDrops(d, s, 10, true, 0, 0, 1);
+    // 本用例需要一件落地成品。随机到神器及以上会转为装备胚，无法构造重复编号。
+    spawnDrops(d, s, 10, true, 0, 0, 1, () => 0);
     onDeath(l, s, origin);
     const c = l.chests[0];
     c.items.push(s.items[2]);

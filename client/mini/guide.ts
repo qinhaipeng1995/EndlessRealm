@@ -1,5 +1,7 @@
+import {routeArrow} from './adventureMap.ts';
 import type { Battle } from '../../shared/battle.ts';
 import { CAMPS } from '../../configs/camps.ts';
+import { campArt } from '../campArt.ts';
 import { RUINS } from '../../configs/ruins.ts';
 import {
     campAt,
@@ -164,7 +166,7 @@ export function drawSites(
     b: Battle,
     images: Record<string, HTMLImageElement>,
 ) {
-    if (!b.started || (!campVisible(b) && b.level < RUINS.unlock)) return;
+    if (!campVisible(b) && b.level < RUINS.unlock) return;
     const v = guide(b),
         p = b.player,
         w = b.world,
@@ -178,26 +180,15 @@ export function drawSites(
         for (const c of v.camps) {
             if (Math.abs(c.x - p.x) > 295 || Math.abs(c.y - p.y) > 630)
                 continue;
-            const close = dist(c, p) <= CAMPS.radius;
-            circle(
-                g,
-                c,
-                CAMPS.radius,
-                'rgba(53,214,171,.11)',
-                close ? '#94fff0' : 'rgba(227,255,224,.65)',
-            );
+            const close = campArt(g,b,c,images.camp,c.shift,images.flora);
             const x = c.x + c.shift;
-            tile(g, images.camp, 2, 0, x, c.y, c.shift ? 76 : 95);
-            if (c.shift) {
-                tile(g, images.camp, 2, 1, x, c.y + 28, 39);
-            } else {
-                tile(g, images.camp, 2, 1, c.x + 58, c.y + 8, 48);
-                if (!w.completed?.[c.key])
-                    tile(g, images.camp, 2, 2, c.x - 42, c.y + 8, 36);
-                tile(g, images.camp, 2, 3, c.x - 18, c.y + 14, 39);
+            if (!quiet && !close && Math.abs(x - p.x) < 149) {
+                const top = c.y - p.y + 122;
+                // 避开左上地图、导航和背包，保留营地本身的落点。
+                const underMap = top < 193 && x - p.x < -40;
+                if (top > 131 && !(underMap && (b.warning || b.world.waypoint)))
+                    badge(g, c.name, underMap ? p.x - 32 : x, c.y - 223);
             }
-            if (!quiet && !close && Math.abs(x - p.x) < 149)
-                badge(g, c.name, x, c.y - 93);
         }
     const q = patrolInfo(w);
     if (q && !q.done && dist(q.target, p) < 775) {
@@ -287,7 +278,7 @@ export function drawGuide(g: Pen, b: Battle) {
     g.save();
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    if (title && !b.warning) badge(g, title, 121, 98);
+    if (title && !b.warning) badge(g, title, 213, 172);
     // 在星印附近保留交互标记，避免导航箭头盖住星印。
     const atRuin =
         target &&
@@ -312,25 +303,7 @@ export function drawGuide(g: Pen, b: Battle) {
         }
         const a = Math.atan2(v.next.y - p.y, v.next.x - p.x),
             d = dist(p, target);
-        const r = Math.max(80, Math.min(d, 126));
-        g.translate(195 + Math.cos(a) * r, 345 + Math.sin(a) * r);
-        g.beginPath();
-        g.arc(0, 0, 15, 0, 7);
-        g.fillStyle = INK;
-        g.fill();
-        g.strokeStyle = '#aafff5';
-        g.lineWidth = 1.5;
-        g.stroke();
-        badge(g, Math.round(d / 10) + ' 米', 0, Math.sin(a) > 0 ? 30 : -30);
-        g.rotate(a);
-        g.fillStyle = GOLD;
-        g.beginPath();
-        g.moveTo(10, 0);
-        g.lineTo(-7, -8);
-        g.lineTo(-4, 0);
-        g.lineTo(-7, 8);
-        g.closePath();
-        g.fill();
+        routeArrow(g,b,a,d);
     }
     g.restore();
 }

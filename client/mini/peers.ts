@@ -1,10 +1,14 @@
+import {style} from '../skillQuality.ts';
 import { hasCape } from '../cape.ts';
+import { drawVanguard, vanguardReady } from '../vanguard.ts';
+import { drawJade } from '../jade.ts';
+import { drawCaster, casterTip, casterReady } from '../casters.ts';
 import { openingLift, peerCrest, peerOpening } from '../awakening.ts';
 import type { Peer } from '../partyView.ts';
 import { drawPeerWear } from './wear.ts';
 import { alignStep, drawStride, stride, upperFrame } from '../stride.ts';
 import { drawRunner, legFrame, runPart } from '../runner.ts';
-import { applyPeerImpact, lean, runFrame } from '../motion.ts';
+import { beginPlates, plateShift, applyPeerImpact, lean, runFrame } from '../motion.ts';
 import { anchors, drawActor, actorFrame } from './heroPose.ts';
 import { distance, type Battle } from '../../shared/battle.ts';
 import { isMage } from '../../shared/equipment.ts';
@@ -46,12 +50,12 @@ function meter(
     pill(g, x, y, w, 5, 2.5, '#103546');
     if (n > 0) pill(g, x, y, w * portion(n), 5, 2.5, color);
 }
-function attack(g: Pen, p: Peer) {
+function attack(g: Pen, p: Peer,quiet:boolean,caster:boolean) {
     const swing = p.swing;
     if (!swing || p.hp <= 0) return;
     const u = portion(swing.time / 250);
     g.save();
-    g.globalAlpha *= 0.82 * (1 - u);
+    g.globalAlpha *= style.peer(quiet) * (1 - u);
     g.lineCap = 'round';
     g.strokeStyle = tint(p);
     const end = swing.path?.[0];
@@ -60,12 +64,18 @@ function attack(g: Pen, p: Peer) {
             y = end.y - p.player.y;
         const t = Math.min(1, u * 2.4);
         g.beginPath();
-        g.moveTo(x * Math.max(0, t - 0.4), y * Math.max(0, t - 0.4));
-        g.lineTo(x * t, y * t);
+        const tip=caster?casterTip(p.job,swing,p.facing,p.player.x,84,404*84/444-56):undefined;
+        const ox=tip?.x??0,oy=tip?.y??0,h=ox*x<0?42:0;
+        const start=Math.max(0,t-.53);
+        const px=ox+(x-ox)*t,py=oy+(y-oy)*t-4*h*t*(1-t);
+        g.moveTo(ox+(x-ox)*start,oy+(y-oy)*start-4*h*start*(1-start));
+        const mid=(start+t)/2;
+        if(h)g.quadraticCurveTo(ox+(x-ox)*mid,oy+(y-oy)*mid-2*h*(t+start-2*t*start),px,py);
+        else g.lineTo(px,py);
         g.lineWidth = 5;
         g.stroke();
         g.beginPath();
-        g.arc(x * t, y * t, 6, 0, TAU);
+        g.arc(px,py, 6, 0, TAU);
         g.fillStyle = '#fff8b5';
         g.fill();
         if (t === 1) {
@@ -86,13 +96,25 @@ function attack(g: Pen, p: Peer) {
     }
     g.restore();
 }
+// 先画整队星弹，再画所有人。后一个席位的弹道不再穿过前一位的脸。
+export function peerShots(g:Pen,b:Battle,peers:Peer[],images:Record<string,HTMLImageElement>,quiet:boolean) {
+    for(const p of peers) {
+        if(p.swing?.kind!=='star' || p.hp<=0 || Math.abs(p.player.x-b.player.x)>260 || Math.abs(p.player.y-b.player.y)>600)continue;
+        g.save();
+        g.translate(p.player.x,p.player.y);
+        attack(g,p,quiet,casterReady(images.mage,p.job));
+        g.restore();
+    }
+}
 export function drawPeers(
     g: Pen,
     b: Battle,
     peers: Peer[],
     images: Record<string, HTMLImageElement>,
     quiet = false,
+    shotsDrawn = false,
 ) {
+    if(!shotsDrawn)peerShots(g,b,peers,images,quiet);
     for (const p of peers) {
         const dx = p.player.x - b.player.x,
             dy = p.player.y - b.player.y;
@@ -116,7 +138,7 @@ export function drawPeers(
               );
         g.save();
         g.translate(p.player.x, p.player.y);
-        attack(g, p);
+        if(p.swing?.kind==='arc')attack(g,p,quiet,false);
         g.save();
         g.translate(0, 18);
         g.scale(1, 0.29);
@@ -129,10 +151,12 @@ export function drawPeers(
         g.stroke();
         g.restore();
         g.save();
-        g.scale(p.facing < 0 ? -1 : 1, 1);
+        const blade = images.vanguard ?? images.blade_lite;
+        const casting=casterReady(images.mage,p.job) && p.swing && p.swing.time<105;
+        g.scale(casting ? p.swing!.castFacing ?? p.facing : p.facing < 0 ? -1 : 1, 1);
         if (start) g.translate(0, -openingLift(p) * (running ? 0.35 : 1));
-        applyPeerImpact(g, p, running);
-        if (running) g.rotate(lean(!!p.ready, p.swing?.time, p.swing?.stage));
+        if (!casting) applyPeerImpact(g, p, running);
+        if (!casting && running && !vanguardReady(blade,p.job)) g.rotate(lean(!!p.ready, p.swing?.time, p.swing?.stage));
 
         if (down || Math.hypot(dx, dy) < 36) g.globalAlpha *= 0.66;
         g.translate(-42, -56);
@@ -143,7 +167,16 @@ export function drawPeers(
         const cape = hasCape(images.cloth_fit, p.look?.sets?.[2]);
         const clock = quiet || down ? undefined : b.timer;
         const body = mage ? images.mage : images.hero_moves;
-        if (running && images.run_legs) {
+        const jade = !down && (drawVanguard(g, blade, p.job, (p.look?.sets[0] ?? -1) >= 0,
+            running ? phase : -1, p.swing, !!p.ready, !!p.heavyReady, false, p.facing, quiet) ?? drawJade(g, images.jade, p.job, (p.look?.sets[0] ?? -1) >= 0,
+            running ? phase : -1, p.swing, !!p.ready, p.hurtMs, b.timer));
+        const spell=!down && mage && drawCaster(g,body,p.job,(p.look?.sets[0]??-1)>=0,
+            running?phase:-1,p.swing,!!p.ready,p.hurtMs,p.facing,p.player.x);
+        if(spell)drawPeerWear(g,p.look,spell,true,images.cloth_fit,clock,running?phase:undefined,p.job,
+            peers.length===3 && b.enemies.length>24);
+        else if (jade) {
+            drawPeerWear(g, p.look, jade, false, images.cloth_fit, clock, running ? phase : undefined, p.job);
+        } else if (running && images.run_legs) {
             const part = runPart(mage, frame, upper || 0, legFrame(phase));
             drawRunner(
                 g,
@@ -162,8 +195,7 @@ export function drawPeers(
                 mage,
                 images.cloth_fit,
                 clock,
-                phase,
-            );
+                phase, p.job);
         } else {
             const part = upper ? stride(mage, frame, upper) : undefined;
             if (running) alignStep(g, mage, frame, !!part, 444);
@@ -176,8 +208,7 @@ export function drawPeers(
                 mage,
                 images.cloth_fit,
                 clock,
-                running ? phase : undefined,
-            );
+                running ? phase : undefined, p.job);
         }
         g.restore();
         g.restore();
@@ -189,7 +220,15 @@ export function drawPeerLabels(
     b: Battle,
     peers: Peer[],
     quiet: boolean,
+    bladeParty = false,
+    lowMage = false,
 ) {
+    // 近身四人战场的左侧已有实时队伍栏，重复血条会挡住横斩、流血标记和重击数字。
+    const closeFight = bladeParty && quiet && peers.length === 3 && b.enemies.length >= 36 &&
+        (b.job === '剑士' || b.job === '血怒战士');
+    beginPlates();
+    const dense=quiet && peers.length===3 && b.isMage && b.enemies.length>24;
+    const placed:number[]=[];
     for (const p of peers) {
         const dx = p.player.x - b.player.x,
             dy = p.player.y - b.player.y;
@@ -197,10 +236,36 @@ export function drawPeerLabels(
         const down = p.hp <= 0,
             color = tint(p);
         const active = !down && !!p.awakened;
+        if ((closeFight || lowMage) && !down && !active && p.hp > p.maxHealth / 4 &&
+            Math.abs(dx) < 115 && Math.abs(dy) < 144) continue;
         // 起始站位里有一名队友在本人正下方，名牌改放脚下以避开本人。
-        const below = Math.abs(dx) < 55 && dy > 36 && dy < 100;
+        const shift = plateShift(dx, dy, -67, false, b, peers);
+        let x=dx, y=dy-67+shift;
+        if(dense && !down){
+            // 头顶和脚下都拥挤时试相邻位置，避开波次横幅、队伍栏及转职入口。
+            const blocked=(u:number,v:number)=>{
+                if(Math.abs(u)>166 || (v>-202 && v< -144) || (u< -56 && v< -75) ||
+                    (u< -30 && v< -180) ||
+                    (u>49 && b.job==='法师' && v> -104 && v< -22))return true;
+                if(Math.abs(u)<59 && v>-68 && v<33)return true;
+                for(const other of peers)if(Math.abs(u+b.player.x-other.player.x)<53 &&
+                    Math.abs(v+b.player.y-other.player.y+14)<42)return true;
+                for(let j=0;j<placed.length;j+=2)if(Math.abs(placed[j]-u)<55 && Math.abs(placed[j+1]-v)<26)return true;
+                return false;
+            };
+            if(blocked(x,y)){
+                search: for(let row=0;row<6;row++){
+                    const v=dy+(row%2?49:-67)+(row%2?1:-1)*Math.floor(row/2)*27;
+                    for(let col=0;col<5;col++){
+                        const u=Math.min(166,Math.max(-166,dx+(col%2?-1:1)*Math.ceil(col/2)*28));
+                        if(!blocked(u,v)){x=u;y=v;break search}
+                    }
+                }
+            }
+        }
+        if(dense)placed.push(x,y);
         g.save();
-        g.translate(p.player.x, p.player.y + (below ? 100 : -16));
+        g.translate(b.player.x+x, b.player.y+y+51);
         g.textAlign = 'center';
         g.textBaseline = 'middle';
         pill(g, -27, -63, 54, 24, 12, BASE);

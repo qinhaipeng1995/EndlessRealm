@@ -11,12 +11,7 @@ export type ExploreAction =
     | { target: Position }
     | { travel: string };
 
-export function canExplore(b: Battle) {
-    return (
-        b.started &&
-        (campVisible(b) || b.lost.chests.length > 0 || !!b.world.waypoint)
-    );
-}
+export function canExplore(_b: Battle) {return true;}
 
 // 面板不写入世界。仅本机试玩复制命令会修改的状态，保存成功后交回主循环。
 export function exploreAction(
@@ -31,6 +26,7 @@ export function exploreAction(
     const next = Object.assign(new Battle(), b);
     next.world = { ...b.world };
     if (command.type === 'turnIn') {
+        next.journal={...b.journal};
         next.world.completed = { ...b.world.completed };
         next.inventory = { ...b.inventory, cards: { ...b.inventory.cards } };
     }
@@ -61,7 +57,7 @@ export function exploreCommand(b: Battle, action: ExploreAction) {
             action === 'turnIn' && task
                 ? '金币 +' +
                   task.gold +
-                  ' · 强化石 +' +
+                  ' · 晶石 +' +
                   task.stones +
                   ' · ' +
                   GEAR.cards[task.card].name +

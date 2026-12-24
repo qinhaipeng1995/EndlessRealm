@@ -17,6 +17,7 @@ export async function checkRegions({
         await chooseAt(85 + (i % 3) * 110, 209 + Math.floor(i / 3) * 121);
         await chooseAt(195, 565);
         await hasLabel('地域试炼');
+        await screenshot('region_card_' + n);
         await p.evaluate(() => {
             window.labels = [];
             window.hdDrawn = {};

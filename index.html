@@ -79,6 +79,12 @@
             border-radius: 50%;
             background: #68d9d1 url(client/assets/hero.webp) 56% 30% / 245%;
         }
+        #face.vanguard, .portrait:not(.mage) {
+            background: #68d9d1 url(client/assets/vanguard.webp) 10.399% 3.004% / 1641.03%;
+        }
+        #face.rage {
+            background: #ffbd85 url(client/assets/vanguard.webp) 63.561% 16.726% / 1641.03%;
+        }
         #face.mage,
         .portrait.mage {
             background: #cdbafa url(client/assets/mage.webp) 5% 10% / 710%;
@@ -322,15 +328,36 @@
         }
     </style>
     <style>
-#slowRow{position:absolute;bottom:max(1%,env(safe-area-inset-bottom));left:2%;width:96%;display:grid;grid-template-columns:repeat(3,1fr);gap:1cqw}
-#slowRow button{touch-action:none;display:block;background:#fff9e9;color:#18444b;font:bold 3.3cqw/1.2 sans-serif;border-radius:4cqw;padding:1cqw;min-width:0;box-shadow:0 1cqw #17415266;animation:rise .14s}
-@keyframes rise{from{transform:translateY(5px)}}
-#slowRow img{width:7cqw;height:7cqw} #slowRow small,#slowRow em{display:block;font:normal 2.75cqw/1.14 sans-serif;color:#14695f}
-#slowRow .combo{background:#ffe39a}#slowBranch{position:absolute;right:3%;top:24%;background:#126963;border-radius:5cqw;padding:2cqw}
+#slowBranch{position:absolute;right:7.1%;top:42.21%;width:25.65%;height:6.22%;border-radius:5cqw;touch-action:none}
+#slowBranch span{position:absolute;inset:.25cqw 0 .25cqw 2.5cqw;background:linear-gradient(#fffad6,#ffc65b 40%,#dc8e2a 68%,#ffe8a0);border-radius:4.12cqw;pointer-events:none;box-shadow:0 .52cqw #825820,0 .89cqw 1.15cqw #10463955}
+#slowBranch span:before{content:"";position:absolute;inset:.55cqw;border-radius:3.64cqw;background:linear-gradient(165deg,#3fb49c -18%,#168374 29%,#09645b 61%,#084542);box-shadow:inset 0 .38cqw .3cqw #adffe287,inset 0 -.68cqw .2cqw #052f33a6}
+#slowBranch img{position:absolute;left:-2.75cqw;top:50%;transform:translateY(-50%);width:11.38cqw;filter:drop-shadow(0 .4cqw .24cqw #082f3477)}
+#slowBranch b{position:absolute;left:9.47cqw;top:49%;height:auto;width:auto;background:none;transform:translateY(-50%);font:bold 4.24cqw/1 "Microsoft YaHei",sans-serif;color:#fff8cc;text-shadow:0 .4cqw .18cqw #063937;white-space:nowrap}
+#slowBranch img[hidden]+b:before{content:"✦";position:absolute;right:10cqw;color:#b8ffed}
+#slowBranch span:after{content:"";position:absolute;top:48%;left:18.82cqw;width:1.7cqw;height:1.7cqw;box-sizing:border-box;transform:translateY(-50%) rotate(45deg);border-top:.53cqw solid #ffdd82;border-right:.53cqw solid #ffdd82}
+#slowBranch:active span{transform:translateY(.42cqw);filter:brightness(.91);box-shadow:0 .14cqw #6a4e17,0 0 0 .26cqw #ffec9e}
 main:has(#veil:not([hidden])) :is(#slowBranch,#slowRow){display:none}
 #awaken{bottom:22%}
+#location,#clock{left:53%;max-width:29cqw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+#location{font-size:3.5cqw;top:2.2%}
+#clock{font-size:3cqw;top:5.1%}
+#speedBar{position:absolute;left:38%;top:1.45%;width:45.5%;height:12.6cqw;border-radius:6cqw;background:linear-gradient(150deg,#265058,#153749);pointer-events:none}
+#speed{position:absolute;left:69.2%;top:1.75%;width:13.33cqw;height:11.28cqw;border:.4cqw solid #a1ead3;border-radius:5cqw;background:linear-gradient(#498381,#245c61);font-size:4.8cqw;box-shadow:inset 0 -.7cqw #0e3f4f45}
+#speed[data-rate="2"]{background:linear-gradient(#bcffee,#52e0bd);color:#0d504b;border-color:#e4fff7}
+#speed[data-rate="3"]{background:linear-gradient(#ffedac,#ffb64a);color:#67400e;border-color:#fff9d7}
+#speed[data-rate="lock"]{background:#46616e;font-size:4.2cqw}
+#speedTip{position:absolute;top:10.4%;left:53.5%;transform:translateX(-50%);font-size:3.5cqw;border-radius:6cqw;padding:2cqw 3cqw;color:#fff4cc;background:#0c3848f5;white-space:nowrap;pointer-events:none}
+#speedTip:empty,main:has(#veil:not([hidden])) #speedTip{display:none}
+#speedPicker{position:absolute;inset:0;z-index:20;background:#082c3752}
+#speedPicker canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#speedPicker button{position:absolute;top:18.04%;height:17.9%;border-radius:5cqw}
+#speedPicker button:active{background:#05453f17}
+#speedPicker button:focus-visible{outline:.7cqw solid #087c68;outline-offset:.35cqw}
+#speedPicker #cancelSpeed{top:11.11%;left:80.5%;width:12%;height:6.64%;border-radius:50%}
+#speedPicker span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap}
 </style><main>
         <canvas width="780" height="1386"></canvas>
+        <div id="speedBar"></div>
         <div id="status">
             <button id="face" aria-label="切换角色"></button>
             <div>
@@ -339,6 +366,7 @@ main:has(#veil:not([hidden])) :is(#slowBranch,#slowRow){display:none}
             </div>
         </div>
         <div id="location">晨曦谷 · 第1波</div>
+        <button id="speed" aria-label="战斗倍速" aria-expanded="false">1×</button>
         <button id="settings" aria-label="暂停与设置">⚙</button>
         <div id="stick"><div id="thumb"></div></div>
         <div id="hint">拖动摇杆移动</div>
@@ -354,6 +382,15 @@ main:has(#veil:not([hidden])) :is(#slowBranch,#slowRow){display:none}
         <button id="pickup" hidden aria-live="polite">
             <img alt="" /><span><strong></strong><small></small></span><em></em>
         </button>
+        <div id="speedTip" role="status"></div>
+        <div id="speedPicker" role="dialog" aria-modal="true" aria-label="战斗倍速" hidden>
+            <canvas id="speedBook" width="780" height="1386" aria-hidden="true"></canvas>
+            <span>战斗倍速，已暂停。怪物也会加速</span>
+            <button data-speed="1" aria-label="1 倍，普通波约 30 秒，当前速度"></button>
+            <button data-speed="2" aria-label="2 倍，普通波约 15 秒"></button>
+            <button data-speed="3" aria-label="3 倍，普通波约 10 秒"></button>
+            <button id="cancelSpeed" aria-label="关闭倍速面板"></button>
+        </div>
         <div id="veil" hidden><section></section></div>
     </main>
     <script src="client/play.js"></script>

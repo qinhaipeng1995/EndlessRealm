@@ -6,10 +6,15 @@ const CREAM = 0xfff4d2;
 const ROSE = 0xff6182;
 const GOLD = 0xffb231;
 
-function expression(p: Parts, y: number, z: number, w: number) {
+function expression(p: Parts, y: number, z: number, w: number, smile = false) {
     for (const s of [-1, 1]) {
-        p.ball(INK, s * w, y, z, 1.92, 2.84, 1.36, 0, 0, s * 0.34);
-        p.ball(0xffffff, s * w - 0.38, y + 1.06, z + 1.1, 0.78, 0.84, 0.45);
+        if (smile) {
+            p.put(new T.TorusGeometry(2.02, .68, 5, 9, Math.PI), INK,
+                s * w, y - .3, z, 1, .94, 1, 0, 0, s * .38);
+        } else {
+            p.ball(INK, s * w, y, z, 2.24, 2.9, 1.36, 0, 0, s * 0.34);
+            p.ball(0xffffff, s * w - 0.38, y + 1.06, z + 1.1, 0.78, 0.84, 0.45);
+        }
         p.ball(
             ROSE,
             s * (w + 3.1),
@@ -29,7 +34,7 @@ function expression(p: Parts, y: number, z: number, w: number) {
 
 // 叶耳向两侧展开，耳背的深绿边缘在草地和雪地上都能辨认。
 function hare(p: Parts, left: Parts, right: Parts) {
-    const leaf = 0x079356;
+    const leaf = 0x308622;
     const lime = 0xa6e736;
     p.ball(leaf, 0, 15, 0, 15.6, 13.7, 13.6, 0, 0, 0, 16);
     p.ball(CREAM, 0, 15, 5, 13.9, 11.6, 10.2, 0, 0, 0, 16);
@@ -38,12 +43,12 @@ function hare(p: Parts, left: Parts, right: Parts) {
     for (const s of [-1, 1]) {
         const paw = s < 0 ? left : right;
         const angle = -s * 0.72;
-        p.ball(leaf, 13 * s, 30, -2, 6.3, 13.2, 4.3, angle);
+        p.ball(leaf, 13 * s, 30, -2, 6.7, 13.6, 4.3, angle);
         p.ball(lime, 13 * s, 30, 0, 5.12, 11.38, 3.1, angle);
         p.ball(0xffef8c, 13 * s, 30, 2.56, 1.28, 9, 0.8, angle);
         p.ball(lime, 5 * s, 25, 8, 3.5, 7.7, 1.78, s * 1.2, -0.43);
         paw.ball(leaf, s * 12, 8, 6, 4.1, 5.5, 3.9, -s * 0.27);
-        paw.ball(lime, s * 7, 3.7, 4.7, 5.4, 3.68, 6.8);
+        paw.ball(CREAM, s * 7, 3.7, 4.7, 5.4, 3.68, 6.8);
         paw.ball(CREAM, s * 7, 4, 9.2, 3.6, 2.5, 2.6);
     }
     for (let i = 0; i < 5; i++) {
@@ -94,7 +99,7 @@ function lantern(p: Parts, left: Parts, right: Parts) {
     }
     p.ball(0x9983ff, 0, 14, 13, 12.3, 10.4, 10.6, 0, 0, 0, 16);
     p.ball(0xc9c0ff, -3.6, 21, 19.9, 2.8, 1.22, 1.4, 0.36, -0.4);
-    expression(p, 15.4, 22.8, 4.8);
+    expression(p, 15.4, 22.8, 4.8, true);
     for (const s of [-1, 1]) {
         const paw = s < 0 ? left : right;
         paw.ball(0x7651b7, s * 13, 5, 7, 5.7, 4.8, 7.6, s * 0.4);
@@ -102,12 +107,17 @@ function lantern(p: Parts, left: Parts, right: Parts) {
         paw.ball(0x7651b7, -s * 11, 5, -14, 5, 5, 6.6);
     }
     // 六角灯罩后移，避免遮住小龟的脸。
-    p.put(new T.CylinderGeometry(7, 8, 3, 8), GOLD, 0, 25, -6, 1, 1, 1);
-    p.ball(mint, 0, 31, -6, 6.1, 6.7, 6.1);
-    p.ball(0xfffec7, 0, 32, -0.5, 2.4, 3.6, 1.4);
-    for (const s of [-1, 1]) p.ball(plum, s * 5.2, 31, -3, 1, 6.6, 1);
-    p.put(new T.CylinderGeometry(3.6, 8, 3.6, 8), plum, 0, 37, -6, 1, 1, 1);
-    p.ball(GOLD, 0, 39, -6, 2.4, 2.6, 2.4);
+    p.put(new T.CylinderGeometry(7.5, 8, 2.6, 6), GOLD, 0, 25, -6, 1, 1, 1);
+    p.put(new T.CylinderGeometry(6.5, 6.5, 9.8, 6), mint, 0, 31, -6, 1, 1, 1);
+    for (let i = 0; i < 6; i++) {
+        const a = i * Math.PI / 3;
+        p.put(new T.CylinderGeometry(.7, .7, 10, 5), plum,
+            6.5*Math.sin(a), 31, 6.5*Math.cos(a)-6, 1, 1, 1);
+    }
+    for (const s of [-1,1]) p.put(new T.OctahedronGeometry(1), 0xfffec7, s*3,31,-.86,1.9,2.7,.9);
+    p.put(new T.CylinderGeometry(8, 8.8, 1.4, 6), GOLD, 0, 36, -6, 1, 1, 1);
+    p.put(new T.CylinderGeometry(3.2, 9.6, 3.8, 6), plum, 0, 38, -6, 1, 1, 1);
+    p.ball(GOLD, 0, 40, -6, 2.4, 2.6, 2.4);
 }
 
 function frost(p: Parts, left: Parts, right: Parts) {
@@ -116,6 +126,7 @@ function frost(p: Parts, left: Parts, right: Parts) {
     p.ball(blue, 0, 17, 0, 13.8, 13.7, 12.5, 0, 0, 0, 16);
     p.ball(0xb3faff, 0, 16, 5.2, 12.46, 10.86, 9.6, 0, 0, 0, 16);
     expression(p, 17, 13.98, 4.8);
+    for (const s of [-1,1]) p.ball(0x183584, s*4.9, 19.6, 13.8, 2.6, .67, .76, s*.36);
     p.put(new T.OctahedronGeometry(1), ice, 0, 3, 0, 5.1, 6, 5.1);
     for (const s of [-1, 1]) {
         const wing = s < 0 ? left : right;
@@ -173,7 +184,8 @@ function frost(p: Parts, left: Parts, right: Parts) {
         );
     }
     p.put(new T.OctahedronGeometry(1), blue, 0, 25, 11, 3.6, 4.67, 2.2);
-    p.put(new T.OctahedronGeometry(1), ice, 0, 25, 12.4, 2.25, 3.27, 1.74);
+    for (let i = 0; i < 3; i++)
+        p.ball(0xd4ffff, 0, 25, 13.15, .72, 3.6, .77, i * Math.PI / 3);
 }
 
 export function wildParts(

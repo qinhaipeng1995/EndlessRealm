@@ -1,3 +1,5 @@
+import {blockedLine} from './boundaries.ts';
+import type {WorldState} from './world.ts';
 import type { Enemy } from './waves.ts';
 import { RANGED as R } from '../configs/ranged.ts';
 
@@ -21,11 +23,12 @@ export function release(shots: Missile[], e: Enemy, angle: number, damage: numbe
 }
 
 // 检查整段轨迹，选沿射线最先相交的玩家。同一步沿用战区最大伤害规则。
-export function fly(shots: Missile[], players: Point[], ms: number, damage: number[], sources?: Enemy[]) {
+export function fly(shots: Missile[], players: Point[], ms: number, damage: number[], sources?: Enemy[],world?:WorldState,rings:readonly Point[]=[]) {
     for (let i = shots.length - 1; i >= 0; --i) {
         const b = shots[i];
         const dt = Math.min(ms, b.left) / 1000;
         const dx = b.vx * dt, dy = b.vy * dt, len = dx * dx + dy * dy;
+        if(world&&blockedLine(world,b,{x:b.x+dx,y:b.y+dy},rings)){shots.splice(i,1);continue;}
         let first = Infinity, index = -1;
         for (let j = 0; j < players.length; j++) {
             const x = players[j].x - b.x, y = players[j].y - b.y;

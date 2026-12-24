@@ -20,8 +20,7 @@ export function capture(b: Front): Front {
 }
 export function attach(b: Battle, key: string, state: Front) {
     if (b.front && b.front !== key) {
-        if (b.pending && !state.enemies.some((e) => e.id === b.pending?.id))
-            b.clearCast();
+        b.clearCast();
         b.checkpoint++;
     }
     b.front = key;
@@ -72,128 +71,47 @@ function upgrade(key: string, state: Front, members: Battle[]) {
         if (b.front === key && b.pending) b.pending.id += zone;
     for (const e of state.enemies) e.id += zone;
 }
-// 交接先摘除后插入，同一实体只属于一个时钟。
-function follow(from: Front, to: Front, group: Battle[], stay: Battle[] = []) {
-    for (let i = from.enemies.length - 1; i >= 0; i--) {
-        const e = from.enemies[i];
-        const close = (b: Battle) =>
-            visible(b.player, e, 94) ||
-            (!!e.warning && visible(b.player, e.warning, 150));
-        if (e.boss || !group.some(close) || stay.some(close)) continue;
-        from.enemies.splice(i, 1);
-        delete e.cuts;delete e.wounds;delete e.swing;
-        to.enemies.push(e);
-    }
-}
-function neighbors(b: Battle) {
-    const keys = new Set<string>();
-    for (const x of [-FRONT_SIZE, 0, FRONT_SIZE])
-        for (const y of [-FRONT_SIZE, 0, FRONT_SIZE])
-            keys.add(frontKey({ x: b.player.x + x, y: b.player.y + y }));
-    return keys;
-}
-function prepare(b: Battle, states: Fronts, live: Battle[]) {
-    const p = b.player;
-    for (const [x, y] of [
-        [220, 0],
-        [-220, 0],
-        [0, 220],
-        [0, -220],
-    ]) {
-        const key = frontKey({ x: p.x + x, y: p.y + y });
-        if (key !== b.front && key !== frontKey(p) && !states[key])
-            states[key] = freshFront(b, key, [b], live);
-    }
+// 休眠区的时钟不再前进，清除旧落点，个人毒层由玩家自己的时钟继续衰减。
+function sleepField(s:Front){
+    delete s.waves.pools;
+    delete s.waves.bottleDelay;
+    for(const e of s.enemies)delete e.bottle;
 }
 export function handoff(
     states: Fronts,
     groups: Map<string, Battle[]>,
     live: Battle[],
 ) {
-    for (const [k, s] of Object.entries(states)) upgrade(k, s, live);
+    for (const [k,s] of Object.entries(states)){
+        upgrade(k,s,live);
+        if(!groups.has(k)&&(s.waves.pools||s.waves.bottleDelay))sleepField(s);
+    }
     for (const [key, g] of groups) {
-        const next = (states[key] ??= freshFront(g[0], key, g, live));
-        for (const b of g) {
-            prepare(b, states, live);
-            for (const k of neighbors(b))
-                if (k !== key && !groups.has(k) && states[k])
-                    follow(states[k], next, g);
-            if (b.front !== key && states[b.front])
-                follow(states[b.front], next, g, groups.get(b.front));
-        }
+        states[key] ??= freshFront(g[0], key, g, live);
     }
 }
 export function soloFront(b: Battle) {
     const key = frontKey(b.player);
     if (!b.front) b.front = key;
     upgrade(b.front, b, [b]);
-    const nearby = neighbors(b);
-    for (const k of nearby)
-        if (b.resting[k]) upgrade(k, b.resting[k], []);
-    if (
-        b.front === key ||
-        b.enemies.some(
-            (e) =>
-                e.boss &&
-                (visible(b.player, e, 150) ||
-                    (!!e.warning && visible(b.player, e.warning, 150))),
-        )
-    ) {
-        prepare(b, b.resting, [b]);
-        for (const k of nearby)
-            if (b.resting[k]) follow(b.resting[k], b, [b]);
-        return;
-    }
-
+    if (b.front === key) return;
+    sleepField(b);
     b.resting[b.front] = capture(b);
     const state = b.resting[key] ?? freshFront(b);
-    follow(b, state, [b]);
+
     delete b.resting[key];
     attach(b, key, state);
 }
-// 边界两侧处于协作距离内的队友视为同组。先按距离合并，再按区域合并，避免同一时钟推进两次。
-export function frontGroups(live: Battle[]) {
-    const groups = new Map<string, Battle[]>();
-    const remaining = new Set(live);
-    for (const first of live) {
-        if (!remaining.delete(first)) continue;
-        const cluster = [first];
-        for (const a of cluster)
-            for (const b of remaining) {
-                if (
-                    Math.hypot(
-                        a.player.x - b.player.x,
-                        a.player.y - b.player.y,
-                    ) > WAVES.party.radius &&
-                    (Math.abs(a.player.x - b.player.x) > 540 ||
-                        Math.abs(a.player.y - b.player.y) > 845)
-                )
-                    continue;
-                remaining.delete(b);
-                cluster.push(b);
-            }
-        const home =
-            cluster.find((b) => frontKey(b.player) === b.front) ?? first;
-        const key =
-            home.front &&
-            home.enemies.some(
-                (e) =>
-                    e.boss &&
-                    cluster.some(
-                        (b) =>
-                            visible(b.player, e, 150) ||
-                            (!!e.warning && visible(b.player, e.warning, 150)),
-                    ),
-            )
-                ? home.front
-                : frontKey(home.player);
-        const group = groups.get(key) ?? [];
-        group.push(...cluster);
-        groups.set(key, group);
-    }
+// 战区独立推进，跨界不再携带追兵和已锁定的攻击。
+export function frontGroups(live:Battle[]){
+    const groups=new Map<string,Battle[]>();
+    for(const b of live){const k=frontKey(b.player);const group=groups.get(k)??[];group.push(b);groups.set(k,group);}
     return groups;
 }
 const teams = new WeakMap<Battle, Fronts>();
+export function linkedFront(b: Battle) {
+    return teams.has(b);
+}
 export function linkFronts(b: Battle, fronts: Fronts) {
     teams.set(b, fronts);
 }
@@ -203,12 +121,14 @@ export function enemiesAt(b: Battle, p: Position) {
     return (teams.get(b) ?? b.resting)[key]?.enemies ?? [];
 }
 export function relocated(b: Battle, from: Position) {
+    b.chillMs=b.lavaMs=b.groundHit=0;b.stepFrom=undefined;b.inMud=false;b.exitAngle=undefined;delete b.world.danger;
     if (!b.front) b.front = frontKey(from);
     const team = teams.get(b);
     if (!team) {
         // 营地传送和复活直接切换快照。保存成功前不改动原战区的实体或时钟。
         const key = frontKey(b.player);
         if (key === b.front) return;
+        sleepField(b);
         b.resting[b.front] = capture(b);
         const state = b.resting[key] ?? freshFront(b);
         delete b.resting[key];

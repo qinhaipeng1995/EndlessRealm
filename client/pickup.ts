@@ -28,6 +28,21 @@ export function pickupTray(button: HTMLElement, bag: HTMLElement) {
             last = now;
             const count = String(recent.ids.size);
             if (bag.dataset.new !== count) bag.dataset.new = count;
+            if (show && b.hp && !recent.remaining && recent.stones) {
+                signature = '';
+                button.hidden = false;
+                button.dataset.quality = '0';
+                button.dataset.summary = 'true';
+                button.setAttribute('disabled', '');
+                delete button.dataset.piece;
+                icon.src = 'client/assets/icons/stone.svg';
+                title.textContent = '已分解普通装备 ×' + recent.stones;
+                detail.textContent = '';
+                action.textContent = '晶石 +' + recent.stones;
+                button.setAttribute('aria-label', title.textContent + '，' + action.textContent);
+                recent.advance(delta);
+                return true;
+            }
             if (!show || !recent.remaining || !recent.focus || !b.hp) {
                 button.hidden = true;
                 return false;
@@ -39,18 +54,27 @@ export function pickupTray(button: HTMLElement, bag: HTMLElement) {
                 const p = b.inventory.items.find(
                     (item) => item.id === recent.focus,
                 );
-                if (!p || b.inventory.worn[p.slot] === p.id) {
+                if (!p || (b.inventory.worn[p.slot] === p.id) !== recent.equipped) {
                     button.hidden = true;
                     return false;
                 }
                 signature = key;
                 const name = jobName(pieceName(p), b.job);
-                const stats = comparePiece(b.inventory, p, b.job);
+                const swap = recent.action === 'upgrade' && b.inventory.swaps?.some(pair => pair.current === p.id);
+                const stats = recent.equipped
+                    ? recent.delta + (swap ? ' · 旧装已保护' : '')
+                    : recent.delta || comparePiece(b.inventory, p, b.job);
+                delete button.dataset.summary;
+                button.removeAttribute('disabled');
                 icon.src = 'client/assets/icons/' + gearIcon(p, b.job) + '.svg';
-                title.textContent = pickupQuality(p) + ' · ' + name;
+                const tag = recent.action === 'fill' ? '已穿上 ' :
+                    recent.action === 'upgrade' ? '已换上 ' : recent.action === 'keep' ? '已留包 ' : '';
+                title.textContent = tag + pickupQuality(p) + ' · ' + name;
                 detail.textContent = stats;
                 action.textContent =
+                    recent.action === 'keep' || swap ? '对比 ›' : recent.equipped ? '查看 ›' :
                     recent.ids.size > 1 ? '查看 ' + count + ' 件 ›' : '查看 ›';
+                button.classList.toggle('swap-pick',!!swap);
                 button.style.setProperty('--shine', COLORS[p.quality]);
                 button.dataset.quality = String(p.quality);
                 button.dataset.piece = String(p.id);
@@ -60,7 +84,7 @@ export function pickupTray(button: HTMLElement, bag: HTMLElement) {
                 );
             }
             button.hidden = false;
-            recent.remaining = Math.max(0, recent.remaining - delta);
+            recent.advance(delta);
             return true;
         },
     };

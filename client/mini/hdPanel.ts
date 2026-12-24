@@ -1,3 +1,4 @@
+import { style, modes } from '../skillQuality.ts';
 import { pill, label } from './hud.ts';
 import type { Hd } from './hd.ts';
 const MODES = ['自动', '流畅', '高清', '极致'];
@@ -12,8 +13,21 @@ export function drawQuality(g: CanvasRenderingContext2D, hd: Hd) {
     } else {
         g.fillStyle = 'rgba(8,38,49,.82)';
         g.fillRect(-1000, -1000, 2390, 2693);
-        pill(g, 23, 151, 344, 390, 30, '#f6fbf7');
-        label(g, '画质设置', 195, 194, 24, ink);
+        pill(g, 23, 118, 344, 423, 30, '#f6fbf7');
+        label(g, '画质设置', 195, 153, 22, ink);
+        label(g, '特效', 70, 201, 15, ink);
+        modes.forEach((m, i) => {
+            pill(
+                g,
+                100 + i * 83,
+                180,
+                77,
+                42,
+                15,
+                style.level === i ? '#75ddbf' : '#dcefeb',
+            );
+            label(g, m, 139 + i * 83, 201, 16, ink);
+        });
         MODES.forEach((mode, i) => {
             pill(
                 g,
@@ -58,6 +72,8 @@ export function tapQuality(hd: Hd, x: number, y: number) {
     if (!hd.open) {
         if (Math.abs(x - 195) > 90 || Math.abs(y - 148) > 22) return false;
         hd.open = true;
+    } else if (Math.abs(y - 201) <= 21 && x >= 100 && x < 349) {
+        style.change(Math.floor((x - 100) / 83));
     } else if (Math.abs(y - 255) <= 23) {
         const i = Math.round((x - 78) / 78);
         if (i >= 0 && i < 4 && Math.abs(x - 78 - i * 78) <= 35)

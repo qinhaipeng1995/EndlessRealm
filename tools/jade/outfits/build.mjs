@@ -1,7 +1,8 @@
 import {build} from 'esbuild'
 import {readFileSync,writeFileSync,copyFileSync} from 'node:fs'
-const polish=process.argv.includes('--polish')
-const dir=polish?'build/dev16/JV01/polish/':'build/dev16/JV01/outfits/'
+const refine=process.argv.includes('--refine')
+const polish=refine||process.argv.includes('--polish')
+const dir=refine?'build/dev16/JV01-C2/':polish?'build/dev16/JV01/polish/':'build/dev16/JV01/outfits/'
 let html=readFileSync('tools/jade/outfits/lab.html','utf8')
 if(polish){
     html=html.replace('B01–03　独立模型验收','C01–03 R1　动态审稿')
@@ -12,8 +13,16 @@ if(polish){
         .replace('<small role="status"',`<nav id="rates"><button id="slow">半速</button><button id="phase">落脚</button><button id="push">蹬地</button><button id="flight">腾空</button></nav>
 <footer>JV01-C01 跑步 · C02 材质与轮廓 · C03 战斗减面　/　独立试样，未接入游戏</footer>
 <small role="status"`)
-    writeFileSync(dir+'original.html',html.replace('<main>','<body class="original"><main>'))
-    copyFileSync('tools/jade/polish/review.html',dir+'review.html')
+    if(refine){
+        html=html.replace('C01–03 R1','C01–03 R2').replace('新旧跑步对比','审稿总览')
+            .replace('<main>','<main data-refine>')
+            .replace('id="phase"','id="launch">起跑</button><button id="phase"')
+            .replace('上衣包含肩饰、腰扣和双飘带。','切换整套保留动作和朝向。')
+            .replace('min="1" max="73"','min="1" max="73" step="0.5"')
+            .replace('</style>','#rates button{padding:3px}#frameText{width:76px}#frame{min-width:0}</style>')
+    }
+    writeFileSync(dir+'original.html',html.replace(/<main(.*?)>/,'<body class="original"><main$1>'))
+    copyFileSync(refine?'tools/jade/refine/review.html':'tools/jade/polish/review.html',dir+'review.html')
 }
 writeFileSync(dir+'index.html',html)
 copyFileSync('client/three-license.txt',dir+'three-license.txt')

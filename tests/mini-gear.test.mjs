@@ -1,3 +1,6 @@
+import {atCamp,strengthenAtCamp} from './fbFixtures.mjs';
+import {requestService,eligible} from '../shared/services.ts';
+import {localAction} from '../client/mini/visit.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Battle } from '../shared/battle.ts';
@@ -14,7 +17,7 @@ function setup() {
     b.inventory.gold = 3600;
     b.inventory.stones = 55;
     b.inventory.cards.hp = 1;
-    return b;
+    return atCamp(b);
 }
 
 test('小游戏强化和附魔按修订号去重，低等级、材料不足均不扣款', () => {
@@ -27,10 +30,13 @@ test('小游戏强化和附魔按修订号去重，低等级、材料不足均�
         });
     const c = { id: 1, action: 'enhance', revision: 0 };
     b.level = 9;
-    assert.equal(run(c), '等级不足');
+    assert.match(run(c), /营地/);
+    const commit=cmd=>localAction(b,cmd,()=>{writes++;return true});
+    assert.match(commit(strengthenAtCamp(b)),/10 级/);
     b.level = 24;
-    assert.equal(run(c), '强化成功');
-    assert.match(run(c), /变化/);
+    const service=strengthenAtCamp(b);
+    assert.equal(commit(service), '');
+    assert.match(commit(service), /失效/);
     assert.equal(b.inventory.items[0].plus, 1);
     assert.equal(b.inventory.gold, 3550);
     assert.equal(
@@ -59,7 +65,7 @@ test('小游戏保存失败恢复物品、材料、血上限、生命与属性�
     ]) {
         for (const action of ['toggle', 'enhance', 'reroll']) {
             assert.match(
-                applyGear(b, { id: 1, action, revision: 0 }, save),
+                action==='enhance'?localAction(b,strengthenAtCamp(b),save):applyGear(b, { id: 1, action, revision: 0 }, save),
                 /失败/,
             );
             assert.equal(JSON.stringify(b), prev);
@@ -87,7 +93,8 @@ test('满包禁止卸下，允许同部位替换，锁定物和穿戴物不参�
         );
     assert.equal(run(1, 'toggle'), '背包已满');
     assert.equal(run(2, 'toggle'), '已穿戴');
-    assert.match(run(0, 'batch'), /已分解/);
+    assert.match(run(0, 'batch'), /营地/);
+    assert.equal(localAction(b,requestService(b,{verb:'dismantle',ids:eligible(b).map(p=>p.id)}),()=>true),'');
     assert.deepEqual(
         b.inventory.items.map((p) => p.id),
         [1, 2, 3],

@@ -1,9 +1,12 @@
+import { compactKeys } from './compact-keys.mjs';
 import { existsSync } from 'node:fs';
 import { gameAudio } from './game-audio.mjs';
 import { createHash } from 'node:crypto';
 import { build, transform } from 'esbuild';
 import { copyFile, readFile, mkdir, writeFile, stat } from 'node:fs/promises';
 import { MINI } from '../configs/mini.ts';
+import { compactShaders } from './compact-shaders.mjs';
+import { fitShaders } from './fit-shaders.mjs';
 
 const audioPreview = process.argv.includes('--audio-preview');
 const trial = process.argv.includes('--split');
@@ -16,6 +19,8 @@ const base = (split ? process.env.MINI_QINIU_URL : process.env.MINI_HD_URL) || '
 if (hd && base && !/^https:\/\/[a-z0-9.-]+(?:\/[a-z0-9_-]+)*\/$/i.test(base))
     throw Error('高清资源地址需使用 HTTPS 并以 / 结尾');
 const files = hd ? JSON.parse(await readFile('build/hd/cdn/manifest.json','utf8')) : {};
+if (!existsSync('build/hd/cdn/fb01.json')) await import('./pack-fb01.mjs');
+if(split)Object.assign(files,JSON.parse(await readFile('build/hd/cdn/fb01.json','utf8')));
 const small = split ? await split.prepare(files,process.argv.includes('--reuse')) : {};
 const root = publicSplit ? 'build/mini' : split ? split.ROOT : hd ? 'build/hd/mini' : audioPreview ? 'build/sfx/game' : 'build/mini';
 
@@ -36,7 +41,8 @@ const miniThree = {
         builder.onLoad(
             { filter: /[\\/]three[\\/]build[\\/]three(\.core|\.module)?\.js$/ },
             async ({ path }) => {
-                const { code } = await transform(await readFile(path, 'utf8'), {
+                const source = await readFile(path, 'utf8');
+                const { code } = await transform(path.endsWith('three.module.js') ? fitShaders(compactShaders(source)) : source, {
                     define: {
                         window: 'undefined',
                         'document.createElementNS': 'unsupportedElement',
@@ -55,6 +61,13 @@ for (const platform of ['wx', 'tt']) {
     const dir = root + '/' + platform;
     await mkdir(dir + '/assets', { recursive: true });
     if (split) await split.writePacks(dir, files);
+    if(split)for(const name of ['jade-fit.json','jade-skin.webp'])
+        await copyFile('client/assets/'+name,dir+'/packs/wardrobe/assets/'+name);
+    const adUnit=(process.env[platform==='wx'?'WX_REWARDED_AD_UNIT_ID':'TT_REWARDED_AD_UNIT_ID']||'').trim();
+    if(adUnit&&!/^[a-zA-Z0-9_-]{4,128}$/.test(adUnit))throw Error('激励视频广告位格式错误');
+    // 旧测试构建参数不再启用模拟视频。宿主能力与本端广告位必须同时具备。
+    const giftPath=(split?'packs/guide/':'')+'assets/gifts.webp';
+    await copyFile('client/assets/gifts.webp',dir+'/'+giftPath);
     const file = dir + '/game.js';
     await build({
         entryPoints: ['client/mini/start.ts'],
@@ -68,6 +81,7 @@ for (const platform of ['wx', 'tt']) {
         charset: hd ? 'utf8' : 'ascii',
         inject: ['client/mini/compat.ts'],
         define: {
+            AD_UNIT:JSON.stringify(adUnit),
             HD_PACK: hd ? JSON.stringify({base,files,music:split?.MUSIC}) : "undefined",
             AUDIO_PREVIEW: String(audioPreview),
             PARTY_URL: JSON.stringify(partyUrl),
@@ -75,6 +89,7 @@ for (const platform of ['wx', 'tt']) {
         },
         outfile: file,
     });
+    if (split) await writeFile(file, compactKeys(await readFile(file, 'utf8')));
     const manifest = {
         description: '无尽荒境 · 晨曦谷联机技术预览',
         projectname: 'endless-realm-trial',
@@ -102,14 +117,36 @@ for (const platform of ['wx', 'tt']) {
         await writeFile(dir + '/' + (split ? split.soundPath(path) : path), nativeBytes);
         size += nativeBytes.length;
     }
+    if(split) for(const name of ['courtyard','gate','friends','hazards'])await writeFile(dir+'/assets/'+name+'.webp',small[name]);
+    await copyFile('client/assets/speed_book.webp',dir+'/assets/speed_book.webp');
+    await copyFile('client/assets/blade_lite.webp',dir+'/assets/blade_lite.webp');
     if (split) await split.measure(dir);
-    else console.log(platform, '代码及资源字节数', size + (await stat(file)).size);
+    else console.log(platform, '未分包预览的常规资源字节数（不含专项纹理）', size + (await stat(file)).size);
 }
-const textures = {};
+const textures = {'assets/speed_book.webp':'data:image/webp;base64,'+(await readFile('client/assets/speed_book.webp')).toString('base64')};
+textures['assets/blade_lite.webp']='data:image/webp;base64,'+(await readFile('client/assets/blade_lite.webp')).toString('base64');
+textures[(split?'packs/guide/':'')+'assets/gifts.webp']='data:image/webp;base64,'+(await readFile('client/assets/gifts.webp')).toString('base64');
+const artSrc={'hazards.png':'fb01_c/hazards.png','friends.png':'fb01_b/friends.png','courtyard.png':'fb01_b/courtyard.png','itemsHD.webp':'fb01_b/wardrobe_items_hd.webp','gate.png':'fb01/camp_r1.png'};
+for(const [dest,source] of Object.entries(artSrc)){
+    const src=dest==='hazards.png'?'client/assets/hazards.png':'docs/art/'+source;
+    const name=dest.split('.')[0];
+    const key='assets/'+name+'.webp';
+    if(split){
+        if(small[name])textures[key]='data:image/webp;base64,'+small[name].toString('base64');
+        continue;
+    }
+    for(const p of ['wx','tt']){
+        if(name!=='itemsHD')await copyFile('build/subpackages/base/'+name+'.webp',root+'/'+p+'/'+key);
+    }
+    textures[key]='data:image/'+dest.split('.')[1]+';base64,'+(await readFile(src)).toString('base64');
+}
 // 离线预览使用内嵌资源，平台包只保留清单。
 for (const { path, group } of Object.values(files))
     textures[split ? 'packs/'+group+'/assets/'+path : '../cdn/' + path] = 'data:image/webp;base64,' +
         (await readFile('build/hd/cdn/' + path)).toString('base64');
+if(split)textures['packs/wardrobe/assets/jade-skin.webp']='data:image/webp;base64,'+
+    (await readFile('client/assets/jade-skin.webp')).toString('base64');
+const fitPreview=split?'wx.jadeFit='+await readFile('client/assets/jade-fit.json','utf8')+';\n':'';
 for (const { path, bytes } of sounds)
     textures[split ? split.soundPath(path) : path] = 'data:audio/mpeg;base64,' + bytes.toString('base64');
 for (const name of MINI.assets) {
@@ -123,11 +160,12 @@ for (const platform of ['wx', 'tt']) {
         root + '/' + platform + '/game.js',
         'utf8',
     );
+    if(!split)textures['assets/wardrobe_items.webp']=textures['assets/itemsHD.webp'];
     const preview = (await readFile('client/mini/preview.html', 'utf8'))
         .replaceAll('browser-only.', publicSplit ? 'browser-only.' : split ? 'split-preview.' : hd ? 'hd-preview.' : 'browser-only.')
         .replace('const wx={', split ? "const wx={splitPreview:true,getNetworkType:o=>o.success({networkType:'wifi'}),loadSubpackage:o=>setTimeout(o.success,20)," : hd ? "const wx={hdPreview:'../cdn/'," : 'const wx={')
         .replace('/*TEXTURES*/{}', () => JSON.stringify(textures))
-        .replace('/*GAME*/', () => source.replaceAll('</script', '<\\/script'));
+        .replace('/*GAME*/', () => fitPreview+source.replaceAll('</script', '<\\/script'));
     await writeFile(root + '/mini-' + platform + '.html', preview);
     if (platform === 'wx')
         await writeFile(root + '/晨曦谷-触控试玩.html', preview);

@@ -11,14 +11,26 @@ const browser = await chromium.launch({ channel: 'msedge', headless: true });
 try {
     const page = await browser.newPage();
     for (const name of MINI.assets) {
+        if (name === 'bosses' || name === 'boss_states') continue; // tools/bake-jv06.mjs
         if (
-            ['gear', 'ruin', 'land', 'spring', 'chests', 'headwater'].includes(
+            // 地域双档由 tools/bake-jv05.mjs 分别从原稿生成。
+            ['gear', 'ruin', 'land', 'spring', 'chests', 'headwater', 'region_forms'].includes(
                 name,
             )
         )
             continue;
         if (process.argv.length > 2 && !process.argv.slice(2).includes(name))
             continue;
+        // JV04 画幅和分格已更新。直接复用同批次两档图，避免按旧三格裁剪。
+        if (['creatures','creature_states','ranged','jelly_faces'].includes(name)) {
+            if (hd) {
+                const spec = JSON.parse(await readFile('build/hd/cdn/manifest.json','utf8'))[name];
+                const src = spec?.path ? 'build/hd/cdn/' + spec.path : 'client/assets/' + name + '.webp';
+                await writeFile(dir + name + '.webp',await readFile(src));
+            }
+            console.log(name, '由 tools/pack-jv04.mjs 单独打包');
+            continue;
+        }
         const stateSheet = name.endsWith('_states');
         const input = await readFile(
             stateSheet
@@ -38,8 +50,6 @@ try {
                     mage: 1024,
                     creatures: 576,
                     creature_states: 576,
-                    bosses: 640,
-                    boss_states: 576,
                     bridge: 320,
                     turf: 512,
                     camp: 512,
@@ -72,22 +82,11 @@ try {
                     g.scale(factor, factor);
                     g.imageSmoothingQuality = 'high';
                 }
-                if (name === 'creature_states' || name === 'boss_states') {
-                    const boss = name === 'boss_states';
-                    if (
-                        boss
-                            ? img.width !== 1254 || img.height !== 1254
-                            : img.width !== 1086 || img.height !== 1448
-                    )
+                if (name === 'creature_states') {
+                    if (img.width !== 1086 || img.height !== 1448)
                         throw Error('怪物图集尺寸不符');
                     // 各行手工留出透明隔离带，保留原图宽高比。
-                    const rows = boss
-                        ? [
-                              [0, 411, 417, 826],
-                              [416, 811, 417, 828],
-                              [816, 1254, 417, 824],
-                          ]
-                        : [
+                    const rows = [
                               [0, 356, 347, 706],
                               [358, 719, 347, 710],
                               [726, 1072, 352, 722],

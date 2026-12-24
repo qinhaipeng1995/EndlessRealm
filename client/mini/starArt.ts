@@ -1,6 +1,8 @@
 import type { Battle, Effect } from '../../shared/battle.ts';
 import { RULES } from '../../configs/battle.ts';
+import { star as comet } from '../skillGrowth.ts';
 import { WIZARD } from '../wearPoses.ts';
+import { casterTip } from '../casters.ts';
 
 type Pen = CanvasRenderingContext2D;
 const VERTICES = Array.from({ length: 10 }, (_, i) => {
@@ -66,28 +68,32 @@ export function drawStarShot(
     f: Effect,
     u: number,
     quiet: boolean,
+    staff?: Battle['player'],
+    caster = false,
 ) {
     const point = f.path?.[0];
     if (!point) return;
     const main = f.kind === 'star';
     const rain = !main && b.job === '元素术士';
     const evolved = main && (f.rank ?? b.ranks[2]) >= RULES.evolution;
-    const color = main
-        ? evolved
-            ? '#aa59ff'
-            : '#14bcfc'
-        : rain
-          ? '#9a6cff'
-          : '#ff9639';
+    if(main && caster) {
+        staff=casterTip(b.job,f,b.facing,b.player.x);
+        // 施法时仍可走动。尾迹刚离杖时跟随持杖手，脱离后按出手位置与锁定目标插值。
+        if(staff && f.time<105) {
+            const follow=Math.min(1,(105-f.time)/50);
+            staff.x+=(b.player.x-f.x)*follow;
+            staff.y+=(b.player.y-f.y)*follow;
+        }
+    }
+    const color = main ? caster && b.job==='元素术士'?'#ff843b':evolved ? '#ab6aff' :
+        caster && b.job==='法师'?'#578bff':'#aa72ef' : rain ? '#9a6cff' : '#ff9639';
     const tip = WIZARD[6];
-    const x0 = main
-        ? (tip[2] / 444 - 0.5) * 106 * (f.castFacing ?? b.facing)
-        : 0;
-    const y0 = main ? (tip[3] / 444 - 0.91) * 106 + 28 - 8 : 0;
+    const x0 = main ? (staff?.x ?? (tip[2] / 444 - .5) * 106 * (f.castFacing ?? b.facing)) : 0;
+    const y0 = main ? (staff?.y ?? (tip[3] / 444 - .91) * 106 + 20) : 0;
     const dx = point.x - f.x - x0,
         dy = point.y - f.y - y0;
     const t = Math.min(1, f.time / 105);
-    const bend = main && x0 * (point.x - f.x) < 0 ? 48 : 0;
+    const bend = !main ? 0 : x0 * (point.x - f.x) < 0 ? 48 : Math.min(18, Math.abs(dx) * .14);
     const x = x0 + dx * t,
         y = y0 + dy * t - 4 * bend * t * (1 - t);
     const tail = Math.min(1, Math.max(0, (f.time - 55) / 200));
@@ -102,6 +108,14 @@ export function drawStarShot(
             }
         }
         g.lineTo(x, y);
+        if (main && !quiet) {
+            const tailGlow = g.createLinearGradient(x0,y0,x,y);
+            tailGlow.addColorStop(0, '#b696ff00');
+            tailGlow.addColorStop(1, caster && b.job==='元素术士'?'#ffb84da8':'#c984f5a8');
+            g.strokeStyle = tailGlow;
+            g.lineWidth = evolved ? 20 : 14;
+            g.stroke();
+        }
         g.strokeStyle = color;
         g.lineWidth = quiet ? 3 : evolved ? 10 : main ? 7 : rain ? 5 : 4;
         g.stroke();
@@ -113,8 +127,12 @@ export function drawStarShot(
     }
     g.save();
     g.translate(x, y);
-    if (!quiet) g.rotate(u * 3);
-    if (!quiet || main)
+    if (!quiet) g.rotate(u * 1.5);
+    if (main && !quiet) {
+        g.rotate(Math.atan2(dy-4*bend*(1-2*t),dx)-u*1.5);
+        g.scale(1-u,1-u);
+        comet(g,Math.max(1,Math.min(5,f.rank??b.ranks[2])));
+    } else if (!quiet || main)
         star(
             g,
             0,
@@ -128,12 +146,15 @@ export function drawStarShot(
     if (!main) return;
     // 从命中帧开始标明真实溅射范围，五级后外圈增加五道彗尾。
     g.translate(point.x - f.x, point.y - f.y);
-    g.beginPath();
-    g.arc(0, 0, f.amount, 0, TAU);
-    g.strokeStyle = color;
-    g.lineWidth = evolved ? 3 : 2;
-    g.stroke();
-    if (quiet || t < 1) return;
+    if (t < 1) return;
+    for (let j=0;j<5;j++) {
+        g.beginPath();
+        g.arc(0,0,f.amount,j*TAU/5,j*TAU/5+.68);
+        g.strokeStyle = '#eac6ffbb';
+        g.lineWidth = evolved ? 2 : 1;
+        g.stroke();
+    }
+    if (quiet) return;
     g.rotate(u * 3);
     const r = f.amount * Math.sqrt((f.time - 105) / 375);
     for (let i = 0; i < 5; i++) {

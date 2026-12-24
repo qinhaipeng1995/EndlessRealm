@@ -1,4 +1,6 @@
-import { SkillTrial } from '../../shared/skillTrial.ts';
+import { type Recipe } from '../../shared/skillValues.ts';
+import { STAGES } from '../fusionInfo.ts';
+import { SkillTrial, practiceTip } from '../../shared/skillTrial.ts';
 import { SKILLS, type BaseJob, type Career } from '../../configs/skills.ts';
 import { RULES } from '../../configs/battle.ts';
 import { info, skillLine, jobHint } from '../skillInfo.ts';
@@ -13,6 +15,7 @@ const INK = '#164359',
 
 export class SkillDemo {
     private trial: SkillTrial;
+    get previewJob() { return this.trial.battle.job; }
     private last?: number;
     private debt = 0;
     private slow = true;
@@ -21,10 +24,14 @@ export class SkillDemo {
     private readonly branches: Career[];
     private readonly job: BaseJob;
     private career?: Career;
-    constructor(job: BaseJob, skill: number, career?: Career) {
+    private fusion?: Recipe;
+    private rank?: number;
+    private boss = false;
+    constructor(job: BaseJob, skill: number, career?: Career, fusion?: Recipe) {
         this.job = job;
         this.career = career;
-        this.trial = new SkillTrial(job, skill, 2, career, this.awake);
+        this.fusion = fusion;
+        this.trial = new SkillTrial(job, skill, 2, career, this.awake, fusion,undefined,'cluster');
         this.branches = this.trial.battle.branches;
         if (career) this.slow = false;
     }
@@ -35,6 +42,9 @@ export class SkillDemo {
             tier,
             this.career,
             this.awake,
+            this.fusion,
+            this.rank,
+            this.boss?'boss':'cluster',
         );
         this.debt = 0;
         this.last = undefined;
@@ -56,6 +66,11 @@ export class SkillDemo {
     }
     touch(x: number, y: number) {
         if (Math.abs(x - 348) <= 23 && Math.abs(y - 35) <= 23) return 'close';
+        if(this.fusion&&y>=141&&y<189&&x>=23&&x<=367){
+            this.boss=x>=195;
+            this.replay();
+            return;
+        }
         if (this.career && x >= 24 && x <= 366 && Math.abs(x - 195) > 4) {
             if (Math.abs(y - 100) <= 36) {
                 this.career = this.branches[x < 195 ? 0 : 1];
@@ -68,15 +83,40 @@ export class SkillDemo {
                 return;
             }
         }
-        if (!this.career)
+        if (this.fusion && y >= 63 && y <= 136 && x >= 24 && x <= 366) {
+            const id = Math.min(5, Math.floor((x - 24) / 57));
+            this.fusion = SKILLS.fusion.recipes[id];
+            this.replay(this.fusion.carrier);
+            return;
+        }
+        if (
+            !this.career &&
+            !this.fusion &&
+            y >= 539 &&
+            y <= 581 &&
+            x >= 25 &&
+            x < 365
+        ) {
+            this.rank = 1 + Math.floor((x - 25) / 68);
+            this.replay(this.trial.skill, 1);
+            return;
+        }
+        if (!this.career && !this.fusion)
             for (const [i, id] of SLOTS.entries()) {
-                if (Math.abs(x - 57 - 69 * i) <= 32 && Math.abs(y - 100) <= 36)
+                if (
+                    Math.abs(x - 57 - 69 * i) <= 32 &&
+                    Math.abs(y - 100) <= 36
+                ) {
+                    this.rank = undefined;
                     this.replay(id);
+                }
             }
         for (let i = 0; i < 3; i++) {
             if (Math.abs(x - 82 - 113 * i) > 54) continue;
-            if (!this.career && Math.abs(y - 506) <= 22)
+            if (!this.career && Math.abs(y - 506) <= 22) {
+                this.rank = undefined;
                 this.replay(this.trial.skill, i);
+            }
             if (Math.abs(y - 614) <= 22) {
                 if (!i) this.replay();
                 else if (i === 1) this.slow = !this.slow;
@@ -129,6 +169,14 @@ export class SkillDemo {
                 pill(g, x - 83, 484, 166, 44, 14, state ? TEAL : WHITE);
                 label(g, i ? '觉醒' : '常态', x, 506, 16, state ? WHITE : INK);
             });
+        } else if (this.fusion) {
+            for (const [i, recipe] of SKILLS.fusion.recipes.entries()) {
+                const x = 52 + 57 * i,
+                    active = recipe === this.fusion;
+                pill(g, x - 26, 63, 52, 73, 13, active ? TEAL : WHITE);
+                icon(g, images.gear, recipe.icon, x, 87, 38);
+                label(g, recipe.name, x, 119, 12, active ? WHITE : INK, 49);
+            }
         } else
             SLOTS.forEach((id, i) => {
                 const [name, , , asset] = info(b, id),
@@ -139,25 +187,41 @@ export class SkillDemo {
                 label(g, name, x, 120, 13, active ? WHITE : INK, 59);
             });
         g.save();
-        pill(g, 24, 145, 342, 325, 19, INK);
+        if(this.fusion){
+            pill(g,23,141,344,48,15,'#c4e5db');
+            for(let i=0;i<2;i++){
+                const on=Boolean(i)===this.boss;
+                if(on)pill(g,26+170*i,144,168,42,13,TEAL);
+                label(g,i?'单个首领':'密集小怪',110+170*i,165,16,on?WHITE:INK);
+            }
+            pill(g,24,196,342,278,18,INK);
+        }else pill(g, 24, 145, 342, 325, 19, INK);
         g.clip();
-        g.translate(195, 307);
-        g.scale(0.665, 0.665);
+        if (this.fusion) {
+            g.translate(179,345);
+            g.scale(.94,.94);
+        } else {
+            g.translate(195, 307);
+            g.scale(0.665, 0.665);
+        }
         g.translate(-195, -345);
         drawField(g, b, images, b.timer);
         g.restore();
         pill(g, 39, 428, 312, 32, 16, 'rgba(10,48,56,.86)');
         label(
             g,
-            '命中 ' + hits + ' 次     伤害 ' + damage + '     回复 ' + healed,
+            this.fusion?'本轮命中 '+hits+' 次　　总伤害 '+damage:'命中 ' + hits + ' 次     伤害 ' + damage + '     回复 ' + healed,
             195,
             444,
             15,
             WHITE,
         );
         const lv = 'Lv.' + RULES.evolution;
-        const tiers =
-            skill === 2 ? ['基础', 'Lv.1', lv] : ['Lv.1', lv, '组合进化'];
+        const tiers = this.fusion
+            ? STAGES.slice(1)
+            : skill === 2
+              ? ['基础', 'Lv.1', lv]
+              : ['Lv.1', lv, '组合进化'];
         const controls = [
             '重播',
             this.slow ? '0.5 倍速' : '1 倍速',
@@ -166,8 +230,23 @@ export class SkillDemo {
         for (let i = 0; i < 3; i++) {
             const x = 82 + i * 113;
             if (!this.career) {
-                pill(g, x - 53, 484, 106, 44, 14, i === tier ? TEAL : WHITE);
-                label(g, tiers[i], x, 506, 16, i === tier ? WHITE : INK);
+                pill(
+                    g,
+                    x - 53,
+                    484,
+                    106,
+                    44,
+                    14,
+                    !this.rank && i === tier ? TEAL : WHITE,
+                );
+                label(
+                    g,
+                    tiers[i],
+                    x,
+                    506,
+                    16,
+                    !this.rank && i === tier ? WHITE : INK,
+                );
             }
             pill(g, x - 53, 592, 106, 44, 14, WHITE);
             label(g, controls[i], x, 614, 16, TEAL);
@@ -200,29 +279,57 @@ export class SkillDemo {
             g.restore();
             return;
         }
-        const pair = SKILLS.combos.find((c) => c.active === skill);
+        if (this.fusion) {
+            const r = this.fusion,
+                n = SKILLS.fusion.thresholds[tier];
+            label(g, r.name + ' · ' + tiers[tier], 195, 550, 17, INK);
+            label(
+                g,
+                info(b, r.source)[0] +
+                    ' ' +
+                    n +
+                    ' 级 ＋ ' +
+                    info(b, r.carrier)[0] +
+                    ' ' +
+                    n +
+                    ' 级',
+                195,
+                661,
+                14,
+                TEAL,
+            );
+            label(
+                g,
+                practiceTip(r,this.boss,this.trial.extraHits),
+                195,
+                574,
+                14,
+                TEAL,
+                330,
+            );
+            g.restore();
+            return;
+        }
+        for (let i = 1; i <= 5; i++) {
+            const x = 59 + (i - 1) * 68;
+            pill(g, x - 31, 538, 62, 43, 13, this.rank === i ? TEAL : WHITE);
+            label(g, i + ' 级', x, 559, 15, this.rank === i ? WHITE : INK);
+        }
         const [name, evo] = info(b, skill);
+        const title = this.rank
+            ? name + ' · ' + this.rank + ' 级'
+            : tier === 2
+              ? evo
+              : name + ' · ' + tiers[tier];
         label(
             g,
-            tier === 2
-                ? evo +
-                      (pair
-                          ? ' · ' +
-                            name +
-                            ' ' +
-                            lv +
-                            ' ＋ ' +
-                            info(b, pair.passive)[0]
-                          : ' · ' + lv)
-                : name + ' · ' + tiers[tier],
+            title + '　' + skillLine(b, skill, b.skills[skill]),
             195,
-            550,
-            16,
+            659,
+            13,
             INK,
-            336,
+            334,
         );
-        label(g, skillLine(b, skill, b.skills[skill]), 195, 574, 14, TEAL, 334);
-        label(g, jobHint(b, skill), 195, 661, 13, INK);
         g.restore();
     }
 }

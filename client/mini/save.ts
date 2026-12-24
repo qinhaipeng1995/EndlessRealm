@@ -1,3 +1,5 @@
+import {validateGround} from '../../shared/hazards.ts';
+import { validPool } from '../../shared/poison.ts';
 import {landing} from '../../shared/contact.ts';
 import { mergeBossRecords } from '../../shared/bossRecords.ts';
 import { Battle } from '../../shared/battle.ts';
@@ -34,10 +36,11 @@ function validFront(f: Front) {
         f.wave > 0 &&
         Number.isFinite(f.waves?.left) &&
         ['fight', 'rest', 'boss'].includes(f.waves.phase) &&
+        (!f.waves.pools||(Array.isArray(f.waves.pools)&&f.waves.pools.length<=2&&f.waves.pools.every(validPool))) &&
         Array.isArray(f.enemies) &&
         f.enemies.every(
             (e) =>
-                point(e) &&
+                point(e) && (!e.bottle||validPool(e.bottle)) &&
                 Object.prototype.hasOwnProperty.call(WAVES.monsters, e.kind) &&
                 [e.hp, e.max].every(Number.isFinite) &&
                 (!e.swing || [e.swing.target,e.swing.angle,e.swing.left,e.swing.total].every(Number.isFinite)) &&
@@ -123,7 +126,8 @@ function decode(raw: string, platform: Platform) {
         throw Error('本地试玩档异常');
     // 仅恢复原有字段，保留原型方法和派生属性的计算逻辑。
     for (const key of Object.keys(fresh)) {
-        if(!Object.hasOwn(b,key)&&['combatSeat','stuckMs','pushMs','staggerMs','guardMs'].includes(key))continue;
+        if(key==='journal')continue;
+        if(!Object.hasOwn(b,key)&&['groundHit','chillMs','lavaMs','noteMs','formation','pairVersion','combatSeat','stuckMs','pushMs','staggerMs','guardMs'].includes(key))continue;
         const value = Reflect.get(b, key);
         if (
             typeof Reflect.get(fresh, key) === 'number' &&
@@ -133,6 +137,7 @@ function decode(raw: string, platform: Platform) {
         if (Object.prototype.hasOwnProperty.call(b, key))
             Reflect.set(fresh, key, value);
     }
+    fresh.restorePairs();validateGround(fresh);
     fresh.effects = [];
     fresh.bossRecords = mergeBossRecords(b.bossRecords);
     fresh.inventory = restoreGear(b.inventory);
@@ -172,6 +177,10 @@ export class MiniSave {
     get restored() {
         return this.resumed;
     }
+    daily() {
+        const raw=this.read();
+        return raw?JSON.parse(raw).battle.benefits:undefined;
+    }
     private read() {
         const raw = this.api.getStorageSync(this.key) ?? '';
         if (typeof raw !== 'string') throw Error('试玩档格式异常');
@@ -193,7 +202,7 @@ export class MiniSave {
             return new Battle(this.family);
         }
     }
-    save(b: Battle): boolean {
+    save(b: Battle, checkWrite = false): boolean {
         if (
             !this.canWrite ||
             (this.family && b.isMage !== (this.family === '法师'))
@@ -207,8 +216,15 @@ export class MiniSave {
             });
             if (this.read() !== this.previous) throw Error('试玩档已变更');
             if (raw !== this.previous) {
-                this.api.setStorageSync(this.key, raw);
-                if (this.read() !== raw) throw Error('试玩档写入失败');
+                try {
+                    this.api.setStorageSync(this.key, raw);
+                } catch (e) {
+                    // 仅换回在写入报错时回读核实。原档未变可重试，写入后才报错按实际结果提交。
+                    if (!checkWrite) throw e;
+                }
+                const stored = this.read();
+                if (checkWrite && stored === this.previous) return false;
+                if (stored !== raw) throw Error('试玩档写入失败');
                 this.previous = raw;
             }
             return true;

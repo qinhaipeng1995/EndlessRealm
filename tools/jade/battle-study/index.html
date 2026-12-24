@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>御剑使 · 战斗动作审稿</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3efe4;color:#183d39;font:15px/1.55 "Microsoft YaHei",sans-serif}
+main{width:min(1130px,100%);margin:auto;padding:20px 26px}
+header,.row,nav,footer{display:flex;align-items:center;justify-content:space-between;gap:8px}
+header{padding-bottom:15px;border-bottom:1px solid #b3c0af;flex-wrap:wrap}
+small,#kicker{color:#886332;letter-spacing:2px;font-size:12px;font-weight:bold}
+h1{margin:2px 0;font-size:26px;letter-spacing:.05em}
+button,select{color:#165851;background:#fffdf6;border:1px solid #c6cdbf;border-radius:9px;font:inherit;font-weight:600;padding:8px 14px;cursor:pointer}
+button[aria-pressed=true],#play{background:#10594f;border-color:#10594f;color:#fffbee}
+button:hover,select:hover{border-color:#266d64}
+section{display:grid;grid-template-columns:1fr 1fr 1.18fr;align-items:start;gap:20px;margin:18px 0 12px}
+figure{margin:0}
+figcaption{display:flex;justify-content:space-between;align-items:center;font-size:15px;margin-bottom:8px}
+figcaption span{font-size:12px;color:#536963}
+canvas{width:100%;height:auto;display:block;border-radius:14px;background:#e1e6d9}
+aside{padding:17px 18px;background:#fffdf6;border-radius:16px;box-shadow:0 4px 18px #294d3a0b}
+p{font-size:14px;margin:9px 0 14px;color:#3d5953;min-height:44px}
+.zoom{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:12px 0 7px}
+.zoom canvas{border-radius:9px}
+input{width:100%;accent-color:#126358;margin:14px 0}
+.row select{padding:7px 10px}
+hr{border:none;border-top:1px solid #e3e2d7;margin:16px 0}
+#gear{display:grid;grid-template-columns:1fr 1fr;gap:7px 22px;font-size:13px;margin-top:12px}
+#gear label{display:flex;align-items:center;justify-content:space-between;color:#49655c}
+#gear select{font-size:13px;padding:5px 6px;color:#28554c}
+#hint{font-size:12px;color:#6c6246;display:block;margin-top:12px}
+#state{font-size:14px;font-variant-numeric:tabular-nums}
+footer{font-size:13px;color:#546861;flex-wrap:wrap}
+@media(max-width:930px){section{grid-template-columns:1fr 1fr}aside{grid-column:1/-1}main{max-width:680px}.zoom{max-width:420px;margin:auto}p{min-height:0}}
+@media(max-width:560px){main{padding:14px 12px}h1{font-size:22px}header{padding-bottom:10px}nav{width:100%}button,select{padding:7px 9px;font-size:14px}nav button{flex:1}section{gap:10px;margin:10px 0}figcaption{font-size:13px}figcaption span{font-size:10px}aside{padding:13px}.zoom{margin-top:8px}canvas{border-radius:9px}}
+</style>
+<main>
+<header><div><small id="kicker">JV01-E　 /　 R1</small><h1>御剑使 · 战斗动作对照</h1></div><nav id="modes"></nav></header>
+<section>
+<figure><figcaption><b>当前画法</b><span>dev.16.0.3</span></figcaption><canvas id="old" width="780" height="1688"></canvas></figure>
+<figure><figcaption><b>精修提案</b><span>独立效果稿</span></figcaption><canvas id="new" width="780" height="1688"></canvas></figure>
+<aside>
+<div class="row"><b>同帧放大</b><span id="state"></span></div>
+<div class="zoom"><canvas id="oldZoom" width="408" height="408"></canvas><canvas id="newZoom" width="408" height="408"></canvas></div>
+<p id="info"></p>
+<div class="row"><button id="play">播放</button><button id="next">步进</button><button id="flip">转向</button><select id="speed" aria-label="速度"><option value=".25">¼ 速</option><option value=".5" selected>半速</option><option value="1">原速</option></select></div>
+<input type="range" id="slide" min="0" max="2600" step="1" value="0" aria-label="动作时间">
+<hr>
+<div class="row"><b>八槽搭配</b><select id="looks" aria-label="选择搭配"></select></div>
+<div id="gear"></div>
+<span id="hint" role="status">点选任一部位，自选混搭将载入本机 D4 模型。</span>
+<hr>
+<div class="row"><b>预设精度</b><select id="density" aria-label="每帧像素"><option value="208">208 像素</option><option value="192">192 像素</option><option value="176">176 像素</option></select></div>
+</aside>
+</section>
+<footer><span>晨曦谷　 /　 同机位、同尺寸、同一步相</span><span>造型审稿 · 固定背景，无战斗判定，不读写存档</span></footer>
+</main>
+<script>/*DATA*/</script><script>/*APP*/</script></html>

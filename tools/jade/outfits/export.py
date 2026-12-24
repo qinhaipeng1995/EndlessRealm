@@ -4,7 +4,7 @@ import bpy as b
 s=b.context.scene
 out=Path(b.data.filepath).parent
 assert out.name in ['wind','star','jade']
-s.frame_set(1)
+s.frame_set(s.frame_start)
 b.ops.object.select_all(action='DESELECT')
 targets=[s.objects[k] for k in ('Robe','Bracers','Crown','Trousers','Boots')]
 atlas=b.data.images.new('Outfit_'+out.name,2048,2048,alpha=False)

@@ -1,10 +1,21 @@
 export const ELITES = {
-    version: 1,
+    version: 2,
     firstWave: 4,
     spacingMs: 10000,
     healthScale: 16500,
-    rotation: ['quake', 'twin', 'rush'],
+    rotation: ['quake', 'sweep', 'twin', 'ring', 'rush'],
+    guide: ['quake', 'twin', 'rush', 'sweep', 'ring'],
     moves: {
+        sweep: {
+            name: '弧光横扫', hint: '侧移躲横扫', type: 'sweep',
+            min: 37, range: 116, radius: 132, halfAngle: Math.PI / 4,
+            warning: 1150, interval: 3500,
+        },
+        ring: {
+            name: '空心雷环', hint: '贴近或退到圈外', type: 'ring',
+            min: 80, range: 130, radius: 140, inner: 70,
+            warning: 1350, interval: 3900,
+        },
         quake: {
             name: '震地',
             hint: '走出震地圈',

@@ -1,3 +1,6 @@
+import {upkeep} from './upkeep.ts';
+import {advanceGround,migrateGround,validateGround} from './hazards.ts';
+import {safety,spiritHere,confine,baseAt,foot} from './boundaries.ts';
 import { mergeBossRecords } from './bossRecords.ts';
 import {
     linkFronts,
@@ -70,11 +73,13 @@ export function addMember(p: Party, seat: number, job: BaseJob) {
         ].map(([x, y]) =>
             safePlayer(b.world, { x: host.player.x + x, y: host.player.y + y }),
         );
-        b.player =
-            points.find((t) =>
-                players.every((p) => distance(t, p.player) > 60),
-            ) ?? points[0];
+        // 队长在野外时，避开扩大后的营地，防止第四个席位被意外算作休整。
+        const separate = (t: Point) => players.every(p => distance(t, p.player) > 60);
+        const sheltered = !!baseAt(b.world,foot(host.player));
+        b.player = points.find(t => separate(t) && !!baseAt(b.world,foot(t)) === sheltered)
+            ?? points.find(separate) ?? points[0];
         share(b, host);
+        b.world.ground=migrateGround(host.world);
         b.started = host.started;
     } else {
         b.enemies = [];
@@ -127,6 +132,8 @@ export function restoreParty(raw: unknown): Party {
             if (Object.hasOwn(state, k))
                 Reflect.set(b, k, structuredClone(Reflect.get(state, k)));
         }
+        b.restorePairs();
+        b.world.ground=migrateGround(arena?.world??b.world);
         if (
             !Number.isFinite(b.downMs) ||
             b.downMs < 0 ||
@@ -146,6 +153,7 @@ export function restoreParty(raw: unknown): Party {
         if (b.front && result.fronts[b.front])
             attach(b, b.front, result.fronts[b.front]);
         else if (arena !== b) share(b, arena);
+        validateGround(b);
         linkFronts(b, result.fronts);
         b.combatSeat=seat;
         if(b.hp>0)b.player=landing(b.world,b.player,b.enemies,b.player);
@@ -192,11 +200,12 @@ function assist(members: Battle[], online: Online[], ms: number) {
             b.defeat = null;
             b.downMs = 0;
             b.shield = TEAM.shield;
+            b.toxin=null;
             b.checkpoint++;
         } else if (!b.downMs) fail(b);
     }
 }
-function simulate(p: Party, members: Battle[], online: Online[], ms: number) {
+function simulate(p: Party, members: Battle[], online: Online[], ms: number, allowToxin:boolean) {
     const first = members[0];
     if (!first.front) {
         first.front = frontKey(first.player);
@@ -220,21 +229,30 @@ function simulate(p: Party, members: Battle[], online: Online[], ms: number) {
     for (const [key, group] of groups) {
         const state = (p.fronts[key] ??= freshFront(group[0], key, group));
         for (const b of group) attach(b, key, state);
-        const arena = group[state.waves.batch % group.length];
+        const fighters=group.filter(b=>!safety(b));
+        const rings=group.flatMap(b=>{const p=spiritHere(b);return p?[p]:[];});
+        if(!fighters.length){
+            for(const e of state.enemies)confine(group[0].world,e,group[0].player,undefined,rings);
+            continue;
+        }
+        const arena = fighters[state.waves.batch % fighters.length];
         const sources: Enemy[] = [];
+        for(const b of fighters)upkeep(b,ms);
         arena.tickWounds(ms,group,members);
+        const previous=arena.waves.phase==='boss';
         const hits = stepTeamWaves(
             arena,
             ms,
-            group.map((b) => b.player),
+            fighters.map((b) => b.player),
             sources,
             online.map((o) => o.b.player),
-            group,
+            fighters,allowToxin,members.filter(m=>m.downMs>0).map(m=>m.player),rings,
         );
+        advanceGround(group,ms,members);
         p.fronts[key] = capture(arena);
         for (const [i, b] of group.entries()) {
             attach(b, key, p.fronts[key]);
-            b.takeHit(hits[i], sources[i]);
+            const j=fighters.indexOf(b);if(j>=0){b.observeBoss(previous);b.takeHit(hits[j],sources[j],ms)}
         }
     }
     // 在本步已存在的倒地记录上推进救援；新倒地的成员从下一步起倒计时。
@@ -242,6 +260,7 @@ function simulate(p: Party, members: Battle[], online: Online[], ms: number) {
     for (const b of live) {
         if (b.hp) continue;
         b.clearCast();
+        b.journal.chain=0;
         b.awakened = 0;
         b.effects = [];
         if (live.some((peer) => peer.hp > 0)) {
@@ -273,6 +292,7 @@ export function tickParty(
     p: Party,
     ms: number,
     inputs: Record<number, PartyInput>,
+    allowToxin=true,
 ) {
     if (!Number.isFinite(ms) || ms <= 0) return;
     const members = Object.values(p.members);
@@ -288,7 +308,7 @@ export function tickParty(
     p.tick++;
     while (ms > 0) {
         const dt = Math.min(ms, 50);
-        simulate(p, members, online, dt);
+        simulate(p, members, online, dt,allowToxin);
         ms -= dt;
     }
 }

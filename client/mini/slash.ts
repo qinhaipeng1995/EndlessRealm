@@ -1,3 +1,4 @@
+import { arc } from '../skillGrowth.ts';
 import { swordSweep } from '../../shared/skillValues.ts';
 import { RULES } from '../../configs/battle.ts';
 import type { Battle, Effect } from '../../shared/battle.ts';
@@ -35,9 +36,16 @@ export function drawSlash(g: Pen, b: Battle, f: Effect, quiet: boolean) {
     const reach = f.amount,
         span = swordSweep(rank);
     const radius = reach * (0.76 + 0.24 * (1 - Math.pow(1 - t, 3)));
-    const width = f.stage === 3 ? 32 : evolved ? 26 : 21;
+    const width = f.stage === 3 ? 32 : evolved ? 28 : 25;
     g.rotate(f.angle);
     const fade = Math.min(1, (1 - t) * 1.75);
+    if(rank>0&&!quiet&&f.stage!==3&&typeof g.scale==='function'&&typeof g.createLinearGradient==='function'&&typeof g.bezierCurveTo==='function') {
+        g.globalAlpha=fade;
+        g.rotate((f.stage===2?-1:1)*(.22-t*.28));
+        g.scale(radius/130,radius/130);
+        arc(g,Math.min(5,rank));
+        return;
+    }
     // 渐变沿半径衰减，保留剑尖白线与透出草色的内侧。
     if (!quiet && typeof g.createRadialGradient === 'function') {
         const band = g.createRadialGradient(
@@ -48,7 +56,7 @@ export function drawSlash(g: Pen, b: Battle, f: Effect, quiet: boolean) {
             0,
             radius + 8,
         );
-        const tint = evolved ? '21,183,255' : '8,235,199';
+        const tint = f.stage === 3 ? '255,161,54' : evolved ? '21,183,255' : '8,235,199';
         band.addColorStop(0, 'rgba(' + tint + ',0)');
         band.addColorStop(0.38, 'rgba(' + tint + ',0.27)');
         band.addColorStop(0.66, glow);
@@ -57,6 +65,11 @@ export function drawSlash(g: Pen, b: Battle, f: Effect, quiet: boolean) {
         band.addColorStop(1, 'rgba(' + tint + ',0)');
         g.globalAlpha = fade;
         trail(g, radius + 8, span, width * 2 + 8, band);
+        g.save();
+        g.rotate((f.stage === 2 ? -1 : 1) * (.22 - t*.28));
+        trail(g, radius - 6, span * .73, width * .54, '#f4fffca0');
+        trail(g, radius - width * .95, span * .48, width * .2, '#c6fff499');
+        g.restore();
         // 两道错开的细弧在中间断开，给命中火花留空间。
         g.save();
         g.rotate(-span * 0.46);

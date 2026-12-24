@@ -1,18 +1,20 @@
+import {legacyDrop} from './fbFixtures.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Battle } from '../shared/battle.ts';
 import { RecentGear } from '../client/pickup.ts';
 import { createGear, awardGear, bagSize } from '../shared/equipment.ts';
-import { nearbyDrops, spawnDrops, tickDrops } from '../shared/drops.ts';
+import { nearbyDrops, tickDrops } from '../shared/drops.ts';
 function setup() {
     const b = new Battle();
     b.level = 12;
     b.started = true;
     b.inventory = createGear(true, true);
+    b.inventory.auto = { version: 2, wear: 0, salvage: 0 }; // 旧版拾取顺序与未读验证
     return b;
 }
 function drop(b, roll, x = 0) {
-    spawnDrops(
+    legacyDrop(
         b.drops,
         b.inventory,
         12,

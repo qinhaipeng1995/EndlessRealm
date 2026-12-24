@@ -146,7 +146,7 @@ test('HF01 组队忽略首包、队友、断线和换房旧伤，同一次受击
         else gate.resolve({
             statusCode: 200,
             data: JSON.stringify({
-                tick: now, ticket: 'test', room, seat: 1, battle: b,
+                tick: now, eliteVersion: 2, ticket: 'test', room, seat: 1, battle: b,
                 peers: [{ seat: 2, player: idle, hurtMs: 10 }],
             }),
         });

@@ -51,6 +51,10 @@
         getStorageSync:readLocal,
         setStorageSync:(k,v)=>localStorage.setItem(prefix+k,v),
         onWindowResize:fn=>addEventListener('resize',fn),
+        onNetworkStatusChange:fn=>{
+            addEventListener('online',()=>fn({isConnected:true,networkType:'unknown'}));
+            addEventListener('offline',()=>fn({isConnected:false,networkType:'none'}));
+        },
         onHide:fn=>{addEventListener('pagehide',fn);document.addEventListener('visibilitychange',()=>{if(document.hidden)fn()})},
         onShow:fn=>{addEventListener('pageshow',fn);document.addEventListener('visibilitychange',()=>{if(!document.hidden)fn()})}
     };

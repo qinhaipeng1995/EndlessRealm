@@ -4,6 +4,11 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import { WAVES } from '../configs/waves.ts';
 
+// 默认重烘焙已批准的 JV05 原稿。原三维预览仍可用 --models 单独导出。
+if (!process.argv.includes('--models')) {
+    await import('./bake-jv05.mjs');
+} else {
+
 const hd = process.argv.includes('--hd');
 if (hd) await mkdir('build/hd/raw', { recursive: true });
 const bundle = await build({
@@ -168,15 +173,16 @@ try {
     assert.ok(webp.startsWith('data:image/webp;base64,'));
     await writeFile(
         hd
-            ? 'build/hd/raw/region_forms.webp'
-            : 'client/assets/region_forms.webp',
+            ? 'build/hd/raw/region_models.webp'
+            : 'build/region_models.webp',
         Buffer.from(webp.split(',')[1], 'base64'),
     );
     await writeFile(
-        hd ? 'build/hd/region_forms.png' : 'docs/play/region_forms.png',
+        hd ? 'build/hd/region_models.png' : 'build/region_models.png',
         Buffer.from(preview.split(',')[1], 'base64'),
     );
     console.log('7 组地域形态 × 4 帧', stats);
 } finally {
     await browser.close();
+}
 }

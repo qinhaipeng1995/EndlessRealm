@@ -26,6 +26,9 @@ export const ICON_NAMES = [
     'moon',
     'star',
     'wind',
+    'ember',
+    'lotus',
+    'glacier','volta','blaze','twin',
 ] as const;
 export const ICON_COLUMNS = 8;
 export const ICON_CELL = 100;
@@ -33,7 +36,7 @@ export const ICON_INSET = 2;
 
 export function icon(
     g: CanvasRenderingContext2D,
-    atlas: HTMLImageElement,
+    atlas: HTMLImageElement | HTMLCanvasElement,
     name: string,
     x: number,
     y: number,

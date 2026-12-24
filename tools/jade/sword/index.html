@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>御剑使 · 持剑动作审稿</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#e8e7df;font:14px/1.5 "Microsoft YaHei",sans-serif;color:#203e38}
+main{width:min(1110px,100%);padding:22px;margin:0 auto}
+header,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:6px}
+header{margin:0 0 14px}
+h1{font:600 26px/1.4 SimSun,serif;margin:3px 0}
+small{font-size:12px;color:#62786d}
+em{color:#8b5c25;font-style:normal;font-size:12px;letter-spacing:2px}
+section{display:grid;grid-template-columns:1.4fr 1fr;gap:16px}
+article,aside{min-width:0;background:#fffcf5;border-radius:18px;overflow:hidden}
+aside,.bar{padding:16px}
+figure{position:relative;margin:0;background:radial-gradient(ellipse at 54% 45%,#fff9ec,#e7d9cf)}
+figcaption{position:absolute;inset:12px 16px auto;display:flex;justify-content:space-between;color:#77573e;font-size:12px;pointer-events:none}
+canvas{display:block;width:100%;aspect-ratio:1;cursor:grab;touch-action:none}
+button{border:1px solid #d7dbd1;background:#fffdf7;min-height:38px;padding:6px 11px;color:#294940;border-radius:10px;font:inherit;white-space:nowrap;cursor:pointer}
+button:hover{border-color:#718778}
+button[aria-pressed=true],#play{background:#1d6156;color:white;border-color:transparent}
+nav button{flex:1}
+input{flex:1;min-width:0;accent-color:#1d6156}
+#frame{min-width:62px;text-align:right;font-variant-numeric:tabular-nums}
+#angles{margin-top:10px}
+h2{margin:12px 0 8px;font-size:14px}
+#moves{display:grid;gap:6px;grid-template-columns:repeat(2,1fr)}
+#moves button{text-align:left}
+#moves button:first-child{grid-column:1/-1}
+#note{margin:12px 0;padding:11px 13px;border-radius:10px;background:#edf1e8;color:#36584e;font-size:13px;min-height:62px}
+footer{margin-top:10px;font-size:12px;color:#60736a}
+#angles button{padding:3px 4px}
+@media(max-width:850px){main{max-width:590px;padding:11px}section{grid-template-columns:1fr;gap:10px}header{margin-bottom:8px}aside,.bar{padding:10px}h1{font-size:21px}h2{margin-top:8px}#moves{grid-template-columns:repeat(3,1fr)}#moves button:first-child{grid-column:auto}#moves button{text-align:center}body{font-size:13px}button{padding:4px 6px}#angles button{font-size:12px;padding:0}#angles{gap:3px}small{font-size:11px}em{letter-spacing:1px}}
+@media(max-width:359px){#angles{gap:2px}#angles button{font-size:11px}button{padding:4px}nav{gap:4px}#moves{gap:4px}}
+</style>
+<main>
+<header><div><em>无尽荒境　/　JV01-D　R1</em><h1>御剑使 · 持剑动作</h1></div><div class="row"><button id="clay">白模</button><button id="slow">半速</button></div></header>
+<section>
+<article>
+<figure><figcaption><span id="phase">载入中</span><span id="view"></span></figcaption><canvas width="960" height="960"></canvas></figure>
+<div class="bar"><div class="row"><button id="play">播放</button><input type="range" min="0" max="96" step="0.5" id="time" aria-label="时间轴"><span id="frame"></span></div>
+<nav id="angles"></nav></div>
+</article>
+<aside>
+<small>动作审稿　/　仅本地预览</small>
+<div id="moves"></div>
+<div id="note"></div>
+<h2>服装</h2><nav id="suits"></nav>
+<h2>模型精度</h2><nav id="tiers"></nav>
+<footer id="status" role="status"></footer>
+</aside>
+</section>
+<footer>拖动人物转身，拖动时间轴逐帧查看。独立模型样片，未接入游戏。受击为动作示意，不改变伤害或保护规则。</footer>
+</main>
+<script src="stage.js"></script></html>

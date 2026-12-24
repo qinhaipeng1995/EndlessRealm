@@ -13,12 +13,12 @@ try {
         b.level = 9;
         b.attack = 5000;
         b.world.seed = 93;
-        b.wave = b.waves.wave = [4, 6, 7][i];
+        b.wave = b.waves.wave = [4, 6, 7, 8, 9][i];
         b.waves.phase = 'fight';
         b.waves.batch = 12;
         b.waves.left = 22000;
         b.enemies = [
-            [118, -61],
+            [affix === 'sweep' || affix === 'ring' ? -96 : 118, affix === 'sweep' || affix === 'ring' ? 0 : -61],
             [-140, 92],
             [-75, -136],
             [115, 122],
@@ -31,7 +31,7 @@ try {
             elite: j === 0,
             kind:
                 j === 0
-                    ? ['shell', 'guard', 'sprinter'][i]
+                    ? ['shell', 'guard', 'sprinter', 'shell', 'guard'][i]
                     : ['jelly', 'sprinter', 'shell'][j % 3],
             affix: j === 0 ? affix : undefined,
             max: 220,

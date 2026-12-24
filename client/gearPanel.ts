@@ -1,3 +1,11 @@
+import {BagFilters,facets,options as facetOptions} from './bagFilters.ts';
+import { markSwaps, swapDialog } from './swapDialog.ts';
+import { load, drag, limit, weigh, weight, speedText, loadText, lighter } from '../shared/weight.ts';
+import { wearContext } from '../shared/equipment.ts';
+import { applySwap, loadView, swapView, type SwapView } from '../shared/swap.ts';
+import { protectedGear } from '../shared/equipment.ts';
+import { autoDialog } from './autoDialog.ts';
+import { changeAuto } from '../shared/autoGear.ts';
 import { applyQuick } from '../shared/loadout.ts';
 import { quickGear } from './quickGear.ts';
 import { armorName, mastery, masteryCount } from '../shared/equipment.ts';
@@ -95,7 +103,7 @@ function enchantPicker(p: Piece, s: GearState, choice?: Stat) {
 }
 function describe(p: Piece, action: Action, s: GearState, card?: Stat) {
     const { cost, stones, odds } = quote(p, action);
-    const price = [cost ? cost + ' 金币' : '', stones ? stones + ' 强化石' : '']
+    const price = [cost ? cost + ' 金币' : '', stones ? stones + ' 晶石' : '']
         .filter(Boolean)
         .join(' · ');
     switch (action) {
@@ -109,18 +117,14 @@ function describe(p: Piece, action: Action, s: GearState, card?: Stat) {
                 pieceStats({ ...p, plus: p.plus + 1 })[key] +
                 '<br>成功率 ' +
                 odds / 100 +
-                '%　保底 ' +
-                p.fail +
-                '/' +
-                C.pity +
-                '<br>失败不毁装，保底满后下次必成<br>' +
-                price
+                '%　每次独立判定<br>请前往强化师或首领精灵'
             );
         }
         case 'salvage':
             return (
-                '将永久失去这件装备及强化、附魔<br>获得强化石 × ' +
-                (p.quality + 1)
+                (protectedGear(s,p.id) ? '这是刚换下的旧装，分解后无法换回<br>' : '') +
+                '将永久失去这件装备及强化、附魔<br>获得精粹 × ' +
+                (2 ** p.quality)
             );
         case 'enchant':
             return enchantPicker(p, s, card) + price;
@@ -131,7 +135,7 @@ function describe(p: Piece, action: Action, s: GearState, card?: Stat) {
             return from
                 ? '将穿戴中的「' +
                       pieceName(from) +
-                      '」的强化、保底及附魔转移至所选装备，原装备失去对应效果'
+                      '」的强化及附魔转移至所选装备，原装备失去对应效果'
                 : '无可继承装备';
         }
         default:
@@ -278,7 +282,7 @@ export function showGear(
     panel: HTMLElement,
     state: GearState,
     level: number,
-    onChange: () => boolean,
+    onChange: (checkWrite?: boolean) => boolean,
     close: () => void,
     job = '剑士',
     remote?: (
@@ -291,6 +295,8 @@ export function showGear(
         read: (id: number) => void;
     },
     navigation = { label: '返回战斗', button: '‹', title: '角色装备' },
+    live?: () => {inventory:GearState;level:number;job:string;extras?:number[]},
+    service?:(action:'enhance'|'salvage'|'batch'|'compare',id:number)=>void,
 ) {
     const root = document.createElement('div');
     root.className = 'gear-box';
@@ -300,12 +306,18 @@ export function showGear(
         guardUntil = 0,
         flash = -1;
     let selected = recent?.focus || state.worn[0] || state.items[0]?.id;
-    let expanded = !!recent?.focus || bagSize(state) <= 1;
+    let initial = true;
+    const stride=()=>live?.().extras?.[3]??0;
+    const firstSwap = recent?.focus ? swapView(state,level,job,recent.focus,stride()) ??
+        loadView(state,level,job,recent.focus,stride()) : undefined;
+    let expanded = !firstSwap && (!!recent?.focus || bagSize(state) <= 1);
+    let toast: true | SwapView | undefined = !expanded && !firstSwap && state.swaps?.length ? true : undefined;
+    const filters=new BagFilters();
     let filter = '全部';
     const categories = ['全部', '武器', '防具', '首饰', '可提升', '品质'];
     function visibleItems() {
         const list = state.items.filter((piece) => {
-            if (state.worn.includes(piece.id)) return false;
+            if (state.worn.includes(piece.id)||!filters.matches(piece)) return false;
             if (filter === '武器') return piece.slot === 0;
             if (filter === '防具') return piece.slot >= 1 && piece.slot <= 4;
             if (filter === '首饰') return piece.slot >= 5;
@@ -329,7 +341,17 @@ export function showGear(
     let notice = '';
     let showSets = false;
     let card: Stat | undefined;
-    const mage = isMage(job);
+    let mage = isMage(job);
+    function readBag() {
+        if (live) {
+            const b = live();
+            state = b.inventory;
+            level = b.level;
+            job = b.job;
+            mage = isMage(job);
+        }
+        return {inventory:state,level,job,isMage:mage,extras:live?.().extras};
+    }
     const title = (p: Piece) => jobName(pieceName(p), job);
     function render() {
         root.classList.toggle('overview', !expanded);
@@ -342,6 +364,14 @@ export function showGear(
         selected = current?.id;
         if (expanded && selected) recent?.read(selected);
         const outfit = current && outfitPreview(state, current, job);
+        const n=load(state), loss=drag(n,job), steps=stride();
+        const stamp=wearContext(job,level,steps);
+        const currentPreview=current?gearPreview(state,current.id):'';
+        const mass=current && weigh(state,current,job,n);
+        const meter = expanded && mass ?
+            '重 '+weight(current)+'　'+loadText(n,mass.after,job,steps) :
+            '负重 '+n+' / '+limit(job)+'<i aria-hidden="true" style="--fill:'+n*2.5+'%;--cap:'+limit(job)*2.5+'%"></i>'+
+            '移速 '+speedText(n,job,steps)+(loss?'  -'+loss+'%':'');
         function slot(p?: Piece, i?: number) {
             if (!p)
                 return (
@@ -350,6 +380,7 @@ export function showGear(
                     '</div>'
                 );
             const cell = wardrobeCell(p, mage);
+            const old = protectedGear(state,p.id);
             return (
                 '<button class="gear-item' +
                 (i === flash ? ' equipped' : '') +
@@ -359,7 +390,7 @@ export function showGear(
                 '" aria-label="' +
                 title(p) +
                 ' ' +
-                C.slots[p.slot] +
+                C.slots[p.slot] + (old ? ' 刚换下' : '') +
                 '" style="--q:' +
                 quality[p.quality] +
                 '" aria-pressed="' +
@@ -380,6 +411,7 @@ export function showGear(
                 (p.locked
                     ? '<span class="gear-padlock" aria-label="已锁定"></span>'
                     : '') +
+                (old ? '<canvas class="swap-tag" title="刚换下" data-swap="'+p.id+'"></canvas>' : '') +
                 '<span>' +
                 (p.plus ? '+' + p.plus : '') +
                 '</span></button>'
@@ -424,11 +456,14 @@ export function showGear(
                 )
                 .join('') +
             '</button>' +
+            '<button class="wear-weight" data-cmd="weight" aria-haspopup="dialog" data-warn="'+
+            !!(expanded?mass?.loss && mass.loss>0:loss)+'">'+meter+'　›</button>'+
             '<div class="gear-nav"><strong>背包 ' +
             bagSize(state) +
             '/' +
             C.capacity +
             '</strong>' +
+            (level >= C.firstLevel ? '<button class="auto-open" data-cmd="settings">⟳ 自动</button>' : '') +
             '<label class="gear-picker"><select aria-label="筛选或排序装备">' +
             categories
                 .map(
@@ -447,12 +482,16 @@ export function showGear(
                   '<button data-cmd="next">›</button>'
                 : '') +
             '</div>' +
+            (!expanded?'<div class="bag-facets">'+facets.map((title,k)=>
+                '<select aria-label="按'+title+'筛选" data-axis="'+k+'">'+[title,...facetOptions[k]].map((label,i)=>
+                '<option value="'+(i-1)+'"'+(filters.values[k]===i-1?' selected':'')+'>'+label+'</option>').join('')+'</select>').join('')+
+                (filters.active?'<button type="button" data-cmd="clear-filters">重置 · '+bag.length+'</button>':'')+'</div>':'')+
             '<div class="gear-grid">' +
             Array.from({ length: 15 }, (_, i) => slot(shown[i])).join('') +
             '</div>' + (current ? '<div class="quick-bar"><button data-cmd="auto">一键穿戴</button>' +
             '<button data-cmd="bulk">快捷分解</button><button data-cmd="tools">更多操作</button></div>' : '') +
-            '<div class="quick-info" role="status"></div>';
-        root.querySelector('.quick-info')!.textContent = (!expanded && notice) ||
+            (expanded&&service&&current?'<button class="quick-info" type="button" data-cmd="compare" style="color:#fff8ca;background:#075d54;border:1px solid #ffe6a1;min-height:28px;border-radius:15px"></button>':'<div class="quick-info" role="status"></div>');
+        root.querySelector('.quick-info')!.textContent = expanded&&service&&current?'整套对比　·　查看穿戴收益  ›':(!expanded && notice) ||
             armorName(mastery(job)) + '精通 ' + masteryCount(state, job) + '/4 · 点选装备查看详情';
         if (!bag.length)
             root.querySelector<HTMLElement>('.gear-grid')!.dataset.empty =
@@ -464,6 +503,15 @@ export function showGear(
         back.textContent = navigation.button;
         back.classList.toggle('jade-back', navigation.button === '‹');
         root.querySelector('header strong')!.textContent = navigation.title;
+        const refreshFilters=()=>{
+            filter='全部';page=0;notice='';more=false;
+            selected=visibleItems()[0]?.id??state.worn.find(Boolean)??state.items[0]?.id;
+            render();
+        };
+        root.querySelectorAll<HTMLSelectElement>('[data-axis]').forEach((el,k)=>{
+            el.disabled=pending;
+            el.onchange=()=>{if(!pending){filters.values[k]=Number(el.value);refreshFilters()}};
+        });
         const picker = root.querySelector('select')!;
         picker.value = filter;
         picker.disabled = pending;
@@ -472,6 +520,7 @@ export function showGear(
                 picker.value = filter;
                 return;
             }
+            filters.clear();
             filter = picker.value;
             page = 0;
             more = false;
@@ -485,7 +534,68 @@ export function showGear(
             state,
             mage,
             current,
+            !!remote,
+            job === '御剑使',
+            job,
         );
+        markSwaps(root,toast);
+        toast = undefined;
+        function review(view?: SwapView, weights = false) {
+            swapDialog(root,readBag,view,(cmd,done)=>{
+                if (remote) return remote(cmd,(snapshot,error)=>{
+                    state = snapshot;
+                    done(error || (view && state.worn[view.old.slot] !== view.old.id ? '装备已变化' : ''));
+                });
+                const before = structuredClone(state);
+                let issue = '';
+                if(cmd.type==='gear') {
+                    const result=transact(state,level,state.revision,cmd.id,cmd.verb);
+                    if(!result.ok) issue=result.message;
+                } else issue=cmd.type==='swapBack'?applySwap(state,level,job,cmd):applyQuick(state,level,job,cmd);
+                done(issue || (commit(before,cmd.type!=='quick') ? '' : notice));
+            },(message,result)=>{
+                notice = message;
+                if (result) {
+                    expanded = more = false;
+                    selected = result.old.id;
+                    toast = result;
+                    guardUntil = Date.now()+450;
+                }
+                render();
+            },weights);
+        }
+        const weightButton=root.querySelector<HTMLButtonElement>('.wear-weight')!;
+        weightButton.onclick=event=>{
+            event.stopPropagation();
+            if (!pending) review(undefined,true);
+        };
+        if (firstSwap && initial) {
+            initial = false;
+            recent?.read(firstSwap.manual?firstSwap.old.id:firstSwap.now.id);
+            review(firstSwap);
+        }
+        const settings = root.querySelector<HTMLButtonElement>('.auto-open');
+        if (settings) settings.onclick = event => {
+            event.stopPropagation();
+            if (pending) return;
+            autoDialog(root, () => state, (command, done) => {
+                if (remote) {
+                    remote(command, (snapshot, error) => {
+                        state = snapshot;
+                        done(error || '设置已同步');
+                    });
+                    return;
+                }
+                const before = { ...state };
+                const issue = changeAuto(state, level, command);
+                if (issue) return done(issue);
+                if (!commit(before)) {
+                    if (!before.auto) delete state.auto;
+                    return done(notice);
+                }
+                done('设置已同步');
+            }, render);
+        };
         if (!current || !outfit) {
             root.querySelector<HTMLButtonElement>(
                 '[data-cmd="back"]',
@@ -664,9 +774,9 @@ export function showGear(
                 (state.worn[p.slot] === p.id ? '穿戴成功' : '已卸下') +
                 (change ? ' · ' + change : '');
         }
-        function commit(before: GearState) {
+        function commit(before: GearState, checkWrite = false) {
             try {
-                if (onChange()) return true;
+                if (onChange(checkWrite)) return true;
             } catch {
                 // 保存回调失败时也恢复整套装备。
             }
@@ -678,6 +788,9 @@ export function showGear(
             const button = (e.target as HTMLElement).closest('button');
             if (!button) return;
             const { cmd, id, action } = button.dataset;
+            if(service&&(action==='enhance'||action==='salvage'||cmd==='bulk')){
+                service(cmd==='bulk'?'batch':action==='enhance'?'enhance':'salvage',p?.id??0);return
+            }
             if (button.dataset.card && confirmation === 'enchant') {
                 card = button.dataset.card as Stat;
                 render();
@@ -690,6 +803,7 @@ export function showGear(
             if (pending || (action === 'toggle' && Date.now() < guardUntil))
                 return;
             notice = '';
+            if(cmd==='clear-filters'){filters.clear();refreshFilters();return}
             if (cmd === 'tools') {
                 expanded = true;
                 more = true;
@@ -702,6 +816,10 @@ export function showGear(
             if (cmd === 'next' || cmd === 'previous')
                 selected = bag[page * 15].id;
             if (id) {
+                if ((e.target as HTMLElement).closest('[data-swap]')) {
+                    const view = swapView(state,level,job,Number(id),steps);
+                    if (view) return review(view);
+                }
                 expanded = !expanded || selected !== Number(id);
                 selected = Number(id);
             }
@@ -711,15 +829,31 @@ export function showGear(
                 card = undefined;
             }
             if (cmd === 'auto' || cmd === 'bulk') {
+                if (cmd === 'bulk' && (state.swaps?.length || state.items.some(q=>lighter(state,q,job,n)))) return review();
                 quickGear(root, state, level, job, cmd === 'bulk', title, (quick, message) => {
+                    const liveBag=readBag();
+                    if (quick.context!==wearContext(job,level,liveBag.extras?.[3])) {
+                        notice='移速已变化，请重新比较';
+                        return render();
+                    }
                     if (remote) return sendGear(quick, message);
                     const before = structuredClone(state);
                     const error = applyQuick(state, level, job, quick);
                     if (error) notice = error;
                     else if (commit(before)) notice = message;
                     render();
-                });
+                },steps);
                 return;
+            }
+            if(cmd==='compare'&&service){service('compare',p.id);return}
+            if (action==='toggle') {
+                const b=readBag();
+                if (stamp!==wearContext(job,level,b.extras?.[3]) || currentPreview!==gearPreview(state,p.id)) {
+                    notice='装备已变化，请重新比较';
+                    return render();
+                }
+                const view=loadView(state,level,job,p.id,steps);
+                if(view)return review(view);
             }
             if (
                 action === 'toggle' ||
@@ -734,7 +868,7 @@ export function showGear(
                                 ? action
                                 : confirmation!,
                         id: p.id,
-                        preview: gearPreview(state, p.id),
+                        preview: gearPreview(state, p.id),context:stamp,
                         card,
                     });
                     return;
@@ -761,4 +895,14 @@ export function showGear(
         };
     }
     render();
+    // 等待联机回执时可以关包再开。保留当前浏览位置，废弃基于旧装备的确认。
+    return () => {
+        if (pending || !root.isConnected) return;
+        readBag();
+        confirmation = null;
+        card = undefined;
+        notice = '';
+        guardUntil = Date.now() + 450;
+        render();
+    };
 }

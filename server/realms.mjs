@@ -99,11 +99,19 @@ export function realms(sql, snapshot, now) {
             waves: b.waves,
             enemies: b.enemies,
             explored: b.world.explored,
+            ground:b.world.ground,
         };
         query('INSERT OR REPLACE INTO arenas VALUES(?,?)').run(
             room.key,
             encode(state),
         );
+    }
+    // 掉线后短暂保留同平台、同角色、同世界的个人战报。主动离房立即结束该段。
+    const disconnected=new Map();
+    function timeout(c){
+        const j=c.room.party.members[c.seat].journal;
+        disconnected.set(c.person,{room:c.room.key,j,until:now()+60000});
+        detach(c);
     }
     function detach(c) {
         if (!c || byPerson.get(c.person) !== c) return;
@@ -135,7 +143,7 @@ export function realms(sql, snapshot, now) {
         ).all(c.person, c.owner);
         return resp;
     }
-    function enter(person, owner, job, key, seat, old, order) {
+    function enter(person, owner, job, key, seat, old, order, pools=old?.pools, groundVersion=old?.groundVersion) {
         const room = live.get(key) ?? loadRoom(key);
         const held = query(
             'SELECT owner FROM seats WHERE place=? AND seat=?',
@@ -169,12 +177,14 @@ export function realms(sql, snapshot, now) {
             base.waves = active.waves;
             base.enemies = active.enemies;
             base.world.explored = active.world.explored;
+            base.world.ground=active.world.ground;
         } else if (room.arena) {
             const a = room.arena;
             base.wave = a.wave;
             base.waves = a.waves;
             base.enemies = a.enemies;
             base.world.explored = a.explored;
+            base.world.ground=a.ground??{version:1,skip:{...a.explored}};
         }
         staged.members[0] = base;
         delete staged.members[seat];
@@ -185,6 +195,9 @@ export function realms(sql, snapshot, now) {
             hero,
             source && JSON.parse(source.state),
         );
+        const recent=disconnected.get(person);
+        if(old?.room===room&&old.person===person)b.journal=room.party.members[old.seat].journal;
+        else if(recent?.room===key&&recent.until>now())b.journal=recent.j;
         if (!source && active && old?.room !== room) {
             const spawn = addMember(
                 { ...party, members: { ...party.members } },
@@ -199,13 +212,15 @@ export function realms(sql, snapshot, now) {
             ? freshFront(b)
             : capture(b);
         attach(b, keyHere, fronts[keyHere]);
+        b.groundReady=groundVersion===3;
         const c = {
+            groundVersion,
             owner,
             person,
             job,
             seat,
             room,
-            ticket: randomUUID(),
+            ticket: randomUUID(),pools,
             last: now(),
             moved: -Infinity,
             input: { x: 0, y: 0 },
@@ -218,9 +233,11 @@ export function realms(sql, snapshot, now) {
             saveActor(b, person, key);
             if (order) record(person, order, '');
         });
+        disconnected.delete(person);
         detach(old);
         Object.assign(party.fronts, fronts);
         linkFronts(b, party.fronts);
+        for(const t of b.waves.ground??[])t.warned&=~(1<<seat);
         party.members[seat] = b;
         room.sessions.set(seat, c);
         byPerson.set(person, c);
@@ -243,7 +260,7 @@ export function realms(sql, snapshot, now) {
             key = m.platform + ':' + m.room;
         let c = byPerson.get(person);
         if (c && now() - c.last >= 4500) {
-            detach(c);
+            timeout(c);
             c = undefined;
         }
         if (m.op === 'join') {
@@ -254,7 +271,7 @@ export function realms(sql, snapshot, now) {
                         c.room.key.slice(3) +
                         ' 在线，请先回该世界切换',
                 );
-            return enter(person, owner, m.job, key, m.seat, c);
+            return enter(person, owner, m.job, key, m.seat, c,undefined,m.pools===1,m.groundVersion);
         }
         if (!c || c.ticket !== m.ticket)
             return error(409, '连接已关闭或被接替，请重新进入');
@@ -378,11 +395,12 @@ export function realms(sql, snapshot, now) {
         },
         tick() {
             const time = now();
+            for(const [k,v]of disconnected)if(time>=v.until)disconnected.delete(k);
             for (const room of live.values()) {
                 const inputs = {};
                 for (const c of room.sessions.values()) {
                     if (time - c.last >= 4500) {
-                        detach(c);
+                        timeout(c);
                         continue;
                     }
                     inputs[c.seat] =
@@ -390,7 +408,7 @@ export function realms(sql, snapshot, now) {
                 }
                 if (!room.sessions.size) continue;
                 try {
-                    tickParty(room.party, 50, inputs);
+                    tickParty(room.party, 50, inputs,[...room.sessions.values()].every(s=>s.pools));
                     atomic(() => {
                         saveMap(room, Object.values(room.party.members)[0]);
                         for (const c of room.sessions.values())

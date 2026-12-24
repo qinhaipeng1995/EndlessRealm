@@ -10,7 +10,8 @@ const f = files.hero_states;
 const raw = readFileSync('build/hd/cdn/' + f.path);
 const target = 'user/erhd_' + f.path;
 test('检查清单和全部高清文件', () => {
-    assert.equal(Object.keys(files).length, files.region_forms ? 14 : 13);
+    assert.equal(Object.keys(files).length, 13 + Number(!!files.region_forms) + Number(!!files.enemy_fx));
+    if (files.enemy_fx) assert.deepEqual([files.enemy_fx.w, files.enemy_fx.h], [504, 504]);
     for (const entry of Object.values(files)) {
         const bytes = readFileSync('build/hd/cdn/' + entry.path);
         assert.equal(crc32(bytes), entry.crc);

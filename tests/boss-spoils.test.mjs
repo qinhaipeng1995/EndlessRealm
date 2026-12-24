@@ -1,3 +1,4 @@
+import {legacyDrop} from './fbFixtures.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Battle } from '../shared/battle.ts';
@@ -10,7 +11,6 @@ import {
 import { createGear, awardGear, bagSize } from '../shared/equipment.ts';
 import {
     bossDrops,
-    spawnDrops,
     visibleDrops,
     tickDrops,
     restoreDrops,
@@ -24,7 +24,9 @@ import { GEAR } from '../configs/equipment.ts';
 const roundtrip = (state) => JSON.parse(JSON.stringify(state));
 const receipt = (b) => b.effects.find((f) => f.kind === 'bounty')?.receipt;
 
-test('四人同击首领，分别结算一次，拾取只移除本人掉落，读档不重发', () => {
+test('四人同击首领，分别结算一次，拾取只移除本人掉落，读档不重发', (t) => {
+    // 固定在成品档的掉落区间，单独覆盖个人拾取。高阶掉胚由 FB01 专项验证。
+    t.mock.method(Math,'random',()=>0.84);
     const room = createParty(2026);
     const inputs = {};
     for (let i = 1; i <= 4; i++) {
@@ -79,7 +81,7 @@ test('首领装备可跨视野定位，未探索和普通远处掉落不进入�
     b.inventory = createGear(true, true);
     const at = centerOf(-6, 1);
     const index = bossDrops(b.drops);
-    spawnDrops(
+    legacyDrop(
         b.drops,
         b.inventory,
         10,
@@ -90,7 +92,7 @@ test('首领装备可跨视野定位，未探索和普通远处掉落不进入�
         () => 0.9999,
         'queen',
     );
-    spawnDrops(b.drops, b.inventory, 10, false, at.x, at.y, 1, () => 0);
+    legacyDrop(b.drops, b.inventory, 10, false, at.x, at.y, 1, () => 0);
     assert.equal(index.size, 1);
     assert.equal(bossDrops(visibleDrops(b.drops, b.player, b.world)).size, 0);
     b.world.explored['-6,1'] = true;
@@ -114,7 +116,7 @@ test('满包可照常收经验，跨格吸附后重载只领取一次，旧档�
     const b = new Battle();
     for (let i = 0; i < 40; i++) awardGear(b.inventory, 10, true, () => 0);
     const d = b.drops;
-    const r = spawnDrops(
+    const r = legacyDrop(
         d,
         b.inventory,
         10,
@@ -152,7 +154,7 @@ test('回执受遮挡时保留，吸附后改为背包，重连旧事件不重�
     const ui = new Spoils();
     ui.observe(b, true, 0);
     b.timer += 50;
-    const r = spawnDrops(
+    const r = legacyDrop(
         b.drops,
         b.inventory,
         12,

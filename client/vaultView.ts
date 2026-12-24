@@ -176,7 +176,7 @@ export function showVault(
         };
         details.innerHTML = `<strong>${GEAR.qualities[p.quality]} · ${title(p)}　Lv.${p.level}</strong>
             <div>${desc}</div>
-            <div>${p.enchant ? '附魔 · ' + GEAR.cards[p.enchant].name : '未附魔'}　强化保底 ${p.fail}/${GEAR.pity}${p.locked ? '　已锁定' : ''}</div>
+            <div>${p.enchant ? '附魔 · ' + GEAR.cards[p.enchant].name : '未附魔'}　强化 +${p.plus}${p.recover?' · 可恢复原级':''}${p.locked ? '　已锁定' : ''}</div>
             <div class="vault-route"></div>
             <div class="vault-actions"><button id="vault-cancel">取消</button><button id="vault-confirm">${deposit ? '确认存入' : '确认取出'}</button></div>`;
         const route = details.querySelector<HTMLElement>('.vault-route')!;

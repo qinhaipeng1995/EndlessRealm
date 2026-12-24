@@ -10,6 +10,14 @@ const step = 20,
     side = limit * 2 + 1;
 const dist = (a: Position, b: Position) => Math.hypot(a.x - b.x, a.y - b.y);
 function clear(w: WorldState, a: Position, b: Position) {
+    for (const t of w.danger??[]) {
+        const from={x:a.x,y:a.y+28},to={x:b.x,y:b.y+28};
+        const x=b.x-a.x,y=b.y-a.y;
+        const dot=(from.x-t.x)*x+(from.y-t.y)*y;
+        if(dist(from,t)<=t.r+9&&dot>=0&&dist(to,t)>dist(from,t))continue;
+        const f=Math.max(0,Math.min(1,-dot/(x*x+y*y||1)));
+        if(Math.hypot(from.x+f*x-t.x,from.y+f*y-t.y)<=t.r+9)return false;
+    }
     const n = Math.ceil(dist(a, b) / 2);
     for (let i = 1; i <= n; i++)
         if (
@@ -72,19 +80,20 @@ export function planRoute(w: WorldState, p: Position, to: Position) {
     return path.reverse();
 }
 export function navigator() {
-    let seed = -1,
+    let prior = '',seed = -1,
         target: Position | undefined,
         route: Position[] = [];
     let last: Position | undefined;
     return (w: WorldState, p: Position, to: Position) => {
+        const key=(w.danger??[]).map(t=>t.x+','+t.y).join('|');
         if (
-            w.seed !== seed ||
+            key!==prior || w.seed !== seed ||
             target !== to ||
             !route.length ||
             !last ||
             dist(p, last) > 350
         ) {
-            seed = w.seed;
+            prior=key;seed = w.seed;
             target = to;
             last = { ...p };
             route = planRoute(w, p, to);

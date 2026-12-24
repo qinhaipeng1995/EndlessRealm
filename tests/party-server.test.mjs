@@ -1,3 +1,4 @@
+import {atCamp,strengthenAtCamp} from './fbFixtures.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtemp, rm } from 'node:fs/promises';
@@ -16,7 +17,7 @@ function seat(server, id, platform = 'wx', room = '314159') {
         const res = await fetch(server.url + '/party', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
+            body: JSON.stringify({ eliteVersion: 2,
                 platform,
                 room,
                 seat: id,
@@ -31,6 +32,19 @@ function seat(server, id, platform = 'wx', room = '314159') {
         return snapshot;
     };
 }
+test('新战场拒绝未声明招式版本和不兼容的客户端，不占座', async (t) => {
+    const s = await startPartyServer();
+    t.after(() => s.close());
+    for (const platform of ['wx','tt']) {
+        const join = seat(s,1,platform);
+        for (const eliteVersion of [undefined,1]) {
+            const r = await join('join',{job:'剑士',eliteVersion},409);
+            assert.match(r.error,/版本不同/);
+        }
+        assert.equal((await join('join',{job:'剑士'})).eliteVersion,2);
+        await join('leave');
+    }
+});
 test('本站页面白名单、禁缓存及六位房号', async (t) => {
     const s = await startPartyServer();
     t.after(() => s.close());
@@ -77,6 +91,8 @@ test('本站页面白名单、禁缓存及六位房号', async (t) => {
     await seat(s, 2)('join', { job: '无效' }, 400);
 });
 test('同房四席可见，过期、替换和离线原因不同，停止输入后不漂移', async (t) => {
+    // 仅控制服务器步进，保留真实 HTTP 入房和重连。避免发出快照后、收到响应前多跑一步。
+    t.mock.timers.enable({ apis: ['setInterval'] });
     let time = 0;
     const s = await startPartyServer({ now: () => time });
     t.after(() => s.close());
@@ -100,13 +116,13 @@ test('同房四席可见，过期、替换和离线原因不同，停止输入�
     assert.match((await friend('poll', {}, 409)).error, /接替/);
     await host('move', { x: 1200, y: 0, seq: 2 });
     await host('move', { x: -1, y: 0, seq: 1 });
-    await delay(180);
+    t.mock.timers.tick(180);
     time = 400;
     const after = await replacement();
     const leader = after.peers.find((p) => p.seat === 1);
     assert.ok(leader.player.x > start.battle.player.x);
     assert.equal(leader.moving, false);
-    await delay(130);
+    t.mock.timers.tick(130);
     const stop = await host();
     assert.equal(stop.battle.player.x, leader.player.x);
     await host('leave');
@@ -115,12 +131,12 @@ test('同房四席可见，过期、替换和离线原因不同，停止输入�
     assert.match((await third('poll', {}, 409)).error, /超时/);
     const before = await replacement();
     assert.equal(before.peers.length, 0);
-    await delay(130);
+    t.mock.timers.tick(130);
     assert.ok((await replacement()).tick > before.tick);
     const last = await replacement();
     time += 5000;
     assert.match((await replacement('poll', {}, 409)).error, /超时/);
-    await delay(110);
+    t.mock.timers.tick(110);
     assert.equal((await replacement('join')).tick, last.tick);
 });
 test('同一指令跨重连及重启不重放；同房异平台、异房同席、同房异席独立', async (t) => {
@@ -194,6 +210,7 @@ test('装备强化成功与回执原子落库，同一确认并发和重启后�
     hero.inventory = createGear(true, true);
     hero.inventory.gold = 2000;
     hero.inventory.stones = 200;
+    atCamp(hero);
     const fixture = new DatabaseSync(db);
     fixture
         .prepare('INSERT INTO rooms VALUES(?,?)')
@@ -204,18 +221,14 @@ test('装备强化成功与回执原子落库，同一确认并发和重启后�
     await a('join');
     const enhance = {
         requestId: 'confirmed',
-        action: {
-            type: 'gear',
-            verb: 'enhance',
-            id: 1,
-            preview: gearPreview(hero.inventory, 1),
-        },
+        action: strengthenAtCamp(hero),
     };
     const replies = await Promise.all([a('act', enhance), a('act', enhance)]);
     for (const result of replies) {
         assert.equal(result.error, '');
         assert.equal(result.battle.inventory.items[0].plus, 1);
-        assert.ok(result.battle.inventory.gold < 2000);
+        assert.equal(result.battle.inventory.gold,1950);
+        assert.equal(result.battle.inventory.workshop.essence,9);
     }
     await s.close();
     s = await startPartyServer({ db });

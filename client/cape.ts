@@ -32,8 +32,8 @@ const CUTS = [
 
 export function hasCape(sheet: HTMLImageElement | undefined, set?: number) {
     return (
-        sheet?.width === 576 &&
-        sheet.height === 576 &&
+        !!sheet && (sheet.width === 576 || sheet.width === 324 || sheet.width === 864) &&
+        sheet.height === sheet.width &&
         set !== undefined &&
         Number.isInteger(set) &&
         set >= 0 &&

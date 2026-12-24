@@ -5,6 +5,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 const $=q=>document.querySelector(q)
 const canvas=$('canvas')
 const polish=!!$('#battle')
+const refine=!!$('main[data-refine]')
 const original=document.body.classList.contains('original')
 const tiers=polish?['high','low','battle']:['high','low']
 const caption={high:'高清',low:'轻量',battle:'战斗'}
@@ -30,6 +31,25 @@ function present(){
     output.imageSmoothingQuality='high'
     output.globalCompositeOperation='copy'
     output.drawImage(surface,0,0,canvas.width,canvas.height)
+    if(refine){
+        // The ground stays fixed in model space while the feet leave it.
+        output.save()
+        output.globalCompositeOperation='destination-over'
+        const radians=angle*Math.PI/180
+        const units=canvas.height/(camera.top*2)
+        const x=canvas.width/2+units*((.101-cameraTarget)*Math.cos(radians)+.165*Math.sin(radians))
+        const y=canvas.height/2+.95*units
+        const k=(frame-55)%9
+        const flight=frame>=55&&k>5?Math.sin((k-5)*Math.PI/4):0
+        output.translate(x,y)
+        output.scale(units*(.44+.04*flight),units*.037)
+        const shadow=output.createRadialGradient(0,0,0,0,0,1)
+        shadow.addColorStop(0,'rgba(57,29,16,'+(.29-.11*flight)+')')
+        shadow.addColorStop(1,'rgba(57,29,16,0)')
+        output.fillStyle=shadow
+        output.fillRect(-1,-1,2,2)
+        output.restore()
+    }
 }
 renderer.setSize(780,930,false)
 renderer.toneMapping=T.NeutralToneMapping
@@ -43,6 +63,7 @@ for(const [x,y,z,color,power] of [[-3,4,4,0xfff2eb,1.94],[3,1,2,0xebf2ff,.9],[1,
 const clay=new T.MeshStandardMaterial({color:0xe1d7ce,roughness:.78})
 
 const loaded=new Map()
+let cameraTarget=0
 let current,version='',requested='',angle=0,frame=13,reference=0,white=false,playing=false,start=0,running=false,raf
 const state=labels.map(()=>0)
 function pressed(button,on){button.setAttribute('aria-pressed',String(on))}
@@ -64,19 +85,20 @@ function outfit(){
     for(const [i,b] of [...$('#suits').children].entries())pressed(b,state.every(k=>k===i))
     pressed($('#bare'),state.every(k=>k===-1))
     $('#tag').textContent='B0'+(reference+1)+' · '+suits[reference]+' R1'
-    $('#plate img').src='../b1/look_'+reference+'.png'
+    $('#plate img').src=(refine?'../JV01/':'../')+'b1/look_'+reference+'.png'
 }
 function draw(){
     if(!current)return
     if(original){
         const id=frame===13?5:frame===25?7:angle===90?2:angle===180?3:1
-        const src='../a2/pose_000'+id+'.png'
+        const src=(refine?'../JV01/':'../')+'a2/pose_000'+id+'.png'
         if($('#plate img').getAttribute('src')!==src)$('#plate img').src=src
         $('#tag').textContent='青玉白袍 · A0'+(id===5?2:id===7?3:1)+' R2'
     }
     const radians=angle*Math.PI/180
     const height=original&&frame===1&&!playing?2.15:2.42
     const x=.0114+(height===2.42?.0856:0)*Math.cos(radians)
+    cameraTarget=x
     camera.top=height/2
     camera.bottom=-camera.top
     camera.right=camera.top*780/930
@@ -92,7 +114,7 @@ function draw(){
     scene.overrideMaterial=white?clay:null
     renderer.render(scene,camera)
     present()
-    $('#frameText').textContent='第 '+Math.round(frame)+' 帧'
+    $('#frameText').textContent='第 '+(refine&&!playing?Math.round(frame*2)/2:Math.round(frame))+' 帧'
     $('#frame').value=frame
     $('#readout').textContent=caption[version]+' · '+Math.round(angle)+'°'
     for(const b of $('#poses').children)pressed(b,Number(b.dataset.frame)===frame)
@@ -100,7 +122,7 @@ function draw(){
     for(const k of tiers)pressed($('#'+k),k===version)
     pressed($('#clay'),white)
     pressed($('#compare'),!$('#plate').hidden)
-    Object.assign(canvas.dataset,{version,frame:Math.round(frame),angle,parts:state.join(','),
+    Object.assign(canvas.dataset,{version,frame:Math.round(frame),angle,parts:state.join(','),time:frame,
         triangles:renderer.info.render.triangles,clip:current[0].clip.duration})
 }
 function stop(){
@@ -111,7 +133,8 @@ function stop(){
 function tick(now){
     if(!playing)return
     const duration=running?18:48
-    frame=(running?55:1)+(Math.max(0,now-start)*.024*speed%duration)
+    const elapsed=(now-start)*.024*speed
+    frame=(running?55:1)+(Math.max(refine&&running?-6:0,elapsed)%duration)
     draw()
     raf=requestAnimationFrame(tick)
 }
@@ -178,6 +201,18 @@ async function parse(data,i){
                     outgoingLight+=iris*(vec3(.134,.049,.006)*smoothstep(.34,.38,.66-vHeight)+diffuseColor.rgb*.13);
                     float sheen=pow(max(dot(normal,normalize(vec3(-.24,.67,1.))),0.),10.);
                     outgoingLight+=vec3(.15,.095,.064)*locks*sheen;
+                    #include <opaque_fragment>`)
+                if(refine)shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+                    float face=front*skin*smoothstep(.14,.2,vHeight)*(1.-smoothstep(.41,.49,vHeight));
+                    float fringe=smoothstep(.325,.425,vHeight+.15*dx);
+                    float chin=1.-smoothstep(.185,.28,vHeight);
+                    outgoingLight*=1.-face*(fringe*.32+chin*.21+smoothstep(.162,.26,dx)*.18);
+                    vec2 spot=vec2((vBind.x-.101)-sign(vBind.x-.101)*.09+.013,vHeight-.338);
+                    outgoingLight+=vec3(.82,.76,.68)*iris*(1.-smoothstep(.003,.008,length(spot)));
+                    float edge=pow(1.-max(0.,normal.z),2.)*smoothstep(-.25,.68,normal.y-.48*normal.x);
+                    outgoingLight+=locks*edge*vec3(.31,.21,.16);
+                    float glint=pow(max(dot(normal,normalize(vec3(-.48,.66,.69))),0.),22.);
+                    outgoingLight+=locks*vec3(.13,.093,.067)*glint;
                     #include <opaque_fragment>`)
             }
         }
@@ -258,10 +293,12 @@ $('#compare').onclick=()=>{
 for(let i=0;i<8;i++)button('#angles',i*45+'°',()=>{angle=i*45;draw()})
 
 function preset(i){
-    stop()
-    angle=0
-    frame=13
-    white=false
+    if(!refine){
+        stop()
+        angle=0
+        frame=13
+        white=false
+    }
     reference=i
     state.fill(i)
     outfit()
@@ -286,13 +323,16 @@ for(const btn of $('#poses').children)btn.onclick=()=>{
     stop()
     frame=Number(btn.dataset.frame)
     draw()
-    if(frame===55)$('#play').click()
+    if(frame===55){
+        if(refine)frame=49
+        $('#play').click()
+    }
 }
 $('#frame').oninput=e=>{stop();frame=+e.target.value;draw()}
 $('#play').onclick=()=>{
     if(playing)return stop()
-    if(frame>49&&frame<55)frame=55
-    running=frame>=55
+    if(!refine&&frame>49&&frame<55)frame=55
+    running=frame>=(refine?49:55)
     playing=true
     $('#play').textContent='暂停'
     start=performance.now()-(frame-(running?55:1))/(.024*speed)
@@ -316,6 +356,7 @@ canvas.onpointermove=e=>{
     draw()
 }
 if(polish){
+    if(refine)$('#launch').onclick=()=>{stop();frame=49;draw();$('#play').click()}
     for(const [id,f] of [['phase',55],['push',60],['flight',62]]){
         $('#'+id).onclick=()=>{stop();frame=f;draw()}
     }
@@ -325,7 +366,7 @@ if(polish){
         if(playing)start=performance.now()-(frame-(running?55:1))/(.024*speed)
     }
     angle=90
-    frame=55
+    frame=refine?49:55
 }
 new ResizeObserver(()=>{if(current)draw()}).observe(canvas)
 load('high')

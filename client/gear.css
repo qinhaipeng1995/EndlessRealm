@@ -1,3 +1,6 @@
+#veil:has(.gear-box) {
+    backdrop-filter: none;
+}
 #veil section:has(.gear-box) {
     width: 100%;
     height: 100%;
@@ -752,8 +755,8 @@
 }
 .overview .gear-nav {
     position: relative;
-    height: 12.45cqw;
-    margin-top: 2.15cqw;
+    height: 11.45cqw;
+    margin-top: .75cqw;
     padding: 0 5.4cqw 0 6.4cqw;
     border-radius: 7cqw 7cqw 0 0;
     font-size: 3.5cqw;
@@ -772,7 +775,7 @@
     content: '';
     position: absolute;
     inset: 0 0 auto;
-    height: 67cqw;
+    height: 64cqw;
     border-radius: 7cqw;
     background: linear-gradient(120deg,#ffe8b8, #fff9ef 24%,#f6e5c7 70%,#fff5da);
     box-shadow: inset 0 0 0 0.5cqw #fffde7, inset 0 0 0 1.1cqw #e9b758,
@@ -790,7 +793,7 @@
 .overview .gear-grid {
     margin: 0 5.2cqw;
     padding: 0;
-    gap: 1.6cqw 0;
+    gap: 1.2cqw 0;
     background: transparent;
 }
 .overview .gear-grid::before {
@@ -800,7 +803,7 @@
 }
 #veil .overview .gear-grid :is(.gear-item,.gear-empty) {
     width: 16.15cqw;
-    height: 15.2cqw;
+    height: 14.8cqw;
 }
 #veil .overview .gear-item {
     background: linear-gradient(140deg, #fff8, transparent 35%, #fffa 130%),
@@ -890,6 +893,43 @@ body:has(#veil:not([hidden]) .gear-box.overview) {
     background: linear-gradient(#ffcf66,#f5a32d);
     color: #5b3005;
 }
+#veil .gear-box .wear-weight {
+    display:block;
+    width:100%;
+    min-height:7.6cqw;
+    padding:0.8cqw;
+    margin:0.5cqw 0;
+    border-radius:4cqw;
+    background:linear-gradient(#207d66,#0c5247);
+    color:#fff9e5;
+    box-shadow:inset 0 0 0 1.5px #ffe59c;
+    font:bold 3.65cqw/1.2 sans-serif;
+    white-space:nowrap;
+}
+#veil .gear-box .wear-weight[data-warn=true] {background:linear-gradient(#b75b26,#833812)}
+#veil .wear-weight i {
+    display: inline-block;
+    vertical-align: middle;
+    width: 21cqw;
+    height: 2.2cqw;
+    margin: 0 4cqw;
+    border-radius: 2cqw;
+    background: linear-gradient(to right,transparent var(--cap),white var(--cap) calc(var(--cap) + 2px),transparent 0),
+        linear-gradient(to right,#9aefbb var(--fill),#052f25 var(--fill));
+}
+#veil .wear-weight[data-warn=true] i {
+    background: linear-gradient(to right,#9aefbb var(--cap),white var(--cap) calc(var(--cap) + 2px),
+        #ffcc79 0 var(--fill),#4a2216 0);
+}
+#veil .gear-box:not(.overview) .wear-weight { font-size:3.18cqw }
+#veil .gear-box button.quick-info[data-cmd="compare"] {
+    display: block;
+    width: 100%;
+    padding: 0.6cqw 3cqw;
+    font-size: 3.6cqw;
+    min-height: 8.6cqw;
+    letter-spacing: .04em;
+}
 .quick-info {
     font-size: 3.3cqw;
     padding: 0.5cqw;
@@ -944,3 +984,238 @@ body:has(#veil:not([hidden]) .gear-box.overview) {
     max-width: 55%;
 }
 #veil .quick-gear .keep b { color: #786e62 }
+
+#veil .gear-nav .auto-open {
+    color: #165442;
+    background: linear-gradient(#effce9,#c1e7b2);
+    border: .35cqw solid #fffdf1;
+    border-radius: 3.4cqw;
+    box-shadow: 0 .52cqw #81a66c,inset 0 0 0 .24cqw #95bc7b;
+    width: 22.8cqw;
+    height: 9cqw;
+    font-size: 3.85cqw;
+    padding: 0;
+    flex-shrink: 0;
+}
+#veil .gear-nav:has([data-cmd=next]) .auto-open {
+    width: 15cqw;
+    font-size: 3.1cqw;
+}
+#veil .gear-nav:has(.auto-open):has([data-cmd=next]) {
+    gap: 1cqw;
+    font-size: 3.2cqw;
+}
+#veil .gear-nav:has(.auto-open):has([data-cmd=next]) strong { font-size: 3.35cqw }
+#veil .auto-dialog {
+    --cream: #fffbed;
+    margin: auto auto max(4vh,env(safe-area-inset-bottom));
+    padding: 4cqw;
+    box-sizing: border-box;
+    width: 93cqw;
+    max-width: 94vw;
+    max-height: 88dvh;
+    border: .7cqw solid #eba94f;
+    border-radius: 6.6cqw;
+    text-align: center;
+    font: bold 3.9cqw/1.5 "Microsoft YaHei",sans-serif;
+    color: #593d24;
+    background: linear-gradient(#fff4d8,#fff9eb 60%,#ffedc7);
+    box-shadow: inset 0 0 0 .5cqw #fffff5,0 1.3cqw #78431791,0 2cqw 9cqw #22392055;
+}
+.auto-dialog::backdrop { background: #0e292b80 }
+#veil .auto-dialog h3 {
+    width: max-content;
+    margin: 0 auto 2.4cqw;
+    padding: 1.35cqw 6cqw;
+    border: .5cqw solid #eba94f;
+    border-radius: 5cqw;
+    background: linear-gradient(#fffae8,#ffe3a4);
+    font: bold 5.3cqw/1.4 "Microsoft YaHei",sans-serif;
+    color: #5a3a1e;
+}
+#veil .auto-dialog button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    margin: 0;
+    width: auto;
+    height: 12cqw;
+    font: inherit;
+    color: inherit;
+    background: linear-gradient(white,#f3dcb6);
+    border: .35cqw solid white;
+    border-radius: 4cqw;
+    text-shadow: none;
+    box-shadow: 0 .58cqw #b88b57;
+}
+#veil .auto-dialog .cross {
+    position: absolute;
+    right: 3.2cqw;
+    top: 4cqw;
+    width: 10cqw;
+    height: 10cqw;
+    font-size: 5.3cqw;
+}
+#veil .auto-dialog .option {
+    width: 100%;
+    height: 18.5cqw;
+    gap: 2cqw;
+    margin-top: 2.25cqw;
+    padding: 0 2.5cqw;
+    background: #fffdf4;
+    border-color: #edd1a4;
+    text-align: left;
+    box-shadow: none;
+}
+.auto-dialog img {
+    width: 12cqw;
+    height: 12cqw;
+    padding: .7cqw;
+    background: linear-gradient(#c3e89c,#fffef2);
+    border-radius: 3cqw;
+    border: .4cqw solid white;
+    box-sizing: border-box;
+}
+.auto-dialog img[src$="stone.svg"] { background: linear-gradient(#9bd8ff,#ebf9fd) }
+.auto-dialog img[src$="ring.svg"] { background: linear-gradient(#c2d0d1,#fcf8eb) }
+#veil .auto-dialog .option span { flex: 1; font-size: 4.15cqw }
+#veil .auto-dialog small { display: block; color: #72593e; font-size: 3.1cqw; margin-top: .6cqw }
+#veil .auto-dialog .option b {
+    height: 8.7cqw;
+    align-self: center;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 17cqw;
+    padding: .85cqw 2cqw .85cqw .85cqw;
+    color: white;
+    font-size: 3.6cqw;
+    background: #817563;
+    border-radius: 6cqw;
+    box-sizing: border-box;
+}
+.auto-dialog .option b::before {
+    content: "";
+    width: 7cqw;
+    height: 7cqw;
+    background: var(--cream);
+    border-radius: 100%;
+}
+#veil .auto-dialog .option[aria-checked=true] b {
+    background: linear-gradient(#67ab38,#387121);
+    flex-direction: row-reverse;
+    padding: .85cqw .85cqw .85cqw 2cqw;
+}
+#veil .auto-dialog p { margin: 2.3cqw 0; font: inherit; color: inherit; text-shadow: none }
+#veil .auto-dialog :is(.tips,.convert) b {
+    display: inline;
+    height: auto;
+    width: auto;
+    background: none;
+    text-shadow: none;
+    box-shadow: none;
+}
+#veil .auto-dialog .protect, .auto-dialog .tips b { color: #246344 }
+#veil .auto-dialog .danger { color: #a53a19 }
+.auto-dialog .tips, .auto-dialog .convert {
+    margin: 2.8cqw 0;
+    padding: 2.4cqw;
+    line-height: 1.9;
+    border-radius: 4cqw;
+    text-align: left;
+    background: #f7e8cb;
+    font-size: 3.5cqw;
+}
+.auto-dialog .tips b { margin-right: 2cqw }
+.auto-dialog .convert { display: flex; align-items: center; justify-content: space-evenly; text-align: center }
+.auto-dialog .convert b { font-size: 8cqw; color: #986b3f }
+.auto-dialog .convert img { display: block; width: 15cqw; height: 15cqw; margin: auto }
+#veil .auto-dialog footer { display: flex; gap: 3cqw; margin: 3cqw 0 0; position: static }
+#veil .auto-dialog footer button { flex: 1; font-size: 4.6cqw }
+#veil .auto-dialog footer button:last-child {
+    flex: 1.25;
+    background: linear-gradient(#7fc73e,#377921);
+    color: white;
+    text-shadow: 0 .3cqw #386326;
+}
+#veil .gear-item canvas.swap-tag {
+    position: absolute;
+    z-index: 3;
+    width: 109%;
+    left: -5%;
+    bottom: -2%;
+    height: auto;
+    pointer-events: auto;
+}
+#veil .gear-model canvas.swap-toast {
+    position: absolute;
+    width: 51%;
+    left: 24.5%;
+    height: auto;
+    bottom: 2%;
+    pointer-events: none;
+    z-index: 4;
+}
+#veil dialog.swap-dialog {
+    position: fixed;
+    margin: auto;
+    padding: 0;
+    border: 0;
+    max-height: none;
+    max-width: none;
+    width: min(100vw,56.27dvh,440px);
+    aspect-ratio: 390/693;
+    background: transparent;
+    overflow: hidden;
+    box-shadow: none;
+}
+#veil dialog.swap-dialog::backdrop { background: #102a2a33 }
+#veil dialog.swap-dialog canvas { display: block; width: 100%; height: 100% }
+#veil dialog.swap-dialog button {
+    position: absolute;
+    padding: 0;
+    margin: 0;
+    min-width: 0;
+    min-height: 0;
+    border: none;
+    background: transparent;
+    box-shadow: none;
+}
+#veil dialog.swap-dialog button:focus-visible { outline: 2px solid #0c725b }
+#veil dialog.swap-dialog button:active { background: #6331001f }
+
+/* UX16-02 · 同一组筛选条件只改变总览，保留装备详情的操作空间。 */
+#veil .bag-facets {
+    display:flex;
+    position:relative;
+    z-index:1;
+    height:8cqw;
+    gap:1.2cqw;
+    margin:0 4.5cqw 1.4cqw;
+}
+#veil .bag-facets :is(select,button) {
+    flex:1;
+    width:0;
+    min-width:0;
+    padding:0 1cqw;
+    height:7.5cqw;
+    border:.3cqw solid #dbbb84;
+    border-radius:2.6cqw;
+    text-align:center;
+    background:#fff5dc;
+    color:#744520;
+    font-size:3.45cqw;
+    font-weight:700;
+    box-shadow:inset 0 .4cqw #fff;
+}
+#veil .bag-facets select:has(option:checked:not([value="-1"])),
+#veil .bag-facets button,#veil .overview .quick-bar [data-cmd=bulk] {
+    background:linear-gradient(#17b499,#057364);
+    color:white;
+    box-shadow:0 .45cqw #064b49;
+}
+#veil .bag-facets option {color:#134840;background:white}
+#veil .overview .gear-grid :is(.gear-item,.gear-empty){width:14.4cqw;height:12.1cqw}
+#veil .overview .gear-grid {row-gap:1cqw}
+#veil .overview .gear-picker:has(span) span {background:linear-gradient(#27b6a0,#057366)}

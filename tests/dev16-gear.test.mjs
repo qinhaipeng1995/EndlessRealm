@@ -1,3 +1,4 @@
+import {requestService,eligible} from '../shared/services.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtemp, rm } from 'node:fs/promises';
@@ -126,13 +127,16 @@ test('推荐、锁定、已养成和神器均受保护，失效预览、越界�
     assert.ok(applyPartyAction(b, command(b, 'recycle', true, 8)));
     assert.ok(applyPartyAction(b, command(b, 'recycle', false, 1, 2)));
     assert.deepEqual(s, copy);
-    const ok = command(b, 'recycle', true, 1, 2);
+    b.player={x:94,y:213};
+    const intent = {verb:'dismantle',ids:[rare.id]};
+    assert.ok(applyPartyAction(b,requestService(b,intent)));
+    const ok = requestService(b,{...intent,confirmedSingle:true});
     s.gold++;
     s.revision++;
     assert.equal(applyPartyAction(b, ok), '');
     assert.ok(applyPartyAction(b, ok));
-    assert.equal(s.stones, 3);
-    assert.ok(s.items.includes(spare));
+    assert.equal(b.inventory.workshop.essence, 4);
+    assert.ok(b.inventory.items.some(p=>p.id===spare.id));
 });
 
 test('好友房快捷分解并发重试和重启只入账一次', async (t) => {
@@ -149,14 +153,15 @@ test('好友房快捷分解并发重试和重启只入账一次', async (t) => {
     b.inventory = createGear(true, true);
     b.level = 10;
     add(b.inventory, 0);
+    b.player={x:94,y:213};
     const fixture = new DatabaseSync(db);
     fixture.prepare('INSERT INTO rooms VALUES(?,?)').run('wx:314159', JSON.stringify(party));
     fixture.close();
-    const action = command(b, 'recycle');
+    const action = requestService(b,{verb:'dismantle',ids:[2]});
     const request = async (op, ticket) => {
         const res = await fetch(server.url + '/party', {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ op, ticket, platform: 'wx', room: '314159', seat: 1,
+            body: JSON.stringify({ eliteVersion: 2, op, ticket, platform: 'wx', room: '314159', seat: 1,
                 requestId: 'quick-confirmed', action }),
         });
         assert.equal(res.status, 200);
@@ -168,7 +173,7 @@ test('好友房快捷分解并发重试和重启只入账一次', async (t) => {
         const { ticket } = await request('join');
         for (const res of await Promise.all([request('act', ticket), request('act', ticket)])) {
             assert.equal(res.error, '');
-            assert.equal(res.battle.inventory.stones, 1);
+            assert.equal(res.battle.inventory.workshop.essence, 1);
             assert.equal(res.battle.inventory.items.length, 1);
         }
     }

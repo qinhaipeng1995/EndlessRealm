@@ -25,7 +25,7 @@ function walk(w, p, dx, dy, n) {
         assert.ok(Math.hypot(x - p.x, y - p.y) <= Math.hypot(dx, dy) + 1e-7);
         const fy = p.y + 28;
         if (
-            Math.abs(p.x - riverX(w.seed, Math.round((p.x - 390) / 1170), fy)) <
+            Math.abs(p.x - riverX(w.seed, 2 * Math.round((p.x - 390) / 2340), fy)) <
             35
         )
             assert.ok(deck(w.seed, p.x, fy));

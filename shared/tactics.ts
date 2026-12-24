@@ -1,3 +1,4 @@
+import { traffic } from './traffic.ts';
 import { TACTICS as C } from '../configs/tactics.ts';
 import { bridgeTarget, isWalkable } from './navigation.ts';
 import type { Position, WorldState } from './world.ts';
@@ -5,7 +6,7 @@ import type { Enemy } from './waves.ts';
 
 type Goal = Position & {
     target: Position;
-    role: 'intercept' | 'flank' | 'block';
+    role: 'intercept' | 'flank' | 'block' | 'queue';
 };
 type Trail = {
     player: Position;
@@ -143,8 +144,14 @@ export function planPursuit(
         nearest.count++;
         if (best > 40 ** 2 && eligible(e)) nearest.nearby.push(e);
     }
+    const queue=world?traffic(world,enemies,players,state.trails.map(t=>
+        Math.hypot(t.x-t.player.x,t.y-t.player.y)<state!.elapsed*.025)):undefined;
     for (const [i, trail] of state.trails.entries()) {
         assign(trail, state.elapsed, members?.[i]?.level ?? soloLevel, state.goals, world);
+    }
+    if(queue)for(const [e,q] of queue){
+        const target=players.reduce((a,p)=>Math.hypot(p.x-e.x,p.y-e.y)<Math.hypot(a.x-e.x,a.y-e.y)?p:a);
+        state.goals.set(e,{...q,target,role:'queue'});
     }
     state.elapsed = 0;
     return state.goals;

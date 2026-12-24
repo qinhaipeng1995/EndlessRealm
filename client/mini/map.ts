@@ -1,4 +1,10 @@
-import { bossDrops, nearbyDrops, type Drop } from '../../shared/drops.ts';
+import {chart} from './adventureMap.ts';
+import { foot } from '../../shared/boundaries.ts';
+import { CAMPS } from '../../configs/camps.ts';
+import type {Peer} from '../partyView.ts';
+import { bossDrops, nearbyDrops, dropTime, type Drop } from '../../shared/drops.ts';
+import { timeBadge } from '../dropTime.ts';
+import { wardrobeCell } from '../wardrobeItems.ts';
 import { WAVES } from '../../configs/waves.ts';
 import {
     bagSize,
@@ -34,7 +40,7 @@ import {
 } from '../mapArt.ts';
 import { label, pill } from './hud.ts';
 
-export type MapAction = 'close' | 'camp' | 'clear' | { target: Position };
+export type MapAction = 'close' | 'camp' | 'clear' | { target: Position & { dropId?: number; pieceId?: number } };
 type Pin = ReturnType<typeof mapPins>[number];
 type Pen = CanvasRenderingContext2D;
 const CX = 195,
@@ -205,6 +211,9 @@ function tile(
 export class WorldMap {
     private center: Position;
     private selected: Position;
+    lostAt(b:Battle){
+        return b.lost.chests.find(c=>distance(this.selected,c)<.1);
+    }
     private zoom = 3;
     private drag?: { x: number; y: number; base: Position; moved: boolean };
     private pins: Pin[];
@@ -238,8 +247,12 @@ export class WorldMap {
     }
     private selectedDrop?: Drop;
     private sampled = -Infinity;
+    private firstExpiry = Infinity;
+    private ended = '';
+    private endedUntil = 0;
     private refreshLoot(b: Battle, force = false) {
-        if (!force && b.timer >= this.sampled && b.timer - this.sampled < 250)
+        if (!force && (b.drops.clockMs ?? 0) < this.firstExpiry &&
+            b.timer >= this.sampled && b.timer - this.sampled < 250)
             return;
         this.sampled = b.timer;
         const items = nearbyDrops(
@@ -257,6 +270,8 @@ export class WorldMap {
                 distance(a, b.player) - distance(c, b.player) ||
                 a.id - c.id,
         );
+        this.firstExpiry = Infinity;
+        for (const d of items) this.firstExpiry = Math.min(this.firstExpiry, d.expiresAt ?? Infinity);
         this.trophies = this.loot.filter((d) => d.boss);
         this.viewZoom = -1;
         if (this.selectedDrop) {
@@ -264,8 +279,15 @@ export class WorldMap {
             const next = this.loot.find(
                 (d) => d.id === current.id && d.piece?.id === current.piece?.id,
             );
-            if (this.selected === this.selectedDrop)
+            if (this.selected === this.selectedDrop) {
                 this.selected = next ?? { ...b.player };
+                if (!next && !dropTime(b.drops, current)) {
+                    this.ended = b.inventory.items.some(p => p.id === current.piece?.id)
+                        ? '装备已拾取' : '装备已消失';
+                    this.endedUntil = b.timer + 1800;
+                    this.center = this.selected;
+                }
+            }
             this.selectedDrop = next;
         }
     }
@@ -280,7 +302,9 @@ export class WorldMap {
     constructor(b: Battle, report?: ReturnType<typeof reportFronts>) {
         this.refreshLoot(b);
         this.center = { ...b.player };
-        this.selected = b.world.waypoint ?? this.center;
+        const goal = b.world.waypoint;
+        this.selectedDrop = this.loot.find(d => d.id === goal?.dropId && d.piece?.id === goal.pieceId);
+        this.selected = this.selectedDrop ?? goal ?? this.center;
         this.pins = mapPins(b.world, b.lost, b.level);
         this.nearest = QUICK.map((kind) =>
             this.pins.reduce<Pin | undefined>(
@@ -316,11 +340,12 @@ export class WorldMap {
                 this.refreshLoot(b, true);
                 if (!this.selectedDrop) return;
             }
-            if (
-                Math.abs(x - 272) < 105 &&
-                distance(this.selected, b.player) > 1
-            )
-                return { target: { x: this.selected.x, y: this.selected.y } };
+            if (Math.abs(x - 272) < 105 && distance(this.selected, b.player) > 1) {
+                const d = this.selectedDrop;
+                const mark = d && this.selected === d && d.piece?.id !== 1
+                    ? { dropId: d.id, pieceId: d.piece?.id } : {};
+                return { target: { x: this.selected.x, y: this.selected.y, ...mark } };
+            }
         }
         if (Math.abs(y - 434) < 27) {
             const i = Math.round((x - 48) / 75);
@@ -407,7 +432,7 @@ export class WorldMap {
         }
         this.selected = hit ?? safePoint(b.world, at);
     }
-    draw(g: Pen, b: Battle, img?: HTMLImageElement, frame?: HTMLImageElement) {
+    draw(g: Pen, b: Battle, img?: HTMLImageElement, frame?: HTMLImageElement, peers: readonly Peer[] = [], wardrobe?: HTMLImageElement) {
         g.save();
         g.textAlign = 'center';
         g.textBaseline = 'middle';
@@ -484,18 +509,6 @@ export class WorldMap {
         const target = this.project(this.selected),
             player = this.project(b.player);
         const dist = distance(this.selected, b.player);
-        if (dist > 1 && (!frame || b.world.waypoint)) {
-            g.beginPath();
-            g.moveTo(player.x, player.y);
-            g.lineTo(target.x, target.y);
-            g.save();
-            g.setLineDash([3, 5]);
-            g.lineCap = 'round';
-            g.strokeStyle = '#fff7cf';
-            g.lineWidth = 3;
-            g.stroke();
-            g.restore();
-        }
         let pinLabel = '',
             detail = 0;
         for (const pin of this.pins) {
@@ -561,14 +574,6 @@ export class WorldMap {
             dot(g, x, y, 10, color);
             label(g, name, x, y, 12, PAPER);
         }
-        if (frame) mapSymbol(g, frame, 14, player.x, player.y, 30);
-        else if (img) {
-            dot(g, player.x, player.y, 13, PAPER);
-            marker(g, img, 14, player.x, player.y, 38);
-        } else {
-            dot(g, player.x, player.y, 7, PAPER);
-            dot(g, player.x, player.y, 5, '#007fdb');
-        }
         if (dist > 1) {
             if (!frame || !pinLabel) {
                 g.strokeStyle = '#fff8d8';
@@ -607,6 +612,8 @@ export class WorldMap {
             const { x, y } = this.project(item);
             crown(g, x, y - CROWN_OFFSET);
         }
+        // 地标与人物同坐标时仍须看得见本人与队友。
+        chart(g,b,p=>this.project(p),peers,false,dist>1?this.selected:undefined);
         if (frame) {
             g.restore();
             g.save();
@@ -633,6 +640,12 @@ export class WorldMap {
             for (let i = 0; i < 4; i++)
                 if (!this.nearest[i])
                     pill(g, 91 + 73.4 * i, 409, 68, 49, 14, '#fff8ec60');
+            // 为逐件定位留出下排热区，图例随掉落列表收起后归位。
+            const lx = this.loot.length ? 195 : 168, ly = this.loot.length ? 86 : 374;
+            pill(g, lx - 74, ly - 15, 148, 30, 13, '#133d48ec');
+            label(g, '● 怪物', lx - 48, ly, 12, '#ffb799', 45);
+            label(g, '◆ 精英', lx, ly, 12, '#eac6ff', 45);
+            label(g, '┅ 区界', lx + 48, ly, 12, '#ffe397', 45);
             if (!this.zoom) pill(g, 14, 358, 32, 31, 10, '#fff8ec91');
             if (this.zoom === ZOOM.length - 1)
                 pill(g, 53, 358, 32, 31, 10, '#fff8ec91');
@@ -648,6 +661,10 @@ export class WorldMap {
                 21,
             );
             btn(348, 375, 49, '◎', PAPER, INK, 24);
+        }
+        if (b.timer < this.endedUntil) {
+            pill(g, 114, 134, 162, 30, 15, '#10384b');
+            label(g, this.ended, 195, 149, 14, '#ffecae');
         }
         if (this.loot.length)
             btn(
@@ -703,8 +720,13 @@ export class WorldMap {
             if (!known || detail !== 0 || !pinLabel || piece) {
                 pill(g, 14, 480, 148, 126, 12, '#fcf8ee');
                 const id = piece ? 1 : !known ? 12 : pinLabel ? detail : 13;
-                if (img) sprite(g, img, id, 87, 542, 107);
-                else mapSymbol(g, frame, id, 87, 542, 87);
+                if (piece && wardrobe?.width) {
+                    const tile = wardrobe.width / 5, i = wardrobeCell(piece, b.isMage);
+                    g.drawImage(wardrobe, i % 5 * tile, Math.floor(i / 5) * tile,
+                        tile, tile, 52, 484, 70, 70);
+                } else if (img) sprite(g, img, id, 87, 533, 90);
+                else mapSymbol(g, frame, id, 87, 533, 80);
+                if (drop) timeBadge(g, dropTime(b.drops, drop), 87, 572, true);
             }
             const title = piece
                 ? GEAR.qualities[piece.quality] +
@@ -724,7 +746,7 @@ export class WorldMap {
             g.textAlign = 'left';
             label(
                 g,
-                'X  ' +
+                known&&pinLabel&&detail===0?'安全区　·　'+Math.round(dist/10)+' 米':'X  ' +
                     Math.round(this.selected.x) +
                     '    Y  ' +
                     Math.round(this.selected.y),
@@ -734,7 +756,7 @@ export class WorldMap {
                 TEAL,
                 189,
             );
-            const state = piece
+            const state = known&&pinLabel&&detail===0?(distance(this.selected,foot(b.player))<=CAMPS.radius?'已到达营地':'沿绿色路线返回营地'):piece
                 ? bagSize(b.inventory) >= GEAR.capacity
                     ? '背包已满，请先腾出空位'
                     : comparePiece(b.inventory, piece)
@@ -757,7 +779,7 @@ export class WorldMap {
                 pill(g, 169, 616, 206, 51, 21, '#80a9a5');
                 label(g, '轻触地图选点', 272, 642, 18, PAPER);
             }
-            if (piece || this.trophies.length || b.world.waypoint) {
+            if (piece || this.trophies.length || (b.world.waypoint&&(!pinLabel||detail!==0))) {
                 label(
                     g,
                     (drop?.boss
@@ -777,6 +799,7 @@ export class WorldMap {
             g.restore();
             return;
         }
+        if (drop) timeBadge(g, dropTime(b.drops, drop), 195, 595, true);
         const illustrated = img && !piece;
         if (illustrated) {
             sprite(

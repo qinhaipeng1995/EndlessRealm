@@ -36,7 +36,7 @@ async function fixture(t) {
         const res = await fetch(server.url + '/party', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ ...who, op, ...args }),
+            body: JSON.stringify({ eliteVersion: 2, ...who, op, ...args }),
         });
         const body = await res.json();
         assert.equal(res.status, status, body.error);

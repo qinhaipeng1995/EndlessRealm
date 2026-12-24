@@ -1,8 +1,9 @@
 import {MeshoptSimplifier as simplifier} from 'meshoptimizer'
 import {readFileSync,writeFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
-const polish=process.argv.includes('--polish')
-const base=polish?'build/dev16/JV01/polish/':'build/dev16/JV01/outfits/'
+const refine=process.argv.includes('--refine')
+const polish=refine||process.argv.includes('--polish')
+const base=refine?'build/dev16/JV01-C2/':polish?'build/dev16/JV01/polish/':'build/dev16/JV01/outfits/'
 await simplifier.ready
 simplifier.useExperimentalFeatures=true
 const types={5121:Uint8Array,5123:Uint16Array,5125:Uint32Array,5126:Float32Array}
@@ -86,7 +87,24 @@ for(const [tier,pixels] of [['high',2048],['low',512],...(polish?[['battle',512]
                 const fieldRatio=node.name==='HairFace'?.112:node.name==='Robe'?.078:
                     /Ribbon|Trail|Pin/.test(node.name)?.074:scale===1?.12:.055
                 const ratio=battle?fieldRatio:high?.52:scale*.56
-                const [simplified]=simplifier.simplifyWithAttributes(idx,pos,3,norm,3,[.008,.008,.008],null,
+                // A decimated toe can lift off even with a perfectly planted
+                // ankle. Protect the lower hull throughout heel-to-toe roll.
+                let locks=null
+                if(refine&&['Boots','Gaiters'].includes(node.name)){
+                    locks=new Uint8Array(pos.length/3)
+                    for(const sign of [-1,1])for(let deg=-8;deg<=24;deg++){
+                        let best=Infinity,id=-1
+                        const slope=Math.tan(deg*Math.PI/180)
+                        for(let j=0;j<pos.length;j+=3){
+                            if(sign*(pos[j]-.101)<=0)continue
+                            const value=pos[j+1]-slope*pos[j+2]
+                            if(value<best){id=j/3;best=value}
+                        }
+                        assert(id>=0)
+                        locks[id]=1
+                    }
+                }
+                const [simplified]=simplifier.simplifyWithAttributes(idx,pos,3,norm,3,[.008,.008,.008],locks,
                     3*Math.floor(idx.length/3*ratio),high?.003:battle?.042:.015,['LockBorder'])
                 tri=simplified
             }
@@ -110,7 +128,8 @@ for(const [tier,pixels] of [['high',2048],['low',512],...(polish?[['battle',512]
     for(const id of new Set(anim.samplers.map(t=>t.input))){
         const seconds=get(id)
         assert(Math.abs(seconds[0]-1/24)<1e-5)
-        put(id,seconds.map(t=>Math.round(t*24-1)/24))
+        const fps=refine?48:24
+        put(id,seconds.map(t=>Math.round((t-1/24)*fps)/fps))
     }
     for(const m of g.meshes)for(const p of m.primitives){
         const count=g.accessors[p.attributes.POSITION].count
@@ -122,6 +141,7 @@ for(const [tier,pixels] of [['high',2048],['low',512],...(polish?[['battle',512]
         const width=path==='weights'?g.meshes[g.nodes[node].mesh].primitives[0].targets.length:sizes[g.accessors[id].type]
         g.nodes[node][path]=Array.from(get(id).slice(0,width))
     }
+    if(refine)(await import('../refine/clips.mjs')).appendClips(g,chunks,get)
     let size=0
     const binary=[]
     chunks.forEach((chunk,i)=>{

@@ -38,7 +38,8 @@ export class KillChain {
             g.scale(scale, scale);
         }
         g.globalAlpha = Math.min(1, (C.chainMs - age) / 320);
-        g.fillStyle = '#102d42df';
+        const gold=this.count>=C.goldAt;
+        g.fillStyle = gold?'#452c5cef':'#102d42df';
         g.beginPath();
         if (typeof g.roundRect === 'function')
             g.roundRect(-45, -18, 90, 36, 14);
@@ -48,6 +49,7 @@ export class KillChain {
             g.closePath();
         }
         g.fill();
+        if(gold&&!reduced&&typeof g.stroke==='function'){g.strokeStyle='#ffe390';g.lineWidth=1.8;g.stroke()}
         g.fillStyle = color;
         g.font = 'italic 900 23px system-ui';
         g.textBaseline = 'alphabetic';
@@ -63,21 +65,46 @@ export class KillChain {
 
 // 仅筛选绘制，不删改战斗事件。受伤、掉落、经验和精英爆散不占普通粒子预算。
 export class EffectBudget {
+    private snapshot?: readonly Effect[];
+    private previousPower = 0;
+    private previousCrowd = false;
     private hits = 0;
     private bursts = 0;
     private pets = 0;
     private xs = new Float32Array(C.regular.hit);
     private ys = new Float32Array(C.regular.hit);
     private limits: typeof C.quiet | typeof C.regular = C.regular;
-    begin(quiet: boolean) {
+    private first=new Map<string,Effect>();
+    private merged=new Map<Effect,Effect|null>();
+    read(f:Effect){return this.merged.get(f)??f}
+    begin(quiet: boolean,effects?:readonly Effect[],crowded=false,power=Infinity,frozen=false) {
         this.limits = quiet ? C.quiet : C.regular;
         this.hits = this.bursts = this.pets = 0;
+        // 房间每次同步整体更换 effects，插值帧可复用合并结果，仍每帧重置显示上限。
+        if (frozen && effects && this.snapshot === effects && this.previousCrowd === crowded && this.previousPower === power) return;
+        this.snapshot = frozen ? effects : undefined;
+        this.previousPower = power;
+        this.previousCrowd = crowded;
+        this.first.clear();this.merged.clear();
+        if(effects)for(const f of effects){
+            if(f.kind!=='hit'||f.targetId===undefined||f.sourceSkill===undefined||(!crowded&&f.sourceSkill<0)||f.sourceSkill>=10||f.stage===3||f.amount>=power*1.35)continue;
+            const key=f.targetId+'/'+f.sourceSkill+'/'+f.channel+'/'+(f.matchup??'');
+            const old=this.first.get(key);
+            if(!old||Math.abs(old.time-f.time)>(crowded?120:80)){this.first.set(key,f);continue}
+            const total=this.merged.get(old)??{...old,hits:1};
+            total.amount+=f.amount;
+            total.hits=(total.hits??1)+1;
+            this.merged.set(old,total);
+            this.merged.set(f,null);
+        }
     }
     allow(f: Effect) {
         if (f.kind === 'pet') return this.pets++ < this.limits.pet;
         if (f.kind === 'burst' && f.amount === 1)
             return this.bursts++ < this.limits.burst;
         if (f.kind !== 'hit') return true;
+        if(this.merged.get(f)===null)return false;
+        if(f.stage===3||(f.sourceSkill??0)>=10)return true;
         if (this.hits >= this.limits.hit) return false;
         const y = f.y - f.time / 16;
         for (let i = 0; i < this.hits; i++)

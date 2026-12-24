@@ -105,7 +105,7 @@ test('低等级也可追踪遗失箱，找回后不重复入包，穿戴物保�
     let b = scene();
     b.level = 2;
     const store = memory();
-    assert.equal(canExplore(b), false);
+    assert.equal(canExplore(b), true);
     for (let i = 0; i < 8; i++)
         b.inventory.items.push(rollLoot(b.inventory, 5, true, () => 0.4));
     const stones = b.inventory.stones;

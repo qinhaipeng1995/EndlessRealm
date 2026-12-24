@@ -11,6 +11,8 @@ const awake=process.argv.includes('--awake');
 const platformUnderTest=process.argv.includes('--awake-tt')?'tt':'wx';
 const jobs=['血怒战士','元素术士','御剑使','星界召唤师'];
 const outfits = process.argv.includes('--outfits');
+const jadeCheck = process.argv.includes('--jade');
+if (jadeCheck && (!awake || !outfits)) throw Error('御剑使复核需要四职业及穿戴样例');
 if (outfits && !awake) throw Error('穿戴联机测试需要同时启用 --awake');
 // 三种完整套装，第四席复用晨风并通过不同强化和品质区分。
 function expectedLook(seat) {
@@ -150,6 +152,17 @@ async function prepare(seat, platform = 'wx') {
         route.fulfill({ path: (split ? 'build/subpackages/mini-' : 'build/hd/mini/mini-') + platform + '.html', contentType: 'text/html; charset=utf-8' }));
     page.setDefaultTimeout(12000);
     page.on('pageerror', (error) => errors.push(error.name));
+    if (jadeCheck) await page.addInitScript(() => {
+        const draw = CanvasRenderingContext2D.prototype.drawImage;
+        window.jadeDraws = { body: 0, blade: 0 };
+        CanvasRenderingContext2D.prototype.drawImage = function(img,...args) {
+            if (img.width===2304 && img.height===1368 && args.length===8) {
+                if (args[1]<1080) window.jadeDraws.body++;
+                else window.jadeDraws.blade++;
+            }
+            return draw.call(this,img,...args);
+        };
+    });
     await page.goto(
         server.url + '/build/mini/mini-' + platform + '.html?player=' + seat,
     );
@@ -207,6 +220,22 @@ try {
     for (const player of players) player.save = await solo(player.page);
     assert.equal((await join(host)).peers.length, 0);
     await Promise.all(players.slice(1).map(join));
+    if (process.argv.includes('--speed')) {
+        await host.page.evaluate(() => {
+            const pen = document.querySelector('canvas').getContext('2d');
+            const original = pen.fillText;
+            pen.fillText = function(text,...args) {
+                if (text === '好友房统一使用 1×') window.locked = true;
+                if (text === '战斗倍速') window.speedPicker = true;
+                return original.call(this,text,...args);
+            };
+        });
+        await host.page.mouse.click(296,34);
+        await host.page.waitForFunction(()=>window.locked);
+        assert.ok(!await host.page.evaluate(()=>window.speedPicker));
+        await host.page.screenshot({path:'build/sp01/shots/wx_party.png'});
+        console.log('SP01 微信四人房锁定 1×，点击仅提示');
+    }
     const full = await Promise.all(
         players.map(({ page }) =>
             watch(page, 'move', (s) => s.peers.length === 3),
@@ -221,6 +250,14 @@ try {
     if(awake){
         if (outfits) {
             for (const state of full) verifyLooks(state.peers);
+            if (jadeCheck) {
+                await Promise.all(players.map(async ({ page, seat }) => {
+                    await page.waitForFunction(() => window.jadeDraws.body>=2);
+                    const seen = await page.evaluate(() => window.jadeDraws);
+                    assert.equal(seen.blade,0);
+                    console.log(platformUnderTest,'R7',seat===3?'本人':'队友',seat,seen);
+                }));
+            }
             await Promise.all(players.map(async ({ page, seat }) => {
                 await frame(page);
                 await page.screenshot({ path: 'build/' + platformUnderTest + '_outfit_' + seat + '.png' });
@@ -290,13 +327,29 @@ try {
         await frame(friend.page);
         await friend.page.screenshot({ path: 'build/' + platformUnderTest + '_outfit_rejoin.png' });
     }
-    await Promise.all([
-        watch(host.page, 'leave'),
-        host.page.evaluate(() => dispatchEvent(new Event('pagehide'))),
+    // 上面已验证主动离房。短时挂起不释放席位，回来后仍应沿用原票据。
+    const nextMove = () => host.page.waitForRequest(r =>
+        r.url() === server.url + '/party' && r.postDataJSON().op === 'move');
+    const original = (await nextMove()).postDataJSON();
+    assert.ok(original.ticket);
+    const unexpected = [];
+    const track = (r) => {
+        if (r.url() !== server.url + '/party') return;
+        const { op } = r.postDataJSON();
+        if (op === 'leave' || op === 'join') unexpected.push(op);
+    };
+    host.page.on('request', track);
+    await host.page.evaluate(() => dispatchEvent(new Event('pagehide')));
+    await host.page.waitForTimeout(260);
+    const [resumed, resumedRequest] = await Promise.all([
+        watch(host.page, 'move', s => s.peers.length === 3),
+        nextMove(),
+        host.page.evaluate(() => dispatchEvent(new Event('pageshow'))),
     ]);
-    await host.page.evaluate(() => dispatchEvent(new Event('pageshow')));
+    host.page.off('request', track);
+    assert.deepEqual(unexpected, []);
+    assert.equal(resumedRequest.postDataJSON().ticket, original.ticket);
     await frame(host.page);
-    const resumed = await join(host);
     assert.equal(resumed.peers.length, 3);
     if (outfits) {
         verifyLooks(resumed.peers);

@@ -144,6 +144,8 @@ export function advanceRuin(b: Battle) {
     }
     (w.ruins ??= {})[r.key] = next;
     if (next === 8) {
+        b.journal.gold+=r.gold;
+        b.journal.stones+=r.stones;
         b.inventory.gold += r.gold;
         b.inventory.stones += r.stones;
         b.inventory.revision++;

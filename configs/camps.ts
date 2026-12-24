@@ -1,7 +1,7 @@
 export const CAMPS = {
     version: 1,
     unlock: 5,
-    radius: 86,
+    radius: 112,
     signalRadius: 44,
     shield: 2400,
     homeRange: 3,

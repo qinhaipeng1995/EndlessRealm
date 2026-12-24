@@ -1,5 +1,22 @@
 export const SKILLS = {
-    version: 3,
+    version: 5,
+    fusion: {
+        thresholds: [2, 4, 5],
+        groups: [[0, 1], [2, 4], [3, 5]],
+        tabs: [[0, 2, 3], [1, 4, 5]],
+        stormTargets: 3,
+        jumpRange: 120,
+        jumpCount: [1, 1, 2, 3],
+        chill: [450, 600, 750, 900],
+        recipes: [
+            { name: '焚月剑轮', icon: 'ember', source: 0, carrier: 3, bonus: [2000,3000,4000], early: 1200, effect: '火环命中，下次月轮附火' },
+            { name: '霜雷莲华', icon: 'lotus', source: 1, carrier: 8, bonus: [4000,6000,8000], early: 2400, effect: '冰阵末段落雷，最多 3 个目标' },
+            { name: '寒霜剑域', icon: 'glacier', source: 8, carrier: 3, bonus: [0,0,0], early: 0, effect: '冰阵末段后，下次月轮减速' },
+            { name: '御雷飞剑', icon: 'volta', source: 1, carrier: 3, bonus: [4000,6000,8000], early: 2400, effect: '月轮首击向附近目标导雷' },
+            { name: '天火雷暴', icon: 'blaze', source: 0, carrier: 1, bonus: [2000,3000,4000], early: 1200, effect: '雷链引爆火种，最多 3 个目标' },
+            { name: '冰火双生', icon: 'twin', source: 0, carrier: 8, bonus: [2000,3000,4000], early: 1200, effect: '冰火相遇，每阵爆裂一轮' },
+        ],
+    },
     chainWindow: 1350,
     finisherBonus: 5000,
     slowRate: 4000,

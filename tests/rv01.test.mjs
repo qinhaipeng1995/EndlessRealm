@@ -37,11 +37,21 @@ test('RV01 剑士和法师复活只清旧受击，连续复活不延期', () => 
         assert.equal(b.defeat, null);
         assert.equal(b.shield, 8000);
         assert.ok(b.effects.includes(other));
+        for (let i=0;i<180;i++) b.advanceActor(50,idle);
+        assert.equal(b.shield,8000);
+        const camp = b.player;
+        b.player = {x:195,y:345};
         for (let step = 1; step <= 160; step++) {
             b.advanceActor(50, idle);
             if (step === 40) b.revive();
             assert.equal(b.shield, 8000 - 50 * step);
-            b.takeHit(5, { kind: 'ram', strike: { type: 'dash' } });
+            if(step===160) {
+                b.player=camp;
+                b.takeHit(5);
+                assert.equal(b.hp,b.maxHealth); // 营内仍然安全，出界才受击
+                b.player={x:195,y:345};
+            }
+            b.takeHit(5, { x:200,y:345,kind: 'ram', strike: { type: 'dash' } });
             if (step < 160) {
                 assert.equal(b.hp, b.maxHealth);
                 assert.equal(hurtAge(b), Infinity);

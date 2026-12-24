@@ -73,13 +73,17 @@ function spark(g: Pen, f: Effect, elemental: boolean, quiet: boolean) {
 function burst(g: Pen, f: Effect, quiet: boolean, t: number) {
     const boss = f.amount >= 3;
     const scale = boss ? 1.65 : f.amount > 1 ? 1.3 : 1;
-    const count = quiet ? 4 : boss ? 14 : 8;
+    const count = quiet ? 0 : boss ? 14 : 8;
     const spread = Math.sqrt(t);
     const radius = (4 + spread * 32) * scale;
     const gravity = 64 * t * t - 46 * t;
     const size = (quiet ? 3 : 4) * (1 - t * 0.72) * scale;
     const tint = f.channel === 'elemental' ? '#6bedff' : '#ffb532';
     g.globalAlpha = Math.min(1, (1 - t) * 2.2);
+    if(boss&&!quiet&&f.time<120){
+        g.strokeStyle='#fff5a4';g.lineWidth=7*(1-f.time/120);g.beginPath();
+        g.arc(0,0,44+f.time*.42,0,TAU);g.stroke();
+    }
     if (!quiet && t < 0.42) {
         g.lineWidth = 3 * (1 - t / 0.42);
         g.strokeStyle = '#fff8c7';
@@ -113,13 +117,14 @@ function burst(g: Pen, f: Effect, quiet: boolean, t: number) {
 }
 
 // 调用方先用 EffectBudget 去重并将原点平移到命中点，再负责恢复画布状态。
-export function drawImpact(g: Pen, f: Effect, quiet: boolean, power = Infinity): void {
+export function drawImpact(g: Pen, f: Effect, quiet: boolean, power = Infinity, label = true, rise = 0, viewer?: { x: number; y: number }): void {
     const t = f.time / LIFE_MS;
     if (t < 0 || t >= 1) return;
     if (f.kind === 'burst') return burst(g, f, quiet, t);
     if (f.kind !== 'hit') return;
     const elemental = f.channel === 'elemental';
-    const heavy = heavyHit(f, power);
+    const fusion=(f.sourceSkill??0)>=10;
+    const heavy = !f.hits&&(heavyHit(f, power)||f.stage===3||fusion);
     if (heavy && !quiet && f.time < 210 && typeof g.stroke === 'function') {
         const u = f.time / 210;
         g.save();
@@ -137,12 +142,19 @@ export function drawImpact(g: Pen, f: Effect, quiet: boolean, power = Infinity):
         }
         g.restore();
     }
-    spark(g, f, elemental, quiet);
+    if (!viewer || Math.abs(f.x - viewer.x) >= 35 || f.y < viewer.y - 70 || f.y > viewer.y + 4)
+        spark(g, f, elemental, quiet);
+    if (!label) return;
     const weak = f.matchup === 'weak';
     const resist = f.matchup === 'resist';
-    const text = (weak ? '弱' : resist ? '抗' : '') + f.amount;
+    const text = (fusion?'合招 ':f.stage===3?'终结 ':'')+(weak ? '弱' : resist ? '抗' : '') + f.amount+(f.hits?' ×'+f.hits:'');
     // 基线和去重预算共用 16 毫秒上浮 1 像素的速度，避免字串交叉。
-    const y = -45 - f.time / 16;
+    let y = -45 - f.time / 16 - rise;
+    if (viewer && Math.abs(f.x - viewer.x) < (f.hits ? 62 : 46) &&
+        f.y + y > viewer.y - 71 && f.y + y < viewer.y + 3) {
+        if (quiet && !rise && f.stage !== 3 && (f.sourceSkill ?? 0) < 10) return;
+        y = viewer.y - f.y - 78;
+    }
     g.globalAlpha = Math.min(1, (1 - t) * 2.8);
     g.lineJoin = 'round';
     g.lineWidth = 3;
@@ -151,13 +163,13 @@ export function drawImpact(g: Pen, f: Effect, quiet: boolean, power = Infinity):
     g.font = quiet || resist ? 'bold 13px sans-serif' : 'bold 15px sans-serif';
     if (heavy && !quiet) g.font = f.time < 110 ? '900 21px sans-serif' : '900 17px sans-serif';
     g.strokeStyle = elemental ? '#252659' : '#263345';
-    g.fillStyle = heavy
+    g.fillStyle = fusion?'#97f4ff':heavy
         ? '#ffeb78'
         : resist
           ? '#d1def0'
           : elemental
             ? '#9ffaff'
             : '#fff';
-    g.strokeText(text, 0, y, 34);
-    g.fillText(text, 0, y, 34);
+    g.strokeText(text, 0, y, f.hits||fusion||f.stage===3?80:40);
+    g.fillText(text, 0, y, f.hits||fusion||f.stage===3?80:40);
 }

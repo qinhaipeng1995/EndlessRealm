@@ -1,9 +1,15 @@
+import { costume, fitted } from '../costume.ts';
+import { appearance } from '../../shared/appearance.ts';
+import { drawVanguard } from '../vanguard.ts';
 import { hasCape } from '../cape.ts';
+import { drawCaster,casterView } from '../casters.ts';
 import type { Appearance } from '../../shared/appearance.ts';
 import type { Battle } from '../../shared/battle.ts';
 import type { Piece } from '../../shared/equipment.ts';
 
 import { anchors, drawActor, IDLE } from './heroPose.ts';
+import { JADE_IDLE } from '../jadeIdle.ts';
+import { jadeStill } from '../jadeStill.ts';
 import { drawClothFit } from './clothFit.ts';
 import { cloth } from '../cloth.ts';
 import { armorTrim } from '../armorTrim.ts';
@@ -246,8 +252,11 @@ export function drawPeerWear(
     sheet?: HTMLImageElement,
     time?: number,
     step?: number,
+    job?: string,
+    cache=false,
 ) {
     if (!look || !Array.isArray(look.sets)) return;
+    if (fitted(sheet)) return costume(g,sheet,job,mage,pose,look,time,step,-1,cache);
     for (const slot of ORDER) {
         const set = look.sets[slot];
         if (!Number.isInteger(set) || set < 0 || set >= SETS.length) continue;
@@ -280,6 +289,7 @@ export function drawDressed(
     y: number,
     size: number,
     preview?: Piece,
+    angle = .5,
 ) {
     const mage = b.isMage;
     g.save();
@@ -293,6 +303,13 @@ export function drawDressed(
     g.arc(0, 0, 143, 0, 7);
     g.fill();
     g.restore();
+    if(b.job==='御剑使'&&images.jade_idle){
+        const id=b.inventory.worn[0];
+        jadeStill(g,images.jade_idle,preview?.slot===0?preview.id!==id:!!id);
+        drawWearPose(g,b,IDLE,preview,JADE_IDLE,images.cloth_fit);
+        g.restore();
+        return;
+    }
     const worn = b.inventory.worn[2];
     const coat =
         preview?.slot === 2
@@ -302,10 +319,16 @@ export function drawDressed(
             : worn
               ? b.inventory.items.find((p) => p.id === worn && p.slot === 2)
               : undefined;
-    drawActor(g, images, mage, IDLE, hasCape(images.cloth_fit, coat?.set));
-    drawWearPose(g, b, IDLE, preview, undefined, images.cloth_fit);
+    const view=casterView(angle);
+    if(mage && Math.sin(angle)<0 && (view===5||view===7)){g.translate(444,0);g.scale(-1,1);}
+    const weapon = b.inventory.worn[0];
+    const armed = preview?.slot === 0 ? preview.id !== weapon : !!weapon;
+    const pose = drawCaster(g,images.mage,b.job,armed,-1,undefined,false,0,1,0,view) ?? drawVanguard(g, images.vanguard, b.job, armed, -1, undefined, false, false, true);
+    if (!pose) drawActor(g, images, mage, IDLE, hasCape(images.cloth_fit, coat?.set));
+    drawWearPose(g, b, IDLE, preview, pose, images.cloth_fit, undefined, undefined, mage ? view : -1);
     g.restore();
 }
+let previous: Battle['inventory'] | undefined, revision = -1, cached: Appearance;
 export function drawWearPose(
     g: Pen,
     b: Battle,
@@ -315,9 +338,26 @@ export function drawWearPose(
     sheet?: HTMLImageElement,
     time?: number,
     step?: number,
+    view = -1,
+    cache=false,
 ) {
     const mage = b.isMage;
     const pose = movingPose ?? anchors(mage, frame);
+    if (fitted(sheet)) {
+        const state=b.inventory;
+        if (previous!==state || revision!==state.revision) {
+            cached=appearance(state,true);
+            previous=state;
+            revision=state.revision;
+        }
+        let look=cached;
+        if (preview) {
+            const worn=state.worn.slice();
+            worn[preview.slot]=worn[preview.slot]===preview.id?0:preview.id;
+            look=appearance({...state,worn},true);
+        }
+        return costume(g,sheet,b.job,mage,pose,look,time,step,view,cache);
+    }
     for (const slot of ORDER) {
         const actual = b.inventory.worn[slot];
         const id =

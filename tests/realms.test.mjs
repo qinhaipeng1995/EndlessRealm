@@ -43,7 +43,7 @@ async function fixture(t) {
         const res = await fetch(server.url + '/party', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ ...WHO, ...place, op: 'join', ...params }),
+            body: JSON.stringify({ eliteVersion: 2, ...WHO, ...place, op: 'join', ...params }),
         });
         const body = await res.json();
         assert.equal(
@@ -435,4 +435,18 @@ test('首领奖励按平台账号合计，跨职业换房和重启不重复，�
         (await request(B, { platform: 'tt' })).accountBossRecords,
         mergeBossRecords(),
     );
+});
+
+test('UX16 同角色短时掉线保留本房战报，主动离开后重计',async t=>{
+    const {request,expire}=await fixture(t);
+    const first=await request(A);
+    t.mock.timers.tick(150);
+    const b=(await request(A,{ticket:first.ticket,op:'poll'})).battle;
+    assert(b.journal.elapsed>0);
+    expire();
+    const back=await request(A);
+    assert.deepEqual(back.battle.journal,b.journal);
+    await request(A,{ticket:back.ticket,op:'leave'});
+    const next=await request(A);
+    assert.equal(next.battle.journal.elapsed,0);
 });

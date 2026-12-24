@@ -6,7 +6,7 @@ import {
     pieceName,
     pieceStats,
     quote,
-    salvagePreview,
+    protectedGear, salvagePreview,
     type Piece,
     type Stat,
 } from '../../shared/equipment.ts';
@@ -61,7 +61,7 @@ function reason(
         if (!source || source.id === p.id) return '请先穿戴另一件同部位装备';
         if (!source.plus && !source.enchant && !source.fail)
             return '穿戴的装备没有可转移的效果';
-        if (p.plus || p.enchant || p.fail) return '目标已有强化、保底或附魔';
+        if (p.plus || p.enchant || p.fail) return '目标已有强化或附魔';
     }
     if (action === 'enhance' && p.plus >= C.enhanceOdds.length)
         return '强化已满级';
@@ -135,7 +135,7 @@ export function drawForge(
         const list = action === 'batch' ? salvagePreview(bag) : p ? [p] : [];
         const stones = list.reduce((sum, i) => sum + i.quality + 1, 0);
         line('将分解 ' + list.length + ' 件', 269);
-        line('强化石 +' + stones, 302, 22, RUST);
+        line('晶石 +' + stones, 302, 22, RUST);
         line(
             '持有 ' + bag.stones + '  →  ' + (bag.stones + stones),
             334,
@@ -144,20 +144,18 @@ export function drawForge(
         );
         if (action === 'batch') {
             line('已穿戴、已锁定和初始装备会保留', 384, 14);
-            line('有强化、保底或附魔的装备也会保留', 413, 14);
+            line('有强化或附魔的装备也会保留', 413, 14);
         } else if (p) {
             line(
                 '强化 +' +
                     p.plus +
-                    '  ·  保底 ' +
-                    p.fail +
                     '  ·  ' +
                     (p.enchant ? C.cards[p.enchant].name : '无附魔'),
                 384,
             );
             line('强化和附魔材料不会退回', 413, 14);
         }
-        warning = '分解后无法找回';
+        warning = action==='salvage' && p && protectedGear(bag,p.id) ? '刚换下的旧装，分解后无法换回' : '分解后无法找回';
     } else if (p) {
         const { cost, stones, odds } = quote(p, action);
         if (action === 'enhance') {
@@ -176,10 +174,7 @@ export function drawForge(
             line(
                 '成功率 ' +
                     odds / 100 +
-                    '%   ·   保底 ' +
-                    p.fail +
-                    '/' +
-                    C.pity,
+                    '%   ·   每次独立判定',
                 333,
                 15,
             );
@@ -193,11 +188,7 @@ export function drawForge(
                 line('来源 · ' + name(from), 269);
                 line(
                     '强化 +' +
-                        from.plus +
-                        '   保底 ' +
-                        from.fail +
-                        '/' +
-                        C.pity,
+                        from.plus,
                     302,
                     18,
                     MINT,
@@ -205,7 +196,7 @@ export function drawForge(
                 line(from.enchant ? C.cards[from.enchant].name : '无附魔', 334);
             } else line('未穿戴同部位装备', 300);
             line('免费转移到 ' + name(p), 384);
-            line('原装备保留，强化、保底和附魔清空', 413, 14);
+            line('原装备保留，强化和附魔清空', 413, 14);
             warning = '转移后仍穿戴原装备';
         } else if (action === 'reroll') {
             line('当前词条 · ' + bonus(p.affix, p.amount), 269);
@@ -257,8 +248,8 @@ export function drawForge(
             );
             line(
                 stones
-                    ? '强化石  ' + bag.stones + ' / ' + stones
-                    : '无需强化石',
+                    ? '晶石  ' + bag.stones + ' / ' + stones
+                    : '无需晶石',
                 413,
                 15,
                 bag.stones < stones ? RUST : MUTED,

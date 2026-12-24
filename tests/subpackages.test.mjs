@@ -1,11 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { setImmediate as tick } from 'node:timers/promises';
 import { Hd } from '../client/mini/hd.ts';
 
 const root = 'build/subpackages/';
-const output = process.env.TEST_PUBLIC_SPLIT==='1'?'build/mini/':root;
+// 独立分包预览可能仍是旧版，缺少营地贴图时核对当前公共构建。
+const output = process.env.TEST_PUBLIC_SPLIT==='1' || !existsSync(root+'wx/assets/gate.webp') ? 'build/mini/' : root;
 const json = (path) => JSON.parse(readFileSync(root + path));
 const files = json('qiniu/manifest.json');
 const f = files.hero_states;
@@ -26,13 +27,25 @@ for (const platform of ['wx', 'tt']) {
         ]);
         for (const pack of packs)
             assert.ok(statSync(dir + pack.root + 'game.js').isFile());
-        assert.equal(Object.keys(files).length, files.region_forms ? 14 : 13);
+        assert.deepEqual([files.cloth_fit.group,files.cloth_fit.w,files.cloth_fit.h],['wardrobe',864,864]);
+        assert.equal(Object.keys(files).length, 20 + Number(!!files.region_forms) + Number(!!files.enemy_fx) + Number(!!files.jade) + Number(!!files.vanguard) + Number(!!files.astral));
+        assert.equal(files.hazards.group,'terrain');
+        assert.equal(files.enemy_fx.group, 'monsters');
         for (const [name, entry] of Object.entries(files)) {
             const b = readFileSync(
                 dir + 'packs/' + entry.group + '/assets/' + entry.path,
             );
             assert.deepEqual(b, readFileSync(root + 'qiniu/' + entry.path));
-            assert.ok(statSync(dir + 'assets/' + name + '.webp').size > 0);
+            if (name === 'vanguard') {
+                assert.equal(entry.group, 'guide');
+                assert.deepEqual(b, readFileSync('client/assets/vanguard.webp'));
+            } else if (name === 'astral') {
+                assert.deepEqual([entry.group, entry.w, entry.h], ['heroes', 512, 256]);
+                assert.equal(existsSync(dir + 'assets/astral.webp'), false);
+            } else if (name === 'jade') {
+                assert.equal(entry.group, 'heroes');
+                assert.ok(statSync(dir + 'assets/hero_moves.webp').size > 0);
+            } else assert.ok(statSync(dir + 'assets/' + name + '.webp').size > 0);
         }
         for (const n of music)
             assert.ok(

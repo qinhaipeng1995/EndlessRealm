@@ -1,5 +1,13 @@
+import {crownLift,leaderNameFits} from './leaderMotion.ts';
+import { leaderFrame } from './leaderArt.ts';
+import {style} from './skillQuality.ts';
+import { drawGuard } from './skillCombos.ts';
 import {compression,contactGround,danger,gild} from './contact.ts';
 import { drawShooter } from './ranged.ts';
+import { swordImage, webSword } from './vanguardWeb.ts';
+import { hasPoses, jellyFrame, poseTile, profile } from './monsterArt.ts';
+import { jadeImage, webJade } from './jadeWeb.ts';
+import { casterImage, webCaster } from './casterWeb.ts';
 import { contact, gesture, shoulders, reaction } from './actionPolish.ts';
 import { drawProfession, slowMark } from './attackArt.ts';
 import { gait, runFrame } from './motion.ts';
@@ -7,17 +15,23 @@ import { alignStep, drawStride, stride, upperFrame } from './stride.ts';
 import { drawRest, drawRunner, legFrame, runPart } from './runner.ts';
 import { restAtlas, runAtlas } from './runAtlas.ts';
 import { anchors, hurtAge, IDLE, HURT } from './mini/heroPose.ts';
+import { castLayer, openingArray, starBeasts } from './astral.ts';
 import { careerOrbit } from './careerArt.ts';
 import { ELITES } from '../configs/elites.ts';
 import { drawEliteBadge } from './eliteArt.ts';
 import { drawAwakening } from './awakening.ts';
 import { EffectBudget } from './feedback.ts';
 import { FEEDBACK } from '../configs/feedback.ts';
-import { RULES } from '../configs/battle.ts';
+import { drawMoonGleam } from './skillArt.ts';
 import { drawWear } from './outfit.ts';
 import { appearance, type Appearance } from '../shared/appearance.ts';
 import { drawImpact } from './mini/impact.ts';
-import { slash } from './slash.ts';
+import { drawSlash } from './mini/slash.ts';
+import { drawStarShot } from './mini/starArt.ts';
+import { drawElementRing } from './mini/elementRings.ts';
+import { drawChainArt } from './mini/chainArt.ts';
+import { eliteWarning } from './eliteStrike.ts';
+import { DENSE, CrowdText, outsideBody } from './crowd.ts';
 import { drawBossAura, drawBossWarning } from './boss.ts';
 import { drawMagic, drawPets } from './magic.ts';
 import { jobName } from '../shared/equipment.ts';
@@ -25,6 +39,7 @@ import { type Battle, type Point, distance } from '../shared/battle.ts';
 import { enemySpec } from '../shared/waves.ts';
 import { regionForm, regionPose, regionHint } from './regionForm.ts';
 import { drawVariant } from './variants.ts';
+import { drawRegionSignal } from './mini/regionSignal.ts';
 import type { Enemy } from '../shared/waves.ts';
 type Pen = CanvasRenderingContext2D;
 const images = [
@@ -35,13 +50,17 @@ const images = [
     'mage',
     'bosses',
     'ranged',
+    'creature_states',
 ].map((n) => {
     const image = new Image();
     image.src = 'client/assets/' + n + '.webp';
     return image;
 });
 export const actorsReady = Promise.all(images.map((i) => i.decode()));
-const [hero, jelly, creatures, moves, mage, bosses, shooters] = images;
+const [hero, jelly, creatures, moves, mage, bosses, shooters, states] = images;
+export { shooters };
+const actions = new Image();
+actions.src = 'client/assets/boss_states.webp';
 const forms = new Image();
 let atlasReady = false;
 forms.onload = () => {
@@ -87,6 +106,7 @@ function sprite(
     turn = 0,
     twist = 0,
     drift = 0,
+    job?: string,
 ) {
     g.save();
     g.translate(x, y);
@@ -114,14 +134,16 @@ function sprite(
         g.restore();
     } else if (upper) {
         drawStride(g, img, stride(img === mage, index, upper), -w * 0.5, -w * 0.6, w);
+    } else if (img === shooters) {
+        poseTile(g, img, index, 0, -w*.1, w);
     } else if (img === jelly) {
-        const sx = [72, 780, 1500][index];
+        const cell = img.naturalWidth / 4;
         g.drawImage(
             img,
-            sx,
-            70,
-            644,
-            580,
+            cell * index,
+            0,
+            cell,
+            img.naturalHeight,
             -w * 0.48,
             -w * 0.49,
             w * 0.96,
@@ -138,7 +160,7 @@ function sprite(
         const sw = img.naturalWidth / columns,
             sh =
                 img.naturalHeight /
-                (img === bosses ? 1 : img === forms ? 7 : 2);
+                (img === bosses ? 1 : img === forms ? 7 : img === states ? 4 : 2);
         g.drawImage(
             img,
             (index % columns) * sw,
@@ -161,7 +183,7 @@ function sprite(
             -w * (index < 0 ? 0.56 : 0.6),
             w,
             upper,
-            part && { step: part.step, anchors: shoulders(part.anchors, twist, drift) },
+            part && { step: part.step, anchors: shoulders(part.anchors, twist, drift) }, job,
         );
     g.restore();
 }
@@ -236,8 +258,17 @@ function mark(g: Pen, e: Enemy, point: Point) {
     }
     g.restore();
 }
-const budget = new EffectBudget();
-const detail = { crowded: false, quiet: false, reduced: false };
+const budget = new EffectBudget(), numbers = new CrowdText();
+let sheet: HTMLImageElement | undefined;
+export function astralImage(b: Battle) {
+    if (b.novice || style.lite) return;
+    if (!sheet) {
+        sheet = new Image();
+        sheet.src = 'client/assets/astral.webp';
+    }
+    return sheet.naturalWidth === 512 && sheet.naturalHeight === 256 ? sheet : undefined;
+}
+const detail = { crowded: false, quiet: false, reduced: false, sheet: undefined as HTMLImageElement | undefined };
 export function spellLayer(
     g: Pen,
     b: Battle,
@@ -245,6 +276,7 @@ export function spellLayer(
     reduced: boolean,
     staffOffset?: Point,
     models = false,
+    peers?: readonly {player: Point}[],
 ) {
     const p = b.player;
     let visible = 0;
@@ -257,11 +289,14 @@ export function spellLayer(
             break;
     }
     const crowded = visible >= FEEDBACK.crowd;
-    const quiet = reduced || crowded || b.effects.length > 36 || b.enemies.some((e) => !!e.warning);
-    budget.begin(quiet);
+    const quiet = style.lite || reduced || crowded || b.enemies.length > 24 || b.effects.length > 36 || b.enemies.some((e) => !!e.warning || !!e.strike);
+    drawGuard(g,b,quiet);
+    numbers.begin(b,peers);
+    budget.begin(quiet,b.effects,crowded,b.power);
     // 范围技铺在预警与角色下方，飘字和接触火花在上方。
-    effects(g, b, true, quiet, staffOffset);
-    if (b.awakened > 0) drawAwakening(g, b, time, quiet || models);
+    effects(g, b, true, quiet, staffOffset, !models && !!casterImage(b.job));
+    detail.sheet = astralImage(b);
+    if (b.awakened > 0) drawAwakening(g, b, time, quiet || (models && !detail.sheet), detail.sheet);
     contactGround(g,b);
     detail.crowded = crowded;
     detail.quiet = quiet;
@@ -274,14 +309,14 @@ export function actors(
     input: Point,
     time: number,
     models: boolean,
-    { crowded, quiet, reduced }: Readonly<typeof detail>,
+    { crowded, quiet, reduced, sheet }: Readonly<typeof detail>,
 ) {
     const p = b.player;
     let target: Enemy | undefined;
     for (const e of b.enemies)
         if (e.warning) {
-            if (danger(g,e))continue;
-            if (e.boss) drawBossWarning(g, e);
+            if (eliteWarning(g, e.warning) || danger(g,e)) continue;
+            if (e.boss || e.affix) drawBossWarning(g, e);
             else {
                 mark(g, e, e.warning);
                 if (e.warning.extras)
@@ -293,8 +328,9 @@ export function actors(
     for (let i = 0; i < b.enemies.length + (boss ? 1 : 0); i++) {
         const e = b.enemies[i] ?? boss!;
         if (e.boss && i < b.enemies.length) continue;
-        if (e.ranged && shooters.naturalWidth) {
-            drawShooter(g,e,shooters,time,quiet);
+        if (b.enemies.length >= DENSE && outsideBody(e, p, 348)) continue;
+        if (e.ranged && (e.toxic||shooters.naturalWidth)) {
+            drawShooter(g,e,shooters,time,quiet,p.x);
             continue;
         }
         if (e.slowMs && !quiet) slowMark(g, e.x, e.y);
@@ -310,13 +346,16 @@ export function actors(
               ? 75
               : e.kind === 'sprinter'
                 ? 45
-                : e.kind === 'jelly'
-                  ? 58
+                : e.kind === 'jelly' && !form
+                  ? 62
                   : 57;
         const jump = Math.max(
             0,
             Math.sin(time * (e.kind === 'sprinter' ? 0.009 : 0.005) + e.id * 4),
         );
+        const facing = e.x > p.x ? -1 : 1;
+        const aim = e.warning?.type === 'dash' ? Math.sign(e.warning.x - e.x) || facing : facing;
+        let lift = 0;
         if (!models) {
             g.save();
             if (e.flash > 110) g.globalAlpha = 0.92;
@@ -327,15 +366,20 @@ export function actors(
                 g.scale(1 + spring * 0.72, 1 - spring);
                 g.translate(-e.x, -e.y - 16);
             }
-            const motion = reaction(e, b.timer, e.x > p.x ? -1 : 1, quiet, p);
+            const motion = reaction(e, b.timer, form ? aim : facing, quiet, p);
             const shift = reduced ? 0 : motion.offset;
-            const press=compression(e);
-            if(press){
+            const press = compression(e, reduced || crowded);
+            lift = press || reduced || e.warning ? 0 : motion.lift;
+            const leader = leaderFrame(g,e,bosses,actions,e.x > p.x ? -1 : 1,size,motion.lift,shift,reduced,b.timer,b.enemies.length>24||style.lite);
+            if(!leader && press){
                 g.translate(e.x,e.y+size*.28);g.scale(1+press*.72,1-press);g.translate(-e.x,-e.y-size*.28);
             }
-            sprite(
+            const side = !form && hasPoses(shooters) ? profile(e,p) : -1;
+            const action = !form && !e.boss && idx >= 0 &&
+                (e.flash > 0 || e.swing || e.strike || (e.warning && e.warning.left <= 360));
+            if (!leader) sprite(
                 g,
-                regional
+                side >= 0 ? shooters : action ? states : regional
                     ? forms
                     : e.kind === 'elder' || e.kind === 'queen'
                       ? bosses
@@ -345,37 +389,35 @@ export function actors(
                 e.x + shift,
                 e.y,
                 size,
-                regional || idx < 0 ? (e.x > p.x ? -1 : 1) : e.x > p.x ? 1 : -1,
-                regional
-                    ? (form - 1) * 4 + regionPose(e, time, reduced)
+                regional ? aim : idx < 0 ? facing : -facing,
+                side >= 0 ? side : action ? idx + (e.flash > 0 ? 6 : 0) : regional
+                    ? (form - 1) * 4 + regionPose(e, time, reduced, lift)
                     : idx < 0
-                      ? e.flash > 0
-                          ? 1
-                          : distance(p, e) < 72
-                            ? 2
-                            : 0
+                      ? jellyFrame(e,p)
                       : idx,
-                press || reduced || e.warning
-                    ? 0
-                    : motion.lift,
+                lift,
             );
-            if(e.warning){
+            if(!leader && e.warning){
                 g.translate(e.x+shift,e.y);g.scale(e.x>p.x?1:-1,1);
                 gild(g,e,size,reduced||crowded);
             }
             g.restore();
         }
-        if (form) drawVariant(g, e, time, form, quiet);
-        if (e.affix) drawEliteBadge(g, e, quiet);
+        // 仅缺图时用旧徽记代替地域轮廓，避免单箭头上叠加旧双箭头。
+        if (form && !models && !regional && !(form === 5 && (e.warning || e.followUp)))
+            drawVariant(g, e, time, form, quiet);
+        if (form === 1 || form === 2)
+            drawRegionSignal(g, e, form, size, lift, facing, p, time, quiet || reduced);
+        if (e.affix) drawEliteBadge(g, e, quiet, p.x);
         if (e.boss) drawBossAura(g, e, time, jump * jump * 5);
-        else if ((!crowded && e.elite) || e.hp < e.max || e.warning) {
+        if (e.boss || (!crowded && e.elite) || e.hp < e.max || e.warning) {
             const w = e.boss ? 80 : 37,
-                y = e.y - size * 0.51 - 7;
+                y = form ? e.y - size * 0.55 - lift : e.y - (e.boss ? 78 + crownLift(e)*.77 : e.affix ? 50 : size * .7 + 7);
             g.fillStyle = '#483446b0';
             g.fillRect(e.x - w / 2, y, w, 4);
             g.fillStyle = e.elite ? '#ffc352' : '#ff6269';
             g.fillRect(e.x - w / 2, y, (w * e.hp) / e.max, 4);
-            if (!crowded && !boss && e.elite && y - p.y > -238)
+            if (!(e.warning && (e.boss || e.affix)) && (e.boss ? leaderNameFits(e.x-p.x,y-p.y) : !crowded && !boss && e.elite && y - p.y > -238))
                 text(
                     g,
                     e.affix && ELITES.moves[e.affix]
@@ -398,6 +440,7 @@ export function actors(
                 target = e;
         }
     }
+    if (!quiet) drawMoonGleam(g, b.effects);
     if (
         b.waves.phase !== 'boss' &&
         target &&
@@ -440,6 +483,12 @@ export function actors(
         );
         const walk = gait(b);
         const pose = contact(b, walk, arc);
+        const jade = b.hp > 0 && jadeImage(b.job);
+        const caster = b.hp > 0 && casterImage(b.job);
+        const firing=caster && arc && arc.time<105;
+        if (firing) pose.angle=pose.x=pose.y=pose.lift=0;
+        const sword = b.hp > 0 && swordImage(b.job);
+        if ((jade && walk.weight > .01) || (sword && (walk.weight > .01 || arc?.stage === 3))) pose.lift = pose.angle = pose.x = pose.y = 0;
         const tilt = pose.angle;
         const upper = walk.weight > 0.01 ? gesture(b, arc, upperFrame(!!b.pending, arc?.time, arc?.stage)) : 0;
         const frame = walk.weight > 0.01 ? runFrame(walk.phase) : gesture(b, arc, b.pending
@@ -451,16 +500,16 @@ export function actors(
                     ? 5
                     : 7
               : -1);
-        const face = b.facing;
+        const face = firing ? arc.castFacing ?? b.facing : b.facing;
         const w = frame < 0 ? 123 : 106;
         const outfit = appearance(b.inventory, true);
         const hurt = hurtAge(b);
-        const recoil = hurt < 150 ? Math.sin(hurt * Math.PI / 150) : 0;
+        const recoil = !firing && hurt < 150 ? Math.sin(hurt * Math.PI / 150) : 0;
         pose.x -= (frame < 0 ? 5 : 2) * recoil * face;
-        if (frame < 0 && b.hp > 0 && restAtlas.naturalWidth) {
+        if (caster || sword || jade || (frame < 0 && b.hp > 0 && restAtlas.naturalWidth)) {
             const state = recoil ? HURT : IDLE;
             g.save();
-            g.translate(p.x + pose.x, p.y + 28);
+            g.translate(p.x + pose.x, p.y + 28 + (caster || sword || jade ? pose.y - pose.lift : 0));
             g.save();
             g.scale(40, 12);
             g.fillStyle = shadow(g);
@@ -468,6 +517,18 @@ export function actors(
             g.restore();
             g.scale(face, 1);
             g.rotate(-0.075 * recoil);
+            if (caster) {
+                g.rotate(tilt);
+                g.translate(-53,-96.46);
+                g.scale(106/444,106/444);
+                webCaster(g,caster,b.job,outfit,walk.weight>.01?walk.phase:-1,arc,!!b.pending,hurt,face,p.x);
+            } else if (sword || jade) {
+                g.rotate(tilt);
+                g.translate(-53, -96.46);
+                g.scale(106 / 444, 106 / 444);
+                if (sword) webSword(g, sword, b.job, outfit, walk.weight > .01 ? walk.phase : -1, arc, !!b.pending, b.swordChain === 2, face, quiet);
+                else if (jade) webJade(g, jade, outfit, walk.weight > 0.01 ? walk.phase : -1, arc, !!b.pending, hurt, b.timer);
+            } else {
             g.translate(-49, -91.63 - (1 - Math.cos(b.timer * 0.003)));
             g.scale(98 / 444, 98 / 444);
             if (state === IDLE) drawRest(g, restAtlas, b.isMage, b.timer, pose.drift);
@@ -476,7 +537,8 @@ export function actors(
                 g.drawImage(restAtlas, w, b.isMage ? h : 0, w, h, 0, 0, 444, 444);
             }
             drawWear(g, b.isMage, state, outfit, 0, 0, 444, 0,
-                { step: -2, anchors: shoulders(anchors(b.isMage, state), 0, pose.drift) });
+                { step: -2, anchors: shoulders(anchors(b.isMage, state), 0, pose.drift) }, b.job);
+            }
             g.restore();
         } else if (b.isMage) {
             sprite(
@@ -492,7 +554,7 @@ export function actors(
                 tilt - 0.075 * recoil,
                 upper,
                 walk.weight > 0.01,
-                walk.phase, walk.lag, walk.turn, pose.twist, pose.drift,
+                walk.phase, walk.lag, walk.turn, pose.twist, pose.drift, b.job,
             );
         } else {
             sprite(
@@ -508,7 +570,7 @@ export function actors(
                 tilt - 0.075 * recoil,
                 upper,
                 walk.weight > 0.01,
-                walk.phase, walk.lag, walk.turn, pose.twist, pose.drift,
+                walk.phase, walk.lag, walk.turn, pose.twist, pose.drift, b.job,
             );
         }
     }
@@ -529,9 +591,13 @@ export function actors(
         g.fill();
         g.restore();
     }
-    if (!models) {
-        if (b.isMage) drawPets(g, b);
-        careerOrbit(g, b, quiet);
+    if (b.hp > 0 && (!models || sheet)) {
+        if (sheet && b.awakened > 0 && !quiet) castLayer(g, b, sheet, true);
+        if (sheet && b.pets) starBeasts(g, b, sheet, quiet);
+        else {
+            if (b.isMage) drawPets(g, b);
+            if (!sheet || !openingArray(b)) careerOrbit(g, b, quiet);
+        }
     }
     effects(g, b, false, quiet);
 }
@@ -542,8 +608,10 @@ function effects(
     ground: boolean,
     quiet: boolean,
     staffOffset?: Battle['player'],
+    caster=false,
 ) {
-    let notices = 0;
+    let notices = 0, power: number | undefined;
+    const viewer = quiet || b.job === '剑士' || b.job === '血怒战士' ? b.player : undefined;
     for (const f of b.effects) {
         if (f.pieceId !== undefined || f.kind === 'charge') continue;
         const spell =
@@ -555,6 +623,9 @@ function effects(
             f.kind === 'pet' ||
             f.kind === 'star';
         if (ground !== spell || !budget.allow(f)) continue;
+        const visible = numbers.visible(f,b.player);
+        if (!visible && quiet && f.time >= 100) continue; // 命中火花此时已自然结束
+
         g.save();
         g.translate(f.x, f.y);
         const u = f.time / (f.kind === 'loot' ? 950 : 480);
@@ -563,29 +634,20 @@ function effects(
         if (!quiet) drawProfession(g, b, f);
         if (f.kind === 'arc') {
             g.globalAlpha = 1;
-            if (f.time < 350) slash(g, b, f, quiet);
-        } else if (
-            f.kind === 'star' ||
-            f.kind === 'pet' ||
-            f.kind === 'moon' ||
-            f.kind === 'ice'
-        )
-            drawMagic(g, f, u, b, staffOffset, quiet);
+            drawSlash(g, b, f, quiet);
+        } else if (f.kind === 'star') drawStarShot(g, b, f, u, quiet, staffOffset, caster);
+        else if (f.kind === 'moon' || f.kind === 'bolt')
+            drawChainArt(g, b, f, quiet, staffOffset, caster, true);
+        else if (f.kind === 'ice' || (f.kind === 'ring' && f.angle !== 1))
+            drawElementRing(g, b, f, quiet);
+        else if (f.kind === 'pet') drawMagic(g, f, u, b, staffOffset, quiet);
         else if (f.kind === 'burst' || f.kind === 'hit')
-            drawImpact(g, f, quiet, b.power);
+            drawImpact(g, budget.read(f), quiet, power ??= b.power, visible, 0, viewer);
         else if (f.kind === 'ring') {
-            const pulse = f.angle === 1;
-            const rank = pulse ? 1 : b.ranks[0],
-                s = Math.PI;
+            const s = Math.PI;
             g.rotate(f.angle);
             const radius = f.amount * Math.sqrt(u);
-            const color = pulse
-                ? b.isMage
-                    ? '#b18aff'
-                    : '#57eaff'
-                : rank >= RULES.evolution
-                  ? '#ff566f'
-                  : '#ff8d0b';
+            const color = b.isMage ? '#b18aff' : '#57eaff';
             if (quiet) g.globalAlpha *= 0.62;
             g.shadowColor = color;
             g.shadowBlur = quiet ? 0 : 8;
@@ -605,65 +667,25 @@ function effects(
             g.moveTo(0, 0);
             g.arc(0, 0, radius, -s, s);
             g.fill();
-            for (let k = 0; k < Math.min(3, 1 + Math.floor(rank / 2)); k++) {
-                g.strokeStyle = k ? color : '#ffffff';
-                g.lineWidth = k ? 2 : 3;
-                g.beginPath();
-                g.arc(0, 0, radius * (1 - 0.12 * k), -s, s);
-                g.stroke();
-            }
-            const linked = !pulse && b.evolved(0);
-            for (let i = 0; i < (quiet ? 6 : 9 + Math.min(24, rank * 4)); i++) {
+            g.strokeStyle = '#ffffff';
+            g.lineWidth = 3;
+            g.beginPath();
+            g.arc(0, 0, radius, -s, s);
+            g.stroke();
+            for (let i = 0; i < (quiet ? 6 : 13); i++) {
                 const a = 2 * s * ((i * 0.618) % 1) - s;
                 const r = radius * (0.84 + 0.32 * ((i * 1.73) % 1));
                 g.save();
                 g.translate(Math.cos(a) * r, Math.sin(a) * r);
                 g.rotate(a);
-                g.fillStyle =
-                    linked && i % 3 === 0 ? '#78ffe6' : i % 2 ? color : '#fff';
+                g.fillStyle = i % 2 ? color : '#fff';
                 g.beginPath();
                 g.ellipse(0, 0, 10, 2, 0, 0, 7);
                 g.fill();
                 g.restore();
             }
-        } else if (f.path) {
-            const rank = b.ranks[1];
-            g.shadowColor = g.strokeStyle =
-                rank >= RULES.evolution ? '#9554ff' : '#408aff';
-            g.lineJoin = 'round';
-            g.shadowBlur = quiet ? 0 : 5;
-            g.globalAlpha *= quiet ? 0.65 : 0.85;
-            for (let j = 0; j < (!quiet && rank >= 3 ? 2 : 1); j++) {
-                g.beginPath();
-                g.moveTo(0, 0);
-                for (let i = 1; i < f.path.length; i++) {
-                    const a = f.path[i - 1],
-                        q = f.path[i];
-                    for (let k = 1; k <= 6; k++) {
-                        const zig =
-                            k === 6
-                                ? 0
-                                : Math.sin(
-                                      k * 8 +
-                                          j * 5 +
-                                          (quiet ? 0 : Math.floor(f.time / 70)),
-                                  ) * 10;
-                        g.lineTo(
-                            a.x + ((q.x - a.x) * k) / 6 - f.x + zig,
-                            a.y + ((q.y - a.y) * k) / 6 - f.y - zig,
-                        );
-                    }
-                }
-                g.lineWidth = quiet ? 4 : j ? 2 : 4 + Math.min(rank, 5) * 0.6;
-                g.stroke();
-                g.save();
-                g.lineWidth = j ? 1 : 2;
-                g.strokeStyle = '#edffff';
-                g.stroke();
-                g.restore();
-            }
         } else if (f.kind === 'pickup') {
-            text(g, '+' + f.amount + ' 经验', 0, -50 - 24 * u, '#aaffed', 13);
+            text(g, '+' + f.amount + ' 经验', 0, (viewer ? -74 : -50) - 24 * u, '#aaffed', 13);
         } else if (f.kind === 'loot') {
             // 任务和非装备奖励固定在角色下方，避免被发光的石门或经验数字淹没。
             const label = jobName(f.label ?? '拾取', b.job);

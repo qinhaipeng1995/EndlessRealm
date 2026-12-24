@@ -3,6 +3,7 @@ import { GEAR } from '../configs/equipment.ts';
 import { RULES } from '../configs/battle.ts';
 import { SURVIVAL } from '../configs/survival.ts';
 import type { Battle } from './battle.ts';
+import { weigh } from './weight.ts';
 import { gearStats, type GearState, type Piece } from './equipment.ts';
 
 // 仅比较穿戴前后的真实整套属性。保留攻击和现有防御，不替玩家取舍套装。
@@ -25,6 +26,7 @@ export function protectionOption(s: GearState, level: number, job = '') {
             hp < 0 ||
             defense < 0 ||
             next.attack < base.attack ||
+            weigh(s,piece,job).loss > 0 ||
             !(hp || defense)
         )
             continue;
@@ -75,6 +77,9 @@ export function protectionHint(b: Battle) {
 }
 
 const MOVES = {
+    poison:['毒池','看到毒瓶先离开红圈，离池后每秒消退一层'],
+    sweep: ['弧光横扫', '侧移躲横扫'],
+    ring: ['空心雷环', '贴近或退到圈外'],
     bean: ['种子', '看到虚线后，往侧面移开'],
     bat: ['月牙', '避开扇形弹道，留意两侧月牙'],
     touch: ['近身', '绕开怪群，别贴着敌人走'],
@@ -105,7 +110,7 @@ export function defeatInfo(b: Battle) {
         region?.kind==='ram'&&f.move==='dash'?['连冲','侧移避开第一冲，等第二个落点再走']:
         MOVES[f.move];
     return {
-        title: f.enemy + ' · ' + move + '  剩余 ' + f.amount + ' 点生命耗尽',
+        title: f.enemy + ' · ' + move + (f.move==='poison'?' '+f.layers+'层':'') + '  剩余 ' + f.amount + ' 点生命耗尽',
         tip,
     };
 }

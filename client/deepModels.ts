@@ -15,7 +15,7 @@ function eyes(p: Parts, x: number, y: number, z: number, iris: number) {
 
 // 玄武岩围住火山口，熔珠和橙黄内芯露在岩壳外。
 function lava(p: Parts) {
-    const basalt = 0x533449;
+    const basalt = 0x402d44;
     p.ball(0xff4723, 0, 14, 0, 18, 14, 15, 0, 0, 0, 18);
     p.ball(0xff9721, 0, 12, 4, 15.7, 10.9, 11.8, 0, 0, 0, 16);
     p.ball(0xffd33b, 0, 6, 0, 19, 5.5, 15.6);
@@ -36,6 +36,7 @@ function lava(p: Parts) {
         );
     }
     eyes(p, 6, 15.6, 14.38, 0x884155);
+    for (const s of [-1,1]) p.ball(INK, s * 6.5, 18.5, 14.3, 3.7, .75, .91, s * .48);
     p.ball(INK, 0, 11, 15.8, 2.75, 2.68, 0.89);
     p.ball(0xff6573, 0, 10.1, 16.47, 2, 1.29, 0.4);
     p.put(new T.CylinderGeometry(7, 12, 8, 9), basalt, 0, 25, -2, 1, 1, 1);
@@ -54,7 +55,8 @@ function lava(p: Parts) {
         );
         p.ball(basalt, s * 10, 23, -1, 4.3, 3.7, 4.6);
     }
-    p.ball(0xff950d, -1.1, 31, -2, 4.8, 6.2, 4, -0.37);
+    p.ball(0xff950d, -1.1, 32, -2, 4.8, 5.1, 4.6, -0.37);
+    p.ball(0xfff3b2, 5.9, 37, -1.3, .85, .8, .8);
     p.ball(0xffe85b, -1.1, 31, 1.3, 2.7, 4.1, 1.5, -0.37);
     p.ball(0xff932d, 6.8, 36, -3, 2.25, 2.8, 2.2, -0.41);
     p.ball(GOLD, -8, 32, -1, 1.6, 1.8, 1.6);
@@ -109,11 +111,12 @@ function dragon(p: Parts, left: Parts, right: Parts) {
             1,
             Math.PI,
         );
-        p.ball(0xeead60, s * 12, 26, -1, 5.4, 4.8, 5.5);
+        p.ball(0xec9429, s * 12, 26, -1, 5.4, 4.8, 5.5);
+        p.put(new T.TorusGeometry(4.47, .89, 6, 14), GOLD, s*14, 27, -1, 1,1,1,0,Math.PI/2,s*.78);
         p.ball(IVORY, s * 16, 29, -2, 4.1, 8.4, 4.3, -s * 0.7, -0.24);
         p.put(
             new T.ConeGeometry(3.35, 9, 8),
-            0xffc270,
+            IVORY,
             s * 20,
             35,
             -3,
@@ -127,7 +130,7 @@ function dragon(p: Parts, left: Parts, right: Parts) {
     eyes(p, 6.5, 18.5, 14.46, 0xffc228);
     p.put(
         new T.OctahedronGeometry(1),
-        0xf56826,
+        0xe93210,
         0,
         26,
         12,
@@ -164,21 +167,21 @@ function sentinel(p: Parts, left: Parts, right: Parts, blue: boolean) {
     for (const s of [-1, 1]) {
         const arm = s < 0 ? left : right;
         p.ball(trim, s * 7.8, 22, 12.4, 9.3, 1.5, 2, s * 0.38, 0, s * 0.43);
-        p.ball(gem, s * 5.4, 15.9, 15.54, 1.94, 3.45, 1.17, -s * 0.22);
-        p.ball(0xffffff, s * 5.3, 16.7, 16.47, 0.9, 1.9, 0.6, -s * 0.22);
+        p.ball(blue ? gem : 0xffb322, s * 5.4, 15.9, 15.54, 3.3, 1.76, 1.25, s * .5);
+        p.ball(blue ? 0xafffff : 0xffed85, s * 5.3, 15.9, 16.47, 2.1, .94, .6, s * .5);
         p.ball(armor, s * 7, 4, 4, 4.6, 4.1, 5.6);
-        for (let i = 0; i < 2; i++) {
-            const spread = blue ? 1.04 : 0.4;
+        for (let i = 0; i < (blue ? 3 : 2); i++) {
+            const spread = blue ? .85 : 0.4;
             p.put(
                 new T.OctahedronGeometry(1),
-                i ? gem : trim,
-                s * (14 + spread * 4),
+                i === 1 ? gem : trim,
+                s * (blue ? 20 : 15.6),
                 26 - i * 5,
                 -0.5,
                 4.8,
-                11 - i * 2,
+                blue ? 14 - i * 1.6 : 9 - i * 2,
                 4,
-                -s * (spread + i * 0.24),
+                -s * (spread + i * 0.39),
             );
         }
         arm.ball(armor, s * 14, 11, 5, 5.6, 5.3, 6);

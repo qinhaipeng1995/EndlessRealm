@@ -4,6 +4,8 @@ import type { Armor } from '../shared/equipment.ts';
 import { ARMOR_TONES } from './armorTrim.ts';
 import { GEAR } from '../configs/equipment.ts';
 import { Parts } from './modelParts.ts';
+import { mageHat } from './mageModel.ts';
+import { wearRole } from './wearRole.ts';
 import { FABRICS as COLORS, robe, drape, hairpin } from './tailoring.ts';
 import { finishHero, heroMaterial, prepareDrape } from './heroFinish.ts';
 
@@ -71,43 +73,51 @@ function arm(
     q: number,
     mage: boolean,
     jade: boolean,
+    role: number,
     armor?: Armor,
 ) {
     if (coat >= 0) {
-        const c = armor ? ARMOR_TONES[armor] : COLORS[coat];
-        p.ball(jade ? 0xfff5e4 : c.main, 0, -3, 0, 5.42, 8.75, 5.42);
-        p.ball(c.deep, 0, -8.6, 0, 5.3, 3.4, 5.3);
-        p.ball(q >= 2 ? GOLD : c.light, 0, -10.8, 0, 5.1, 0.75, 5.1);
-        if (armor === 'heavy' || armor === 'light') {
-            const w = armor === 'heavy' ? 8.2 : 6.6;
-            p.ball(GOLD, side, -1, 0, w, 4, w);
-            p.ball(c.main, side, 0, 0, w - 0.15, w * 0.7, w - 0.15);
-            jewel(p, coat, side, 0, w - 0.2, 2.1);
-            if (armor === 'heavy') p.ball(c.light, 0, -6, 0, 6, 1, 6);
-        } else if (armor === 'leather') {
-            p.ball(c.light, 0, -2, 0, 5.7, 1.3, 5.7, side * 0.4);
-        } else if (!armor && !jade && side === (mage ? -1 : 1) && q >= 2) {
-            p.ball(GOLD, side, 0, 0, 6.55, 4.8, 6.35);
-            p.ball(c.deep, side, 0.75, 0, 6.62, 5.05, 6.45);
-            if (coat !== 1)
-                for (let i = 0; i < (q >= 4 ? 3 : 1); i++)
-                    p.ball(
-                        i === 1 ? c.main : c.light,
-                        side * (4 + i),
-                        3 - i,
-                        3,
-                        2.1,
-                        6,
-                        1.9,
-                        -side * (0.7 + i * 0.3),
-                    );
-            if (q >= 4) jewel(p, coat, side, 1, 6.4, 2.25);
+        const c = COLORS[coat];
+        const lining = coat !== 1 && (mage || coat === 2) ? 0xfff2de : c.main;
+        p.ball(jade ? 0xfff5e4 : lining, 0, -3, 0, role===3 ? 6.5 : 5.42, 8, 5.42);
+        p.ball(c.deep, 0, -7.2, 0, 5.3, 2, 5.3);
+        p.ball(GOLD, 0, -7.1, 0, 5.5, .6, 5.5);
+        if (role === 4) {
+            for (const edge of [false,true]) {
+                const sleeve = new T.CylinderGeometry(edge ? 8.35 : 5.45, 8.8, edge ? .8 : 10, 24,1,true);
+                const pos = sleeve.attributes.position;
+                for(let i=0;i<pos.count;i++){
+                    const hem = edge ? 1 : .5-pos.getY(i)/10;
+                    pos.setY(i,pos.getY(i) - hem * (1-pos.getZ(i)/9)*2.3);
+                }
+                sleeve.computeVertexNormals();
+                p.put(sleeve,edge ? GOLD : lining,0,edge ? -8.8 : -4,0,1,1,1);
+            }
         }
+        if (role === 1 || (role === 0 && side === 1)) {
+            const w = role === 1 ? 9.55 : 6.6;
+            p.ball(GOLD, side, -1, 0, w, 4, w);
+            p.ball(c.main, side, 0, 0, w - 0.15, w * 0.75, w - 0.15);
+            jewel(p, coat, side, 0, w - 0.2, 2.1);
+            if (role === 1) {
+                p.ball(c.deep,0,-4,0,7.3,2.4,7.3);
+                p.ball(GOLD,0,-5.4,0,7,.9,7);
+            }
+        } else if (mage) {
+            p.ball(GOLD,side,1,0,7.5,3,7);
+            p.ball(c.main,side,1.6,0,7.45,3,7);
+        }
+        if (side === (mage ? -1 : 1) && role !== 1 && role !== 4) {
+            if (coat !== 1) for(let k=0;k<3;k++)
+                p.ball(coat === 0 ? 0xfffaff : k ? c.light : c.main,side*(5+k*.95),3-k*1.8,5,1.7,6-k*.6,1.15,-side*(.76+k*.32));
+            jewel(p,coat,side*1.4,1,6.7,q>=4 ? 3.2 : 2.6);
+        }
+        if(armor) p.ball(ARMOR_TONES[armor].main,0,-6,0,5.5,.75,5.5);
     }
     if (cuff >= 0) {
         const c = COLORS[cuff];
         p.put(
-            new T.CylinderGeometry(5.45, 5.25, 4.4, 14),
+            new T.CylinderGeometry(5.6, 5.25, 4.4, 14),
             jade ? 0x603f32 : c.main,
             0,
             -9,
@@ -149,8 +159,9 @@ function leg(
     bootType?: Armor,
 ) {
     if (pants >= 0) {
-        const c = pantsType ? ARMOR_TONES[pantsType] : COLORS[pants];
-        p.ball(pantsType ? c.main : pants === 1 ? c.deep : 0xf2e6d3, 0, -4, 0, 5.5, 8.3, 5.6);
+        const c = COLORS[pants];
+        p.ball(pants === 1 ? c.deep : 0xf2e6d3, 0, -4, 0, 5.8, 8.3, 5.9);
+        if(pantsType) p.ball(ARMOR_TONES[pantsType].main,0,-7,0,5.75,1,5.9);
         if (pantsType === 'heavy' || pantsType === 'light') {
             p.ball(GOLD, 0, -5, 4.9, 5.1, 4.9, 2);
             p.ball(c.deep, 0, -5, 5.2, 4.6, 4.4, 2);
@@ -159,14 +170,15 @@ function leg(
         if (lower >= 3) p.ball(GOLD, side * 4, -6, 3, 1, 1, 1);
     }
     if (boot >= 0) {
-        const c = bootType ? ARMOR_TONES[bootType] : COLORS[boot];
+        const c = COLORS[boot];
         const leather =
-            bootType ? c.main : boot === 0 ? 0x784830 : boot === 2 ? 0x465436 : 0x483254;
+            boot === 0 ? 0x784830 : boot === 2 ? 0x406334 : 0x483254;
+        if(bootType) p.ball(ARMOR_TONES[bootType].main,0,-11,1,5.55,1.05,5.6);
         p.ball(leather, 0, -11, 0, 5.25, 6.5, 5.4);
         p.ball(leather, 0, -14, 2, 5.3, 4.3, 7.6);
         p.ball(0x352339, 0, -16.8, 2, 5.45, 1.85, 7.7);
         p.ball(jade ? GOLD : c.main, 0, -8.4, 0, 5.6, 1.8, 5.8);
-        if (jade) {
+        if (jade || boot !== 0) {
             p.ball(GOLD, 0, -16.2, 2, 5.52, 0.65, 7.8);
             p.ball(GOLD, side * 3, -12, 4.8, 1.35, 2.7, 1.1, side * 0.46);
         }
@@ -185,21 +197,16 @@ function leg(
     }
 }
 
-function blade(p: Parts, set: number, q: number) {
+export function blade(p: Parts, set: number, q: number, role = 2) {
     const c = COLORS[set];
     const shape = new T.Shape();
-    shape.moveTo(-3, 6);
-    if (set === 2) {
-        shape.quadraticCurveTo(-5, 22, 6, 39);
-        shape.quadraticCurveTo(4, 30, 5, 20);
-        shape.quadraticCurveTo(6, 13, 3, 6);
-    } else {
-        const width = set === 1 ? 3.1 : 2.7;
-        shape.lineTo(-width, 24);
-        shape.lineTo(0, set === 1 ? 41 : 39);
-        shape.lineTo(width, 24);
-        shape.lineTo(3, 6);
-    }
+    const width = role===1 ? 6.1 : role===2 ? 2.65 : 3.35;
+    const end = role===0 ? 34 : 40;
+    shape.moveTo(-width*.8,6);
+    shape.lineTo(-width,end-9);
+    shape.lineTo(0,end);
+    shape.lineTo(width,end-9);
+    shape.lineTo(width*.8,6);
     shape.closePath();
     p.put(
         bevel(shape, 0.7, 0.48),
@@ -214,21 +221,28 @@ function blade(p: Parts, set: number, q: number) {
     p.put(
         new T.OctahedronGeometry(1),
         [0x38bbff, 0xa970fa, 0x31ce98][set],
-        set === 2 ? 1 : 0,
-        20,
         0,
-        set === 1 ? 3.2 : 2.8,
-        17,
+        end-10,
+        0,
+        width,
+        10,
         2.6,
-        set === 2 ? -0.17 : 0,
+        0,
     );
+    p.put(new T.CylinderGeometry(width, width*.8, end-16,4), c.gem,0,(end-4)/2,0,1,1,.52);
+    p.ball(c.light,0,(end-4)/2,width*.52,.23,(end-16)/2,.15);
     p.ball(c.deep, 0, -1, 0, 1.8, 8.8, 1.8);
     p.ball(GOLD, 0, -7, 0, 2.6, 2.6, 2.6);
     for (const s of SIDES) {
-        p.ball(GOLD, s * 3.4, 6, 0, 4.7, 1.35, 1.6, s * 0.24);
+        p.ball(GOLD, s * 3.4, 6, 0, role===1 ? 6 : 4.7, 1.35, 1.6, s * 0.34);
+        if(set===1) {
+            p.put(new T.TorusGeometry(3.4,.92,7,24,3.58),GOLD,s*5.4,8.1,0,1,1,1,s*.25+3);
+            p.put(new T.OctahedronGeometry(1),c.light,s*8.15,8.8,0,.85,1.68,.8);
+        }
+        if(set===2) p.ball(c.main,s*5.3,8,1,1.4,4,1,-s*.76);
         if (q >= 4) p.ball(c.gem, s * 7, 7, 0, 1, 1.3, 1);
     }
-    if (q >= 1) jewel(p, set, 0, 6, 1.8, q === 5 ? 3 : 2.2);
+    jewel(p, set, 0, 6, 2.2, set===1 ? 4.2 : q === 5 ? 3 : 2.6,4);
     p.ball(c.gem, 0, 6, -1.8, 2, 2, 1);
 }
 
@@ -258,40 +272,45 @@ export function starterStaff(p: Parts) {
     );
 }
 
-function staff(p: Parts, set: number) {
+function staff(p: Parts, set: number, role: number) {
     const c = COLORS[set];
-    handle(p, set === 2 ? GOLD : 0x714aaa, c.gem);
-    if (set === 0) {
-        p.put(
-            new T.TorusGeometry(10, 1.45, 8, 20, Math.PI),
-            GOLD,
-            0,
-            27,
-            0,
-            1,
-            0.9,
-            1,
-            Math.PI,
-        );
-        jewel(p, 0, 0, 26, 0, 10, 5);
-    } else if (set === 1) {
-        const moon = new T.Shape();
-        moon.moveTo(-6, 36);
-        moon.bezierCurveTo(-21, 25, -1, 7, 11, 25);
-        moon.bezierCurveTo(0, 19, -10, 26, -6, 36);
-        p.put(bevel(moon, 2.7, 0.8), GOLD, 0, 0, 0, 1, 1, 1);
-        p.ball(c.main, -7, 24, 1.8, 1.9, 6, 1.4, 0.7);
-        jewel(p, 1, 2, 30, 0, 6.6);
-    } else {
-        for (const side of SIDES) {
-            p.ball(c.deep, side * 6, 24, 0, 3.6, 8.5, 3, -side * 0.72);
-            p.ball(c.main, side * 5.6, 25, 1, 3.3, 8.4, 3, -side * 0.72);
-            p.ball(c.light, side * 6, 25, 3.8, 0.75, 5.6, 0.7, -side * 0.72);
+    handle(p, 0x724333, c.gem);
+    const y=STAFF_HEIGHTS[set], x=set===1 ? 2 : 0;
+    if (role===4) {
+        for(const side of SIDES) {
+            p.ball(GOLD,side*3,21,0,1.85,7.2,2,-side*.75);
+            p.put(new T.OctahedronGeometry(),c.gem,x+side*5.1,y+1-side*2,0,3.85,side===1?6:10,3.7,-side*.27);
+            p.ball(c.light,x+side*5.1,y+2-side*2,2.8,.55,3,.35,-side*.27);
         }
-        p.ball(c.main, 0, 29, 0, 4.2, 8.5, 3);
-        jewel(p, 2, 0, 24, 2, 6.6);
+    } else {
+        const orbit=role===5;
+        p.ball(c.gem,x,y,0,5.8,6,5.8);
+        p.ball(0xf5ffff,x-1.6,y+2.4,5,1.2,1.1,.7);
+        p.put(new T.TorusGeometry(orbit?10:7.3,1.22,7,32,orbit?Math.PI*2:Math.PI*1.25),GOLD,x,y,0,1,1,1,orbit?0:Math.PI*.88);
+        if (orbit) {
+            p.put(new T.TorusGeometry(12,1,6,32),GOLD,x,y,0,1,1,1,0,1.28,.3);
+            jewel(p,set,x,y+11,0,2.5);
+        }
     }
-    p.ball(c.gem, 0, 17, 2, 1.9, 1.9, 1.5);
+    if(set===2) {
+        for(const side of SIDES) p.ball(c.main,side*3.6,18,0,1.8,5.9,1.5,-side*.71);
+    } else if(set===1) p.put(new T.TorusGeometry(4.1,.82,7,24,3.45),GOLD,x,y-6,0,1,1,1,3);
+    jewel(p,set,0,17,2,2.35);
+}
+
+function diadem(p: Parts, role:number, set:number, q:number) {
+    const c=COLORS[set];
+    if (role===2 || role===3) return hairpin(p,set,q,role===3);
+    const y=role===5 ? 5 : role===4 ? 1 : 12, z=role>=3 ? 20 : 19;
+    p.put(new T.TorusGeometry(20,1.1,8,40),GOLD,0,y,0,1,1,1,0,Math.PI/2);
+    const size=role===4 ? 10 : role===1 ? 7 : 5;
+    for(const side of SIDES) {
+        if (set===1) p.put(new T.TorusGeometry(5,1.2,8,24,3.35),GOLD,side*9,y+4,z-2,1,1,1,3.1);
+        else for(let i=0;i<3;i++){
+            p.ball(set===0 ? 0xfffcf4 : i===1 ? c.light : c.main,side*(10+i*2.9),y+size-i*1.9,z-2-i,2.3,size-i*.65,1.9,-side*(.38+i*.32));
+        }
+    }
+    jewel(p,set,0,y,z+1.2,q>=4?5:4,4);
 }
 
 // 每个关节仅合并一层穿戴网格。仅在相关部位的套装变化时更换并释放旧几何。
@@ -347,6 +366,7 @@ export function outfit(
     const steel = heroMaterial(54, 0x574d64);
     const weaponLayer = layer(rig.pivot, steel);
     const crown = layer(mage ? rig.tail : rig.head);
+    const hat = mage && garment(rig.tail);
     const halo = new T.Group();
     const gold = new T.MeshBasicMaterial({ color: 0xffcd43 });
     if (mage) {
@@ -390,19 +410,36 @@ export function outfit(
     glimmer.visible = false;
     rig.pivot.add(glimmer);
     let strength = 0;
-    let curved = false;
+
     const slots = Array<number>(8).fill(-1);
-    function dress(look: Appearance) {
+    let lastRole=-1;
+    // Use the approved caster hair colours on the existing fitting head. Skin and eyes stay untouched.
+    const locks = mage && rig.head instanceof T.Mesh ? rig.head.geometry.attributes.color : null;
+    const natural = locks?.array.slice();
+    function dress(look: Appearance, job?:string) {
+        const role=wearRole(job,mage);
         const [weapon, head, coat, pants, boots, neck, ring, cuff] = look.sets;
         strength = weapon === -1 ? 0 : Math.min(1, look.glow / 15);
         glimmer.visible = strength > 0;
         halo.visible = weapon >= 0 && look.glow >= 10;
-        let changed = false;
+        let changed = lastRole!==role;
+        if(changed && natural && locks){
+            locks.array.set(natural);
+            if(role>=4) for(let i=0;i<locks.count;i++){
+                const r=locks.getX(i), b=locks.getZ(i);
+                if(b>r*1.55 && b<.7){
+                    if(role===4) locks.setXYZ(i,b*1.55,b*.16,b*.07);
+                    else locks.setXYZ(i,.25+b,.21+b,.38+b);
+                }
+            }
+            locks.needsUpdate=true;
+        }
+        lastRole=role;
         for (let i = 0; i < slots.length; i++) {
             const grade = look.qualities?.[i] ?? 0;
             const set = look.sets[i];
             const material = materials.indexOf(look.armor?.[i] ?? '') + 1;
-            const code = set < 0 ? 0 : 1 + set * 6 + grade + 32 * material;
+            const code = set < 0 ? 0 : 1 + set * 6 + grade + 32 * material + 256*role;
             if (codes[i] === code) continue;
             changed = true;
             slots[i] = set;
@@ -418,7 +455,7 @@ export function outfit(
         stars.visible = tier > 0;
         gleam.color.setHex(COLORS[counts.indexOf(most)].light);
         starter.visible = weapon === -1;
-        curved = weapon === 2;
+
         rig.pivot.scale.setScalar(weapon === -1 || mage ? 1 : 1.22);
         if (weapon >= 0) {
             steel.emissive.setHex(COLORS[weapon].main);
@@ -426,7 +463,7 @@ export function outfit(
         }
         weaponLayer(codes[0], (p) => {
             if (mage) {
-                staff(p, weapon);
+                staff(p, weapon,role);
                 if (grades[0] >= 3)
                     for (const side of SIDES) {
                         p.ball(
@@ -442,43 +479,71 @@ export function outfit(
                         if (grades[0] === 5)
                             jewel(p, weapon, side * 12, 34, 0, 2.6);
                     }
-            } else blade(p, weapon, grades[0]);
+            } else blade(p, weapon, grades[0],role);
         });
         const armor = look.armor;
+        if(hat) hat(codes[1] || (role>=4?2000+role:0),p=>{
+            const c=COLORS[head] || COLORS[1];
+            if(role===3) mageHat(p,c);
+            else if (role===4) {
+                p.ball(0xa12622,0,-3,-1,20.4,12.7,19.9,0,0,0,32);
+                for (const side of SIDES) {
+                    p.ball(0xa12622,side*15,-3,8,5,10,5,-side*.39);
+                    p.ball(0xe34d28,side*11,-.4,12,4.1,10,4.6,-side*.78);
+                }
+                p.ball(c.deep,0,1,0,20,1.8,19.9);
+            }
+            else {
+                p.ball(c.main,0,-9,-5,26,25,22,0,0,0,32);
+                for (const edge of [false,true]) {
+                    const trim = new T.TorusGeometry(edge?21.4:22,edge?.96:3.35,10,44);
+                    const pos=trim.attributes.position;
+                    for(let i=0;i<pos.count;i++){
+                        const h=pos.getY(i);
+                        pos.setX(i,pos.getX(i)*(1-.009*h));
+                        pos.setY(i,h+Math.max(0,h-15)*.35);
+                    }
+                    trim.computeVertexNormals();
+                    p.put(trim,edge?GOLD:c.deep,0,-11,edge?13.35:10,1,1,1);
+                }
+            }
+        });
         crown(codes[1], (p) => {
-            hairpin(p, head, grades[1], mage);
+            diadem(p,role,head,grades[1]);
             const helmet = armor?.[1];
             if (helmet) {
-                const w = helmet === 'heavy' ? 5 : 3.4;
+                const w = helmet === 'heavy' ? 2.6 : 1.65;
                 p.ball(ARMOR_TONES[helmet].main, mage ? -14 : 12, mage ? 6 : 13, 15, w, w + 1, 1.7);
             }
         });
-        const jade = fitting && !mage && coat === 0 && !armor?.[2];
-        body(codes[2], (p) => robe(p, coat, grades[2], mage, jade, armor?.[2]));
-        cape(codes[2], (p) => drape(p, coat, grades[2], mage, jade));
+        const jade = role===2;
+        body(codes[2], (p) => robe(p, coat, grades[2], mage, false, armor?.[2],role));
+        cape(codes[2], (p) => drape(p, coat, grades[2], mage, false,role));
         pendant(codes[5], (p) => {
             for (const s of SIDES)
-                p.ball(GOLD, s * 3, 5, 9.9, 4.4, 0.4, 0.5, s * 0.55);
-            jewel(p, neck, 0, 4, 10, grades[5] >= 3 ? 1.75 : 1.25);
+                p.ball(GOLD, s * 3, 5, 10.8, 4.4, 0.4, 0.5, s * 0.55);
+            jewel(p, neck,0,3.1,role===1?12.2:10.9,grades[5]>=3?2.35:1.9);
         });
         for (let i = 0; i < 2; i++) {
-            const slot = i ? 6 : 7;
-            arms[i](codes[2] * 32 + codes[slot], (p) => {
+            const grip = i === Number(mage);
+            // 11 bits per slot. A change to the ring affects only the gripping hand.
+            arms[i]((codes[2]*2048+codes[7])*2048+(grip?codes[6]:0), (p) => {
                 arm(
                     p,
                     SIDES[i],
                     coat,
-                    i ? ring : -1,
-                    i ? -1 : cuff,
+                    grip ? ring : -1,
+                    cuff,
                     grades[2],
                     mage,
                     jade,
+                    role,
                     armor?.[2],
                 );
-                if (codes[slot] && grades[slot] >= 3 && i)
-                    jewel(p, slots[slot], 0, -14, 6, 1.3);
+                if (grip && codes[6] && grades[6] >= 3)
+                    jewel(p, ring, 0, -14, 6, 1.3);
             });
-            legs[i](codes[3] * 256 + codes[4], (p) =>
+            legs[i](codes[3] * 2048 + codes[4], (p) =>
                 leg(
                     p,
                     SIDES[i],
@@ -486,7 +551,7 @@ export function outfit(
                     boots,
                     grades[3],
                     grades[4],
-                    fitting && !mage && boots === 0,
+                    role===2 && boots === 0,
                     armor?.[3],
                     armor?.[4],
                 ),
@@ -525,7 +590,7 @@ export function outfit(
                 height + 12 * (t - 0.5),
                 4,
             );
-        } else glimmer.position.set(curved ? t * 4.7 : 0, 9 + t * 29, 0);
+        } else glimmer.position.set(0, 9 + t * 29, 0);
         glimmer.scale.set(
             (3.9 + strength * 3) * wave,
             5 + 3 * strength,

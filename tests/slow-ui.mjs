@@ -79,7 +79,7 @@ try {
         await p.mouse.click(348, 34);
         await see('升级 ×13');
         await shot('fold');
-        await p.mouse.click(335, 232);
+        await p.mouse.click(335, 543);
         await p.waitForTimeout(200);
         await p.mouse.click(335, 283);
         await p.waitForTimeout(200);

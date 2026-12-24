@@ -1,9 +1,12 @@
-import { RANGED } from '../configs/ranged.ts';
+import { fungus, poisonFront } from './poisonArt.ts';
+import { RANGED, VENOM } from '../configs/ranged.ts';
+import { hasPoses, poseTile } from './monsterArt.ts';
+import { stroke, tile } from './fxSheet.ts';
 import type { Battle } from '../shared/battle.ts';
 import type { Enemy } from '../shared/waves.ts';
 
 type Pen = CanvasRenderingContext2D;
-export function drawShooter(g: Pen,e: Enemy,img: HTMLImageElement,time: number,quiet: boolean) {
+export function drawShooter(g: Pen,e: Enemy,img: HTMLImageElement,time: number,quiet: boolean,playerX=e.x+1) {
     const bat = e.ranged === 'bat';
     const charge = e.cast ? 1 - e.cast.left / RANGED[e.ranged!].cast : 0;
     const bob = quiet ? 0 : Math.sin(time / (bat ? 96 : 150) + e.id);
@@ -17,18 +20,93 @@ export function drawShooter(g: Pen,e: Enemy,img: HTMLImageElement,time: number,q
     g.fill();
     const y = -lift - 9;
     const h = (bat ? 60 : 51) - charge * 5;
-    if (e.flash > 95) g.globalAlpha = .62;
-    g.drawImage(img,bat ? 256 : 0,0,256,256,-width/2,y-h/2,width,h);
+    if (e.flash > 95) g.globalAlpha = .82;
+    if (hasPoses(img)) {
+        const flip = e.cast ? Math.cos(e.cast.angle)<0 : (e.bottle?.x ?? playerX)<e.x;
+        const thrown = e.cooldown > VENOM.interval - VENOM.flight - VENOM.wind;
+        const charging = !!e.cast;
+        const id = e.toxic ? e.bottle ? 5 : thrown ? 6 : 2
+            : (bat ? 1 : 0) + (charging ? 3 : e.flash>0 ? 7 : 0);
+        const w = e.toxic ? (e.bottle ? 60 : 55) : width;
+        const dy = e.toxic ? -18 : bat ? y-3 : y;
+        g.save();
+        if (flip) g.scale(-1,1);
+        const press = quiet ? 0 : charge*.09;
+        poseTile(g,img,id,0,dy+press*12,w,w*(1-press));
+        g.restore();
+    }
+    else if(e.toxic)fungus(g,0,y,e.bottle ? .84 : .76,!e.bottle);
+    else g.drawImage(img,bat ? 256 : 0,0,256,256,-width/2,y-h/2,width,h);
     g.globalAlpha = 1;
     if (e.hp < e.max) {
         g.fillStyle = '#352942aa';
-        g.fillRect(-15,y-27,30,4);
+        const bar = Math.min(y-29, e.toxic ? -55 : bat ? -59 : -46);
+        g.fillRect(-15,bar,30,4);
         g.fillStyle = '#ff8064';
-        g.fillRect(-14,y-26,28 * Math.max(0,e.hp/e.max),2);
+        g.fillRect(-14,bar+1,28 * Math.max(0,e.hp/e.max),2);
     }
     g.restore();
 }
-export function drawVolley(g: Pen,b: Battle) {
+function missile(g: Pen, img: HTMLImageElement | undefined, bat: boolean, quiet: boolean, art?: HTMLImageElement) {
+    if (!quiet) {
+        g.beginPath();
+        g.moveTo(-4, -2);
+        g.quadraticCurveTo(-17, -5, -35, 1);
+        g.quadraticCurveTo(-17, 6, -4, 3);
+        g.fillStyle = bat ? '#c86aff99' : '#195f46d9';
+        g.fill();
+        g.beginPath();
+        g.moveTo(-29, 1);
+        g.lineTo(-7, 0);
+        if (!bat) {
+            g.moveTo(-14, 0);
+            g.lineTo(-20, -3);
+            g.moveTo(-16, 0);
+            g.lineTo(-21, 3);
+        }
+        stroke(g, bat ? '#fbdfff' : '#f5ffba', 1.5);
+    }
+    if (!bat) {
+        // 草地上的深墨底、亮边和白色高光在低画质也保留，判定仍由 shared 负责。
+        g.beginPath();
+        g.ellipse(0,0,11.7,9.1,-.14,0,Math.PI*2);
+        g.fillStyle='#143c36';
+        g.fill();
+        stroke(g,'#fff9b7',1.6);
+        if (art && hasPoses(art)) {
+            g.rotate(-.14);
+            poseTile(g,art,11,0,0,19);
+        } else {
+            g.beginPath();
+            g.ellipse(0,0,9,6.6,-.14,0,Math.PI*2);
+            g.fillStyle='#a6d931';
+            g.fill();
+        }
+        g.beginPath();
+        g.ellipse(2,-2,3.5,1.55,-.34,0,Math.PI*2);
+        g.fillStyle='#ffffde';
+        g.fill();
+    } else if (art && hasPoses(art)) {
+        poseTile(g,art,12,0,0,18);
+    } else if (img?.width) {
+        tile(g, img, 5, -6, 0, 37, 35);
+        g.beginPath();
+        g.moveTo(-4, -9);
+        g.quadraticCurveTo(10, 0, -4, 9);
+        stroke(g, '#fff6ff', 1.7);
+    } else {
+        g.beginPath();
+        g.moveTo(-4,-8);
+        g.bezierCurveTo(12,-7,12,7,-4,8);
+        g.bezierCurveTo(3,3,3,-3,-4,-8);
+        stroke(g,'#8f29ce',3);
+        g.fillStyle = '#fff5ff';
+        g.fill();
+    }
+}
+
+export function drawVolley(g: Pen, b: Battle, img?: HTMLImageElement, quiet = false, art?: HTMLImageElement) {
+    poisonFront(g,b,quiet,art);
     g.save();
     for (const e of b.enemies) {
         if (!e.ranged || !e.cast || e.hp <= 0) continue;
@@ -49,6 +127,15 @@ export function drawVolley(g: Pen,b: Battle) {
         g.beginPath();
         g.arc(e.x,e.y-10,23,-Math.PI/2,Math.PI*(2*t-.5));
         g.stroke();
+        if (t > .45) {
+            g.save();
+            g.translate(e.x, e.y - 10);
+            g.rotate(e.cast.angle);
+            g.translate(18, 0);
+            g.scale(t, t);
+            missile(g, img, e.ranged === 'bat', true, art);
+            g.restore();
+        }
     }
     g.globalAlpha = 1;
     for (const s of b.waves.shots ?? []) {
@@ -56,24 +143,7 @@ export function drawVolley(g: Pen,b: Battle) {
         g.save();
         g.translate(s.x,s.y-10);
         g.rotate(Math.atan2(s.vy,s.vx));
-        g.fillStyle = bat ? '#cd58ffaa' : '#ffbf26bb';
-        g.beginPath();
-        g.moveTo(-31,0); g.lineTo(0,-5); g.lineTo(0,5); g.fill();
-        g.strokeStyle = bat ? '#8f29ce' : '#cc6c03';
-        g.lineWidth = 3;
-        g.beginPath();
-        if (bat) {
-            g.moveTo(-4,-8);
-            g.bezierCurveTo(12,-7,12,7,-4,8);
-            g.bezierCurveTo(3,3,3,-3,-4,-8);
-        } else g.ellipse(0,0,9,6,0,0,2*Math.PI);
-        g.fillStyle = bat ? '#fff5ff' : '#acdf15';
-        g.stroke(); g.fill();
-        if (!bat) {
-            g.lineWidth = 1.5;
-            g.strokeStyle = '#ffffce'; g.stroke();
-            g.fillStyle = 'white'; g.fillRect(-2,-4,5,2);
-        }
+        missile(g, img, bat, quiet, art);
         g.restore();
     }
     g.restore();
