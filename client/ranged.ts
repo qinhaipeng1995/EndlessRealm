@@ -2,6 +2,7 @@ import { fungus, poisonFront } from './poisonArt.ts';
 import { RANGED, VENOM } from '../configs/ranged.ts';
 import { hasPoses, poseTile } from './monsterArt.ts';
 import { stroke, tile } from './fxSheet.ts';
+import { basis, place } from './mini/bladeBatch.ts';
 import type { Battle } from '../shared/battle.ts';
 import type { Enemy } from '../shared/waves.ts';
 
@@ -87,7 +88,15 @@ function missile(g: Pen, img: HTMLImageElement | undefined, bat: boolean, quiet:
         g.fillStyle='#ffffde';
         g.fill();
     } else if (art && hasPoses(art)) {
-        poseTile(g,art,12,0,0,18);
+        if (quiet) {
+            // 沿月牙弧背垫深色弧，不把扇形三发画成三颗圆点。
+            g.beginPath();
+            g.moveTo(-6,-8);
+            g.bezierCurveTo(12,-14,12,14,-6,8);
+            g.quadraticCurveTo(8,0,-6,-8);
+            stroke(g,'#411456',3.4);
+        }
+        poseTile(g,art,12,0,0,quiet ? 20 : 18);
     } else if (img?.width) {
         tile(g, img, 5, -6, 0, 37, 35);
         g.beginPath();
@@ -105,7 +114,7 @@ function missile(g: Pen, img: HTMLImageElement | undefined, bat: boolean, quiet:
     }
 }
 
-export function drawVolley(g: Pen, b: Battle, img?: HTMLImageElement, quiet = false, art?: HTMLImageElement) {
+export function drawVolley(g: Pen, b: Battle, img?: HTMLImageElement, quiet = false, art?: HTMLImageElement, deferShots=false) {
     poisonFront(g,b,quiet,art);
     g.save();
     for (const e of b.enemies) {
@@ -137,14 +146,27 @@ export function drawVolley(g: Pen, b: Battle, img?: HTMLImageElement, quiet = fa
             g.restore();
         }
     }
-    g.globalAlpha = 1;
+    g.restore();
+    if(!deferShots) flyingShots(g,b,img,quiet,art);
+}
+
+// 警戒圈后绘制在途敌弹。投毒与蓄力仍在警戒圈前，不能覆盖冲锋落点。
+export function flyingShots(g: Pen, b: Battle, img?: HTMLImageElement, quiet = false, art?: HTMLImageElement) {
+    if(!b.waves.shots?.length)return;
+    g.save();
+    g.globalAlpha=1;
+    const base=quiet && b.waves.shots.length>=3 ? basis(g) : undefined;
     for (const s of b.waves.shots ?? []) {
         const bat = s.source.ranged === 'bat';
-        g.save();
-        g.translate(s.x,s.y-10);
-        g.rotate(Math.atan2(s.vy,s.vx));
+        const angle=Math.atan2(s.vy,s.vx);
+        if(base)place(g,base,s.x,s.y-10,angle);
+        else {
+            g.save();
+            g.translate(s.x,s.y-10);
+            g.rotate(angle);
+        }
         missile(g, img, bat, quiet, art);
-        g.restore();
+        if(!base)g.restore();
     }
     g.restore();
 }

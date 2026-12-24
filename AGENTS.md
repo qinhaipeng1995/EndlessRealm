@@ -2,7 +2,7 @@
 
 2026-12-24　GIT02 本会话负责从 47a23e3 同步至 dev.16.0.41 的游戏源码、资源、工具、测试、文档和 releases 下 39 个版本的三端发行件。用户指定宣发资料留在本地。验证目录 build/git-sync-47a23e3，不占公共发布，不纳入同步期间新增的 JV07-RAGE 预览和 JV04-30-PUB 候选。
 
-2026-12-24　JV04-30-PUB 独占 dev.16.0.42，接续 AD01-HIDE-PUB dev.16.0.41。用户批准 JV04-P01 R2 毒池、气泡流动与消散，要求四人密集怪群同时发射种子、月牙、毒瓶时尽量稳定 30 帧，测试后合包。隔离 build/dev16/JV04-30 与 build/integration_16_0_42，限怪物、远程弹体及毒池绘制与相关贴图、工具、测试、构建、发行件、docs/art/jv04/pool、docs/jv04*、版本记录与本登记。保留各职业、地域、首领、CrowdPace、CrowdFloor、无广告 ID 隐藏、六分包、联机协议、原存档及其他组工作。
+2026-12-24　JV04-30-PUB 已接续 AD01-HIDE-PUB 发布 [dev.16.0.42 公共测试](docs/release_16_0_42.md)，发布占用解除。用户批准 JV04-P01 R2 及气泡、流动、消散动画，授权低端四人密集齐射 30 帧目标优化与验收后合包。[三端实绘和动画](docs/art/jv04/pool/r2_play/index.html)及[帧间隔复测](docs/jv04_perf30.md)可查。按 build/integration_16_0_42 内 input.json、touched.json、source.json、release.json 局部接续，previous 独立备份。保留 client/poisonArt、ranged、monsterArt、mini/crowdSprites、start、field、expedition 雨景、actors、main、双档 ranged.webp 与 tools/venom-cell、pack-jv04，保留前序 CrowdFloor、CrowdPace、无 ID 隐藏、联机、存档和六分包。勿重套 JV04-PERF 旧补丁。825 项串行、154 项公共专项、346 个公共文件和四份包已核对。双端主包各余 3,911 字节。公共四倍降速短测微信 29.43、抖音 29.38 FPS，仍有长帧，未测真机。
 
 2026-12-24　AD01 归档迁回完成。用户“你放到D盘，C盘的清理掉”。15 个旧预览文件与 4 个独立验证包已按 SHA-256 校验后恢复至 D 盘原路径，见 build/dev16/AD01-HIDE/archived-*.json。C 盘对应归档和本次两处解包临时目录已清理。公共发行件和存档未改。
 

@@ -1,5 +1,6 @@
 import { setupCasterWear, releaseCasterWear } from './casterWear.ts';
 import { samplePartyStride } from '../motion.ts';
+import { CrowdSprites } from './crowdSprites.ts';
 import { CrowdFloor } from './crowdFloor.ts';
 import { DENSE, CrowdPace } from '../crowd.ts';
 import { swordJob, vanguardReady } from '../vanguard.ts';
@@ -62,7 +63,7 @@ declare const wx: Host, tt: Host;
 
 function start(host: Host & Partial<RequestHost> & AudioHost) {
     const canvas = host.createCanvas();
-    const floor = new CrowdFloor(host), pace = new CrowdPace();
+    const crowd = new CrowdSprites(host), floor = new CrowdFloor(host), pace = new CrowdPace();
     const hd = typeof HD_PACK !== 'undefined' && HD_PACK ? new Hd(host, HD_PACK, PLATFORM, schedule, resize) : undefined;
     const fitting = new Fitting(host, canvas, hd, schedule);
     let view = viewport(host);
@@ -228,6 +229,7 @@ function start(host: Host & Partial<RequestHost> & AudioHost) {
         release();
         link = undefined;
         floor.drop();
+        crowd.drop();
         if (prev) {
             for(const slot of Object.values(slots))mail.deliver(slot.battle);
             mix?.ui('leave');
@@ -474,7 +476,7 @@ function start(host: Host & Partial<RequestHost> & AudioHost) {
                 if(link){g.beginPath();g.rect(0,0,390,693);g.clip()}
                 const dense = link?.peers.length === 3 && (b.enemies.length >= DENSE ||
                     (hd?.quality === 1 && (swordJob(b.job) || b.isMage) && b.enemies.length >= 36));
-                if (link && (link.peers.length < 3 || b.enemies.length < 36)) floor.drop();
+                if (link && (link.peers.length < 3 || b.enemies.length < 36)) { floor.drop(); crowd.drop(); }
                 camera.sample(b, ms);
                 if (camera.active) g.translate(camera.x, camera.y);
                 drawField(
@@ -491,6 +493,7 @@ function start(host: Host & Partial<RequestHost> & AudioHost) {
                     undefined,
                     dense && hd && !hd.memoryLimited ? floor.atScale(dpr * scale) : undefined,
                     dense && b.isMage && hd?.quality === 1,
+                    dense && hd?.quality===1 && !hd.memoryLimited ? crowd : undefined,
                 );
                 if (!blocked()) rewards.pulse.draw(g, b);
                 g.restore();
@@ -579,6 +582,7 @@ function start(host: Host & Partial<RequestHost> & AudioHost) {
     function resize() {
         setupCasterWear(host,hd?.quality===1 && !hd.memoryLimited);
         floor.drop();
+        crowd.drop();
         if(hd?.quality===1)fitting.dropJade();
         bestiary?.drill?.suspend();
         bag?.cancelTurn();
@@ -1071,6 +1075,7 @@ function start(host: Host & Partial<RequestHost> & AudioHost) {
     host.onHide(() => {tap=undefined;
         releaseCasterWear();
         floor.drop();
+        crowd.drop();
         if (hidden) return;
         gifts.suspend();
         audioPanel?.close();

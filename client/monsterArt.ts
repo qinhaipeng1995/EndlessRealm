@@ -25,3 +25,11 @@ export function profile(e: Enemy, p: Position) {
     if (e.kind === 'sprinter' && e.y-p.y > Math.abs(e.x-p.x)+16) return 9;
     return e.kind === 'ram' && Math.abs(e.x-p.x) > Math.abs(e.y-p.y)*1.45 ? 10 : -1;
 }
+
+export function showDamage(e: Enemy, p: Position, crowded:boolean) {
+    if (e.hp >= e.max) return false;
+    if (!crowded || e.elite || e.boss || e.variant || e.ranged || e.warning || e.swing || e.strike) return true;
+    const x=e.x-p.x, y=e.y-p.y;
+    // 确保贴身、斩杀线、出招中的敌人始终有血条。
+    return e.hp <= e.max * .3 || x*x+y*y < 108*108;
+}

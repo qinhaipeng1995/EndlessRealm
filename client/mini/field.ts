@@ -1,4 +1,6 @@
 import { basis, place, restoreBasis } from './bladeBatch.ts';
+import { showDamage } from '../monsterArt.ts';
+import type { CrowdSprites } from './crowdSprites.ts';
 import type { CrowdFloor } from './crowdFloor.ts';
 import {crownLift,leaderNameFits} from '../leaderMotion.ts';
 import { leaderFrame } from '../leaderArt.ts';
@@ -20,7 +22,7 @@ import { drawVanguard, vanguardReady } from '../vanguard.ts';
 import { drawJade, jadeReady } from '../jade.ts';
 import { peerOrigin } from '../castOrigin.ts';
 import { casterReady, drawCaster } from '../casters.ts';
-import { drawShooter, drawVolley } from '../ranged.ts';
+import { drawShooter, drawVolley, flyingShots } from '../ranged.ts';
 import { hasPoses, jellyFrame, poseTile, profile } from '../monsterArt.ts';
 import { anchors as stateAnchors } from './heroPose.ts';
 import { view, gesture, shoulders, contact, reaction, depart, observe, beat } from '../actionPolish.ts';
@@ -332,7 +334,15 @@ function sprite(
     side=-1,
     batch=false,
     world?: ReturnType<typeof basis>,
+    cache?: CrowdSprites,
 ) {
+    if (cache && batch && quiet && !lift && !squash && !tilt && !offset && rows===2 &&
+        enemy && !enemy.elite && !enemy.boss && !enemy.variant && !enemy.warning &&
+        !enemy.flash && !enemy.swing && !enemy.strike && (jelly ? index===0 || index===3 : index<5)) {
+        const pose=side>=0 ? side-2 : jelly ? index===3 ? 6 : 5 : index;
+        if (cache.draw(g,img,pose*2+(face===1?0:1),x,y,ctx=>
+            sprite(ctx,img,index,cols,rows,0,0,w,face,0,jelly,0,0,0,true,enemy,true,side,true))) return;
+    }
     const foot = y + w * (jelly ? 0.255 : rows === 4 ? 0.34 : 0.28);
     if (batch && quiet && typeof g.ellipse === 'function') {
         const ink = g.fillStyle;
@@ -409,6 +419,7 @@ function monster(
     sparse=false,
     batch=false,
     world?: ReturnType<typeof basis>,
+    cache?: CrowdSprites,
 ) {
     if (e.slowMs && !quiet) slowMark(g, e.x, e.y);
     if (e.ranged) return drawShooter(g,e,images.ranged,time,quiet,p.x);
@@ -478,12 +489,12 @@ function monster(
         press || (pose >= 0 ? squash * 0.18 : useState ? squash * 0.42 : squash),
         tilt,
         offset,
-        quiet,e,sparse,side,batch,world,
+        quiet,e,sparse,side,batch,world,cache,
     );
     if(form===1||form===2)drawRegionSignal(g,e,form,w,lift,face,p,time,quiet||view.reduced);
     if (e.affix) drawEliteBadge(g, e, quiet, p.x);
     if (e.boss) drawBossAura(g, e, time, lift);
-    if (e.hp < e.max || e.elite || e.boss || e.warning) {
+    if (showDamage(e,p,batch) || e.elite || e.boss || e.warning) {
         const width = e.boss ? 86 : 36,
             y = e.y - (e.boss ? 78 + crownLift(e)*.77 : e.affix ? 50 : w * (e.elite || form ? .55 : .66)) - lift;
         g.fillStyle = '#452831';
@@ -635,6 +646,7 @@ export function drawField(
     groundOverlay?: (g: Pen) => void,
     floor?: CrowdFloor,
     lowMage = false,
+    cache?: CrowdSprites,
 ): void {
     const p = b.player;
     g.save();
@@ -646,7 +658,7 @@ export function drawField(
         crowdedOrWarned(b);
     observe(b, quiet);
     g.translate(0, beat.camera(b.timer, quiet, hurtCamera));
-    const world = quiet && peers?.length && (b.job === '剑士' || b.job === '血怒战士') ? basis(g) : undefined;
+    const world = quiet && peers?.length && (cache || b.job === '剑士' || b.job === '血怒战士') ? basis(g) : undefined;
     const dense = peers?.length === 3 && (b.enemies.length >= DENSE ||
         (!!floor && (b.isMage || b.job === '剑士' || b.job === '血怒战士') && b.enemies.length >= 36));
     ground(g, b, images, half, quiet, dense && half <= 360 ? floor : undefined, lowMage);
@@ -701,7 +713,7 @@ export function drawField(
     }
     for (const e of b.enemies) {
         if (e.boss || (dense && outsideBody(e,p,half))) continue;
-        monster(g,e,p,images,time,quiet,b.enemies.length>24,dense && !e.elite && !e.affix && !e.ranged,world);
+        monster(g,e,p,images,time,quiet,b.enemies.length>24,dense && !e.elite && !e.affix && !e.ranged,world,cache);
     }
     for (const e of b.enemies)
         if (e.boss) monster(g,e,p,images,time,quiet,b.enemies.length>24);
@@ -794,7 +806,7 @@ export function drawField(
     if (protectedNow) drawProtection(g, b, peers);
     if(peers)drawPeerLabels(g,b,peers,quiet||view.reduced,!!images.blade_lite,lowMage);
     contactCues(g,b,peers);
-    drawVolley(g, b, images.enemy_fx, liteFx, images.ranged);
+    drawVolley(g, b, images.enemy_fx, liteFx, images.ranged, true);
     // 绘制在角色和我方技能之上，避免落点倒计时被装扮、雷电或同伴遮住。
     if (warningFront(g, b, time, quiet)) for (const e of b.enemies) {
         if (!e.boss && !e.affix) continue;
@@ -802,5 +814,6 @@ export function drawField(
         if (mark) leaderEdge(g,e,p,!!peers?.length||b.enemies.length>24);
     }
     drawBossEscape(g, b, escape);
+    flyingShots(g, b, images.enemy_fx, liteFx, images.ranged);
     g.restore();
 }

@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>无尽荒境 · 毒池与远程齐射</title>
+<style>
+*{box-sizing:border-box}body{color:#fbfbef;margin:auto;max-width:900px;padding:30px 18px 60px;background:#141427;font:16px/1.7 "Microsoft Yahei",sans-serif}
+a{color:#d7fc8b;text-underline-offset:4px}h1,h2{line-height:1.3;margin:.35em 0}
+small{color:#dcb5ff;letter-spacing:.08em}p{color:#ceccdf}section{padding:24px 0;border-bottom:1px solid #48465e}
+.flex{display:flex;flex-wrap:wrap;gap:10px;align-items:center}button{background:#1f2236;color:white;border:1px solid #7c7794;border-radius:10px;padding:5px 14px;font:inherit;cursor:pointer}
+[aria-pressed=true]{color:#241934;background:#d6f686}img{display:block;margin:12px auto;border-radius:14px;width:100%;height:auto;max-width:390px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:15px;align-items:start}.lead{display:grid;grid-template-columns:236px 1fr;gap:26px;align-items:center}
+figure{text-align:center;margin:12px 0;font-size:15px}figcaption{color:#edebfc}
+@media(max-width:565px){.lead{display:block}.lead img{width:236px}.two{gap:6px}figure{font-size:13px}}
+</style>
+<small>无尽荒境　/　JV04-P01 R2　/　dev.16.0.42</small>
+<h1>毒池与远程齐射</h1>
+<div class="lead"><img src="poison.webp" alt="毒池六秒动画局部"><div><h2>六秒内的变化</h2>
+<p>药液绕着池心流动，大小气泡错开上浮、破裂。最后 0.54 秒液面向内收缩。圈边仍在就还有伤害，直到读秒结束。</p>
+<p>左图为本地微信小游戏包的战斗画布逐帧截取，20 帧每秒循环播放。使用隔离场景和手动时钟。下方为桌面模拟的实际客户端画面。</p>
+<nav class="flex"><a href="../r2_phone.png">原概念图</a><a href="../../../../jv04_perf30.md">帧率与限制</a><a href="../../../../release_16_0_42.md">下载与验收</a></nav></div></div>
+<section><h2>四人第 31 波</h2><p>同一席位、同一快照。先看种子和飞瓶，再看毒池上的白紫月牙。可切换到第二个毒池落地，观察右侧读秒的位置。</p>
+<div class="flex" id="sys"><button value="wx" aria-pressed="true">微信</button><button value="tt">抖音</button></div>
+<div class="flex" id="tick" style="margin-top:12px"><button value="0">蓄力</button><button value="5" aria-pressed="true">齐射</button><button value="12">双池</button><button value="21">移动后</button></div>
+<div class="two"><figure><figcaption>上一版 · 41</figcaption><a id="scene0" href="wx-0-5.png"><img width="360" height="640" alt="四人同屏" src="wx-0-5.png"></a></figure><figure><figcaption>新版本 · 42</figcaption><a id="scene1" href="wx-1-5.png"><img width="360" height="640" alt="四人同屏" src="wx-1-5.png"></a></figure></div></section>
+<section><h2>手机战斗距离</h2><div class="two"><figure><figcaption>微信 · 高清</figcaption><a href="wx_mixed.png"><img loading="lazy" src="wx_mixed.png" alt="微信 · 高清"></a></figure><figure><figcaption>抖音 · 内存告警回退</figcaption><a href="tt_mixed_lite.png"><img loading="lazy" src="tt_mixed_lite.png" alt="抖音 · 内存告警回退"></a></figure><figure><figcaption>网页 · 晨曦谷</figcaption><a href="web_mixed.png"><img loading="lazy" src="web_mixed.png" alt="网页 · 晨曦谷"></a></figure><figure><figcaption>微信 · 雨中种子</figcaption><a href="wx_plain.png"><img loading="lazy" src="wx_plain.png" alt="微信 · 雨中种子"></a></figure></div></section>
+<script>
+for(const b of document.querySelectorAll('button'))b.onclick=()=>{
+ for(const x of b.parentNode.querySelectorAll('button'))x.setAttribute('aria-pressed',String(x===b));
+ const value=id=>document.querySelector('#'+id+' [aria-pressed=true]').value;
+ for(const n of [0,1]){
+  const link=document.getElementById('scene'+n);
+  const src=value('sys')+'-'+n+'-'+value('tick')+'.png';
+  link.href=src;link.querySelector('img').src=src;
+ }
+}
+</script></html>

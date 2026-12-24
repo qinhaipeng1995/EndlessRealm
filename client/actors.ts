@@ -1,3 +1,4 @@
+import { showDamage } from './monsterArt.ts';
 import {crownLift,leaderNameFits} from './leaderMotion.ts';
 import { leaderFrame } from './leaderArt.ts';
 import {style} from './skillQuality.ts';
@@ -410,7 +411,7 @@ export function actors(
             drawRegionSignal(g, e, form, size, lift, facing, p, time, quiet || reduced);
         if (e.affix) drawEliteBadge(g, e, quiet, p.x);
         if (e.boss) drawBossAura(g, e, time, jump * jump * 5);
-        if (e.boss || (!crowded && e.elite) || e.hp < e.max || e.warning) {
+        if (e.boss || (!crowded && e.elite) || showDamage(e,p,b.enemies.length>=DENSE) || e.warning) {
             const w = e.boss ? 80 : 37,
                 y = form ? e.y - size * 0.55 - lift : e.y - (e.boss ? 78 + crownLift(e)*.77 : e.affix ? 50 : size * .7 + 7);
             g.fillStyle = '#483446b0';

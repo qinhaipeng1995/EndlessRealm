@@ -26,7 +26,7 @@ import {contactCues} from './contact.ts';
 import { drawProtection, drawProtectionEdges } from './protection.ts';
 import { drawHurtFlash } from './hurtFlash.ts';
 import { crowdedOrWarned, feedbackAge, HurtCamera } from './hurtCamera.ts';
-import { drawVolley } from './ranged.ts';
+import { drawVolley, flyingShots } from './ranged.ts';
 import { attackFront, attackGround } from './attackFx.ts';
 import { view as actionView, observe, beat, depart } from './actionPolish.ts';
 import { drawRuins, isRuinGoal } from './ruinView.ts';
@@ -990,7 +990,7 @@ function draw() {
     attackFront(g, game, fx, liteFx, contactMs);
     if (protectedNow) drawProtection(g, game, online?.peers);
     contactCues(g,game,online?.peers);
-    drawVolley(g, game, fx, liteFx, shooters);
+    drawVolley(g, game, fx, liteFx, shooters, true);
     if (warningFront(g, game, now, detail.quiet)) for (const e of game.enemies) {
         if (e.warning && (e.boss || e.affix)) leaderEdge(g,e,p,!!online?.peers.length||game.enemies.length>24);
     }
@@ -1003,6 +1003,7 @@ function draw() {
         }
     }
     drawBossEscape(g, game, escape);
+    flyingShots(g, game, fx, liteFx, shooters);
     drawLost(g, game.lost, p);
     g.restore();
     if (ms < Infinity) drawHurtFlash(g, game, 390, 693, ms);

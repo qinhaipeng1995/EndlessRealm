@@ -6,6 +6,7 @@ import {createHash} from 'node:crypto';
 import {crc32} from 'node:zlib';
 import assert from 'node:assert/strict';
 import {resolve} from 'node:path';
+import {venomCell} from './venom-cell.mjs';
 const sharp = createRequire(import.meta.url)('sharp');
 const base = process.argv[2];
 assert(base && resolve(base) !== resolve('.'), 'node tools/pack-jv04.mjs <previous release>');
@@ -56,6 +57,11 @@ async function sheet(name,list,cols,w,h,q,path,kind) {
     for(let i=0;i<list.length;i++) {
         const left=i%cols*w, top=Math.floor(i/cols)*h;
         const s=list[i];
+        if(name==='ranged' && i===14){
+            const input=await sharp(venomCell(960),{raw:{width:960,height:960,channels:4}}).resize(w,h).png().toBuffer();
+            layers.push({input,left,top});
+            continue;
+        }
         if(!s) {
             // Slot 5 in both poses belongs to JV06.
             const src=base+'/'+(kind==='hd'?cdn+before[name].path:path);
@@ -80,7 +86,8 @@ async function sheet(name,list,cols,w,h,q,path,kind) {
         if(name==='creature_states')put('client/assets/creature_states.webp',buffer);
     }else put(path,buffer);
 }
-for(const [name,list,hd] of [
+const poolOnly=process.argv.includes('--pool');
+if(!poolOnly)for(const [name,list,hd] of [
     ['creatures',[...common.slice(1),null],384],
     ['creature_states',[...attack.slice(0,5),null,...hurt.slice(0,4),attack[5],null],288],
 ]){
@@ -93,6 +100,7 @@ for(const [dir,w,q] of [['client/assets/',240,88],['client/mini/assets/',112,69]
     // 9 rabbit rear, 10 ram profile, 11..14 seed, crescent, bottle and pool.
     await sheet('ranged',[...ranged.slice(0,5),raise,ranged[5],hurt[4],hurt[5],back,ram,...fx],5,w,w,q,dir+'ranged.webp');
     const size=w===112?192:384;
+    if(poolOnly)continue;
     await sheet('jelly_faces',[common[0],hit,lean,away],4,size,size*174/192,q,dir+'jelly_faces.webp');
 }
-put(cdn+'manifest.json',JSON.stringify(manifest,null,4)+'\n');
+if(!poolOnly)put(cdn+'manifest.json',JSON.stringify(manifest,null,4)+'\n');

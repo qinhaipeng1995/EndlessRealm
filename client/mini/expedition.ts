@@ -175,7 +175,11 @@ export class Expedition {
         g.save();
         const grad = g.createLinearGradient(0, 0, 0, 693);
         grad.addColorStop(0, '#47336a64');
-        grad.addColorStop(0.42, '#27204912');
+        // 有远程威胁时，雨丝仍在，给战场中央的种子亮边与落点留出对比度。
+        if (a.b.waves.shots?.length || a.b.waves.pools?.length || a.b.enemies.some(e=>e.ranged)) {
+            grad.addColorStop(.28, '#27204904');
+            grad.addColorStop(.72, '#27204904');
+        } else grad.addColorStop(0.42, '#27204912');
         grad.addColorStop(1, '#3023537a');
         g.fillStyle = grad;
         g.fillRect(-195, -347, 780, 1386);
