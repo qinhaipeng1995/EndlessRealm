@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>无尽荒境 · 三首领与精英五招 | JV06 R2</title>
+<style>
+*{box-sizing:border-box}body{background:#e9efe7;color:#123b3b;font:15px/1.6 "Microsoft YaHei UI",sans-serif;margin:0}
+main{max-width:1110px;padding:26px 18px;margin:auto}h1{font-size:clamp(21px,3.4vw,32px);margin:0 0 10px}small{font-size:13px}a{color:#146456;text-underline-offset:4px}
+header,nav,section,.row,figcaption{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header,figcaption{justify-content:space-between}header b{font-size:12px;letter-spacing:2px;color:#497365}nav{margin:10px 0 16px}
+button,select{padding:6px 12px;border:1px solid #acc3b6;border-radius:10px;background:white;color:#104442;font:inherit;cursor:pointer}
+button:focus-visible,button:hover{outline:2px solid #419b87}button[aria-pressed=true],#play{background:#154c48;color:#fff;border-color:#154c48}
+section{align-items:flex-start;justify-content:center;gap:14px}
+aside{flex:1;min-width:250px;max-width:330px;background:#fff;border-radius:16px;padding:18px;position:sticky;top:14px}
+h2{margin:0 0 8px;font-size:19px}p{margin:10px 0 14px}hr{border:0;border-bottom:1px solid #d1dfd7;margin:15px 0}
+figure{margin:0;flex:1;max-width:355px;min-width:0;overflow:hidden;border-radius:14px}
+figcaption{background:#164743;color:white;padding:8px 12px;font-weight:600}
+figure:nth-of-type(1) figcaption{background:#58452f}figcaption small{font-weight:normal;color:#ecf7d9}
+img{display:block;width:100%;height:auto}
+input{width:100%;accent-color:#157963}#time{font-variant-numeric:tabular-nums;font-size:13px}#sl{display:grid;grid-template-columns:1fr auto;gap:12px;margin:10px 0}#hint{color:#385f54}
+@media(max-width:800px){main{padding:12px 8px}aside{position:static;flex:100%;max-width:none;padding:12px 14px}section{gap:7px}figcaption{font-size:13px;padding:6px;gap:1px}figcaption small{font-size:11px}p{margin:5px 0 9px}nav, .row{gap:5px}button,select{font-size:14px;padding:5px 9px}hr{margin:9px 0}aside small{font-size:12px}header{gap:0}}
+dialog{border:0;padding:0;background:#14383a;border-radius:14px;max-height:96dvh;max-width:96vw;color:#fff}
+dialog::backdrop{background:#071d24db}dialog img{width:auto;height:82dvh;max-width:94vw;object-fit:contain}dialog .row{padding:8px;justify-content:center}
+@media(max-width:600px){aside small{display:none}aside{padding:10px 12px}main{padding-top:6px}p{font-size:13px}figcaption{line-height:1.3}}
+@media(prefers-reduced-motion:reduce){*{transition:none}}
+</style>
+<main>
+<header><div><b>无尽荒境　 /　 JV06　 R2</b><h1>三首领与精英五招</h1></div><div><a href="../review.md">原稿说明</a>　<a href="../compare28/index.html">R1 对照页</a></div></header>
+<nav id="moves"></nav>
+<section>
+<aside><h2 id="title"></h2><div class="row" id="phase"></div>
+<p id="hint"></p><div class="row"><button id="play">暂停</button><button id="prev" aria-label="上一帧">‹</button><button id="next" aria-label="下一帧">›</button><select id="speed" aria-label="回放速度"><option value="1">原速</option><option value=".5" selected>半速</option><option value=".25">慢放</option></select></div>
+<div id="sl"><input id="range" aria-label="帧序号" type="range" min="0" max="0" value="0"><span id="time"></span></div>
+<div class="row"><button id="still">定格比较</button><button id="party">四人觉醒</button></div><hr>
+<div class="row"><label for="sys">完整截屏</label><select id="sys"><option value="wx">微信模拟</option><option value="tt">抖音模拟</option><option value="web">网页</option></select></div>
+<p id="links"></p>
+<small>取景使用独立测试战斗。右侧回放直接采集微信模拟画布，每帧相隔 51 毫秒游戏时间。左侧为同招 R1 运行截屏。四人页取自 96 怪压力场景的本机服务器快照，模拟宿主回放。点击回放可放大当前帧。</small>
+</aside>
+<figure><figcaption id="caption1"></figcaption><a target="_blank" rel="noopener" id="view1"><img id="img1" alt="旧版同招实绘"></a></figure>
+<figure><figcaption id="caption2"></figcaption><a target="_blank" rel="noopener" id="view2"><img id="img2" alt="JV06 R2 战斗实绘"></a></figure>
+</section>
+<dialog id="zoom"><img id="large" alt="回放帧放大"><div class="row"><button id="back">前一帧</button><button id="forward">后一帧</button><button id="close">关闭</button></div></dialog></main>
+<script>
+const $=s=>document.getElementById(s),ids=['king','elder','queen','quake','twin','rush','sweep','ring'],
+names=['果冻王','石壳长老','星芒女王','震地','双星','疾冲','弧光横扫','空心雷环'],
+notes=['留意压低、弹起时披风的滞后，落地回弹和蜜橙色冲击波。','前爪抬高，晶簇逐层点亮。裂地红边从眉弓后方经过，命中时沿裂缝迸出青晶。','翅膀与花瓣裙错拍摆动，杖尖聚光。星核在人物身后落下，狂暴从三点增加到五点。','石壳团子压低身体，落点内出现三组锤纹。','琥珀近卫同时锁定两点。两边星光同步脉冲，避开两圈。','青柠跳跳低伏蓄力，虚线指向终点。出招时暂时让开普通朝向标。','琥珀近卫先抬剑，内缘亮刃沿锁定扇形移动。','石壳团子居中。草色内圈可站，橙色环带危险。与环带交叠时摇杆减淡。'];
+let who=0,rage=false,playing=!matchMedia('(prefers-reduced-motion: reduce)').matches,frame=0,seq=[],mode='motion',phase='charge',stamp=0,request=0;
+const make=(text,fn,chosen)=>{let b=document.createElement('button');b.textContent=text;b.onclick=fn;b.setAttribute('aria-pressed',chosen);return b};
+const file=()=>ids[who]+(who<3?'_'+phase:'')+'.png';
+const show=(n,src,title,sub)=>{$('caption'+n).innerHTML=title+'<small>'+sub+'</small>';$('img'+n).src=src;$('view'+n).href=src};
+function move(n){
+ if(!seq.length)return;
+ mode='motion';frame=(n+seq.length)%seq.length;$('img2').src=seq[frame];$('range').value=frame;$('time').textContent=(frame+1)+' / '+seq.length;
+ $('caption2').innerHTML='R2 回放<small>微信模拟</small>';$('view2').href='shots/wx_'+file();
+}
+$('view2').onclick=e=>{
+ if(mode!=='motion'||!seq.length)return;
+ e.preventDefault();play(false);$('large').src=seq[frame];$('zoom').showModal();
+};
+$('back').onclick=()=>{resumeFrame(frame-1);$('large').src=seq[frame]};
+$('forward').onclick=()=>{resumeFrame(frame+1);$('large').src=seq[frame]};
+$('close').onclick=()=>$('zoom').close();
+function play(b){playing=b;$('play').textContent=b?'暂停':'播放';stamp=0;}
+function pair(){
+ let sys=$('sys').value;
+ const f=file();
+ if(mode==='party'){
+   show(1,'party/wx_'+ids[who]+'.png','R2 四人','微信模拟');
+   show(2,'party/tt_'+ids[who]+'.png','R2 四人','抖音模拟');
+ }else{
+   show(1,'../compare28/'+sys+'_'+f,'R1 实绘','dev.16.0.28');
+   show(2,'shots/'+sys+'_'+f,'R2 实绘','独立候选');
+ }
+}
+function update(){
+ const rev=++request;seq=[];frame=0;stamp=0;
+ $('title').textContent=names[who];$('hint').textContent=notes[who];
+ $('moves').replaceChildren(...names.map((s,i)=>make(s,()=>{who=i;rage=false;phase='charge';mode='motion';update()},i===who)));
+ $('phase').replaceChildren(...(who<3?['普通','狂暴'].map((s,i)=>make(s,()=>{rage=!!i;phase=i?'rage':'charge';mode='motion';update()},!!i===rage)):[]));
+ $('links').innerHTML=(who<3?['still','charge','strike','rage']:['']).map((s,i)=>'<a href="shots/'+$('sys').value+'_'+ids[who]+(s?'_'+s:'')+'.png" target="_blank">'+(who<3?['常态','蓄力','命中','狂暴'][i]:'精英锁定')+'</a>').join('　');
+ pair(); const id=ids[who]+(who<3&&rage?'_rage':'');
+ if(window.reels[id]){seq=window.reels[id];$('range').max=seq.length-1;if(mode==='motion')move(0);play(playing);return} const script=document.createElement('script');
+ script.src='film/'+id+'.js';
+ script.onload=()=>{if(rev===request){seq=window.reels[id];$('range').max=seq.length-1;if(mode==='motion')move(0);play(playing)}script.remove()};
+ document.body.append(script);
+}
+function resumeFrame(n){play(false);if(mode==='party'){mode='motion';pair()}move(n)}
+$('play').onclick=()=>{if(mode!=='motion'){mode='motion';pair();move(frame)}play(!playing)};
+$('prev').onclick=()=>resumeFrame(frame-1);$('next').onclick=()=>resumeFrame(frame+1);
+$('range').oninput=e=>resumeFrame(+e.target.value);
+$('sys').onchange=()=>{play(false);mode='still';update()};
+$('still').onclick=()=>{play(false);mode='still';if(who<3&&!rage)phase=phase==='strike'?'charge':'strike';pair()};
+$('party').onclick=()=>{play(false);mode='party';pair()};
+function tick(t){if(playing&&seq.length&&mode==='motion'&&t-stamp>=51/+$('speed').value){move(frame+1);stamp=t}requestAnimationFrame(tick)}
+window.reels={};update();requestAnimationFrame(tick);
+</script></html>

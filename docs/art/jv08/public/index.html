@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>星兽与四职业觉醒 · 无尽荒境</title>
+<style>
+:root{color-scheme:dark;font:16px/1.65 system-ui,"Microsoft YaHei",sans-serif;color:#e6f5ec;background:#10202a}
+body{margin:auto;max-width:1184px;padding:4vw}header{padding:1em 0}h1,h2{line-height:1.28;margin:.35em 0}.tag{color:#89ddcd;letter-spacing:2px;font-size:.84rem}p,small{color:#b3cec9}nav{display:flex;gap:1rem;flex-wrap:wrap;margin-top:1.2rem}a{color:#ffdf94;text-decoration:none}a:hover{text-decoration:underline}nav a:first-child{color:#183134;background:#ffdf94;border-radius:.55em;padding:.35em .8em;font-weight:bold}nav a{align-self:center}
+.row{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(8px,1.3vw,19px)}section{margin-top:2rem;border-top:1px solid #315058;padding-top:1.6rem}img{display:block;width:100%;border-radius:12px;margin-top:.5rem}strong{display:block;color:#fff7de}figure{margin:0}a:focus-visible{outline:3px solid #fff}button{border:0;background:#264048;border-radius:8px;padding:.55rem 1rem;margin:0 .4rem .8rem 0;color:inherit;cursor:pointer}button[aria-pressed=true]{background:#96ead9;color:#17393e;font-weight:bold}
+@media(max-width:760px){.row{grid-template-columns:1fr 1fr}h1{font-size:1.65rem}small{font-size:.78rem}}
+</style>
+<header><div class="tag">无尽荒境　 /　JV08　 /　DEV.16.0.25</div>
+<h1>星兽与四职业觉醒</h1><p>公共版本地运行截图。微信、抖音使用浏览器模拟宿主，网页直接载入游戏。单人采用临时角色和指定战斗时刻，四人画面来自本机联机房。点图可看原尺寸。</p>
+<nav><a href="../../../../build/integration_16_0_25/build/jv08/play/index.html">四职业轮流试玩 ↗</a><a href="../r1_01.png">01 星兽原稿</a><a href="../r1_02.png">02 觉醒原稿</a><a href="../r1_03.png">03 混战原稿</a></nav></header>
+<section><h2>四职业起手</h2><p>八剑升空时常态三剑暂退。十二道范围脉冲独立显示，六颗流星依序下落。技能按原规则结算。</p><div id="platform"><button data-p="wx">微信</button><button data-p="tt">抖音</button><button data-p="web">网页</button></div><div class="row" id="roles"></div></section>
+<section><h2>同一轨道上的三种形态</h2><p>普攻 5 级进化出双翼。觉醒只改变星兽数量，结束时保留原有进化状态。</p><div class="row" id="forms"></div></section>
+<section><h2>预警和队友优先级</h2><p>队友只显示纹章与计时弧。31 只怪围攻时收起扩散星点，保留三兽和震地倒计时。内存警告后改用轻量星形。</p><div class="row" id="raid"></div></section>
+<script>
+const titles=['血怒爆发','御剑领域','星雨降临','群星守护'],counts=['570 ms · 18 粒碎火','930 ms · 8 把飞剑','680 ms · 6 颗流星','560 ms · 3 只星兽'];
+function show(name,data){document.getElementById(name).innerHTML=data.map(([f,title,info])=>'<figure><strong>'+title+'</strong><small>'+info+'</small><a href="'+f+'.png"><img src="'+f+'.png" alt="'+title+' '+info+'"></a></figure>').join('')}
+const buttons=[...document.querySelectorAll('button')];
+for(const b of buttons)b.onclick=()=>{buttons.forEach(a=>a.setAttribute('aria-pressed',String(a===b)));show('roles',titles.map((title,i)=>[b.dataset.p+'-'+i+'-hd-active',title,counts[i]]))};
+buttons[0].click();
+show('forms',[['wx-3-base-before','常态','未进化 · 一只'],['wx-3-hd-before','进化','有翼 · 一只'],['wx-3-base-active','未进化觉醒','无翼 · 三只'],['wx-3-hd-active','进化后觉醒','有翼 · 三只']]);
+show('raid',[['wx-party','微信四人房','4 号召唤师视角'],['tt-party','抖音四人房','4 号召唤师视角'],['wx-3-crowd-active','震地预警','31 只怪 · 前景白弧'],['wx-3-hd-low','轻量回退','内存告警 · 三只']]);
+</script></html>

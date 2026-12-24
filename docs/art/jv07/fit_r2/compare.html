@@ -1,0 +1,31 @@
+<!doctype html><html lang="zh-CN"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>血怒战士 · 晨风重甲 · 立体试衣差异</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;background:#f7f3e9;color:#17373c;font:16px/1.7 system-ui}header{background:#14373f;color:#fff7e5}main,header>div{width:min(1320px,94%);margin:auto;padding:26px 0}header>div{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:15px}small{color:#9edbcd;letter-spacing:2px}h1{font-size:clamp(26px,3vw,39px);margin:8px 0 0;line-height:1.3}h2{margin:10px 0;font-size:24px}p{margin:8px 0 20px}a{color:#00645d;text-underline-offset:4px}nav{display:flex;gap:10px;flex-wrap:wrap}nav a{background:#ffd98b;color:#16353b;text-decoration:none;padding:9px 18px;border-radius:22px;font-weight:650}figure{margin:0;background:#fffefa;overflow:hidden;border-radius:15px}figcaption{padding:14px 18px}figcaption b{font-size:18px;display:block}section{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:16px 0 32px}img{display:block;width:100%}figure a{display:block;position:relative;aspect-ratio:1;overflow:hidden;background:#eee8db}figure img{position:absolute;max-width:none;top:0;left:0}figure img.direct{object-fit:contain;height:100%}article{padding:10px 0 28px}details{margin-bottom:20px}summary{cursor:pointer;color:#00625b;font-weight:700}details img{margin-top:12px}li{margin-bottom:9px}
+@media(max-width:800px){section{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}figcaption{padding:10px;font-size:13px}figcaption b{font-size:15px}body{font-size:15px}}
+section:first-of-type figure:nth-child(2) a{background:#fbece2}
+section:first-of-type figure:nth-child(2) a:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#fbece2 0% 7%,transparent 11% 94%,#fbece2 95%)}
+</style>
+<header><div><div><small>无尽荒境　/　JV07　/　单件样模评估</small><h1>血怒战士 · 晨风重甲</h1></div><nav><a href="index.html">旋转查看模型</a><a href="rage_wind.glb" download>下载 GLB</a></nav></div></header>
+<main>
+<h2>最明显的差距在哪里</h2>
+<p>双角、压眉、厚肩和分片护裙共同决定了职业轮廓。本次截图里，血怒战士沿用剑士的脸和发型，双角也消失了。光靠加亮金边，无法让玩家认出血怒战士。</p>
+<section>
+<figure><a href="../../jv02/r1_01.png"><img alt="血怒战士原角色" src="../../jv02/r1_01.png" style="width:167%;left:-67%;top:-16%"></a><figcaption><b>01　已批职业</b>保留外翻双角、收紧的眉眼、红发绳和厚实身形。角色稿取自 JV02。</figcaption></figure>
+<figure><a href="../r1_01.png"><img alt="晨风重甲人台" src="../r1_01.png" style="width:251%;left:-67%;top:-21%"></a><figcaption><b>02　已批服装</b>人台只说明服装结构。高领、双层肩甲、胸甲、翼形护裙与膝甲各有厚度。</figcaption></figure>
+<figure><a href="../play/model_0.15.png"><img alt="当前立体试衣" src="../play/model_0.15.png" style="width:600%;left:-100%;top:0"></a><figcaption><b>03　原试衣实绘</b>头大身短，双角消失，胸腹压缩为几层色块。衣摆和靴筒缺少体积。</figcaption></figure>
+<figure><a href="angle_1.png"><img alt="本地实绘" src="angle_1.png" class="direct" style="transform:scale(1.12)"></a><figcaption><b>04　新样模实绘</b>可认出职业，肩胸与护裙层次恢复。手掌摊开，当前为检查造型用的静态模型。</figcaption></figure>
+</section>
+<p>截图取自 dev.16.0.31 的独立试衣演示。列表里的剑士与血怒战士共用一个体型，三个法系也共用一个体型。御剑使另走 R7 模型。新样模仅供评估，未接入游戏。</p>
+<h2>正侧背与遮挡</h2>
+<section>
+<figure><a href="rage_wind.png"><img class="direct" src="rage_wind.png" alt="单人生成参考"></a><figcaption><b>单人参考图</b>内置图像生成。空手展开，先检查职业与重甲。</figcaption></figure>
+<figure><a href="angle_0.png"><img class="direct" src="angle_0.png" alt="样模正面"></a><figcaption><b>正面</b>参考图中的蓝色宝石大小、衣领与手指形状仍有差异。</figcaption></figure>
+<figure><a href="angle_2.png"><img class="direct" src="angle_2.png" alt="样模右侧"></a><figcaption><b>侧面</b>额冠向前突出，肩甲与上臂贴合。抬臂是否穿模需绑骨后再判。</figcaption></figure>
+<figure><a href="angle_3.png"><img class="direct" src="angle_3.png" alt="样模背部"></a><figcaption><b>背面</b>后脑与后腰来自单图推断。背甲、腰带和护裙仍是连体表面。</figcaption></figure>
+</section>
+<article><h2>为什么整模不能直接换装</h2>
+<p>实测 18,951 个三角面、14,271 个顶点、一张 2,048 × 2,048 贴图。合并同位置的贴图接缝后，所有三角面属于同一连通块。没有骨骼或动作，也没有独立可隐藏的上衣、靴子和护腕。模型文件为 5,688,384 字节，单张材质若按 RGBA8 展开约 16 MiB。</p>
+<ol><li><b>先定职业身体。</b> 脸、发束和双角留在人物身上。帽饰单独适配，卸帽仍能认出职业。</li><li><b>再拆穿戴。</b> 补齐内衬与被遮挡的面，独立制作武器、帽、上衣、下装、靴、项链、戒指和护腕。护肩跟随上衣，戒指和握柄跟随手部。</li><li><b>验收一个闭环。</b> 同一机位检查原装、晨风、替换武器、卸帽、抬臂、跑攻、转身、全卸。通过后再扩展星砂和青岚，避免按整套逐一重生导致变脸。</li><li><b>区分战斗和展示。</b> 试衣近景使用可换部件，战斗使用由同源姿势烘焙的轻量动作和挂点。四人同屏无需加载四份展示级模型。</li></ol></article>
+<details><summary>查看六职业原稿与试衣截图</summary><img loading="lazy" alt="晨风概念稿" src="../r1_01.png"><img loading="lazy" alt="三套与混搭" src="../play/model_0.15.png"><img loading="lazy" alt="御剑使原稿" src="../r1_03.png"><img loading="lazy" alt="御剑使实绘" src="../play/jade_mix.png"></details>
+<nav><a href="mesh.json">网格检查</a><a href="meshy_preview.png">Meshy 预览</a><a href="prompt.txt">单人参考图提示词</a></nav></main></html>

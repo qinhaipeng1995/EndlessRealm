@@ -1,0 +1,38 @@
+<!doctype html><html lang="zh-Hans"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>无尽荒境 · 四人觉醒实绘</title>
+<style>
+*{box-sizing:border-box}body{background:#0d252c;color:#f8f5dd;margin:0;font:16px/1.6 system-ui,sans-serif}
+main{max-width:1100px;padding:26px 22px;margin:auto}h1{font-size:clamp(22px,3.6vw,35px);margin:0 0 5px}
+header,small,a{color:#9be3d3}p{margin:10px 0 14px;color:#d4e7e5}nav{display:flex;flex-wrap:wrap;gap:8px}
+button{padding:7px 13px;border-radius:10px;font:inherit;color:inherit;background:#1a3a43;border:1px solid #436872;cursor:pointer}
+button[aria-pressed=true]{background:#ffdc8b;color:#15393e}section{display:grid;grid-template-columns:minmax(0,720px) minmax(240px,1fr);gap:24px;margin:20px auto 0}
+h2{font-size:22px;margin:14px 0 6px}figure{margin:0;min-width:0}#screen{display:block;overflow:hidden;border-radius:14px;margin:auto}
+#pic{width:100%;display:block}.one{max-width:390px}.single{max-width:360px}.single #pic{width:200%}.right #pic{margin-left:-100%}
+figcaption{text-align:center;color:#aadad0;font-size:14px;margin:5px 0 0}
+@media(max-width:820px){main{padding:13px}section{display:flex;flex-direction:column-reverse;gap:12px;margin:8px 0}button{font-size:14px;padding:6px 9px}h2{font-size:19px;margin-top:8px}p{font-size:14px;margin:6px 0}nav{gap:6px}aside small{display:none}figure{width:100%}}
+</style>
+<main><header>无尽荒境　/　JV08　·　独立候选</header><h1>四人觉醒与震地预警</h1>
+<p>游戏代码实绘 · 手机环境模拟　<a href="../vfx/index.html">查看 B 与 C 概念稿</a>　<a href="../../../jv08_perf30.md">测试记录</a></p>
+<nav id="shots"></nav><section><figure><a id="screen" href="stone.png"><img id="pic" src="stone.png" alt="四人震地预警前后对照"></a><figcaption id="caption"></figcaption></figure>
+<aside><h2 id="title"></h2><p id="note" aria-live="polite"></p><nav id="modes"><button>并排</button><button>调整前</button><button>候选版</button></nav><p><small>四人同帧对照来自微信模拟端 360 × 640 视口。单职业样本取自 390 × 844 视口。点击图片可打开原始截图。</small></p></aside></section></main>
+<script>
+const list=[
+['震地','stone','地裂留出草地','12 只起始怪，四人同时觉醒。震地剩 600 毫秒，右侧用裂纹和三枚朝内的标记替换第二层亮盘。上方是精英震地，下方另有一处真实攻击预警。'],
+['末段','edge','剩余 350 毫秒','白色进度沿伤害边缘前进，最后 400 毫秒提亮。技能键和左侧队伍栏保留时间。'],
+['密集','enter','四人一起起手','从 96 只怪开始，四人跑动。头像、装备、星兽和警告保留，近身队友的计时移到左侧队伍栏。'],
+['跑动','move35','术士已撤出范围','预警中心固定。角色跑出判定区后，不再显示站在危险区时的加粗白色提示。'],
+['流血','wounds','四十枚数字收至五枚','四人密集流血时，数字优先留给精英和近身目标，其他位置用小标。避让玩家上身，攻击与流血结算未改。'],
+['结束','end','觉醒结束','同一服务器回放的第 6500 毫秒，检查短尾、职业亮点和队伍栏是否按时结束。'],
+['血怒','job0','刀锋与火星','大剑沿原武器挂点提亮，起手火星保留分批时序。'],
+['御剑','job1','八剑起手','青色短尾随剑飞出，常态三剑在起手期间让位。'],
+['术士','job2','杖尖与流星','冰蓝亮点随杖尖，六颗流星沿原时序落下。'],
+['星兽','job3','三只星兽','尾迹按各自轨道切线收尖。左侧浅色弧线为既有营地边缘。']];
+const el=id=>document.getElementById(id),modes=el('modes'),screenNode=el('screen');let active=0,mode=innerWidth<700?2:0;
+function render(){const [name,src,head,copy]=list[active],pair=active<6;
+el('pic').src=screenNode.href=src+'.png';el('pic').alt=head;el('title').textContent=head;el('note').textContent=copy;
+screenNode.className=pair?['','single','single right'][mode]:'one';modes.style.display=pair?'flex':'none';
+el('caption').textContent=(pair?['左为调整前，右为独立候选','调整前','独立候选'][mode]:'职业实绘')+' · 点击查看原图';
+for(const [box,v] of [[el('shots'),active],[modes,mode]])[...box.children].forEach((b,j)=>b.setAttribute('aria-pressed',String(v===j)))}
+list.forEach(([name],i)=>{const b=document.createElement('button');b.textContent=name;b.onclick=()=>{active=i;render()};el('shots').append(b)});
+[...modes.children].forEach((b,i)=>b.onclick=()=>{mode=i;render()});render();
+</script></html>

@@ -1,0 +1,42 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>无尽荒境 · 三首领与精英战斗对照</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b2328;color:#f2f9ed;font:16px/1.55 system-ui,"Microsoft YaHei",sans-serif}main{max-width:874px;padding:20px clamp(10px,3vw,26px) 32px;margin:auto}header,nav,section,.t{display:flex;align-items:center;flex-wrap:wrap;gap:8px}header{justify-content:space-between;color:#99d5c3;font-weight:600;font-size:14px}a{color:#ffd784;text-decoration-thickness:1px;text-underline-offset:3px}h1{font-size:clamp(23px,4.8vw,32px);margin:12px 0 5px;letter-spacing:.04em}p{font-size:15px;margin:5px 0 12px;color:#bfdbce}button,select{font:inherit;border-radius:9px;min-height:41px;padding:7px 13px;cursor:pointer;color:#eff9e9;background:#17414a;border:1px solid #28535a}button[aria-pressed=true]{background:#ffe2a0;color:#173037;font-weight:bold;border-color:#ffe2a0}button:hover,select:hover{border-color:#ffdf98}button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #f6ce72;outline-offset:2px}
+nav{padding:10px 0;border-top:1px solid #2b5154}section{margin:5px 0;justify-content:space-between}#phases{display:flex;flex-wrap:wrap;gap:5px}#phases button{font-size:15px;padding:6px 14px}article{display:grid;grid-template-columns:1fr 1fr;gap:10px}figure{margin:0;min-width:0}figcaption{background:#1a434b;padding:6px 12px;font-size:15px;border-radius:12px 12px 0 0;display:flex;align-items:baseline;justify-content:space-between;color:#c9e3dd}figure+figure figcaption{background:#215647;color:#ffe1a1}small{font-size:12px;color:#c4ded6}img{display:block;width:100%;border-radius:0 0 12px 12px}#tip{color:#ffe6b7;font-size:16px;min-height:3em;display:flex;align-items:center;margin:7px 0}.t{justify-content:space-between;color:#9cbfbc;font-size:14px;margin-top:10px}footer{padding-top:12px;font-size:14px;color:#b5d0cb}footer a{margin-right:14px}@media(max-width:580px){nav{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}nav button{font-size:14px;white-space:nowrap;padding:6px 0}section{gap:6px}select{font-size:14px;flex-grow:1}#phases{width:100%}#phases button{flex:1;padding:5px 0;font-size:14px}#tip{font-size:14px}article{gap:5px}figcaption{font-size:14px;padding:5px 7px}small{font-size:11px}header{font-size:12px}p{font-size:14px}.t{font-size:12px}}
+</style>
+<main><header>无尽荒境　/　JV06 · 运行实绘<a href="crowd.html">四人同屏 ↗</a> <a href="../index.html">逐帧回放 ↗</a></header>
+<h1>三首领与精英战斗对照</h1><p>同一套测试场景，左为 R1，右为 R2。点图查看完整原图。</p>
+<nav id="moves" aria-label="首领和精英招式"></nav>
+<section><div id="phases" aria-label="首领状态"></div><select aria-label="查看平台" id="platform"><option value="wx">微信模拟 · 390 × 844</option><option value="tt">抖音模拟 · 360 × 640</option><option value="web">网页 · 390 × 844</option></select></section>
+<p id="tip" aria-live="polite"></p>
+<article>
+<figure><figcaption><b>R1</b><small>dev.16.0.28</small></figcaption><a target="_blank" rel="noopener"><img id="old"></a></figure>
+<figure><figcaption><b>R2</b><small>dev.16.0.35</small></figcaption><a target="_blank" rel="noopener"><img id="latest"></a></figure>
+</article><div class="t"><span id="count"></span><span>键盘 ← → 切换首领或招式</span></div>
+<footer><a href="bosses.png">三首领关键帧</a><a href="elites.png">精英五招</a><a href="crowd.html">四人觉醒 · 96 只怪</a><p>截图取自两个版本的实际战斗画布。完整界面也包含版本间的手记、装备和其他美术更新。首领分为四种状态，精英按招式各取一帧。双端为本机模拟。</p></footer></main>
+<script>
+const $=id=>document.getElementById(id);
+const groups=[
+ ['king','果冻王','看短冠、披风与接地阴影。','起跳时血条跟随，影子留在落点。','落地压扁，橙色弹波从着地点展开。','狂暴姿态保留红色外沿和可撤离方向。'],
+ ['elder','石壳长老','看两侧巨爪与青色晶簇的层次。','抬爪时对照三处标记和中间的草地。','碎岩和青晶裂纹沿三处落点铺开。','留意贴近爪尖的落点外缘。'],
+ ['queen','星芒女王','看翼尖、短杖和裙摆的轮廓。','双翼展开时看三处星落的空隙。','星核在角色身后，人物轮廓仍可见。','狂暴时有五个落点，观察两侧的空隙。'],
+ ['quake','震地','锤纹和下压姿态提示圆形范围。'],['twin','双星','同一招的两个落点同时预警。'],['rush','疾冲','看朝向、冲锋虚线和落点边界。'],['sweep','弧光横扫','亮边沿扇形内侧，背后仍可通行。'],['ring','空心雷环','中心留出草地，环带与摇杆相交时摇杆变淡。']
+];
+let who=0,phase=2;const states=['still','charge','strike','rage'];
+function pick(box,labels,n,fn){
+ const b=$(box);b.replaceChildren();
+ labels.forEach((label,i)=>{const x=document.createElement('button');x.textContent=label;x.setAttribute('aria-pressed',i===n);x.onclick=()=>{fn(i);$(box).children[i].focus({preventScroll:true})};b.append(x)});
+}
+function show(){
+ const leader=who<3,g=groups[who],p=$('platform').value;
+ pick('moves',groups.map(x=>x[1]),who,n=>{who=n;show()});
+ pick('phases',leader?['常态','蓄力','命中','狂暴']:[],phase,n=>{phase=n;show()});
+ $('phases').hidden=!leader;$('phases').style.display=leader?'flex':'none';
+ $('tip').textContent=g[2+(leader?phase:0)];
+ const file=p+'_'+g[0]+(leader?'_'+states[phase]:'')+'.png';
+ $('count').textContent=g[1]+'　'+(leader?['常态','蓄力','命中','狂暴'][phase]:'预警')+'　·　'+(leader?who*4+phase+1:who+10)+' / 17';
+ for (let [id,dir,rev] of [['old','../../compare28/','R1'],['latest','shots/','R2']]){
+ const pic=$(id);pic.alt=rev+' '+$('count').textContent;pic.parentElement.href=pic.src=dir+file;
+ }}
+$('platform').onchange=show;document.addEventListener('keydown',e=>{if(e.target.tagName==='SELECT'||!['ArrowRight','ArrowLeft'].includes(e.key))return;e.preventDefault();who=(who+(e.key==='ArrowRight'?1:7))%8;show()});show();
+</script></html>

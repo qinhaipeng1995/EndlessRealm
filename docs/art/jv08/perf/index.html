@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-Hans">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>四人同时觉醒 · 低端机模拟回放</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1000px;padding:22px;background:#0e2130;color:#f5f5ec;font:16px/1.6 system-ui,sans-serif}header{color:#82dfd1;letter-spacing:1px;font-weight:bold}h1{font-size:clamp(23px,4vw,36px);line-height:1.25;margin:10px 0}p{margin:8px 0 14px;color:#cddee6}a{color:#9ce9ea}nav{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0}button{padding:9px 14px;background:#1a3745;border-radius:20px;border:1px solid #3f6975;font:inherit;color:inherit;cursor:pointer}button[aria-pressed=true]{background:#ffdf91;color:#112b33;border-color:#ffdf91}button:hover{border-color:#ffdf91}article{border-top:1px solid #33525a;padding-top:14px}h2{margin:0;color:#ffe5a9;font-size:20px}main{display:grid;grid-template-columns:repeat(2,minmax(0,360px));gap:14px;justify-content:center}figure{margin:0}img{display:block;width:100%;height:auto;border-radius:10px}figcaption{text-align:center;margin-bottom:8px;color:#d5ecf4}figure:last-child figcaption{color:#97f1cb;font-weight:700}footer{font-size:14px;margin:18px 0;color:#b2c9d4}label{display:inline-flex;gap:8px}select{padding:4px 8px;border-radius:6px;background:#193a47;color:#e6f5ea;border:1px solid #4b747f;font:inherit}@media(max-width:580px){body{padding:14px}nav{gap:5px}button{font-size:14px;padding:7px 10px}main{gap:6px}figcaption{font-size:13px}}
+</style>
+<header>无尽荒境　/　JV08 · 效果复测</header>
+<h1>四人同时觉醒，预警还能看清吗？</h1>
+<p>同一批四席联机快照在小游戏包里回放。360 × 640 低端机模拟，自动流畅档。点画面可打开原始截图。</p>
+<label>右侧版本<select id="sys"><option value="wx">微信优化后</option><option value="tt">抖音优化后</option></select></label>
+<nav aria-label="战斗片段"></nav>
+<article aria-live="polite"><h2></h2><p id="note"></p></article>
+<main><figure><figcaption>微信 · 优化前</figcaption><a><img width="360" height="640"></a></figure><figure><figcaption id="name"></figcaption><a><img width="360" height="640"></a></figure></main>
+<footer>基准 dev.16.0.29　·　独立测试版　·　桌面浏览器模拟，实际手机帧率仍需真机复核　·　<a href="../../../jv08_perf.md">测试记录</a></footer>
+<script>
+const shots=[["summon","96-on-quake-near-4-18","星兽与震地","星界召唤师 · 900 毫秒","三只星兽仍在原来的位置。震地还剩 350 毫秒，白色计时弧从角色和星兽上方经过。"],["mage","96-on-quake-near-2-13","震地叠加冲锋","元素术士 · 650 毫秒","大圈是精英震地，小圈是普通怪的冲锋落点。原来压在人物上方的队伍徽记移到了左侧。"],["pan","96-on-quake-pan-2-18","边跑边躲","元素术士 · 900 毫秒","人已离开震地范围，原地仍留红色边界。相交的队伍栏暂时淡化，伤害数字上移。"],["sweep","96-on-sweep-near-4-18","扇形横扫","星界召唤师 · 900 毫秒","扇形两侧保留红色边线，金色读条沿实际攻击范围推进。"],["ring","48-on-ring-far-4-18","雷环内外圈","星界召唤师 · 48 只起始怪","内圈安全区继续留空，完整保留内外边界。"],["jade","96-on-quake-near-3-18","御剑近身","御剑使 · 900 毫秒","自己的模型和剑保留在队友上层。接近落点时隐藏容易误认成敌方攻击的装饰环。"],["warrior","96-on-quake-near-1-2","四人起手","血怒战士 · 100 毫秒","倒计时与三个队友的职业标记集中在左侧，救援仍在角色附近显示。"]];
+const $=s=>document.querySelector(s);
+const buttons=shots.map(([slug,key,title],i)=>{
+    const btn=document.createElement('button');
+    btn.textContent=title;
+    btn.onclick=()=>{location.hash=slug};
+    $('nav').append(btn);
+    return btn;
+});
+function show(){
+    const i=Math.max(0,shots.findIndex(s=>s[0]===location.hash.slice(1)));
+    const [slug,key,title,caption,description]=shots[i];
+    $('h2').textContent=title+'　·　'+caption;
+    $('#note').textContent=description;
+    $('#name').textContent=$('#sys').selectedOptions[0].textContent;
+    buttons.forEach((btn,j)=>btn.setAttribute('aria-pressed',j===i?'true':'false'));
+    document.querySelectorAll('img').forEach((img,j)=>{
+        img.alt=title+' · '+img.closest('figure').querySelector('figcaption').textContent;
+        img.src=img.parentElement.href=slug+'_'+(j?$('#sys').value:'old')+'.png';
+    });
+}
+$('#sys').onchange=show;
+window.onhashchange=show;
+show();
+</script>
+</html>
