@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>晨曦谷 · 冒险手册实绘 | 无尽荒境</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f9f4e5;color:#163c38;font:16px/1.6 "Microsoft YaHei",sans-serif}
+main{max-width:1440px;margin:auto}nav,.notes,footer{display:flex;align-items:center;flex-wrap:wrap;gap:12px;padding:22px 3%}
+a,button{font:inherit;font-weight:700;color:#13665d;cursor:pointer}
+nav a{margin-left:auto}button{border:1px solid #ceb98e;border-radius:28px;padding:6px 18px;background:#fffdf4}
+button[aria-pressed=true]{background:#115f54;color:white;border-color:#115f54}
+#overview{background:radial-gradient(ellipse at 52% 0%,#237165 0%,#0c4b47 60%,#103c3b);color:#fff5d3;padding:28px 3% 34px}
+header,.heading{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:6px}
+h1,h2,p{margin:0}h1{font-size:30px;letter-spacing:2px}header{border-bottom:1px solid #ddb25d73;padding-bottom:15px}
+header span,.heading small{color:#cae7d7;font-weight:500;letter-spacing:1px}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px}
+article{min-width:0}h2{font-size:19px}b{font:italic 700 23px Georgia;color:#f6c363;margin-right:10px}
+.heading{margin:15px 0 10px}img{width:100%;border-radius:18px;display:block;border:2px solid #ffe5a8;box-shadow:0 6px 22px #092a276b}
+.notes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:start;gap:22px}
+.notes p{font-size:15px;margin:6px 0 10px}.notes button{font-size:14px;padding:3px 10px;margin:0 5px 6px 0}
+footer{border-top:1px solid #ceb98e;font-size:14px}footer p{width:100%}
+@media(max-width:1060px){.grid,.notes{grid-template-columns:repeat(2,minmax(0,1fr))}nav a{margin:0}}
+@media(max-width:550px){.grid,.notes{grid-template-columns:1fr}main{max-width:430px}nav button{padding:5px 10px}h1{font-size:23px}.grid{gap:4px}}
+</style>
+<main>
+<nav aria-label="模拟设备"><strong>切换画面</strong><button data-os="wx">微信</button><button data-os="tt">抖音</button><button data-os="web320">网页 320</button><button data-os="web390">网页 390</button><a href="ux16.html">查看 R1 设计稿 ↗</a></nav>
+<section id="overview">
+<header><h1>晨曦谷 · 冒险手册</h1><span id="caption"></span></header>
+<div class="grid" id="screens"></div>
+</section>
+<div class="notes" id="details"></div>
+<footer><p>来自同一发行构建的测试角色。每幅图是独立状态，点击画面可查看原始截图。测试使用 Edge 模拟微信、抖音宿主及触屏网页，尺寸差异来自设备画布与安全区。</p>
+<a href="../build/mini/mini-wx.html">微信试玩</a><a href="../build/mini/mini-tt.html">抖音试玩</a><a href="../index.html">网页游戏</a><a href="release_16_0_21.md">验收记录</a></footer>
+</main>
+<script>
+const sections=[
+ ['首领结算','装备、材料和碎片合在一张卡。满包可整理，地面掉落可定位，觉醒和选卡仍可操作。',
+ {full:'背包已满',ground:'地面定位',stored:'已入包',blank:'装备胚',compact:'待选收起',expanded:'待选展开',awaken:'觉醒避让'},{boss:'首领奖励'}],
+ ['背包管理','同时筛选品质、部位和套装。重置只清除筛选条件，装备顺序不变。',
+ {bag:'背包整理',picker:'筛选菜单',filtered:'筛选结果',materials:'材料去向',two:'余两格'},{bag:'背包整理'}],
+ ['冒险目标','七个节点按角色进度点亮，点当前目标查看去向。合招追踪沿用已有选择。',
+ {path:'冒险足迹',guide:'已过首领',pair:'合招追踪',hint:'战场提示',fold:'收起目标',pause:'暂停入口'},{guide:'冒险足迹'}],
+ ['战斗统计','从暂停菜单进入。查看个人有效伤害、最近首领和本次所得，合招附加伤害单列。',
+ {combat:'有效伤害',damage:'伤害明细',stats:'整局概况',last:'最近首领',loot:'战利品'},{stats:'战斗统计',empty:'空状态'}]
+];
+const devices={wx:'微信模拟',tt:'抖音模拟',web320:'触屏网页 320',web390:'触屏网页 390'};
+const dir='art/ux16/pub_16_0_21/';
+const get=id=>document.getElementById(id);
+const nav=[...document.querySelectorAll('[data-os]')];
+function draw(os){
+ nav.forEach(b=>b.setAttribute('aria-pressed',b.dataset.os===os));
+ get('caption').textContent='无尽荒境　/　dev.16.0.21　·　'+devices[os]+'实绘';
+ get('screens').replaceChildren();get('details').replaceChildren();
+ sections.forEach(([title,desc,mini,web],i)=>{
+  const el=document.createElement('article'),note=document.createElement('article');
+  el.id='group'+i;
+  el.innerHTML='<div class="heading"><h2><b>0'+(i+1)+'</b>'+title+'</h2><small></small></div><a><img></a>';
+  note.innerHTML='<strong>'+title+'</strong><p>'+desc+'</p>';
+  const ui=os.startsWith('web')?web:mini;
+  const show=(id,scroll)=>{
+   const url=dir+os+'_'+id+'.png';
+   el.querySelector('a').href=el.querySelector('img').src=url;
+   el.querySelector('img').alt=title+' · '+ui[id];
+   el.querySelector('small').textContent=ui[id];
+   note.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.textContent===ui[id]));
+   if(scroll)el.scrollIntoView({block:'center'});
+  };
+  for(const [id,label] of Object.entries(ui)){
+   const b=document.createElement('button');b.textContent=label;b.onclick=()=>show(id,true);note.append(b);
+  }
+  get('screens').append(el);get('details').append(note);show(Object.keys(ui)[0],false);
+ });
+}
+nav.forEach(b=>b.onclick=()=>draw(b.dataset.os));draw('wx');
+</script>
+</html>

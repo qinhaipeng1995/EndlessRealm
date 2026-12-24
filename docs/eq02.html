@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>无尽荒境 · 旧装保护与一键换回 · EQ02 R1 交互稿</title>
+<link rel="stylesheet" href="eq02.css">
+</head>
+<body>
+<svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs>
+        <linearGradient id="gold" x2=".27" y2="1">
+            <stop stop-color="#fffec5"/><stop offset=".25" stop-color="#ffda58"/><stop offset=".5" stop-color="#fff3a4"/><stop offset=".75" stop-color="#ffb93e"/><stop offset="1" stop-color="#df7120"/>
+        </linearGradient>
+        <linearGradient id="jade" x1="0" y1="0" x2=".4" y2="1">
+            <stop stop-color="#91fff1"/><stop offset=".38" stop-color="#26ddd1"/><stop offset=".55" stop-color="#00aa9f"/><stop offset="1" stop-color="#006171"/>
+        </linearGradient>
+        <symbol id="ward" viewBox="0 0 64 64">
+            <path d="M32 4Q44 12 57 12L56 32Q54 48 32 60Q10 49 8 32L7 12Q21 11 32 4Z" fill="url(#gold)" stroke="#99531c" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M32 10Q41 16 51 17L50 31Q48 45 32 54Q14 44 14 31L13 17Q23 16 32 10Z" fill="url(#jade)" stroke="#a45c29" stroke-width="2"/>
+            <path d="M16 19L32 13V49Q16 41 16 30Z" fill="white" opacity=".13"/>
+            <path d="M17 26L17 20L30 15" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+            <path d="M23 32L29 38L42 24" stroke="#075e64" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+            <path d="M23 30L29 36L42 22" stroke="#fffbe0" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+            <path d="M49 2L51 10L59 12L51 14L49 22L47 14L39 12L47 10Z" fill="#fff"/>
+        </symbol>
+        <symbol id="back" viewBox="0 0 64 64">
+            <circle cx="32" cy="32" r="28" fill="url(#gold)" stroke="#ab6629" stroke-width="2"/>
+            <circle cx="32" cy="32" r="22.5" fill="url(#jade)" stroke="#9c5a23" stroke-width="2"/>
+            <path d="M16 26L29 14V21Q52 20 48 37Q44 50 25 46Q38 44 38 36Q38 30 29 31V38Z" fill="#00646b" stroke="#00646b" stroke-linejoin="round" stroke-width="3"/>
+            <path d="M16 25L29 14V21Q52 20 47 36Q43 46 27 45Q40 42 38 34Q37 29 29 30V37Z" fill="#fffbe6" stroke="#fffbe6" stroke-linejoin="round" stroke-width="2"/>
+            <path d="M46 1L48 10L57 12L48 14L46 23L44 14L35 12L44 10Z" fill="#fff"/>
+        </symbol>
+        <symbol id="padlock" viewBox="0 0 24 24">
+            <path d="M6 12V8A6 6 0 0 1 18 8V12" fill="none" stroke="currentColor" stroke-width="3"/>
+            <rect x="3" y="10" width="18" height="13" rx="4" fill="currentColor"/>
+            <path d="M12 15V18" stroke="#6d4c36" stroke-width="3" stroke-linecap="round"/>
+        </symbol>
+        <symbol id="ok" viewBox="0 0 24 24"><path d="M4 12L10 18L20 6" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+        <symbol id="go" viewBox="0 0 40 40"><path d="M6 16H22V9L35 20L22 31V24H6Z" fill="url(#gold)" stroke="#9b641d" stroke-width="2" stroke-linejoin="round"/></symbol>
+    </defs>
+</svg>
+<main>
+    <header>
+        <div><b>无尽荒境　 /　角色装备　 ·　 手机交互概念稿</b><h1>旧装保护与一键换回</h1></div>
+        <a href="eq02.md">查看规则</a>
+    </header>
+    <nav id="pages" aria-label="切换效果图"></nav>
+    <div id="sheet"></div>
+    <footer>
+        <h2>试试不同情况</h2>
+        <p>可直接点按手机里的装备和按钮。下面的情境可以一键切换，所有数据只用于演示。</p>
+        <nav id="states" aria-label="预览交互状态"></nav>
+        <p id="description" aria-live="polite"></p>
+        <div id="trial"></div>
+        <p><a href="#pages">返回效果图 ↑</a></p>
+    </footer>
+</main>
+<script src="eq02.js"></script>
+</body>
+</html>

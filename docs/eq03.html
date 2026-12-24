@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>无尽荒境 · 穿戴负重与移速 · EQ03 R1</title>
+<link rel="stylesheet" href="eq03.css">
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute">
+    <defs>
+        <linearGradient id="sun" x2=".15" y2="1">
+            <stop stop-color="#fffed2"/><stop offset=".35" stop-color="#ffe587"/><stop offset=".7" stop-color="#ffb245"/><stop offset="1" stop-color="#dc6d1e"/>
+        </linearGradient>
+        <symbol id="weight" viewBox="0 0 56 56">
+            <g stroke="#783e18" stroke-width="2.2" stroke-linejoin="round">
+                <circle cx="28" cy="13" r="10" fill="url(#sun)"/>
+                <circle cx="28" cy="13" r="4.6" fill="#137064"/>
+                <path d="M10 23Q11 18 16 18H40Q45 18 46 23L52 45Q53 51 47 51H9Q3 51 4 45Z" fill="url(#sun)"/>
+            </g>
+            <path d="M17 22H39M11 39L15 25" fill="none" stroke="#fffdd2" stroke-linecap="round" stroke-width="3"/>
+            <path d="M28 25L37 34L28 44L19 34Z" fill="#007b68" stroke="#935923" stroke-width="1.8"/>
+            <path d="M28 26L35 34H28L21 34Z" fill="#8bf7c6"/>
+            <path d="M46 4L48 10L54 12L48 14L46 20L44 14L38 12L44 10Z" fill="#fff"/>
+        </symbol>
+    </defs>
+</svg>
+<main>
+<header>
+    <div><small>无尽荒境　 /　装备设计　 /　EQ03　R1　·　已批准</small>
+    <h1>穿戴负重与移速</h1></div>
+    <nav><a href="#lab">试算配装 ↓</a><a href="eq03.md">查阅规则</a></nav>
+</header>
+<section id="story" aria-label="手机交互设计稿">
+    <div class="title"><svg aria-hidden="true"><use href="#weight"/></svg>
+        <div><h2>穿上这件重甲，值得慢一点吗？</h2>
+        <p>御剑使 · 23 级　　防御 +6，移速 −2%。自动穿戴先留包，由玩家决定。</p></div>
+        <b>手机交互稿　/　R1</b>
+    </div>
+    <div id="phones">
+        <figure>
+            <div class="view"><div class="phone" id="bag"></div></div>
+            <figcaption><strong><em>01</em>背包看负重</strong><span>点负重条查看八件重量和减重建议</span></figcaption>
+        </figure>
+        <figure>
+            <div class="view"><div class="phone field" id="field"></div></div>
+            <figcaption><strong><em>02</em>自动穿戴先留包</strong><span>沿用拾取卡，走位时不弹确认框</span></figcaption>
+        </figure>
+        <figure>
+            <div class="view"><div class="phone" id="compare"></div></div>
+            <figcaption><strong><em>03</em>手动比较再换装</strong><span>先看全身变化，确认后才改变移速</span></figcaption>
+        </figure>
+    </div>
+</section>
+<div class="controls" aria-label="切换审稿状态">
+    <b>对照状态</b>
+    <button data-scene="base">初始对比</button>
+    <button data-scene="detail">负重明细</button>
+    <button data-scene="reserve">空槽预留</button>
+    <button data-scene="full">背包已满</button>
+    <button data-scene="done">穿上重甲</button>
+</div>
+<p id="note" aria-live="polite"></p>
+<section id="lab">
+    <div class="lab-title"><div><small>配装试算　 /　仅供审稿</small><h2>不同甲种能跑多快？</h2></div>
+        <button id="reset">恢复示例</button></div>
+    <div class="calc">
+        <div>
+            <div class="params">
+                <label>职业 <select id="job">
+                    <option>剑士</option><option>法师</option><option>血怒战士</option>
+                    <option selected>御剑使</option><option>元素术士</option><option>星界召唤师</option>
+                </select></label>
+                <label>轻步 <select id="steps"></select></label>
+            </div>
+            <div id="matrix"></div>
+            <p>点格子混搭，点甲种切整套。数字为重量点。武器 5，项链、戒指、手镯各 1，已计入总重。</p>
+        </div>
+        <div id="result" aria-live="polite"></div>
+    </div>
+</section>
+<footer>手机画面为交互示意，配装试算独立于上方示例。所有操作只在本页生效，刷新即还原。</footer>
+</main>
+<script src="art/eq03/model.js"></script>
+<script src="eq03.js"></script>
+</body>
+</html>

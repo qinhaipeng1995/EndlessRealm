@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>无尽荒境 · 怪潮与投毒审稿</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--ink:#153e38;--muted:#507267;--teal:#096659;--stroke:#cddccf}
+body{background:radial-gradient(ellipse at 22% 15%,#fdfff7,transparent 52%),#e9f0e6;color:var(--ink);font:15px/1.65 "Microsoft YaHei",sans-serif;margin:0}
+main{max-width:1040px;margin:auto;padding:20px 28px 38px}
+header,nav,.controls,.line,.switches,.facts{display:flex;align-items:center;gap:9px}
+header{justify-content:space-between;border-bottom:1px solid #bccfc2;padding:0 0 14px;flex-wrap:wrap}
+header b{letter-spacing:.07em;font-size:16px}
+small,.tag{font-size:12px;font-weight:bold;letter-spacing:.05em}
+.tag{display:inline-block;background:#f9e5ad;color:#795114;padding:3px 10px;border-radius:30px}
+nav{flex-wrap:wrap}
+button,select{font:inherit;font-weight:bold;font-size:14px;cursor:pointer;border:1px solid var(--stroke);color:var(--teal);background:#ffffffc9;padding:8px 13px;border-radius:12px}
+button[aria-pressed="true"],#play{background:var(--teal);color:white;border-color:var(--teal)}
+button:hover,select:hover{box-shadow:0 2px 5px #19392a22}
+article{display:grid;grid-template-columns:minmax(292px,365px) minmax(0,1fr);gap:clamp(22px,4vw,58px);padding:24px 0 12px;align-items:center}
+#screen{background:#133d34;border:6px solid #133d34;box-shadow:0 16px 38px #11291926;border-radius:28px;overflow:hidden}
+canvas{width:100%;display:block;aspect-ratio:390/754}
+figure{margin:0;min-width:0}
+h1{font-size:clamp(24px,3vw,34px);margin:4px 0 7px;line-height:1.3;letter-spacing:-.025em}
+p{margin:6px 0 16px;color:var(--muted)}
+#serial{color:var(--teal);letter-spacing:.12em}
+.switches{flex-wrap:wrap;margin:9px 0}
+#measures{background:#fcfef9;border:1px solid var(--stroke);border-radius:18px;padding:16px 18px;margin:18px 0}
+.facts{align-items:start;justify-content:space-around;text-align:center;gap:5px}
+.facts span{flex:1;color:var(--muted);font-size:13px}
+.facts strong{display:block;font-size:24px;font-variant-numeric:tabular-nums;color:var(--teal)}
+.line{justify-content:space-between;margin:8px 0;font-size:13px}
+.line b{min-width:64px}
+.track{flex:1;height:9px;background:#dfebe2;border-radius:8px;overflow:hidden}
+.track i{display:block;background:#108674;height:100%;border-radius:8px}
+.line em{font-style:normal;min-width:46px;text-align:right;font-weight:bold}
+#notes{font-size:13px;margin:9px 0 0;border-top:1px solid #dde5d9;padding-top:10px}
+#readout{font-weight:bold;min-height:1.8em}
+.controls{margin:13px 0 4px}
+input{accent-color:#108674;min-width:20px;flex:1;cursor:pointer}
+output{font:600 14px monospace}
+#details{font-size:14px;margin:14px 0 0}
+#options button,#extra button{font-size:13px;padding:7px 10px}
+#limit{color:#536a5f;font-size:12px;margin:15px 0 0}
+[hidden]{display:none!important}
+@media(max-width:760px){
+ main{padding:12px 14px 22px}header{gap:9px;justify-content:center;padding-bottom:10px}nav{width:100%;justify-content:center;gap:6px}nav button{flex:1;padding:8px 3px;font-size:13px}
+ article{display:flex;flex-direction:column;padding-top:13px;gap:14px}
+ figure{width:min(76vw,290px)}section{width:100%;max-width:500px}h1{font-size:24px}#measures{padding:12px;margin:13px 0}.facts strong{font-size:20px}p{margin-bottom:10px}#extra button,#options button{padding:7px 8px} .switches{gap:6px} #intro{font-size:14px}
+}
+</style>
+<main>
+<header><b>无尽荒境　<small>EB03 / R1</small>　<span class="tag">R1 已批准</span></b><nav aria-label="审稿内容">
+<button>波数伤害</button><button>折桥追击</button><button>毒瓶预警</button><button>中毒叠层</button></nav></header>
+<article>
+<figure><div id="screen"><canvas width="780" height="1508" aria-label="手机比例方案示意"></canvas></div></figure>
+<section>
+<small id="serial"></small><h1></h1><p id="intro"></p>
+<div class="switches" id="options"></div><div class="switches" id="extra"></div>
+<div id="measures"><div class="facts"></div><div id="bars"></div><p id="notes"></p></div>
+<div id="readout"></div>
+<div class="controls"><button id="play">播放</button><input type="range" aria-label="时间轴" min="0" max="12400" step="10"><output></output></div>
+<div class="switches" id="steps"></div>
+<p id="details"></p>
+<p id="limit">这里保留设计阶段的模拟与辅助线。<a href="eb03_play.html">查看已完成的实战截图与双端试玩</a>。</p>
+</section>
+</article></main>
+<script src="art/eb03/data.js"></script>
+<script src="art/eb03/review.js"></script>
+</html>

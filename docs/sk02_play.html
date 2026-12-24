@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>六招试炼 · 无尽荒境</title>
+    <style>
+        *{box-sizing:border-box}
+        body{margin:0;background:#f5f6ed;color:#143a44;font:16px/1.6 "Microsoft YaHei",system-ui,sans-serif}
+        main{max-width:1160px;margin:auto;padding:32px 24px 72px}
+        header{display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:700;color:#10786e}
+        a{color:#076e69;text-underline-offset:4px}
+        h1,h2,p{margin:0}h1{font-size:clamp(32px,5vw,54px);margin:15px 0 4px;line-height:1.35}
+        h2{font-size:clamp(22px,3vw,29px);letter-spacing:.02em;margin:0 0 6px}
+        p,summary{color:#45626b}summary{cursor:pointer;margin-top:16px}
+        section{margin-top:30px;padding-top:23px;border-top:1px solid #bdd4c7}
+        img{display:block;width:100%}
+        .launch,.triple,.five,.cards{display:grid;gap:15px;grid-template-columns:repeat(3,minmax(0,1fr))}
+        .launch{margin:21px 0 12px}.launch a{display:flex;background:#134856;color:#fff;text-decoration:none;align-items:center;gap:14px;padding:16px;border-radius:18px;box-shadow:0 4px #0a3039}
+        .launch img{width:59px;border-radius:14px}.launch a:first-child{background:#08776c}
+        .launch a:last-child{background:#393876}.launch strong{display:block;color:#ffe591;font-size:19px}
+        .launch span{font-size:14px}
+        .tabs{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+        button{background:#d9ece3;color:#194855;border:0;border-radius:24px;padding:9px 19px;font-weight:600;font-family:inherit;font-size:15px;cursor:pointer}
+        button[aria-pressed=true]{background:#126b62;color:white}
+        .cards{padding:20px 0 0;gap:19px;background:#f5f6ed}
+        figure{margin:0;min-width:0}
+        .card img{aspect-ratio:1.14;object-fit:cover;object-position:50% 47%;border-radius:20px}
+        .cards figure:nth-child(n+4) .card img{object-position:50% 27%}
+        .card.demo img{aspect-ratio:auto;width:100%;border-radius:16px}
+        figcaption{display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:14px;color:#45626b;margin:8px 0 1px}
+        figcaption b{font-size:19px;color:#153845}
+        figcaption img{width:38px;height:38px;border-radius:9px;margin-right:8px}
+        figcaption span{display:flex;align-items:center}
+        .five{grid-template-columns:repeat(5,minmax(0,1fr));gap:9px}
+        .triple,.five{margin-top:16px}
+        .triple img,.five img{border-radius:14px}
+        .small{font-size:14px}
+        .ref{margin:12px auto 0;border-radius:14px}
+        a:focus-visible,button:focus-visible{outline:3px solid #d19129}
+        @media(max-width:740px){
+            main{padding:21px 13px 48px}.launch{grid-template-columns:1fr}.launch a{padding:12px}.launch img{width:48px}
+            .cards{grid-template-columns:1fr}.triple,.five{grid-auto-flow:column;grid-auto-columns:65%;grid-template-columns:none;overflow-x:auto;scroll-snap-type:x mandatory}
+            .five figure,.triple figure{scroll-snap-align:start}
+            .tabs{gap:5px}button{padding:8px 11px;font-size:14px}
+        }
+    </style>
+</head>
+<body>
+<main>
+    <header><span id="buildName">无尽荒境　/　SK02 R1 独立候选</span><a id="alternate" href="?build=16.0.4">查看公共测试版</a><a href="sk02.html">原审稿</a></header>
+    <h1>六组合招，进场试一试</h1>
+    <p>两招都到 2 级自动合并，双 4 级、双 5 级再升阶。每招同时只参加一组，最多两组生效。</p>
+    <nav class="launch" id="launch"></nav>
+    <p class="small">试玩使用独立内存进度，刷新还原。三阶试玩从「技能图鉴 → 合并升级 → 演示」进入。选卡若已收起，点右侧「升级 ×1」。</p>
+
+    <section>
+        <h2>三阶合招</h2>
+        <p>运行截图来自手机比例的浏览器模拟端。点每张图看完整画面。实际位置跟随目标，保留双向月轮、怪物血条和伤害数字。</p>
+        <div class="tabs" id="mode"></div>
+        <div id="grid" class="cards"></div>
+        <details><summary>展开六招原审稿对照</summary><img class="ref" src="art/sk02/overview_r1.png" alt="原概念稿"></details>
+    </section>
+    <section>
+        <h2>首次合并的 800 毫秒</h2>
+        <p>从选卡成功到落入右下提示。遇到敌方预警、保护、倒地或精简模式，改为静态提示。</p>
+        <div class="tabs" id="hero"></div><div class="five" id="frames"></div>
+        <details><summary>展开原动画关键帧</summary><img class="ref" src="art/sk02/frames_r1.png" alt="原关键帧"></details>
+    </section>
+    <section>
+        <h2>确认替换前，先看哪些搭配会停用</h2>
+        <p>同一组四项满级的进度，换组时保留等级和冷却。取消不改变当前搭配。</p>
+        <div class="triple" id="pairs"></div>
+        <details><summary>展开原搭配稿</summary><img class="ref" src="art/sk02/pairing_r1.png" alt="原搭配稿"></details>
+    </section>
+    <section>
+        <h2>六种技能，逐级对照</h2>
+        <p>固定试炼靶，切换技能查看 1 到 5 级同一时刻的外观。普攻使用对应职业，自动技能在剑士试招中展示。</p>
+        <div class="tabs" id="growth"></div><div class="five" id="ranks"></div>
+        <details><summary>展开当前技能原审稿</summary><img id="rankRef" class="ref" alt="五级原稿"></details>
+    </section>
+    <section>
+        <h2>混战中优先看清冲锋预警</h2>
+        <p>固定战斗输入，使用游戏绘制函数复现同一帧。队友雷链按档减淡，三次同源伤害合计 268。这里使用模拟队友和命中数据。</p>
+        <div class="triple" id="quality"></div>
+        <details><summary>展开三档审稿</summary><img class="ref" src="art/sk02/quality_r1.png" alt="三档原稿"></details>
+    </section>
+</main>
+<script>
+const integrated=new URLSearchParams(location.search).get('build')==='16.0.4';
+const root=integrated?'../build/integration_16_0_4/':'../build/dev16/SK02/candidate/';
+const folder=root+'build/sk02/',shot=folder+'shots/';
+const $=id=>document.getElementById(id);
+if(integrated){
+    $('buildName').textContent='无尽荒境　/　dev.16.0.4 公共测试';
+    $('alternate').textContent='查看原独立候选';
+    $('alternate').href='sk02_play.html';
+    document.title='六招试炼 · dev.16.0.4';
+}
+const spells=[
+    ['ember','焚月剑轮','火环 ＋ 月轮'],['glacier','寒霜剑域','冰阵 ＋ 月轮'],['volta','御雷飞剑','雷链 ＋ 月轮'],
+    ['lotus','霜雷莲华','冰阵 ＋ 雷链'],['blaze','天火雷暴','火环 ＋ 雷链'],['twin','冰火双生','冰阵 ＋ 火环']
+];
+const stamp=k=>'<img alt="" src="'+root+'client/assets/icons/'+k+'.webp">';
+$('launch').innerHTML=[['all','volta','满级六招','看演示、预览和替换搭配'],['sword','ember','剑士 · 9 级','继续冒险，选中间飞剑轮'],['mage','lotus','法师 · 8 级','继续冒险，选左侧霜锁阵']].map(([id,key,title,hint])=>
+    '<a href="'+folder+id+'.html">'+stamp(key)+'<span><strong>'+title+'</strong>'+hint+'</span></a>').join('');
+function tabs(id,names,render){
+    const host=$(id);
+    names.forEach((text,i)=>{
+        const btn=document.createElement('button');btn.textContent=text;
+        btn.onclick=()=>{
+            [...host.children].forEach((el,j)=>el.setAttribute('aria-pressed',String(i===j)));
+            render(i);
+        };
+        host.append(btn);
+    });
+    host.children[0].click();
+}
+function item(id,title,caption=title,cls=''){
+    const src=shot+id+'.png';
+    return '<figure><a class="'+cls+'" href="'+src+'"><img alt="'+title+'" src="'+src+'"></a><figcaption>'+caption+'</figcaption></figure>';
+}
+tabs('mode',['实战近景','完整试招'],m=>{
+    $('grid').innerHTML=spells.map(([key,title,pair])=>item((m?'':'battle_')+key,title,
+        '<span>'+stamp(key)+'<b>'+title+'</b></span>'+pair,m?'demo card':'card')).join('');
+});
+tabs('hero',['焚月剑轮','霜雷莲华'],i=>{
+    $('frames').innerHTML=['enter','join','title','fly','notice'].map((key,j)=>item((i?'tt':'wx')+'_play_'+key,['双招入场','汇聚','合并成功','向右收起','提示停留'][j])).join('');
+});
+const names=['焰刃环','飞剑轮','冰阵','雷链','流风斩','星弹'];
+tabs('growth',names,i=>{
+    const key=[1,3,4,2,0,'star'][i];
+    $('ranks').innerHTML=[1,2,3,4,5].map(n=>item('growth_'+key+'_'+n,n+' 级')).join('');
+    $('rankRef').src='art/sk02/growth_'+['fire','moon','frost','bolt','wind','star'][i]+'_r1.png';
+});
+$('pairs').innerHTML=['book','confirm','swapped'].map((key,i)=>item(key,['当前搭配','确认替换','替换完成'][i])).join('');
+$('quality').innerHTML=['华丽 · 43%','标准 · 26%','精简 · 9%'].map((s,i)=>item('quality_'+i,s)).join('');
+</script>
+</body>
+</html>

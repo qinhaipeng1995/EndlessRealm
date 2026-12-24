@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>受击红闪 · HF01 R3 动态审稿</title>
+<style>
+    * { box-sizing: border-box }
+    body { margin: 0; padding: 18px 14px; background: #faf8f0; color: #143e42;
+        font: 15px/1.5 "Microsoft YaHei", system-ui, sans-serif; text-align: center }
+    main { margin: auto; max-width: 860px }
+    small { letter-spacing: .1em; color: #507777 }
+    h1 { margin: 0 0 14px; font-size: 25px; letter-spacing: .04em }
+    section, nav { display: flex; justify-content: center; align-items: center; gap: 14px }
+    figure { margin: 0; width: min(43vw, 390px, calc((100svh - 226px) * .462)); min-width: 165px }
+    figcaption { margin-bottom: 8px; font-size: 17px; font-weight: 700 }
+    .next figcaption { color: #bc3d2e }
+    .screen { position: relative; aspect-ratio: 390/844; overflow: hidden; border-radius: 16px;
+        box-shadow: 0 4px 16px #12444a16; cursor: pointer }
+    img, .flash { display: block; width: 100%; height: 100%; position: absolute; inset: 0; pointer-events: none }
+    .next .flash::after {
+        content: ""; position: absolute; inset: 0;
+        --glow: #ff2520ed 0%, #ff302bab 24%, #ff373c50 55%, #ff414400 100%;
+        background: radial-gradient(ellipse 12% 18% at 0% 50%, var(--glow)),
+                    radial-gradient(ellipse 12% 18% at 100% 50%, var(--glow));
+    }
+    nav { margin-top: 16px; gap: 8px; flex-wrap: wrap }
+    button { cursor: pointer; font: inherit; font-weight: 600; color: inherit; border-radius: 24px;
+        padding: 10px 18px; background: white; border: 1px solid #cbd8d4 }
+    button:focus-visible { outline: 3px solid #dc8e43; outline-offset: 2px }
+    button:active { transform: translateY(1px) }
+    #play { background: #12474a; color: white; border-color: transparent }
+    p { margin: 10px 0 0; font-size: 13px; color: #587271 }
+    .tabs { display: none }
+    @media (max-width: 580px) {
+        body { padding: 10px 6px }
+        h1 { font-size: 21px; margin-bottom: 6px }
+        figure { width: min(88vw, calc((100svh - 220px) * .462)); min-width: 180px }
+        .tabs { display: flex; margin: 0 0 8px }
+        .tabs button { padding: 5px 13px; font-size: 13px }
+        .tabs button[aria-pressed="true"] { background: #ffe0ce; border-color: #efa38b; color: #9c3023 }
+        main[data-version="r2"] .next, main[data-version="r3"] .previous, figcaption { display: none }
+        nav { margin-top: 10px; gap: 6px }
+        button { font-size: 14px; padding: 9px 12px }
+        p { margin: 7px auto 0; max-width: 320px }
+    }
+</style>
+<main data-version="r3">
+    <small>无尽荒境　/　HF01 R3　·　动态概念稿</small>
+    <h1>受击时，左右两侧同时闪红</h1>
+    <nav class="tabs" aria-label="选择版本">
+        <button data-tab="r2" aria-pressed="false">R2　四角微光</button>
+        <button data-tab="r3" aria-pressed="true">R3　两侧闪光</button>
+    </nav>
+    <section aria-label="同一帧受击画面">
+        <figure class="previous">
+            <figcaption>R2　四角微光</figcaption>
+            <div class="screen">
+                <img src="art/hf01/wx_reduced.png" alt="剑士在晨曦谷被果冻击中，受到 6 点伤害">
+                <div class="flash"><img src="art/hf01/wx_peak.png" alt=""></div>
+            </div>
+        </figure>
+        <figure class="next">
+            <figcaption>R3　两侧闪光</figcaption>
+            <div class="screen">
+                <img src="art/hf01/wx_reduced.png" alt="同一受击时刻，屏幕左右中段各增加一道柔和红光">
+                <div class="flash"><img src="art/hf01/wx_peak.png" alt=""></div>
+            </div>
+        </figure>
+    </section>
+    <nav aria-label="闪光点播">
+        <button id="play">▶　原速闪一次</button>
+        <button id="slow">慢放 5 倍</button>
+        <button id="peak">停在最亮</button>
+    </nav>
+    <p>点画面也能播放。人物定格，只演示红光。30 毫秒最亮，150 毫秒结束。</p>
+</main>
+<script>
+    const main = document.querySelector('main');
+    const flashes = [...document.querySelectorAll('.flash')];
+    function hold() {
+        for (const layer of flashes) {
+            for (const animation of layer.getAnimations()) animation.cancel();
+        }
+    }
+    function play(speed) {
+        hold();
+        for (const layer of flashes) {
+            layer.animate([
+                { opacity: 0, offset: 0 },
+                { opacity: 1, offset: 30 / 150 },
+                { opacity: 0.25, offset: 110 / 150 },
+                { opacity: 0, offset: 1 },
+            ], { duration: 150 * speed, delay: 280, fill: 'both' });
+        }
+    }
+    document.querySelector('#peak').onclick = hold;
+    document.querySelector('#slow').onclick = () => play(5);
+    document.querySelector('#play').onclick = () => play(1);
+    for (const screen of document.querySelectorAll('.screen')) screen.onclick = () => play(1);
+    for (const tab of document.querySelectorAll('[data-tab]')) {
+        tab.onclick = () => {
+            hold();
+            main.dataset.version = tab.dataset.tab;
+            for (const button of document.querySelectorAll('[data-tab]'))
+                button.setAttribute('aria-pressed', String(button === tab));
+        };
+    }
+</script>
+</html>

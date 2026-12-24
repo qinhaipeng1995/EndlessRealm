@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>怪物出招 · 无尽荒境 EB02 R1</title>
+    <link rel="stylesheet" href="art/eb02/review.css">
+</head>
+<body>
+    <main>
+        <header>
+            <strong>无尽荒境 <i></i> 怪物攻击特效</strong>
+            <span>EB02　R1　已批准　<a href="eb02_play.html">查看实绘与试玩 ↗</a></span>
+        </header>
+        <section class="review" aria-label="同场景攻击对照">
+            <div id="stage">
+                <figure id="old">
+                    <canvas width="780" height="1386" aria-label="原效果参照"></canvas>
+                    <figcaption>现版特效</figcaption>
+                </figure>
+                <figure id="draft">
+                    <canvas width="780" height="1386" aria-label="新特效概念稿"></canvas>
+                    <figcaption>R1 概念</figcaption>
+                </figure>
+            </div>
+            <div class="panel">
+                <div id="select">
+                    <nav aria-label="招式类别"></nav>
+                    <div class="pair" id="moves" aria-label="切换怪物攻击"></div>
+                </div>
+                <div class="intro" aria-live="polite">
+                    <small id="num"></small>
+                    <h1></h1>
+                    <p id="description"></p>
+                </div>
+                <div class="tools">
+                    <div class="playbar">
+                        <button id="play">播放</button>
+                        <input type="range" min="0" max="1000" step="1" aria-label="动作时间">
+                        <button id="speed">1×</button>
+                    </div>
+                    <div id="phase" class="row"></div>
+                    <div id="outcomes" class="row">
+                        <button>命中</button><button>躲开</button><button>保护中</button><button>混战</button><button>简化</button>
+                    </div>
+                    <div class="meta"><output></output><button id="zoom" aria-pressed="false">放大看</button></div>
+                </div>
+                <p class="note" id="note"></p>
+            </div>
+        </section>
+        <section id="collection">
+            <h2>十二招，一眼看出谁在攻击</h2>
+            <p>点选任意画面，回到上方查看完整起手、出招和收势。最后两招见 <a href="eb01_play.html">EB01 独立试玩</a>。</p>
+            <div id="gallery"></div>
+        </section>
+        <section id="archive">
+            <h2>石壳团子的现版三帧</h2>
+            <p>直接调用 dev.16.0.1 小游戏的战场绘制函数，固定站位。依次为落地前 150 毫秒、落地后 60 和 230 毫秒。</p>
+            <a href="art/eb02/field.png"><img src="art/eb02/field.png" alt="石壳团子压低蓄力，出招后小圈叠在脸上，随后消散"></a>
+        </section>
+        <footer><span>本页保留批准稿，效果图中的标签和播放控件不进战场。</span><a href="eb02_play.html">独立候选与试玩 ↗</a><a href="eb02.md">分析与视觉参数 ↗</a></footer>
+        <noscript>请开启 JavaScript 查看特效对照。</noscript>
+    </main>
+    <script src="art/eb02/stage.js"></script>
+    <script src="art/eb02/review.js"></script>
+</body>
+</html>

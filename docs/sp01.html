@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>战斗倍速 · 无尽荒境 SP01 R1</title>
+    <link rel="stylesheet" href="art/sp01/review.css">
+    <script defer src="art/sp01/review.js"></script>
+</head>
+<body>
+<main>
+    <section id="story" aria-labelledby="title">
+        <header>
+            <div class="brand"><svg viewBox="0 0 38 38" aria-hidden="true"><rect width="38" height="38" rx="13" fill="#155954"/><path d="m10 12 7 7-7 7m11-14 7 7-7 7" stroke="#baf9d3" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round" fill="none"/></svg>无尽荒境<span> / </span>战斗体验</div>
+            <div class="revision">SP01　R1 <span>交互概念稿</span></div>
+        </header>
+        <div class="intro">
+            <div>
+                <h1 id="title">战斗倍速</h1>
+                <p>点波次旁的 <b>1×</b> 选择速度。加速中再点一下，立即回到常速。</p>
+            </div>
+            <button id="reset"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4v5h5M4 9a6.5 6.5 0 1 1 1 5"/></svg>重置分镜</button>
+        </div>
+        <nav id="pages" aria-label="选择分镜">
+            <button data-index="0">01　选档</button>
+            <button data-index="1">02　加速</button>
+            <button data-index="2">03　回速</button>
+        </nav>
+        <div id="phones"></div>
+        <footer>场景采用 dev.16.0.6 模拟截图。倍速按钮与提示可点，战斗画面为静态示意。<a href="#race">比较一波用时 ↓</a></footer>
+    </section>
+    <section id="race" aria-labelledby="race-title">
+        <div class="intro">
+            <div><h2 id="race-title">同一波，能快多少？</h2><p>用真实秒表跑完 30 秒普通战斗。三档同时出发，不计波间与暂停。</p></div>
+            <button id="start">开始对比</button>
+        </div>
+        <div id="tracks"></div>
+        <div class="timer"><span>现实用时 <b id="elapsed">0.0</b> 秒</span><button id="clear">归零</button></div>
+        <div class="notes">
+            <article><h3>战斗一起加速</h3><p>移动、攻速、冷却、刷怪、掉落和敌方弹道同步。每次击杀的经验和掉率不变，不额外复制奖励。</p></article>
+            <article><h3>给躲招留时间</h3><p>果冻王震地的 1.25 秒预警在 3× 下只剩约 0.42 秒。首领登场先回常速，仍可手动加速。</p></article>
+            <article><h3>操作保持原速</h3><p>选卡、触控、消息和音乐按现实时间。首版建议单机开放，好友房仍由服务器统一计时。</p></article>
+        </div>
+        <footer>仅作节奏试算，设备实际帧率与操作会影响结果。<a href="sp01.md">查看设计与回放记录 ↗</a></footer>
+    </section>
+</main>
+</body>
+</html>

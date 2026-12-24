@@ -1,0 +1,1504 @@
+diff --git a/tests/appearance.test.mjs b/tests/appearance.test.mjs
+index b4a5998..285fac1 100644
+--- a/tests/appearance.test.mjs
++++ b/tests/appearance.test.mjs
+@@ -1,3 +1,4 @@
++import {atCamp,strengthenAtCamp} from './fbFixtures.mjs';
+ import test from 'node:test';
+ import assert from 'node:assert/strict';
+ import { tmpdir } from 'node:os';
+@@ -78,11 +79,12 @@ async function fixture(t, accounts) {
+     server = await startPartyServer({ db, port: 0 });
+     const party = createParty(57);
+     const b = addMember(party, 1, '剑士');
+-    b.inventory = outfit();
++    b.inventory = outfit();atCamp(b);
+     b.level = 31;
+     const sql = new DatabaseSync(db);
+     try {
+         if (accounts) {
++            sql.prepare('INSERT INTO visits VALUES(?,?,?,?)').run('wx:900001:剑士','wx:'+HOME,JSON.stringify({player:b.player}),0);
+             sql.prepare(
+                 'INSERT INTO travelers(k,place,state) VALUES(?,?,?)',
+             ).run(
+@@ -173,7 +175,7 @@ for (const accounts of [false, true]) {
+                     preview: gearPreview(current.battle.inventory, id),
+                 },
+             });
+-            current = await actor('act', gear(1, 'enhance', 'enhance'));
++            current = await actor('act', {requestId:'enhance',action:strengthenAtCamp(current.battle)});
+             assert.equal(current.error, '');
+             peerLook(await friend(), { ...base, glow: 1 });
+             const swap = gear(9, 'toggle', 'swap');
+diff --git a/tests/battle.test.mjs b/tests/battle.test.mjs
+index 0755210..6292db0 100644
+--- a/tests/battle.test.mjs
++++ b/tests/battle.test.mjs
+@@ -7,7 +7,7 @@ test('果冻王锁定预警位置，走开免伤', () => {
+     for (const dodge of [false, true]) {
+         const b = new Battle();
+         b.enemies.length = 1;
+-        Object.assign(b.enemies[0], { boss: true, x: 80, y: 110, hp: 500 });
++        Object.assign(b.enemies[0], { boss: true, x: 290, y: 110, hp: 500 });
+         b.started = true;
+         for (let i = 0; i < 26; i++) b.step(50, { x: dodge ? 1 : 0, y: 0 });
+         assert.equal(b.hp, dodge ? 120 : 82);
+diff --git a/tests/boss-spoils.test.mjs b/tests/boss-spoils.test.mjs
+index cf815fd..d35ed2c 100644
+--- a/tests/boss-spoils.test.mjs
++++ b/tests/boss-spoils.test.mjs
+@@ -1,3 +1,4 @@
++import {legacyDrop} from './fbFixtures.mjs';
+ import test from 'node:test';
+ import assert from 'node:assert/strict';
+ import { Battle } from '../shared/battle.ts';
+@@ -10,7 +11,6 @@ import {
+ import { createGear, awardGear, bagSize } from '../shared/equipment.ts';
+ import {
+     bossDrops,
+-    spawnDrops,
+     visibleDrops,
+     tickDrops,
+     restoreDrops,
+@@ -24,7 +24,9 @@ import { GEAR } from '../configs/equipment.ts';
+ const roundtrip = (state) => JSON.parse(JSON.stringify(state));
+ const receipt = (b) => b.effects.find((f) => f.kind === 'bounty')?.receipt;
+ 
+-test('四人同击首领，分别结算一次，拾取只移除本人掉落，读档不重发', () => {
++test('四人同击首领，分别结算一次，拾取只移除本人掉落，读档不重发', (t) => {
++    // 固定在成品档的掉落区间，单独覆盖个人拾取。高阶掉胚由 FB01 专项验证。
++    t.mock.method(Math,'random',()=>0.84);
+     const room = createParty(2026);
+     const inputs = {};
+     for (let i = 1; i <= 4; i++) {
+@@ -79,7 +81,7 @@ test('首领装备可跨视野定位，未探索和普通远处掉落不进入
+     b.inventory = createGear(true, true);
+     const at = centerOf(-6, 1);
+     const index = bossDrops(b.drops);
+-    spawnDrops(
++    legacyDrop(
+         b.drops,
+         b.inventory,
+         10,
+@@ -90,7 +92,7 @@ test('首领装备可跨视野定位，未探索和普通远处掉落不进入
+         () => 0.9999,
+         'queen',
+     );
+-    spawnDrops(b.drops, b.inventory, 10, false, at.x, at.y, 1, () => 0);
++    legacyDrop(b.drops, b.inventory, 10, false, at.x, at.y, 1, () => 0);
+     assert.equal(index.size, 1);
+     assert.equal(bossDrops(visibleDrops(b.drops, b.player, b.world)).size, 0);
+     b.world.explored['-6,1'] = true;
+@@ -114,7 +116,7 @@ test('满包可照常收经验，跨格吸附后重载只领取一次，旧档
+     const b = new Battle();
+     for (let i = 0; i < 40; i++) awardGear(b.inventory, 10, true, () => 0);
+     const d = b.drops;
+-    const r = spawnDrops(
++    const r = legacyDrop(
+         d,
+         b.inventory,
+         10,
+@@ -152,7 +154,7 @@ test('回执受遮挡时保留，吸附后改为背包，重连旧事件不重
+     const ui = new Spoils();
+     ui.observe(b, true, 0);
+     b.timer += 50;
+-    const r = spawnDrops(
++    const r = legacyDrop(
+         b.drops,
+         b.inventory,
+         12,
+diff --git a/tests/camps.test.mjs b/tests/camps.test.mjs
+index 2bf7529..1487891 100644
+--- a/tests/camps.test.mjs
++++ b/tests/camps.test.mjs
+@@ -22,10 +22,10 @@ function setup(seed = 93) {
+     b.player = { x: 94, y: 241 };
+     return b;
+ }
+-test('初始隐藏营地，探索解锁，营地和任务点可走', () => {
++test('出生可见营地，探索解锁其他营地，营地和任务点可走', () => {
+     const b = setup();
+     b.level = 1;
+-    assert.equal(nearbyCamp(b), null);
++    assert.equal(nearbyCamp(b).key, '0,0');
+     explore(b.world, { x: 440, y: 380 });
+     assert.equal(nearbyCamp(b).key, '0,0');
+     for (let n = 0; n < 8; n++) {
+@@ -100,19 +100,18 @@ test('营地传送仅限已探索区域，首领封锁，快速往返不刷新
+     assert.ok(travel(b, '0,0'));
+     assert.equal(b.shield, 350);
+ });
+-test('复活优先排除敌人、远区及遗失箱，倒地不清空委托', () => {
++test('仅返回已探索的绑定营地，异常回出生点，倒地不清空委托', () => {
+     const b = setup(),
+         w = b.world;
+     const c = campAt(w, 2, 0);
+     explore(w, c);
+     b.enemies = [];
+     assert.ok(acceptPatrol(b));
+-    assert.equal(reviveSpot(b, () => 0.999).x, c.x);
+-    b.level = 1;
+-    assert.notEqual(reviveSpot(b, () => 0.999).x, c.x);
+-    b.level = 10;
+-    b.lost.chests.push({ ...c, id: 1, items: [], stones: 3 });
+-    assert.notEqual(reviveSpot(b, () => 0.999).x, c.x);
++    w.boundCamp=c.key;
++    assert.equal(reviveSpot(b).x, c.x);
++    assert.equal(reviveSpot(b,true).x, 94);
++    w.boundCamp='200,300';
++    assert.equal(reviveSpot(b).x,94);
+     b.hp = 0;
+     b.revive();
+     assert.ok(w.patrol);
+diff --git a/tests/dev16-gear.test.mjs b/tests/dev16-gear.test.mjs
+index 9ad81ee..cc0ed46 100644
+--- a/tests/dev16-gear.test.mjs
++++ b/tests/dev16-gear.test.mjs
+@@ -1,3 +1,4 @@
++import {requestService,eligible} from '../shared/services.ts';
+ import test from 'node:test';
+ import assert from 'node:assert/strict';
+ import { mkdtemp, rm } from 'node:fs/promises';
+@@ -126,13 +127,14 @@ test('推荐、锁定、已养成和神器均受保护，失效预览、越界
+     assert.ok(applyPartyAction(b, command(b, 'recycle', true, 8)));
+     assert.ok(applyPartyAction(b, command(b, 'recycle', false, 1, 2)));
+     assert.deepEqual(s, copy);
+-    const ok = command(b, 'recycle', true, 1, 2);
++    b.player={x:94,y:213};
++    const ok = requestService(b,{verb:'dismantle',ids:[rare.id]});
+     s.gold++;
+     s.revision++;
+     assert.equal(applyPartyAction(b, ok), '');
+     assert.ok(applyPartyAction(b, ok));
+-    assert.equal(s.stones, 3);
+-    assert.ok(s.items.includes(spare));
++    assert.equal(b.inventory.workshop.essence, 4);
++    assert.ok(b.inventory.items.some(p=>p.id===spare.id));
+ });
+ 
+ test('好友房快捷分解并发重试和重启只入账一次', async (t) => {
+@@ -149,10 +151,11 @@ test('好友房快捷分解并发重试和重启只入账一次', async (t) => {
+     b.inventory = createGear(true, true);
+     b.level = 10;
+     add(b.inventory, 0);
++    b.player={x:94,y:213};
+     const fixture = new DatabaseSync(db);
+     fixture.prepare('INSERT INTO rooms VALUES(?,?)').run('wx:314159', JSON.stringify(party));
+     fixture.close();
+-    const action = command(b, 'recycle');
++    const action = requestService(b,{verb:'dismantle',ids:[2]});
+     const request = async (op, ticket) => {
+         const res = await fetch(server.url + '/party', {
+             method: 'POST', headers: { 'Content-Type': 'application/json' },
+@@ -168,7 +171,7 @@ test('好友房快捷分解并发重试和重启只入账一次', async (t) => {
+         const { ticket } = await request('join');
+         for (const res of await Promise.all([request('act', ticket), request('act', ticket)])) {
+             assert.equal(res.error, '');
+-            assert.equal(res.battle.inventory.stones, 1);
++            assert.equal(res.battle.inventory.workshop.essence, 1);
+             assert.equal(res.battle.inventory.items.length, 1);
+         }
+     }
+diff --git a/tests/fb-proof.mjs b/tests/fb-proof.mjs
+new file mode 100644
+index 0000000..2e61d8e
+--- /dev/null
++++ b/tests/fb-proof.mjs
+@@ -0,0 +1,39 @@
++import { chromium } from 'playwright-core';
++import { resolve } from 'node:path';
++import { pathToFileURL } from 'node:url';
++import { mkdir,copyFile } from 'node:fs/promises';
++import assert from 'node:assert/strict';
++const names=["a01","a02","a03","a04","a05","a06","b01","b02","b03","b04","b05","b06","b07","b08","b09","intro","first-map","bound","king","revive","sold","scrapped","risk","recover","restored","port","order","sources","buy","before","full","dressed"];
++const dest='../../../../docs/art/fb01_ab';
++await mkdir(dest,{recursive:true});
++for(const pf of ['wx','tt'])for(const name of names){
++    const file=pf+'-'+name+'.png';
++    await copyFile('../shots/'+file,dest+'/'+file);
++}
++for(const name of ['web-field','web-sale'])await copyFile('../shots/'+name+'.png',dest+'/'+name+'.png');
++const browser=await chromium.launch({channel:'msedge',headless:true,args:['--disable-gpu','--disable-background-networking']});
++try{
++    const url=pathToFileURL(resolve('../../../../docs/fb01_ab.html')).href;
++    const p=await browser.newPage({viewport:{width:1220,height:880}});
++    const errors=[];
++    p.on('pageerror',e=>errors.push(e.message));
++    await p.goto(url);
++    for(const pf of ['wx','tt']){
++        await p.locator('#'+pf).click();
++        for(const id of names.slice(0,15)){
++            await p.locator('#tabs button',{hasText:id.toUpperCase()}).click();
++            await p.waitForFunction(t=>document.querySelector('#now img').src.endsWith(t),pf+'-'+id+'.png');
++            await p.evaluate(async()=>{await Promise.all([...document.images].map(i=>i.decode()))});
++            assert.deepEqual(await p.evaluate(()=>[...document.querySelectorAll('article img')].map(i=>[i.naturalWidth,i.naturalHeight])),[[780,1386],[390,693]]);
++        }
++    }
++    for(const width of [320,390,768,1280]){
++        await p.setViewportSize({width,height:820});
++        assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
++    }
++    await p.goto(url+'?board');
++    await p.evaluate(async()=>{await Promise.all([...document.querySelectorAll('#three img')].map(i=>i.decode()))});
++    await p.locator('#board').screenshot({path:dest+'/play.png'});
++    assert.deepEqual(errors,[]);
++    console.log(names.length*2,'帧已归档，30 组主图对照、4 种宽度通过');
++}finally{await browser.close()}
+diff --git a/tests/fb-ui.mjs b/tests/fb-ui.mjs
+new file mode 100644
+index 0000000..99efd04
+--- /dev/null
++++ b/tests/fb-ui.mjs
+@@ -0,0 +1,180 @@
++import { chromium } from 'playwright-core';
++import { resolve } from 'node:path';
++import { pathToFileURL } from 'node:url';
++import { mkdir } from 'node:fs/promises';
++import assert from 'node:assert/strict';
++const browser = await chromium.launch({
++    executablePath: 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
++    headless: true,
++    args: ['--disable-gpu', '--disable-background-networking', '--no-first-run'],
++});
++const root = '../shots';
++await mkdir(root, { recursive: true });
++const errors = [];
++try {
++    for (const pf of process.argv.slice(2).length ? process.argv.slice(2) : ['wx', 'tt']) {
++        const page = await browser.newPage({
++            viewport: { width: 390, height: 693 },
++            deviceScaleFactor: 1,
++        });
++        page.on('pageerror', (e) => {
++            console.log('ERROR', e.stack?.slice(0, 350));
++            errors.push(e.message);
++        });
++        await page.addInitScript(() => {
++            window.labels = [];
++            const proto = CanvasRenderingContext2D.prototype,
++                draw = proto.fillText;
++            proto.fillText = function (label, ...rest) {
++                if (this.canvas === document.querySelector('canvas'))
++                    window.labels.push(String(label));
++                if (window.labels.length > 900) window.labels.splice(0, 500);
++                return draw.call(this, label, ...rest);
++            };
++        });
++        const pause = (ms) => page.waitForTimeout(ms);
++        async function tap(x, y) {
++            await page.evaluate(() => {
++                window.labels = [];
++            });
++            await page.mouse.click(x, y);
++            await pause(150);
++        }
++        const labels = async () =>
++            await page.evaluate(() => [...new Set(window.labels)].slice(-55).join('|'));
++        const expect = async (title) => {
++            try {
++                await page.waitForFunction((t) => window.labels.some((v) => v.includes(t)), title, {
++                    timeout: 18000,
++                });
++            } catch {
++                await page.screenshot({ path: root + '/' + pf + '-err.png' });
++                throw Error(title + ' missing ' + (await labels()));
++            }
++        };
++        const snap = async (name, title) => {
++            if (title) await expect(title);
++            await page.evaluate(() =>
++                document.querySelector('a')?.style.setProperty('visibility', 'hidden'),
++            );
++            await page.screenshot({ path: root + '/' + pf + '-' + name + '.png' });
++            console.log(pf, name);
++        };
++        const open = async (mode) => {
++            await page.goto(
++                pathToFileURL(resolve('../play/' + pf + '.html')).href + '?scene=' + mode,
++            );
++            await expect('继续冒险');
++            await pause(230);
++            await tap(195, 412);
++        };
++        const camp = async (mode) => {
++            await open(mode);
++            await expect('进入营地');
++            await tap(242, 611);
++            await expect('前往四位');
++            if (mode === 'camp') {
++                await snap('a03');
++                await tap(244, 618);
++                await expect('已绑定');
++                await snap('bound');
++            }
++            await tap(240, 552);
++            await expect('找锻造师');
++        };
++        await camp('camp');
++        await snap('b01');
++        await tap(119, 259);
++        await tap(251, 622);
++        await snap('b04', '商人 · 交易');
++        await tap(250, 615);
++        await snap('sold', '出售成功');
++        await camp('camp');
++        await tap(278, 252);
++        await tap(251, 622);
++        await snap('b05', '分解师 · 回收');
++        await tap(250, 615);
++        await snap('scrapped', '分解成功');
++        await tap(246, 609);
++        await snap('b06', '稳妥强化');
++        await tap(268, 432);
++        await snap('risk', '确认冒险强化');
++        await tap(258, 612);
++        await snap('boosted', '强化');
++        await camp('fail');
++        await tap(114, 469);
++        await tap(252, 626);
++        await snap('recover', '可恢复');
++        await tap(240, 609);
++        await snap('restored', '已恢复');
++        await camp('camp');
++        await tap(247, 616);
++        await snap('b07', '查看合成图');
++        await tap(243, 614);
++        await snap('b08', '查看制作委托');
++        await tap(237, 615);
++        await snap('order', '接取并追踪');
++        await tap(242, 610);
++        await snap('sources', '追踪首领区域');
++        await tap(95, 612);
++        await snap('buy', '购买 4 份');
++        await tap(251, 618);
++        await expect('已买入');
++        await camp('craft');
++        await tap(242, 616);
++        await tap(240, 608);
++        await tap(243, 613);
++        await snap('before', '确认制作 1 件');
++        await tap(249, 612);
++        await snap('b09', '锻造成功');
++        await tap(274, 608);
++        await snap('dressed', '已穿戴');
++        await camp('full');
++        await tap(241, 616);
++        await tap(240, 609);
++        await tap(243, 610);
++        await snap('full', '需要空位');
++        await open('fairy');
++        await snap('b02', '精灵服务');
++        await tap(234, 611);
++        await snap('b03', '首领精灵');
++        await tap(287, 502);
++        await snap('port', '确认传送');
++        await tap(251, 592);
++        await expect('进入营地');
++        await open('bag');
++        await tap(343, 95);
++        await snap('a06', '角色装备');
++        await tap(321, 652);
++        await expect('已穿戴');
++        await expect('升级 × 1');
++        await open('route');
++        await snap('a01', '地图');
++        await tap(53, 112);
++        await snap('a02', '已探索');
++        await open('boss');
++        await snap('a04', '将至');
++        await page.waitForFunction(
++            () => window.labels.some((l) => l.includes('第5波') && l.includes('果冻王')),
++            null,
++            { timeout: 60000 },
++        );
++        await snap('king');
++        await open('death');
++        await snap('a05', '选择复活营地');
++        await tap(203, 478);
++        await snap('revive', '进入营地');
++        await page.goto(pathToFileURL(resolve('build/subpackages/mini-' + pf + '.html')).href);
++        await expect('剑士');
++        await pause(380);
++        await tap(195, 583);
++        await expect('地图');
++        await snap('intro');
++        await tap(53, 112);
++        await snap('first-map', '已探索');
++        await page.close();
++    }
++    assert.deepEqual(errors, []);
++} finally {
++    await browser.close();
++}
+diff --git a/tests/fb-web.mjs b/tests/fb-web.mjs
+new file mode 100644
+index 0000000..ff03ca9
+--- /dev/null
++++ b/tests/fb-web.mjs
+@@ -0,0 +1,77 @@
++import { chromium } from 'playwright-core';
++import { resolve } from 'node:path';
++import { pathToFileURL } from 'node:url';
++import { mkdir } from 'node:fs/promises';
++import assert from 'node:assert/strict';
++const browser = await chromium.launch({
++    executablePath: 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
++    headless: true,
++    args: ['--disable-gpu', '--disable-background-networking', '--no-first-run'],
++});
++const root = '../shots';
++await mkdir(root, { recursive: true });
++const errors = [];
++import { scene } from './fbScenes.mjs';
++try {
++    const page = await browser.newPage({
++        viewport: { width: 390, height: 693 },
++        deviceScaleFactor: 1,
++    });
++    page.on('pageerror', (e) => {
++        console.log(e.message);
++        errors.push(e.message);
++    });
++    const url = pathToFileURL(resolve('index.html')).href;
++    const key = 'fb01-ab.endless-realm.preview.1';
++    await page.addInitScript(
++        ([k, s]) => {
++            localStorage.setItem(k, s);
++            window.labels = [];
++            const proto = CanvasRenderingContext2D.prototype,
++                draw = proto.fillText;
++            proto.fillText = function (label, ...rest) {
++                window.labels.push(String(label));
++                if (window.labels.length > 3000) window.labels.splice(0, 2000);
++                return draw.call(this, label, ...rest);
++            };
++        },
++        [key, JSON.stringify(scene('camp'))],
++    );
++    await page.goto(url);
++    const tap = async (x, y, word) => {
++        await page.evaluate(() => (window.labels = []));
++        await page.mouse.click(x, y);
++        await page.waitForFunction((t) => window.labels.some((l) => l.includes(t)), word, {
++            timeout: 18000,
++        });
++    };
++    try {
++        await page.getByText('继续冒险', { exact: true }).first().click({ timeout: 18000 });
++        await page.waitForFunction(() => window.labels.includes('进入营地　›'), null, {
++            timeout: 18000,
++        });
++        await page.screenshot({ path: root + '/web-field.png' });
++        await tap(240, 610, '前往四位');
++        await tap(245, 546, '找锻造师');
++        await tap(124, 245, '找商人');
++        await tap(256, 614, '商人 · 交易');
++        await page.screenshot({ path: root + '/web-sale.png' });
++        await tap(257, 618, '出售成功');
++        const gear = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)).inventory, key);
++        assert.equal(gear.gold, 1716);
++        assert.equal(gear.items.length, 18);
++        assert.deepEqual(errors, []);
++        console.log('网页版营地、商人、确认出售与独立存档通过');
++    } catch (e) {
++        await page.screenshot({ path: root + '/web-err.png' });
++        console.log(
++            await page.evaluate(() => [
++                document.body.innerText.slice(0, 240),
++                [...new Set(window.labels)].slice(-35),
++            ]),
++        );
++        throw e;
++    }
++} finally {
++    await browser.close();
++}
+diff --git a/tests/fb01.test.mjs b/tests/fb01.test.mjs
+new file mode 100644
+index 0000000..84d9094
+--- /dev/null
++++ b/tests/fb01.test.mjs
+@@ -0,0 +1,328 @@
++import { test } from 'node:test';
++import assert from 'node:assert/strict';
++import { scene } from './fbScenes.mjs';
++import { requestService, applyService, eligible, place } from '../shared/services.ts';
++import { applyPartyAction, gearPreview } from '../shared/partyActions.ts';
++import {
++    station,
++    baseAt,
++    foot,
++    inside,
++    registerVictory,
++    updateShelter,
++} from '../shared/boundaries.ts';
++import { localAction, visitClock } from '../client/mini/visit.ts';
++import { applyGear } from '../client/mini/gearCommand.ts';
++import { MiniSave } from '../client/mini/save.ts';
++import { readShop, counter, recipe, strengthen } from '../shared/workshop.ts';
++import {
++    restoreGear,
++    bagSize,
++    pieceName,
++    transact,
++    createGear,
++    pieceStats,
++} from '../shared/equipment.ts';
++import { capture, frontKey, FRONT_SIZE } from '../shared/fronts.ts';
++import { campAt } from '../shared/camps.ts';
++import { spawnDrops } from '../shared/drops.ts';
++import { fly } from '../shared/enemyProjectiles.ts';
++import { addMember, createParty, tickParty, restoreParty } from '../shared/party.ts';
++import { splitTraveler } from '../server/traveler.mjs';
++import { Battle } from '../shared/battle.ts';
++const call = (b, verb, args = {}, random = () => 0) =>
++    applyService(b, requestService(b, { verb, ...args }), random);
++const win = (b, ...args) => assert.equal(call(b, ...args), '');
++test('A01,A03 营地按脚底，敌人、飞弹和伤害不穿入，出界不赠盾', () => {
++    const b = scene(),
++        c = campAt(b.world, 0, 0);
++    b.player = { x: c.x, y: c.y + 86 - 28 };
++    assert.ok(station(b));
++    b.enemies[0].x = c.x;
++    b.enemies[0].y = c.y;
++    const hp = b.hp;
++    b.shield = 0;
++    b.step(16, { x: 0, y: 0 });
++    b.takeHit(500);
++    assert.equal(b.hp, hp);
++    assert.ok(!b.enemies.some((e) => baseAt(b.world, e)));
++    const shots = [{ x: c.x - 110, y: c.y, vx: 1000, vy: 0, left: 500, damage: 90 }];
++    const damage = [0];
++    fly(shots, [{ x: c.x + 110, y: c.y }], 250, damage, [], b.world);
++    assert.deepEqual([shots.length, damage[0]], [0, 0]);
++    b.player.y += 1;
++    assert.ok(!station(b));
++    assert.equal(b.shield, 0);
++});
++test('A03 跨战区丢失追击，返回仍有原波次', () => {
++    const b = scene('route'),
++        key = b.front;
++    const old = b.enemies[0];
++    old.boss = true;
++    b.player = { x: 195 + FRONT_SIZE / 2 + 7, y: 345 };
++    b.step(35, { x: 0, y: 0 });
++    assert.notEqual(b.front, key);
++    assert.ok(b.resting[key].enemies.includes(old));
++    assert.ok(b.enemies.every((e) => inside(e, b.player)));
++    assert.ok(!b.enemies.includes(old));
++    b.player = { x: 224, y: 390 };
++    b.step(20, { x: 0, y: 0 });
++    assert.equal(b.wave, 3);
++});
++test('A04 第四波预告按波间时间进入第五波', () => {
++    const b = scene('boss');
++    b.enemies = [];
++    b.shield = 1e5;
++    for (let i = 0; i < 199; i++) b.step(50, { x: 0, y: 0 });
++    assert.equal(b.wave, 4);
++    b.step(50, { x: 0, y: 0 });
++    assert.equal(b.wave, 5);
++    assert.ok(b.enemies.some((e) => e.boss && e.kind === 'king'));
++});
++test('A05 绑定、出生回退、满血、遗失箱导航与保护', () => {
++    const b = scene('death');
++    b.world.boundCamp = '2,0';
++    b.revive();
++    assert.equal(station(b), '2,0');
++    assert.equal(b.hp, b.maxHealth);
++    assert.equal(b.shield, 8000);
++    assert.ok(b.world.waypoint);
++    b.hp = 0;
++    b.world.boundCamp = '3,9';
++    b.revive();
++    assert.equal(station(b), '0,0');
++});
++test('A06 保留升级点可换装，写入失败无变化', () => {
++    const b = scene('bag');
++    const p = b.inventory.items[10],
++        before = structuredClone(b.inventory);
++    const cmd = { action: 'toggle', id: p.id, revision: before.revision };
++    assert.match(
++        applyGear(b, cmd, () => false),
++        /保存失败/,
++    );
++    assert.deepEqual(before, b.inventory);
++    assert.equal(
++        applyGear(b, cmd, () => true),
++        '已穿戴',
++    );
++    assert.equal(b.points, 1);
++});
++test('B01 交易限位置，旧指令不可绕过，保护初始、锁定和穿戴', () => {
++    const b = scene();
++    const id = eligible(b)[0].id;
++    for (const p of b.inventory.items.filter(
++        (p) => p.id === 1 || p.locked || b.inventory.worn.includes(p.id),
++    ))
++        assert.ok(call(b, 'sell', { ids: [p.id] }));
++    const a = requestService(b, { verb: 'sell', ids: [id] });
++    b.player = { x: 221, y: 390 };
++    assert.ok(applyPartyAction(b, a));
++    for (const verb of ['salvage', 'enhance'])
++        assert.ok(
++            applyPartyAction(b, { type: 'gear', verb, id, preview: gearPreview(b.inventory, id) }),
++        );
++    assert.ok(call(b, 'dismantle', { ids: [id] }));
++});
++test('B02 B03 精灵个人掉落、限时、离圈失效，传送不带队', () => {
++    const b = scene('fairy');
++    assert.equal(readShop(b.inventory).shards[0], 30);
++    assert.ok(station(b));
++    visitClock(b, 49999);
++    assert.ok(station(b));
++    visitClock(b, 10001);
++    assert.equal(place(b), '');
++    assert.equal(b.shield, 2400);
++    const c = scene('fairy');
++    c.player.x += 240;
++    updateShelter(c);
++    c.player.x -= 240;
++    assert.ok(!station(c));
++    const d = scene('fairy'),
++        other = scene('route');
++    win(d, 'port', { destination: '0,0' });
++    assert.equal(station(d), '0,0');
++    assert.equal(place(other), '');
++});
++test('B04 B05 卖 36 金币或拆 3 精粹，防重复、失效与回滚', () => {
++    for (const verb of ['sell', 'dismantle']) {
++        const b = scene(),
++            ids = eligible(b).map((p) => p.id);
++        assert.equal(ids.length, 2);
++        const a = requestService(b, { verb, ids }),
++            old = JSON.stringify(b);
++        assert.ok(localAction(b, a, () => false));
++        assert.equal(JSON.stringify(b), old);
++        assert.ok(call(b, verb, { ids: [ids[0], ids[0]] }));
++        assert.equal(applyPartyAction(b, a), '');
++        assert.ok(applyPartyAction(b, a));
++        assert.equal(bagSize(b.inventory), 10);
++        assert.equal(b.inventory.gold, verb === 'sell' ? 1716 : 1680);
++        assert.equal(readShop(b.inventory).essence, verb === 'sell' ? 6 : 9);
++    }
++});
++test('B06 稳妥、冒险掉级、恢复、转移、四次保底及打磨一次', () => {
++    const b = scene(),
++        s = b.inventory,
++        p = s.items[1],
++        ids = [p.id],
++        m = counter(s);
++    m.essence = 100;
++    s.gold = 20000;
++    const read = () => b.inventory.items[1];
++    assert.equal(pieceStats(p).attack, 38);
++    win(b, 'strengthen', { ids }, () => 0.99);
++    assert.equal(read().plus, 11);
++    assert.equal(read().fail, 1);
++    for (let j = 2; j <= 4; j++) {
++        win(b, 'strengthen', { ids, path: 'risk' }, () => 0.99);
++        assert.equal(read().plus, 10);
++        assert.ok(read().recover);
++        const snap = restoreGear(JSON.parse(JSON.stringify(b.inventory)));
++        assert.equal(strengthen(snap.items[1]).essence, 0);
++        const old = b.inventory.gold;
++        win(b, 'strengthen', { ids }, () => 0.99);
++        assert.equal(b.inventory.gold, old - 550);
++        assert.equal(read().plus, 11);
++        assert.equal(read().fail, j);
++    }
++    assert.equal(strengthen(read()).odds, 10000);
++    win(b, 'strengthen', { ids }, () => 0.99);
++    assert.equal(read().plus, 12);
++    assert.equal(read().fail, 0);
++    assert.equal(pieceStats(read()).attack, 40);
++    win(b, 'polish', { ids });
++    assert.equal(pieceStats(read()).attack, 41);
++    assert.ok(call(b, 'polish', { ids }));
++    const c = scene('fail'),
++        dst = c.inventory.items[10];
++    assert.ok(transact(c.inventory, 12, c.inventory.revision, dst.id, 'inherit').ok);
++    assert.ok(dst.recover);
++    assert.equal(dst.fail, 1);
++    assert.ok(!c.inventory.items[1].recover);
++});
++test('B07 B08 B09 全 360 张配方的等级、甲种、品质和扣料', () => {
++    for (let key = 0; key < 360; key++) {
++        const b = scene(),
++            r = recipe(key);
++        b.inventory.gold = 5000;
++        const m = counter(b.inventory);
++        m.shards[r.set] = r.frags + 2;
++        m.supply[r.index] = 0;
++        win(b, 'buy', { key, amount: r.count });
++        if (r.high) {
++            assert.ok(call(b, 'forge', { key }));
++            win(b, 'order', { key });
++            for (const kind of ['king', 'elder', 'queen'].slice(0, r.q - 2))
++                registerVictory(b, { x: 260, y: 390 }, kind);
++            counter(b.inventory).shards[r.set] = r.frags + 2;
++        }
++        win(b, 'forge', { key });
++        const p = b.inventory.items.at(-1),
++            after = readShop(b.inventory);
++        assert.equal(pieceName(p), r.name);
++        assert.equal(p.quality, r.q);
++        assert.equal(b.inventory.gold, 5000 - r.total);
++        assert.equal(after.supply[r.index], 0);
++        assert.equal(after.shards[r.set], 2);
++        assert.equal(after.order, undefined);
++        assert.equal(bagSize(restoreGear(b.inventory)), 13);
++    }
++});
++test('B08 同阶胚不扣碎片，掉落高阶不发成品，满包和重复制作', () => {
++    const b = scene('craft');
++    win(b, 'forge', { key: 3, path: 'blank' });
++    assert.equal(readShop(b.inventory).shards[0], 30);
++    assert.equal(readShop(b.inventory).blanks[0], 0);
++    const f = scene('full'),
++        snapshot = JSON.stringify(f);
++    assert.ok(call(f, 'forge', { key: 3 }));
++    assert.equal(JSON.stringify(f), snapshot);
++    const c = scene('craft');
++    const a = requestService(c, { verb: 'forge', key: 3 });
++    assert.equal(applyPartyAction(c, a), '');
++    assert.ok(applyPartyAction(c, a));
++    const receipt = spawnDrops(c.drops, c.inventory, 12, true, 190, 330, 50, () => 0.9999, 'king');
++    assert.equal(receipt.pieceId, undefined);
++    assert.equal(readShop(c.inventory).blanks[2], 1);
++});
++test('共享资产随角色，绑定随世界，单机双平台隔离和旧档兼容', () => {
++    const b = scene('camp');
++    win(b, 'bind');
++    const { hero, visit } = splitTraveler(b);
++    assert.equal(visit.world.boundCamp, '0,0');
++    assert.equal(hero.inventory.workshop.essence, 6);
++    const data = new Map();
++    const host = { getStorageSync: (k) => data.get(k), setStorageSync: (k, v) => data.set(k, v) };
++    const api = new MiniSave(host, 'wx');
++    api.load();
++    assert.ok(api.save(b));
++    assert.equal(new MiniSave(host, 'wx').load().world.boundCamp, '0,0');
++    assert.equal(new MiniSave(host, 'tt').load().world.boundCamp, undefined);
++    const legacy = createGear();
++    assert.equal(readShop(restoreGear(legacy)).essence, 0);
++    assert.throws(() => restoreGear({ ...legacy, workshop: { ...readShop(legacy), essence: -1 } }));
++});
++test('四人分区、本人交易、重连保留状态', () => {
++    const p = createParty(793);
++    for (let i = 1; i <= 4; i++) {
++        const b = addMember(p, i, '剑士');
++        const seed = scene();
++        b.inventory = seed.inventory;
++        b.level = 12;
++        b.player = { x: i === 1 ? 94 : i * 1400, y: i === 1 ? 213 : 350 };
++    }
++    const k = p.members[1];
++    win(k, 'bind');
++    win(k, 'sell', { ids: eligible(k).map((t) => t.id) });
++    tickParty(p, 250, Object.fromEntries([1, 2, 3, 4].map((i) => [i, { x: 0, y: 0 }])));
++    const copy = restoreParty(JSON.parse(JSON.stringify(p)));
++    for (const b of Object.values(copy.members)) assert.equal(b.front, frontKey(b.player));
++    assert.equal(copy.members[1].world.boundCamp, '0,0');
++    assert.equal(copy.members[1].inventory.gold, 1716);
++    assert.equal(copy.members[2].inventory.gold, 1680);
++});
++test('实战击杀触发精灵，个人装备胚与碎片随本人保留，不重复入账', (t) => {
++    t.mock.method(Math, 'random', () => 0.9999);
++    const b = scene('route');
++    b.wave = b.waves.wave = 5;
++    b.waves.phase = 'boss';
++    b.enemies.length = 1;
++    Object.assign(b.enemies[0], {
++        kind: 'king',
++        x: b.player.x + 35,
++        y: b.player.y,
++        boss: true,
++        elite: true,
++        hp: 1,
++        max: 100,
++        cooldown: 5000,
++    });
++    b.ranks[0] = 3;
++    for (let i = 0; i < 50 && !b.world.spirit; i++) b.step(50, { x: 0, y: 0 });
++    assert.equal(b.world.spirit.kind, 'king');
++    assert.ok(station(b));
++    assert.equal(readShop(b.inventory).blanks[2], 1);
++    assert.equal(readShop(b.inventory).shards[0], 30);
++    for (let i = 0; i < 10; i++) b.step(50, { x: 0, y: 0 });
++    assert.equal(readShop(b.inventory).blanks[2], 1);
++    assert.equal(readShop(b.inventory).shards[0], 30);
++});
++test('精灵失败与重试，过期回营，双击传送不重复移动', () => {
++    const b = scene('fairy');
++    const c = requestService(b, { verb: 'port', destination: '0,0' }),
++        before = JSON.stringify(b);
++    assert.ok(localAction(b, c, () => false));
++    assert.equal(JSON.stringify(b), before);
++    assert.equal(
++        localAction(b, c, () => true),
++        '',
++    );
++    assert.equal(station(b), '0,0');
++    assert.ok(applyPartyAction(b, c));
++    const d = scene('fairy'),
++        a = requestService(d, { verb: 'sell', ids: [eligible(d)[0].id] });
++    visitClock(d, 60001);
++    assert.ok(applyPartyAction(d, a));
++    assert.equal(d.inventory.gold, 1680);
++});
+diff --git a/tests/fbFixtures.mjs b/tests/fbFixtures.mjs
+new file mode 100644
+index 0000000..32d56ed
+--- /dev/null
++++ b/tests/fbFixtures.mjs
+@@ -0,0 +1,22 @@
++import { counter } from '../shared/workshop.ts';
++import { requestService } from '../shared/services.ts';
++import { rollLoot } from '../shared/equipment.ts';
++import { spawnDrops, nearbyDrops } from '../shared/drops.ts';
++
++export function atCamp(b) {
++    b.player = { x: 94, y: 213 };
++    counter(b.inventory).essence = 10;
++    return b;
++}
++export const strengthenAtCamp = (b) => requestService(b, { verb: 'strengthen', ids: [1] });
++// 旧档地上仍可能有未拾取史诗。用旧版 rollLoot 重建该件，保留实际落地编号、索引和经验。
++// 只供重放旧掉落，当前战斗掉胚在 fb01.test.mjs 另验。
++export function legacyDrop(d, s, level, boss, x, y, xp, roll, kind) {
++    const piece = rollLoot(structuredClone(s), level, boss, roll);
++    if (!piece || piece.quality < 3) return spawnDrops(d, s, level, boss, x, y, xp, roll, kind);
++    const receipt = spawnDrops(d, s, level, boss, x, y, xp, () => 0, kind);
++    const drop = nearbyDrops(d, { x, y }).find((o) => o.piece?.id === piece.id);
++    drop.piece = piece;
++    if (receipt) receipt.quality = piece.quality;
++    return receipt;
++}
+diff --git a/tests/fbScenes.mjs b/tests/fbScenes.mjs
+new file mode 100644
+index 0000000..af6ba37
+--- /dev/null
++++ b/tests/fbScenes.mjs
+@@ -0,0 +1,107 @@
++import { Battle } from '../shared/battle.ts';
++import { createGear } from '../shared/equipment.ts';
++import { counter } from '../shared/workshop.ts';
++import { registerVictory } from '../shared/boundaries.ts';
++import { onDeath } from '../shared/lost.ts';
++import { CAMPS } from '../configs/camps.ts';
++import { CONTACT } from '../configs/contact.ts';
++export function scene(key = 'camp') {
++    const b = new Battle('剑士', 793);
++    b.started = true;
++    b.level = 12;
++    b.timer = 5000;
++    b.front = '0,0';
++    b.wave = b.waves.wave = 3;
++    Object.assign(b.world, {
++        explored: {
++            '0,0': true,
++            '1,0': true,
++            '2,0': true,
++            '0,1': true,
++            '0,-1': true,
++            '1,1': true,
++            '-1,0': true,
++        },
++        completed: { '0,0': true },
++    });
++    const s = (b.inventory = createGear(true, false));
++    function add(slot, quality, set = 0, plus = 0, wear = false) {
++        const p = { ...s.items[0], slot, set, level: 12, quality, plus, id: s.next++ };
++        if (slot > 0 && slot <= 4) p.armor = 'cloth';
++        s.items.push(p);
++        if (wear) s.worn[slot] = p.id;
++        return p;
++    }
++    const sword = add(0, 3, 0, 11, true);
++    for (let i = 1; i < 8; i++) add(i, 3, 0, 0, true);
++    add(1, 0);
++    add(0, 1, 2);
++    for (let i = 0; i < 9; i++) {
++        const p = add((i + 3) % 8, 2, i % 3);
++        p.locked = i !== 5;
++    }
++    s.gold = 1680;
++    s.stones = 12;
++    const m = counter(s);
++    m.shards[0] = 27;
++    m.essence = 6;
++    m.supply[0] = 8;
++    m.blanks[0] = 1;
++    b.hp = b.maxHealth;
++    b.player = { x: 94, y: 213 };
++    b.enemies = b.enemies.filter((e) => Math.hypot(e.x - b.player.x, e.y - b.player.y) > 115);
++    if (key === 'bag') b.points = 1;
++    if (key === 'fail') {
++        sword.plus = 10;
++        sword.fail = 1;
++        sword.recover = true;
++        m.essence = 3;
++        s.gold -= 600;
++    }
++    if (key === 'craft' || key === 'full') {
++        m.shards[0] = 30;
++        m.order = { key: 3, mask: 1 };
++        m.supply[0] = 12;
++        s.gold = 1600;
++    }
++    if (key === 'full') for (let i = 0; i < 28; i++) add(i % 8, 0);
++    if (['route', 'boss', 'death', 'fairy'].includes(key)) {
++        b.player = { x: 224, y: 390 };
++        b.aim = -1.9;
++        b.enemies.forEach((e, i) => {
++            e.x = [97, 330, 100, 313, 246, 138][i];
++            e.y = [289, 300, 430, 486, 544, 564][i];
++            e.hp = e.max = 255;
++        });
++        if (key === 'route') b.world.waypoint = { x: 94, y: 241 };
++        if (key === 'boss') {
++            b.wave = b.waves.wave = 4;
++            b.waves.left = 10000 - CONTACT.rest;
++        }
++        if (key === 'death') {
++            b.hp = 0;
++            b.defeat = { enemy: '果冻王', move: 'slam', amount: 50 };
++            b.world.boundCamp = '0,0';
++            onDeath(b.lost, s, b.player, () => 0.2);
++        }
++        if (key === 'fairy') {
++            b.wave = b.waves.wave = 5;
++            b.waves.phase = 'rest';
++            b.enemies = [];
++            m.order = { key: 3, mask: 0 };
++            registerVictory(b, { x: 182, y: 300 }, 'king');
++        }
++    }
++    return b;
++}
++export const modes = {
++    camp: '营地与交易',
++    route: '地图指路',
++    boss: '首领预报',
++    death: '复活找回',
++    bag: '保留升级点',
++    fairy: '精灵服务',
++    fail: '掉级恢复',
++    craft: '材料齐全',
++    full: '满包保护',
++};
+diff --git a/tests/fronts.test.mjs b/tests/fronts.test.mjs
+index ab0c6c8..865c0df 100644
+--- a/tests/fronts.test.mjs
++++ b/tests/fronts.test.mjs
+@@ -86,11 +86,15 @@ test('旧席位档分散探索与边界会合，书写和恢复都只推进一
+     x.player = { x: 1150, y: 345 };
+     y.player = { x: 1190, y: 345 };
+     tickParty(q, 50, pair);
+-    assert.equal(x.enemies, y.enemies);
+-    assert.equal(q.fronts['1,0'].waves.left, pause);
++    assert.notEqual(x.enemies, y.enemies);
++    assert.equal(q.fronts['1,0'].waves.left,pause-50);
++    y.player.x=1160;
++    tickParty(q,50,pair);
++    assert.equal(x.enemies,y.enemies);
++    assert.equal(q.fronts['1,0'].waves.left,pause-50);
+     y.player = { ...east };
+     tickParty(q, 50, pair);
+-    assert.equal(y.waves.left, pause - 50);
++    assert.equal(y.waves.left, pause - 100);
+     assert.notEqual(x.enemies, y.enemies);
+ });
+ test('外围首波增援有上限，波次和时长不跳级', () => {
+diff --git a/tests/map-button.test.mjs b/tests/map-button.test.mjs
+index 8e90089..a9594c3 100644
+--- a/tests/map-button.test.mjs
++++ b/tests/map-button.test.mjs
+@@ -1,3 +1,4 @@
++import {Adventure} from '../client/mini/adventure.ts';
+ import assert from 'node:assert/strict';
+ import test from 'node:test';
+ import { Battle } from '../shared/battle.ts';
+@@ -5,7 +6,7 @@ import { loadImages } from '../client/mini/host.ts';
+ import { drawHud, hitHud } from '../client/mini/hud.ts';
+ 
+ for (const missing of [false, true]) {
+-    test(missing ? '按钮缺图仍可启动并打开地图' : '地图按钮从主包加载并沿用触区', async () => {
++    test(missing ? '按钮缺图仍可启动并打开地图' : '一级常驻可点小地图', async () => {
+         const images = await loadImages({
+             createImage: () => ({
+                 set src(path) {
+@@ -16,7 +17,7 @@ for (const missing of [false, true]) {
+         });
+         const b = new Battle();
+         b.started = true;
+-        b.level = 7;
++        b.level = 1;
+         b.world.waypoint = { x: 94, y: 241 };
+         const state = { paused: false, stick: null };
+         const labels = [];
+@@ -30,8 +31,12 @@ for (const missing of [false, true]) {
+             measureText: () => ({ width: 20 }),
+         }, { get: (o, k) => o[k] ?? (() => {}) });
+         drawHud(pen, b, state, images.gear, images.hero, images.map_button);
+-        assert.deepEqual(calls, missing ? [] : [[318, 141, 56, 56]]);
+-        assert.equal(labels.includes('地图'), missing);
+-        assert.equal(hitHud(346, 169, b, state), 'map');
++        let opened='';
++        const d=new Adventure(layer=>opened=layer,()=>{});
++        d.draw(pen,b,images);
++        assert.equal(calls.length,0);
++        assert.equal(labels.some(t=>String(t).includes('地图')),true);
++        assert.equal(d.touch(57,118),true);
++        assert.equal(opened,'map');
+     });
+ }
+diff --git a/tests/mini-exploration.test.mjs b/tests/mini-exploration.test.mjs
+index 2c44938..d319f1a 100644
+--- a/tests/mini-exploration.test.mjs
++++ b/tests/mini-exploration.test.mjs
+@@ -105,7 +105,7 @@ test('低等级也可追踪遗失箱，找回后不重复入包，穿戴物保
+     let b = scene();
+     b.level = 2;
+     const store = memory();
+-    assert.equal(canExplore(b), false);
++    assert.equal(canExplore(b), true);
+     for (let i = 0; i < 8; i++)
+         b.inventory.items.push(rollLoot(b.inventory, 5, true, () => 0.4));
+     const stones = b.inventory.stones;
+diff --git a/tests/mini-gear.test.mjs b/tests/mini-gear.test.mjs
+index 2d41a75..915d074 100644
+--- a/tests/mini-gear.test.mjs
++++ b/tests/mini-gear.test.mjs
+@@ -1,3 +1,6 @@
++import {atCamp,strengthenAtCamp} from './fbFixtures.mjs';
++import {requestService,eligible} from '../shared/services.ts';
++import {localAction} from '../client/mini/visit.ts';
+ import test from 'node:test';
+ import assert from 'node:assert/strict';
+ import { Battle } from '../shared/battle.ts';
+@@ -14,7 +17,7 @@ function setup() {
+     b.inventory.gold = 3600;
+     b.inventory.stones = 55;
+     b.inventory.cards.hp = 1;
+-    return b;
++    return atCamp(b);
+ }
+ 
+ test('小游戏强化和附魔按修订号去重，低等级、材料不足均不扣款', () => {
+@@ -27,10 +30,13 @@ test('小游戏强化和附魔按修订号去重，低等级、材料不足均
+         });
+     const c = { id: 1, action: 'enhance', revision: 0 };
+     b.level = 9;
+-    assert.equal(run(c), '等级不足');
++    assert.match(run(c), /营地/);
++    const commit=cmd=>localAction(b,cmd,()=>{writes++;return true});
++    assert.match(commit(strengthenAtCamp(b)),/10 级/);
+     b.level = 24;
+-    assert.equal(run(c), '强化成功');
+-    assert.match(run(c), /变化/);
++    const service=strengthenAtCamp(b);
++    assert.equal(commit(service), '');
++    assert.match(commit(service), /失效/);
+     assert.equal(b.inventory.items[0].plus, 1);
+     assert.equal(b.inventory.gold, 3550);
+     assert.equal(
+@@ -59,7 +65,7 @@ test('小游戏保存失败恢复物品、材料、血上限、生命与属性
+     ]) {
+         for (const action of ['toggle', 'enhance', 'reroll']) {
+             assert.match(
+-                applyGear(b, { id: 1, action, revision: 0 }, save),
++                action==='enhance'?localAction(b,strengthenAtCamp(b),save):applyGear(b, { id: 1, action, revision: 0 }, save),
+                 /失败/,
+             );
+             assert.equal(JSON.stringify(b), prev);
+@@ -87,7 +93,8 @@ test('满包禁止卸下，允许同部位替换，锁定物和穿戴物不参
+         );
+     assert.equal(run(1, 'toggle'), '背包已满');
+     assert.equal(run(2, 'toggle'), '已穿戴');
+-    assert.match(run(0, 'batch'), /已分解/);
++    assert.match(run(0, 'batch'), /营地/);
++    assert.equal(localAction(b,requestService(b,{verb:'dismantle',ids:eligible(b).map(p=>p.id)}),()=>true),'');
+     assert.deepEqual(
+         b.inventory.items.map((p) => p.id),
+         [1, 2, 3],
+diff --git a/tests/mini-rewards.test.mjs b/tests/mini-rewards.test.mjs
+index dad2ccb..aea5f91 100644
+--- a/tests/mini-rewards.test.mjs
++++ b/tests/mini-rewards.test.mjs
+@@ -1,10 +1,10 @@
++import {legacyDrop} from './fbFixtures.mjs';
+ import { WorldMap } from '../client/mini/map.ts';
+ import test from 'node:test';
+ import assert from 'node:assert/strict';
+ import { Battle } from '../shared/battle.ts';
+ import { Rewards } from '../client/mini/rewards.ts';
+ import { Tones } from '../client/mini/tones.ts';
+-import { spawnDrops } from '../shared/drops.ts';
+ import { createGear } from '../shared/equipment.ts';
+ import { makeTone } from '../tools/mini-tones.mjs';
+ 
+@@ -29,7 +29,7 @@ function setup() {
+     return { b, r, played };
+ }
+ function pick(b, n) {
+-    spawnDrops(
++    legacyDrop(
+         b.drops,
+         b.inventory,
+         b.level,
+@@ -161,7 +161,7 @@ test('六种音效分别为可复现、无削波的单声道 PCM', () => {
+ test('地图仅轮换本人可见且已探索的装备，锁定前重验丢失的落点', () => {
+     const { b } = setup();
+     const p = b.player;
+-    spawnDrops(
++    legacyDrop(
+         b.drops,
+         b.inventory,
+         b.level,
+@@ -171,7 +171,7 @@ test('地图仅轮换本人可见且已探索的装备，锁定前重验丢失
+         0,
+         () => 0.9999,
+     );
+-    spawnDrops(
++    legacyDrop(
+         b.drops,
+         b.inventory,
+         b.level,
+@@ -181,7 +181,7 @@ test('地图仅轮换本人可见且已探索的装备，锁定前重验丢失
+         0,
+         () => 0.9985,
+     );
+-    spawnDrops(
++    legacyDrop(
+         b.drops,
+         b.inventory,
+         b.level,
+diff --git a/tests/natural.test.mjs b/tests/natural.test.mjs
+index af8b6bb..6119579 100644
+--- a/tests/natural.test.mjs
++++ b/tests/natural.test.mjs
+@@ -11,7 +11,7 @@ test('大视野内远怪持续追，折返或队友接近后重新计时', () =>
+     b.world = undefined;
+     b.enemies.length = 1;
+     const e = b.enemies[0];
+-    Object.assign(e, { x: 1200, y: 0, age: 3000, arrival: 0 });
++    Object.assign(e, { x: 1100, y: 0, age: 3000, arrival: 0 });
+     const p = { x: 0, y: 0 };
+     const q = { x: 0, y: 0 };
+     function run(n) {
+@@ -19,18 +19,19 @@ test('大视野内远怪持续追，折返或队友接近后重新计时', () =>
+     }
+     views.set(p, { left: 200, right: 1250, top: 300, bottom: 300 });
+     run(30);
+-    assert.ok(e.x < 1200 && e.x > 640);
++    assert.ok(e.x < 1100 && e.x > 640);
+     assert.equal(e.retire, undefined);
+     views.delete(p);
+-    e.x = 2000;
++    e.x = 1100;
++    p.x=q.x=-700;
+     run(32);
+     p.x = e.x - 500;
+     run(1);
+-    p.x = 0;
++    p.x = -700;
+     run(32);
+     q.x = e.x - 500;
+     run(1);
+-    q.x = 0;
++    q.x = -700;
+     run(34);
+     assert.ok(b.enemies.includes(e));
+     run(1);
+@@ -55,7 +56,7 @@ test('首屏六只，带安全区双视野的普通增援不落水、不入镜',
+         }
+     }
+ });
+-test('跨界四十次，预警、残血、待发攻击唯一，卡住保留坐标连续性',()=>{
++test('跨界四十次，预警和残血留在原区、待发攻击中断，卡住保留坐标连续性',()=>{
+     const b=new Battle('剑士',91);
+     b.front='0,0';
+     const e=b.enemies[0];
+@@ -65,11 +66,11 @@ test('跨界四十次，预警、残血、待发攻击唯一，卡住保留坐
+         b.player.x=i%2?1168:1172;
+         soloFront(b);
+         stepWaves(b,50);
+-        assert.equal(e.warning.left,2950-i*50);
++        assert.equal(e.warning.left,3000-Math.floor((i+1)/2)*50);
+         assert.equal(e.hp,1);
+-        assert.equal(b.pending.id,e.id);
+-        assert.ok(b.enemies.includes(e));
+-        assert.ok(Object.values(b.resting).every(f=>!f.enemies.includes(e)));
++        assert.equal(b.pending,undefined);
++        assert.equal(b.enemies.includes(e),!!(i%2));
++        assert.equal(Object.values(b.resting).some(f=>f.enemies.includes(e)),!(i%2));
+     }
+     delete e.warning;
+     e.stalled=1900;
+@@ -117,7 +118,7 @@ test('分队留守、往返与重连不重复持有同一怪物',()=>{
+     const ids=Object.values(p.fronts).flatMap(f=>f.enemies.map(e=>e.id));
+     assert.equal(ids.length,new Set(ids).size);
+ });
+-test('旧档相邻战区的重复编号只转换一次，待发攻击跟随原目标',()=>{
++test('旧档相邻战区的重复编号只转换一次，切区清除待发攻击',()=>{
+     const b=new Battle('剑士',91);
+     b.front='1,0';
+     b.player={x:1210,y:345};
+@@ -134,7 +135,8 @@ test('旧档相邻战区的重复编号只转换一次，待发攻击跟随原
+     b.player.x=1160;
+     soloFront(b);
+     assert.equal(e.id,converted);
+-    assert.equal(b.pending.id,converted);
+-    assert.equal(b.enemies.find(x=>x.id===converted),e);
++    assert.equal(b.pending,undefined);
++    assert.ok(b.resting['1,0'].enemies.includes(e));
++    assert.ok(!b.enemies.includes(e));
+     assert.equal(new Set(b.enemies.map(x=>x.id)).size,b.enemies.length);
+ });
+diff --git a/tests/party-actions.test.mjs b/tests/party-actions.test.mjs
+index ab0f863..bbf49f6 100644
+--- a/tests/party-actions.test.mjs
++++ b/tests/party-actions.test.mjs
+@@ -1,3 +1,4 @@
++import {requestService,eligible} from '../shared/services.ts';
+ import { test } from 'node:test';
+ import assert from 'node:assert/strict';
+ import { createParty, addMember, tickParty } from '../shared/party.ts';
+@@ -57,13 +58,16 @@ test('装备确认不受拾取金币影响，拒绝过期穿戴和新加入批
+     awardGear(s, 20, false, () => 0);
+     assert.ok(act(b, bulk));
+     assert.equal(s.items.length, 3);
+-    assert.match(act(b, { ...bulk, preview: batchPreview(s) }), /推荐装备/);
++    assert.match(act(b, { ...bulk, preview: batchPreview(s) }), /分解台/);
++    b.player={x:94,y:213};
++    assert.match(act(b,requestService(b,{verb:'dismantle',ids:[2,3]})),/保护/);
+     assert.equal(s.items.length, 3);
+-    // 已穿件比待分解件强，旧客户端确认可继续使用。
++    // 已穿件比待分解件强，新分解台重报价后可处理。
+     s.items[0].plus = 3;
+     s.revision++;
+-    assert.equal(act(b, { ...bulk, preview: batchPreview(s) }), '');
+-    assert.equal(s.items.length, 1);
++    assert.equal(act(b,requestService(b,{verb:'dismantle',ids:eligible(b).map(p=>p.id)})), '');
++    assert.equal(b.inventory.items.length, 1);
++    assert.equal(b.inventory.workshop.essence,2);
+ });
+ test('守烽火的附近伙伴获得协作进度与觉醒，仅一人计入击杀', () => {
+     const party = createParty(1),
+diff --git a/tests/party-server.test.mjs b/tests/party-server.test.mjs
+index 3f7e95e..34d1379 100644
+--- a/tests/party-server.test.mjs
++++ b/tests/party-server.test.mjs
+@@ -1,3 +1,4 @@
++import {atCamp,strengthenAtCamp} from './fbFixtures.mjs';
+ import { test } from 'node:test';
+ import assert from 'node:assert/strict';
+ import { mkdtemp, rm } from 'node:fs/promises';
+@@ -194,6 +195,7 @@ test('装备强化成功与回执原子落库，同一确认并发和重启后
+     hero.inventory = createGear(true, true);
+     hero.inventory.gold = 2000;
+     hero.inventory.stones = 200;
++    atCamp(hero);
+     const fixture = new DatabaseSync(db);
+     fixture
+         .prepare('INSERT INTO rooms VALUES(?,?)')
+@@ -204,18 +206,14 @@ test('装备强化成功与回执原子落库，同一确认并发和重启后
+     await a('join');
+     const enhance = {
+         requestId: 'confirmed',
+-        action: {
+-            type: 'gear',
+-            verb: 'enhance',
+-            id: 1,
+-            preview: gearPreview(hero.inventory, 1),
+-        },
++        action: strengthenAtCamp(hero),
+     };
+     const replies = await Promise.all([a('act', enhance), a('act', enhance)]);
+     for (const result of replies) {
+         assert.equal(result.error, '');
+         assert.equal(result.battle.inventory.items[0].plus, 1);
+-        assert.ok(result.battle.inventory.gold < 2000);
++        assert.equal(result.battle.inventory.gold,1950);
++        assert.equal(result.battle.inventory.workshop.essence,9);
+     }
+     await s.close();
+     s = await startPartyServer({ db });
+diff --git a/tests/pickup.test.mjs b/tests/pickup.test.mjs
+index a8a7e99..a16df5c 100644
+--- a/tests/pickup.test.mjs
++++ b/tests/pickup.test.mjs
+@@ -1,9 +1,10 @@
++import {legacyDrop} from './fbFixtures.mjs';
+ import { test } from 'node:test';
+ import assert from 'node:assert/strict';
+ import { Battle } from '../shared/battle.ts';
+ import { RecentGear } from '../client/pickup.ts';
+ import { createGear, awardGear, bagSize } from '../shared/equipment.ts';
+-import { nearbyDrops, spawnDrops, tickDrops } from '../shared/drops.ts';
++import { nearbyDrops, tickDrops } from '../shared/drops.ts';
+ function setup() {
+     const b = new Battle();
+     b.level = 12;
+@@ -13,7 +14,7 @@ function setup() {
+     return b;
+ }
+ function drop(b, roll, x = 0) {
+-    spawnDrops(
++    legacyDrop(
+         b.drops,
+         b.inventory,
+         12,
+diff --git a/tests/rv01.test.mjs b/tests/rv01.test.mjs
+index 57d7e48..e2a4317 100644
+--- a/tests/rv01.test.mjs
++++ b/tests/rv01.test.mjs
+@@ -41,7 +41,12 @@ test('RV01 剑士和法师复活只清旧受击，连续复活不延期', () =>
+             b.advanceActor(50, idle);
+             if (step === 40) b.revive();
+             assert.equal(b.shield, 8000 - 50 * step);
+-            b.takeHit(5, { kind: 'ram', strike: { type: 'dash' } });
++            if(step===160) {
++                b.takeHit(5);
++                assert.equal(b.hp,b.maxHealth); // 营内仍然安全，出界才受击
++                b.player={x:195,y:345};
++            }
++            b.takeHit(5, { x:200,y:345,kind: 'ram', strike: { type: 'dash' } });
+             if (step < 160) {
+                 assert.equal(b.hp, b.maxHealth);
+                 assert.equal(hurtAge(b), Infinity);
+diff --git a/tests/subpackages.test.mjs b/tests/subpackages.test.mjs
+index def1e3a..75621d4 100644
+--- a/tests/subpackages.test.mjs
++++ b/tests/subpackages.test.mjs
+@@ -26,7 +26,7 @@ for (const platform of ['wx', 'tt']) {
+         ]);
+         for (const pack of packs)
+             assert.ok(statSync(dir + pack.root + 'game.js').isFile());
+-        assert.equal(Object.keys(files).length, files.region_forms ? 14 : 13);
++        assert.equal(Object.keys(files).length, files.region_forms ? 19 : 18);
+         for (const [name, entry] of Object.entries(files)) {
+             const b = readFileSync(
+                 dir + 'packs/' + entry.group + '/assets/' + entry.path,
+diff --git a/tests/sync.test.mjs b/tests/sync.test.mjs
+index 0db8298..4e0ee7c 100644
+--- a/tests/sync.test.mjs
++++ b/tests/sync.test.mjs
+@@ -48,8 +48,8 @@ test('好友共同击杀、独立领取、离线继续、重启恢复', async (t
+         friend('move', { seq: 2, x: 220, y: 260 }),
+     ]);
+     await friend('move', { seq: 1, x: 0, y: 0 });
+-    const first = await waitWave(host, 2);
+-    const second = await friend();
++    // 两个在线席位都保持心跳。慢机上单人轮询时间可能超过 4.5 秒离线阈值。
++    const [first,second]=await Promise.all([waitWave(host,2),waitWave(friend,2)]);
+     assert.equal(first.wave, second.wave);
+     assert.equal(first.drop, 10);
+     assert.equal(second.drop, 10);
+diff --git a/tools/build-fb01.mjs b/tools/build-fb01.mjs
+new file mode 100644
+index 0000000..12353ca
+--- /dev/null
++++ b/tools/build-fb01.mjs
+@@ -0,0 +1,61 @@
++import { readFile, writeFile, mkdir } from 'node:fs/promises';
++import { scene, modes } from '../tests/fbScenes.mjs';
++const out = '../play';
++await mkdir(out, { recursive: true });
++for (const platform of ['wx', 'tt']) {
++    const html = await readFile('build/mini/mini-' + platform + '.html', 'utf8');
++    const setups = Object.fromEntries(
++        Object.keys(modes).map((key) => [
++            key,
++            JSON.stringify({ version: 1, platform, battle: scene(key) }),
++        ]),
++    );
++    const prelude = `
++    const sample=new URLSearchParams(location.search).get('scene')||'camp';
++    const previews=${JSON.stringify(setups)};
++    const temp=new Map([['fb01-ab.endless-realm.mini.${platform}.v1',previews[sample]||previews.camp]]);
++    wx.getStorageSync=key=>temp.get(key)||null;
++    wx.setStorageSync=(key,value)=>temp.set(key,value);
++    const demoTag=document.createElement('a');
++    demoTag.href='index.html';
++    demoTag.textContent='‹ 场景';
++    demoTag.style.cssText='position:fixed;right:5px;bottom:1px;color:#fff6cf;background:#083936c9;padding:1px 8px;border-radius:8px;text-decoration:none;font:12px/17px sans-serif';
++    document.body.appendChild(demoTag);
++    `;
++    await writeFile(
++        out + '/' + platform + '.html',
++        html.replace('</script>', () => prelude + '</script>'),
++    );
++}
++const tips = [
++    '点「进入营地」绑定复活地，再去找四位帮手。点角色选中，点下方按钮进入服务。',
++    '点左上地图，查看怪物、营地与路线。',
++    '倒计时结束后观察首领进场和攻击预警。',
++    '选择营地复活，跟随导航找回遗失箱。',
++    '点右上背包，选择物品穿戴。升级点会保留。',
++    '打开精灵服务，任选六项功能。本人离开安全圈后服务结束。',
++    '进入营地，找强化师恢复剑的等级。',
++    '进入营地，找锻造师，查合成图并制作神器晨风剑。',
++    '找锻造师尝试制作，检查满包保护。',
++];
++const buttons = Object.entries(modes)
++    .map(
++        ([k, v], i) =>
++            '<article><b>0' +
++            (i + 1) +
++            '　' +
++            v +
++            '</b><p>' +
++            tips[i] +
++            '</p><a href="wx.html?scene=' +
++            k +
++            '">微信试玩</a> <a class="lt" href="tt.html?scene=' +
++            k +
++            '">抖音试玩</a></article>',
++    )
++    .join('');
++await writeFile(
++    out + '/index.html',
++    `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>无尽荒境 · 营地与冒险</title>
++<style>*{box-sizing:border-box}body{max-width:1020px;margin:auto;padding:32px 18px;background:linear-gradient(125deg,#0b403b,#174554);color:#fff3d1;font:16px/1.6 'Microsoft YaHei',sans-serif}h1{margin:6px 0}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(274px,100%),1fr));gap:16px;margin:30px 0}article{background:#fffbef;color:#154642;border-radius:20px;padding:22px;box-shadow:0 4px 0 #112e2a}b{font-size:19px}p{min-height:53px;font-size:15px}a{display:inline-block;background:#067567;color:white;border-radius:14px;font-size:15px;padding:10px 15px;text-decoration:none;font-weight:bold}.lt{background:#ffdb83;color:#62431b}small{color:#b7f7db}</style><small>无尽荒境　 /　 FB01-AB　 R1 独立试玩</small><h1>从狩猎区到营地</h1>选择场景后点「继续冒险」。各场景使用实际游戏程序和独立的示例数据，刷新后复原。<main>${buttons}</main><a href="../candidate/build/mini/mini-wx.html">从新角色开始 · 微信</a> <a class="lt" href="../candidate/build/mini/mini-tt.html">从新角色开始 · 抖音</a></html>`,
++);
+diff --git a/tools/fb-export.mjs b/tools/fb-export.mjs
+new file mode 100644
+index 0000000..77eddf4
+--- /dev/null
++++ b/tools/fb-export.mjs
+@@ -0,0 +1,32 @@
++// 从已登记的精确发行基线提取源码，禁止打入构建、示例存档或其他专项。
++import {readFileSync,writeFileSync,readdirSync,mkdirSync,existsSync} from 'node:fs';
++import {spawnSync} from 'node:child_process';
++import {dirname} from 'node:path';
++const baseline='../../../integration_16_0_2/';
++const changes={runtime:[],verification:[]};
++for(const dir of ['client','shared','configs','tests','tools','server']){
++    for(const n of readdirSync(dir,{recursive:true})){
++        const name=dir+'/'+n.replaceAll('\\','/');
++        if(!/\.(mjs|ts|html|css)$/.test(name))continue;
++        const read=path=>readFileSync(path,'utf8').replaceAll('\r','');
++        const prev=existsSync(baseline+name)?read(baseline+name):null,now=read(name);
++        if(prev===now)continue;
++        const category=dir==='tests'||/tools\/(build-fb01|fb-export)\.mjs/.test(name)?'verification':'runtime';
++        changes[category].push({name,prev,now});
++    }
++}
++for(const [group,entries] of Object.entries(changes)){
++    const cwd='../changes/'+group;
++    for(const {name,prev,now} of entries){
++        for(const [prefix,value] of [['previous',prev],['candidate',now]])if(value!==null){
++            const path=cwd+'/'+prefix+'/'+name;
++            mkdirSync(dirname(path),{recursive:true});writeFileSync(path,value);
++        }
++    }
++    const cmd=spawnSync('git',['-c','core.autocrlf=false','diff','--no-index','--no-renames','--no-color','previous','candidate'],{cwd,encoding:'utf8',maxBuffer:12000000});
++    if(cmd.status!==1)throw Error(cmd.stderr);
++    const patch=cmd.stdout.replace(/^(diff --git |--- |\+\+\+ )[^\n]*/gm,line=>line.replace(/([ab])\/(?:previous|candidate)\//g,'$1/'));
++    if((patch.match(/^diff --git /gm)??[]).length!==entries.length)throw Error('增量文件数不一致');
++    writeFileSync('../'+group+'.patch',patch);
++    console.log(group,entries.length,Buffer.byteLength(patch));
++}

@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>无尽荒境 · 自动穿戴与分解 · 运行截图</title>
+    <style>
+        * {box-sizing:border-box}
+        body {margin:0;background:radial-gradient(ellipse at 15% 0,#276451,transparent 50%),#0d302f;color:#fff6d8;font-family:"Microsoft YaHei",sans-serif;min-height:100vh}
+        main {max-width:1040px;margin:auto;padding:32px 24px 48px}
+        header,nav,footer,.tabs {display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+        header,nav,footer {justify-content:space-between}
+        small {color:#c6ea99;font-weight:700;letter-spacing:2px}
+        h1 {font-size:clamp(24px,3vw,34px);margin:7px 0}
+        p,footer {color:#c9e6d7;font-size:14px;line-height:1.7;margin:0}
+        button,.play {color:inherit;border:1px solid #b9eed056;background:#ffffff0d;font:inherit;padding:9px 16px;cursor:pointer;border-radius:14px;font-weight:700;font-size:15px}
+        button[aria-pressed=true],.play {background:linear-gradient(#fff5c7,#f7c775);border-color:#fff4c6;color:#633909}
+        .play {text-decoration:none;padding:12px 24px}
+        nav {margin:22px 0 14px;border-top:1px solid #ffffff29;padding-top:18px}
+        #views button {font-size:13px;padding:8px 11px}
+        button:hover,.play:hover {border-color:#ffebae}
+        a {color:#ffda8e;text-underline-offset:4px}
+        #shots {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin:16px auto 22px}
+        figure {margin:0;text-align:center}
+        img {border-radius:20px;display:block;margin:auto;max-width:100%;max-height:62vh;box-shadow:0 6px 20px #05181960}
+        figcaption {padding-top:14px;font-size:17px;font-weight:bold}
+        figcaption p {margin-top:4px;font-size:13px;font-weight:400}
+        #board {display:block;margin-bottom:18px}
+        #board img {max-height:unset}
+        [hidden] {display:none!important}
+        footer {padding-top:14px;border-top:1px solid #ffffff29}
+        @media(max-width:680px){
+            main {padding:20px 14px} nav {margin-top:14px}
+            .tabs {display:grid;grid-template-columns:repeat(3,1fr);width:100%;gap:6px}
+            .tabs button,#views button {padding:10px 3px}
+            #shots {grid-template-columns:1fr;gap:24px}
+            img {max-height:74vh}
+            .play {padding:9px 16px}
+        }
+    </style>
+</head>
+<body>
+<main>
+    <header>
+        <div>
+            <small>无尽荒境　/　装备　·　EQ01 R1</small>
+            <h1>自动穿戴与分解</h1>
+            <p>先补空位，明确提升才换。换下的旧装备一律留包。</p>
+        </div>
+        <a class="play" href="../build/eq01/自动装备试玩.html">进入六场景试玩　›</a>
+    </header>
+    <nav aria-label="选择展示内容">
+        <div class="tabs" id="cases">
+            <button>背包设置</button><button>穿戴判断</button><button>分解与满包</button>
+        </div>
+        <div class="tabs" id="views">
+            <button>微信模拟</button><button>抖音模拟</button><button>R1 设计稿</button>
+        </div>
+    </nav>
+    <p id="hint" aria-live="polite"></p>
+    <section id="shots" aria-label="运行截图"></section>
+    <a id="board" hidden><img alt="R1 手机比例设计稿"></a>
+    <footer>
+        <span>点击图片看原图　·　独立候选，使用预置角色</span>
+        <span><a href="art/eq01/actual/web_320_options.png">网页窄屏</a>　·　<a href="eq01.html">交互原稿</a>　·　<a href="eq01_acceptance.md">验收记录</a></span>
+    </footer>
+</main>
+<script>
+    const sets = [
+        [
+            ['entry','从背包进入','在「整理」左边点「自动」。'],
+            ['options','两个独立开关','默认自动穿戴，自动分解需要主动打开。'],
+            ['confirm','分解前确认','每件普通白装返 1 颗晶石，取消则保持关闭。'],
+        ],[
+            ['fill','空位直接穿','普通戒指也能补位，攻击 +10，不占背包格。'],
+            ['upgrade','明确提升才换','攻击 +5，旧戒指已放回背包。'],
+            ['keep','有取舍就留包','攻击 −6、防御 +2，点「对比」自行决定。'],
+        ],[
+            ['salvage','三件白装，合并提示','晶石 +3，不产生新装备角标。'],
+            ['full','满包保留在地','没有位置收回旧件，先维持原穿戴。'],
+            ['error','保存失败','原记录受到保护，开关保持原状。'],
+        ],
+    ];
+    const el = id => document.getElementById(id);
+    let group = 0, view = 0;
+    function draw() {
+        for (const [id, active] of [['cases',group],['views',view]]) {
+            [...el(id).children].forEach((b,i) => {
+                b.setAttribute('aria-pressed',String(active === i));
+                b.onclick = () => {
+                    if (id === 'cases') group = i;
+                    else view = i;
+                    draw();
+                };
+            });
+        }
+        el('hint').textContent = [
+            '微信小游戏模拟　·　390 × 844　·　运行截图',
+            '抖音小游戏模拟　·　360 × 640　·　图集回退运行截图',
+            '原始设计稿　·　切换微信或抖音查看同场景运行截图',
+        ][view];
+        const shots = el('shots'), board = el('board');
+        shots.hidden = view === 2;
+        board.hidden = !shots.hidden;
+        if (shots.hidden) {
+            board.href = board.firstElementChild.src = 'art/eq01/eq01_0'+(group+1)+'_r1.png';
+            return;
+        }
+        shots.innerHTML = sets[group].map(([key,title,line]) => {
+            const path = 'art/eq01/actual/'+(view ? 'tt_' : 'wx_')+key+'.png';
+            return '<figure><a href="'+path+'"><img alt="'+title+'" src="'+path+'"></a><figcaption>'+title+'<p>'+line+'</p></figcaption></figure>';
+        }).join('');
+    }
+    draw();
+</script>
+</body>
+</html>

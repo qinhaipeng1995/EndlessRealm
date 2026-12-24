@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>无尽荒境 · 技能进阶与合招 · SK02 R1</title>
+    <link rel="stylesheet" href="sk02.css">
+    <script defer src="art/sk02/effects.js"></script>
+    <script defer src="art/sk02/review.js"></script>
+</head>
+<body>
+<header id="top">
+    <div class="mast"><strong>无尽荒境　 /　 晨曦谷</strong><span>SK02　·　R1　　概念审稿</span></div>
+    <div class="heading">
+        <h1>技能进阶与合招</h1>
+        <nav aria-label="审图目录"><a href="#growth">五级成长</a><a href="#fusion">六组合招</a><a href="#motion">合并演出</a><a href="#battle">混战</a><a href="#rules">数值</a></nav>
+    </div>
+</header>
+<main>
+    <section id="growth">
+        <div class="title"><h2><i>01</i>六种技能的五级变化</h2><small>SK02-01　 /　 1 至 5 级</small></div>
+        <p>切换技能，在相同站位比较轮廓、材质和出手方向。五级展示最高外观，额外伤害和方向仍需满足原有进化条件。</p>
+        <div id="skills" class="choices" aria-label="切换技能"></div>
+        <div class="scroll" id="progression"></div>
+        <div id="stepper" class="choices" aria-label="定位到指定等级"></div>
+    </section>
+    <section id="fusion">
+        <div class="title"><h2><i>02</i>六组合招的三阶形态</h2><small>SK02-02　 /　 月轮系与元素系</small></div>
+        <p>剑士和法师都能学。这里按两个职业分别展示，点击每张图下的「看合并」可播放该配方的演出。</p>
+        <div class="grid" id="moon"></div>
+        <div class="grid" id="elements"></div>
+        <div class="links"><a href="art/sk02/moon_r1.png">月轮系原图 ↗</a><a href="art/sk02/elements_r1.png">元素系原图 ↗</a><a href="art/sk02/seals_r1.png">四枚新图标 ↗</a></div>
+    </section>
+    <section id="motion">
+        <div class="title"><h2><i>03</i>第一次合并</h2><small>SK02-03 A　 /　 800 毫秒</small></div>
+        <div class="player">
+            <div class="phone stage" id="movie" aria-label="首次合并时间轴预览"></div>
+            <div class="controls">
+                <h3>选择要播放的合招</h3>
+                <div class="choices" id="recipes"></div>
+                <div class="choices actions">
+                    <button id="play" class="primary">播放</button><button id="slow" aria-pressed="false">0.25 倍速</button>
+                    <button id="sound" aria-pressed="false">音效关</button>
+                </div>
+                <label for="time">拖动查看关键帧 <output id="clock">440 ms</output></label>
+                <input type="range" id="time" min="0" max="800" step="1" value="440">
+                <div id="marks" class="choices"></div>
+                <p>服务器确认后在角色上方合并。首现播放完整演出，重复升阶只提示结果。末尾图标落在短暂提示中，不新增常驻按钮。</p>
+                <p>右下方出现危险或开启减少动态时，取消飞入与闪光，仅保留安全位置的文字提示。音效为审稿用双音示意，默认关闭。</p>
+            </div>
+        </div>
+    </section>
+    <section id="battle">
+        <div class="title"><h2><i>03</i>满级混战，优先看清冲锋</h2><small>SK02-03 B　 /　 同一帧对照</small></div>
+        <p>看左下角角角冲锋手的虚线和落点。三档都保留红线、敌方弹道、本人技能前缘及命中提示。右上方连击数字合并显示，数值仅作示意。</p>
+        <div class="grid" id="quality"></div>
+    </section>
+    <section id="rules">
+        <div class="title"><h2><i>04</i>提前合并，分开搭配</h2><small>数值与操作提案　 /　 待确认</small></div>
+        <p>模拟中，最早 9 级就能让四种自动技全部达到 2 级。建议每招只参与一组，同时最多两组合招。首次满足条件时自动配对，后续可在图鉴里换搭配。</p>
+        <div class="grid" id="pairing"></div>
+        <table>
+            <thead><tr><th>比较项</th><th>SK01 独立版</th><th>本轮提案</th></tr></thead>
+            <tbody>
+                <tr><th>两招最低等级</th><td>3 / 4 / 5 级</td><td>2 / 4 / 5 级</td></tr>
+                <tr><th>焚月剑轮</th><td>最早 12 级</td><td>最早 9 级</td></tr>
+                <tr><th>霜雷莲华</th><td>最早 10 级</td><td>最早 8 级</td></tr>
+                <tr><th>双 2 级附加威力</th><td>均为 0</td><td>火月 +6，冰雷 +10</td></tr>
+                <tr><th>两招均达 3 级后</th><td>按原档计算</td><td>增伤恢复原值</td></tr>
+            </tbody>
+        </table>
+        <p>按现有选卡顺序专选对应两招测算，实际出现时间取决于选择。本轮建议先试两组现有配方，再分批验证四组新配方。</p>
+    </section>
+</main>
+<footer>SK02 R1　·　手机比例概念稿与演出示意。未写入游戏或存档。<div class="links"><a href="sk02.md">规则与模拟记录</a><a href="sk01_play.html">SK01 运行版</a><a href="#top">回到顶部 ↑</a></div></footer>
+</body>
+</html>

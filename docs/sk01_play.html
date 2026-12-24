@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>合招试炼 · 无尽荒境</title>
+    <link rel="stylesheet" href="sk01.css">
+    <style>
+        main {max-width:1080px}
+        header {padding-top:30px}
+        header h1 {font-size:clamp(30px,4vw,44px)}
+        .launch {display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:20px 0 14px}
+        .launch a {display:flex;align-items:center;gap:15px;border-radius:20px;padding:16px;color:#ffedbf;background:linear-gradient(120deg,#143a3f,#08675f);text-decoration:none;box-shadow:0 4px 0 #0c4943}
+        .launch a:last-child {background:linear-gradient(120deg,#1a354f,#4b548d);box-shadow:0 4px 0 #233955}
+        .launch a:hover {filter:brightness(1.1)}
+        .launch img {width:62px;height:62px;border-radius:16px}
+        .launch b {display:block;font-size:20px}
+        .launch span {display:block;font-size:14px;color:#fff}
+        .cards img {width:100%;height:auto;display:block;border-radius:17px}
+        .cards figure {margin:0}
+        .cards {grid-template-columns:repeat(3,minmax(0,1fr))}
+        .title a {font-size:14px;font-weight:700}
+        summary {cursor:pointer;color:#12675f;font-weight:bold;margin-top:16px}
+        details img {width:100%;margin-top:12px;border-radius:14px}
+        .tip {font-size:14px}
+        @media(max-width:730px){
+            .launch,.cards {grid-template-columns:1fr}
+            .cards {gap:22px}
+            .launch a {padding:12px}
+            .cards figure {max-width:390px;margin:auto}
+            .launch b {font-size:18px}
+        }
+    </style>
+</head>
+<body>
+<main>
+    <header id="top">
+        <div class="eyebrow">无尽荒境　 /　 SK01 R1　 ·　 独立试玩</div>
+        <h1>两招合并，三阶成长</h1>
+        <p>打开试玩，点「继续冒险」，选底部金卡。收起后可点右侧「升级 ×1」再次展开。刷新即可重来，不读写原存档。</p>
+        <div class="launch">
+            <a href="../build/dev16/SK01/current/build/sk01/sword.html">
+                <img src="../build/dev16/SK01/current/client/assets/icons/ember.webp" alt="">
+                <div><b>剑士　焚月剑轮 ↗</b><span>12 级　选左侧「飞剑轮 3」</span></div>
+            </a>
+            <a href="../build/dev16/SK01/current/build/sk01/mage.html">
+                <img src="../build/dev16/SK01/current/client/assets/icons/lotus.webp" alt="">
+                <div><b>法师　霜雷莲华 ↗</b><span>10 级　选中间「霜锁阵 3」</span></div>
+            </a>
+        </div>
+        <p class="tip">下面是候选版在 Edge 中的运行截图，含预设站位与高生命值练习怪。点击图片查看大图，每组下方可展开对应设计稿。</p>
+        <nav aria-label="运行截图目录"><a href="#s01">焚月剑轮</a><a href="#s02">霜雷莲华</a><a href="#s03">普攻与预警</a><a href="#s04">从选卡到合并</a><a href="#s05">升阶与联机重选</a><a href="#s06">试招与重选结果</a></nav>
+    </header>
+    <section id="s01">
+        <div class="title"><h2>01　焚月剑轮</h2><a href="#top">回到试玩 ↑</a></div>
+        <p>火环命中后，下一次月轮带火。月轮没有目标时保留蓄火，四向交叉只给同一只怪追加一次伤害。</p>
+        <div class="cards">
+            <figure>
+                <a href="art/sk01/run/wx_field_first.png"><img src="art/sk01/run/wx_field_first.png" width="585" height="1040" alt="焰刃环运行截图"></a>
+                <figcaption><b><i></i>焰刃环</b>旋转的火舌之间留出间隙。</figcaption>
+            </figure>
+            <figure>
+                <a href="art/sk01/run/wx_jade_cast.png"><img src="art/sk01/run/wx_jade_cast.png" width="585" height="1040" alt="飞剑轮运行截图"></a>
+                <figcaption><b><i></i>飞剑轮</b>玉色刃身和金色镶石标出前缘。</figcaption>
+            </figure>
+            <figure>
+                <a href="art/sk01/run/wx_field_fusion.png"><img src="art/sk01/run/wx_field_fusion.png" width="585" height="1040" alt="焚月剑轮运行截图"></a>
+                <figcaption><b><i></i>焚月剑轮</b>主刃带金色火尾，火弧没有额外伤害判定。</figcaption>
+            </figure>
+        </div>
+        <details><summary>展开对照　·　SK01-01 R1 设计稿</summary>
+            <a href="art/sk01/fire_review_r1.png"><img src="art/sk01/fire_review_r1.png" alt="焚月剑轮获批设计稿"></a>
+        </details>
+    </section>
+    <section id="s02">
+        <div class="title"><h2>02　霜雷莲华</h2><a href="#top">回到试玩 ↑</a></div>
+        <p>冰阵按原节奏结算三段。最后一段先打出冰伤，再向阵内最近的至多三个存活目标导雷。</p>
+        <div class="cards">
+            <figure>
+                <a href="art/sk01/run/tt_field_first.png"><img src="art/sk01/run/tt_field_first.png" width="585" height="1040" alt="霜锁阵运行截图"></a>
+                <figcaption><b><i></i>霜锁阵</b>第一段结霜，沿判定边界长出冰晶。</figcaption>
+            </figure>
+            <figure>
+                <a href="art/sk01/run/tt_field_second.png"><img src="art/sk01/run/tt_field_second.png" width="585" height="1040" alt="缚雷链运行截图"></a>
+                <figcaption><b><i></i>缚雷链</b>雷光连到本次实际命中的目标。</figcaption>
+            </figure>
+            <figure>
+                <a href="art/sk01/run/tt_field_fusion.png"><img src="art/sk01/run/tt_field_fusion.png" width="585" height="1040" alt="霜雷莲华运行截图"></a>
+                <figcaption><b><i></i>霜雷莲华</b>晶瓣张开，紫白雷光落入阵心。</figcaption>
+            </figure>
+        </div>
+        <details><summary>展开对照　·　SK01-02 R1 设计稿</summary>
+            <a href="art/sk01/frost_review_r1.png"><img src="art/sk01/frost_review_r1.png" alt="霜雷莲华获批设计稿"></a>
+        </details>
+    </section>
+    <section id="s03">
+        <div class="title"><h2>03　普攻与预警</h2><a href="#top">回到试玩 ↑</a></div>
+        <p>保留走攻朝向、后射和职业动作。近处出现冲锋等危险时，收掉主刃外圈火弧、碎光和多余拖尾。</p>
+        <div class="cards">
+            <figure>
+                <a href="art/sk01/run/wx_basic_cast.png"><img src="art/sk01/run/wx_basic_cast.png" width="585" height="1040" alt="流风斩运行截图"></a>
+                <figcaption><b><i></i>流风斩</b>青白弧光从剑尖向前扫。</figcaption>
+            </figure>
+            <figure>
+                <a href="art/sk01/run/tt_basic_cast.png"><img src="art/sk01/run/tt_basic_cast.png" width="585" height="1040" alt="星弹运行截图"></a>
+                <figcaption><b><i></i>星弹</b>星弹从杖端射出，尾迹指向落点。</figcaption>
+            </figure>
+            <figure>
+                <a href="art/sk01/run/wx_danger_cast.png"><img src="art/sk01/run/wx_danger_cast.png" width="585" height="1040" alt="混战避让运行截图"></a>
+                <figcaption><b><i></i>混战避让</b>保留冲锋虚线、落点红圈和怪物动作。</figcaption>
+            </figure>
+        </div>
+        <details><summary>展开对照　·　SK01-03 R1 设计稿</summary>
+            <a href="art/sk01/combat_review_r1.png"><img src="art/sk01/combat_review_r1.png" alt="普攻与预警获批设计稿"></a>
+        </details>
+    </section>
+    <section id="s04">
+        <div class="title"><h2>04　从选卡到合并</h2><a href="#top">回到试玩 ↑</a></div>
+        <p>两招都达到 3 级自动合并。选卡只花原来的一点，原有两招照常释放，已有被动进化保留。</p>
+        <div class="cards">
+            <figure>
+                <a href="art/sk01/run/wx_play_book.png"><img src="art/sk01/run/wx_play_book.png" width="585" height="1040" alt="查看门槛运行截图"></a>
+                <figcaption><b><i></i>查看门槛</b>飞剑轮还差 1 级，图鉴标出要求。</figcaption>
+            </figure>
+            <figure>
+                <a href="art/sk01/run/wx_play_choose.png"><img src="art/sk01/run/wx_play_choose.png" width="585" height="1040" alt="选中金卡运行截图"></a>
+                <figcaption><b><i></i>选中金卡</b>左侧金卡标明这次可合成焚月剑轮。</figcaption>
+            </figure>
+            <figure>
+                <a href="art/sk01/run/wx_play_notice.png"><img src="art/sk01/run/wx_play_notice.png" width="585" height="1040" alt="达成一阶运行截图"></a>
+                <figcaption><b><i></i>达成一阶</b>合并提示说明下一次怎样触发。</figcaption>
+            </figure>
+        </div>
+        <details><summary>展开对照　·　SK01-04 R1 设计稿</summary>
+            <a href="art/sk01/flow_review_r1.png"><img src="art/sk01/flow_review_r1.png" alt="从选卡到合并获批设计稿"></a>
+        </details>
+    </section>
+    <section id="s05">
+        <div class="title"><h2>05　升阶与联机重选</h2><a href="#top">回到试玩 ↑</a></div>
+        <p>两招都达到 4 级、5 级时升至二阶、三阶。阶数由原技能等级计算。两组合招可以共存。</p>
+        <div class="cards">
+            <figure>
+                <a href="art/sk01/run/wx_level_choose.png"><img src="art/sk01/run/wx_level_choose.png" width="585" height="1040" alt="升至二阶运行截图"></a>
+                <figcaption><b><i></i>升至二阶</b>焰刃环点到 4 级，焚月剑轮升阶。</figcaption>
+            </figure>
+            <figure>
+                <a href="art/sk01/run/wx_max_book.png"><img src="art/sk01/run/wx_max_book.png" width="585" height="1040" alt="满阶与共存运行截图"></a>
+                <figcaption><b><i></i>满阶与共存</b>焚月剑轮三阶，霜雷莲华一阶。</figcaption>
+            </figure>
+            <figure>
+                <a href="art/sk01/run/wx_stale.png"><img src="art/sk01/run/wx_stale.png" width="585" height="1040" alt="选项已更新运行截图"></a>
+                <figcaption><b><i></i>选项已更新</b>本机房间模拟旧选项，拒绝后保留技能点。</figcaption>
+            </figure>
+        </div>
+        <details><summary>展开对照　·　SK01-05 R1 设计稿</summary>
+            <a href="art/sk01/upgrade_review_r1.png"><img src="art/sk01/upgrade_review_r1.png" alt="升阶与联机重选获批设计稿"></a>
+        </details>
+    </section>
+    <section id="s06">
+        <div class="title"><h2>06　试招与重选结果</h2><a href="#top">回到试玩 ↑</a></div>
+        <p>点暂停菜单里的「技能图鉴」，进入「合并升级」，选配方再点「演示」。可以切换两招、各自三档和半速重播。</p>
+        <div class="cards">
+            <figure>
+                <a href="art/sk01/run/wx_play_third.png"><img src="art/sk01/run/wx_play_third.png" width="585" height="1040" alt="焚月剑轮 · 三阶运行截图"></a>
+                <figcaption><b><i></i>焚月剑轮 · 三阶</b>固定靶上看主刃和双向贯穿。</figcaption>
+            </figure>
+            <figure>
+                <a href="art/sk01/run/tt_play_third.png"><img src="art/sk01/run/tt_play_third.png" width="585" height="1040" alt="霜雷莲华 · 三阶运行截图"></a>
+                <figcaption><b><i></i>霜雷莲华 · 三阶</b>同一组固定靶上观察末段落雷。</figcaption>
+            </figure>
+            <figure>
+                <a href="art/sk01/run/wx_retry.png"><img src="art/sk01/run/wx_retry.png" width="585" height="1040" alt="联机重选成功运行截图"></a>
+                <figcaption><b><i></i>联机重选成功</b>仍有技能点时，点「升级」重新选择。服务器确认后提示合并。</figcaption>
+            </figure>
+        </div>
+    </section>
+    <footer>基于 dev.16.0 的独立候选。尚未切换公共包。<br>
+        <a href="#top">回到试玩</a><a href="sk01.html">原设计</a><a href="sk01_acceptance.md">验收记录</a>
+    </footer>
+</main>
+</body>
+</html>

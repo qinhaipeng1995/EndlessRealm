@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>战斗倍速试玩 · 无尽荒境</title>
+    <style>
+        *{box-sizing:border-box}
+        body{margin:0;font-family:"Microsoft YaHei",sans-serif;background:#edf5ef;color:#15424a}
+        main{max-width:1080px;margin:auto;padding:28px 16px 54px}
+        article{background:#fcfffc;border-radius:24px;padding:clamp(16px,3vw,32px);box-shadow:0 8px 40px #153c3811}
+        header,footer,nav{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+        header,footer{justify-content:space-between;font-size:14px}
+        header{color:#27756d;font-weight:700}
+        h1{font-size:clamp(25px,4vw,36px);margin:20px 0 6px}
+        h2{font-size:20px;margin:0 0 10px}
+        p,footer{color:#4b6d70;line-height:1.7}
+        p{margin:5px 0 16px;font-size:15px}
+        a{font-weight:700;color:#106b60;text-underline-offset:4px}
+        nav a,button{padding:12px 17px;min-height:44px;border-radius:13px;text-align:center;text-decoration:none;background:#dff3eb;color:#10564d;border:0;font:inherit;font-weight:700;cursor:pointer}
+        nav a:first-child,button[aria-pressed=true]{background:#11675e;color:white}
+        .run{display:grid;grid-template-columns:1fr 1fr;gap:22px;padding:24px 0;border-block:1px solid #e3ede7;margin-bottom:24px}
+        .run section:nth-child(2) a{background:#fff0cc;color:#68450a}
+        .run section:nth-child(2) a:first-child{background:#f8c861}
+        #modes{font-size:14px}
+        figure{margin:0}
+        figcaption{font-size:15px;text-align:center;font-weight:700;margin:12px 0}
+        #shots{display:grid;gap:22px;grid-template-columns:repeat(3,1fr);margin-top:14px}
+        img{display:block;width:100%;border-radius:20px;border:3px solid #234b49}
+        footer{margin-top:24px}
+        @media(max-width:760px){.run,#shots{grid-template-columns:1fr}main{padding:0}article{border-radius:0}figure{width:min(100%,390px);margin:auto}nav{gap:6px}nav a,button{padding:10px 12px}}
+    </style>
+</head>
+<body>
+<main><article>
+    <header><span>无尽荒境　/　战斗体验</span><span>SP01 R1　独立试玩</span></header>
+    <h1>战斗倍速</h1>
+    <p>点波次旁的 1× 选择 2× 或 3×。选档时战斗暂停，加速中再点倍率即可回到常速。试玩只使用临时进度，刷新重开。</p>
+    <div class="run">
+        <section><h2>从第一波开始</h2><p>选择角色后拖动摇杆，试试走位和清怪。</p><nav id="start"></nav></section>
+        <section><h2>试试首领回速</h2><p>点「继续冒险」后马上开 3×，从第 4 波末段打到第 5 波。</p><nav id="boss"></nav></section>
+    </div>
+    <h2>运行画面对照</h2>
+    <p>下图来自独立构建的浏览器模拟。不同场景分别验证选档、清怪、首领和低帧率下的操作。</p>
+    <nav id="modes" aria-label="对照场景"></nav>
+    <div id="shots"></div>
+    <footer><a href="sp01.html">查看批准的交互稿</a><a href="sp01_acceptance.md">查看验收记录</a></footer>
+</article></main>
+<script>
+    const root='../build/dev16/SP01/candidate/';
+    const platforms=[['微信模拟','wx','build/sp01/wx.html'],['抖音模拟','tt','build/sp01/tt.html'],['网页版','web','sp01-web.html']];
+    for(const key of ['start','boss'])for(const [label,,path] of platforms){
+        const anchor=document.createElement('a');
+        anchor.href=root+path+(key==='boss'?'#boss':'');
+        anchor.textContent=label;
+        document.getElementById(key).append(anchor);
+    }
+    const modes=document.getElementById('modes'), shots=document.getElementById('shots');
+    for(const [key,name] of Object.entries({picker:'选档',hero:'2× 觉醒',speed3:'3× 清怪',boss:'首领回速',warning:'震地预警',override:'手动覆盖',slow:'帧率偏低'})){
+        const b=document.createElement('button');
+        b.textContent=name;
+        b.onclick=()=>{
+            for(const button of modes.children)button.setAttribute('aria-pressed',String(button===b));
+            shots.replaceChildren();
+            for (const [label,target] of platforms) {
+                const f=document.createElement('figure'), img=document.createElement('img'), cap=document.createElement('figcaption');
+                cap.textContent=label+' · '+name;
+                img.alt=cap.textContent;
+                img.src='art/sp01/checked/'+target+'_'+key+'.png';
+                f.append(cap,img);
+                shots.append(f);
+            }
+        };
+        modes.append(b);
+    }
+    modes.firstChild.click();
+</script>
+</body>
+</html>

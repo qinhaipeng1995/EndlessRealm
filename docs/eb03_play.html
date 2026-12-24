@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>毒菇投手与桥头追击 · 无尽荒境</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f4e9;color:#163b35;font:16px/1.65 "Microsoft YaHei",sans-serif}header{background:#173e37;color:#fffdeb;padding:36px max(5vw,calc((100vw - 1080px)/2)) 42px}header p{margin:.4em 0 1.4em;max-width:38em;color:#e1edce}h1{font-size:clamp(26px,4vw,42px);line-height:1.3;margin:.25em 0}small{color:#d7fb76;letter-spacing:.09em}main{max-width:1080px;width:90%;margin:32px auto}a{color:inherit;text-underline-offset:.24em}nav{display:flex;flex-wrap:wrap;gap:10px}nav a{display:inline-block;color:#163b35;background:#d7fb76;border-radius:24px;padding:.58em 1.16em;text-decoration:none;font-weight:700}nav a+a{background:#fff7df}h2{font-size:22px;margin:1.4em 0 .2em}section{display:grid;gap:20px;grid-template-columns:repeat(3,1fr)}figure{margin:0;min-width:0}figure img{display:block;width:100%;border-radius:17px;border:1px solid #163b3533}figcaption{padding:.6em 4px;line-height:1.55}strong{display:block;font-size:18px}details{margin:20px 0;padding:15px 0;border-block:1px solid #234d4029}summary{font-weight:bold;cursor:pointer}details section{margin-top:18px}footer{margin:24px 0 52px;color:#466256}a:focus-visible,summary:focus-visible{outline:3px solid #bd7726;outline-offset:4px}@media(max-width:650px){section{grid-template-columns:1fr;gap:14px}figure{max-width:390px;margin:auto}nav a{font-size:15px}header{padding-top:24px}h2{font-size:20px}}
+</style>
+<header><small>无尽荒境　/　DEV.16.0.8</small>
+<h1>毒菇投手与桥头追击</h1>
+<p>打开试玩，点「继续冒险」。第一次原地等候，观察五层中毒。再刷新页面，红圈一亮就向右走。两个场景都使用临时内存档，关闭后不保留进度。</p>
+<nav><a href="../build/eb03/battle-wx.html">试玩投毒与躲避</a><a href="../build/integration_16_0_8/build/eb03/bridge-wx.html">试玩桥头追击</a></nav></header>
+<main>
+<h2>第 21 波　看见红圈就可以走</h2>
+<p>投手会记住起手时的脚底位置。抬瓶时打断它可以取消投掷，瓶子出手后就要靠走位了。</p>
+<section>
+<figure><img src="art/eb03/run/wx_aim.png" alt="紫帽投手举瓶，脚下出现红圈和金弧"><figcaption><strong>抬瓶 0.8 秒</strong>金弧和秒数提示剩余时间。</figcaption></figure>
+<figure><img src="art/eb03/run/wx_throw.png" alt="毒瓶沿虚线落向原地"><figcaption><strong>飞行 0.55 秒</strong>落点锁定，走出红圈就能躲开。</figcaption></figure>
+<figure><img src="art/eb03/run/wx_five.png" alt="毒池紫底绿边，五格提示回复减少一半"><figcaption><strong>留在圈内 5 秒</strong>每秒加一层。五层时战斗回复减半，继续站到第六秒还会结算一次。</figcaption></figure>
+</section>
+<h2>离开毒池，血量立即停止因它下降</h2>
+<p>脚底离开后每秒消退一层。不到一秒就回去，之前没满一秒的时间也会算进去。</p>
+<section>
+<figure><img loading="lazy" src="art/eb03/run/tt_exit.png" alt="向右移动，原毒池还有零点二秒"><figcaption><strong>主动移出</strong>左侧毒池仍在，角色已经走到圈外。</figcaption></figure>
+<figure><img loading="lazy" src="art/eb03/run/tt_leave.png" alt="中毒层数下降"><figcaption><strong>逐层恢复</strong>层数和回复惩罚一起下降，不额外降低移速。</figcaption></figure>
+<figure><img loading="lazy" src="art/eb03/run/bridge_queue.png" alt="第十一波木桥混编追击"><figcaption><strong>桥上留出通路</strong>24 只混编怪从本岸接近桥面，近战补位，普通远程可在岸侧起手。毒池避开桥口。</figcaption></figure>
+</section>
+<details><summary>查看网页、立体模式和毒池自然消退</summary><section>
+<figure><img loading="lazy" src="art/eb03/run/web_five.png" alt="网页满层"><figcaption>网页 · 满层</figcaption></figure>
+<figure><img loading="lazy" src="art/eb03/run/art3d_throw.png" alt="立体模式抛瓶"><figcaption>立体模式 · 飞行</figcaption></figure>
+<figure><img loading="lazy" src="art/eb03/run/wx_leave.png" alt="毒池结束后逐层恢复"><figcaption>微信预览 · 自然退层</figcaption></figure>
+</section></details>
+<footer>截图来自 390 × 693 的本地预览。为了看清出招，两个演示都延后了角色自动攻击。公共对局保留正常出招、成长和存档。<br><a href="eb03.html">对照 R1 设计稿</a>　<a href="eb03_acceptance.md">查看验收记录</a></footer>
+</main></html>

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>晨曦谷石桥 · 同机位对照</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f7f6ee;color:#163b34;font:16px/1.65 "Microsoft YaHei",sans-serif}
+main{width:min(1080px,92%);margin:auto;padding:clamp(18px,4vw,48px) 0}
+header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #c8d8ca;padding-bottom:14px;color:#426b61;font-size:.87rem}
+b{color:#00755f}article{display:grid;grid-template-columns:minmax(245px,1fr) 2.3fr;gap:4%;align-items:center;padding-top:25px}
+h1{font-size:clamp(28px,3vw,42px);letter-spacing:-.04em;line-height:1.25;margin:10px 0 18px}
+p{color:#466157;margin:12px 0 20px}nav,footer{display:flex;gap:8px;flex-wrap:wrap}
+button,a{font:inherit;font-weight:600;text-decoration:none;display:inline-block;cursor:pointer;color:#006d5c;background:#fffef9;border:1px solid #bdd3c7;border-radius:10px;padding:8px 13px}
+button[aria-pressed=true],footer a:first-child{color:white;background:#006f5c;border-color:#006f5c}
+footer{margin:25px 0 12px;border-top:1px solid #c8d8ca;padding-top:20px}
+small{display:block;font-size:13px;color:#4e6d64}
+section{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+figure{margin:0}figcaption{font-size:14px;text-align:center;padding-bottom:10px}
+img{display:block;width:100%;height:auto;border-radius:20px;box-shadow:0 12px 24px rgba(13,66,39,.12)}
+@media(max-width:780px){article{display:flex;flex-direction:column;gap:18px;align-items:stretch;padding-top:12px}section{gap:8px}footer{margin:12px 0 6px;padding-top:12px}button,a{font-size:14px;padding:7px 10px}img{border-radius:12px}p{margin:8px 0 12px}h1{margin:6px 0}nav{gap:5px}figcaption{font-size:12px}}
+</style>
+<main>
+<header><b>无尽荒境　·　晨曦谷</b><span>dev.16.0.16　公共测试</span></header>
+<article>
+<div>
+<h1>石桥与两岸接平</h1>
+<p>石板顺着小路铺到对岸，矮栏沿着水面两侧展开。桥心通行宽度仍为 132，角色脚底和怪物路线保持原样。</p>
+<nav aria-label="对照场景">
+<button data-scene="stone_cross" aria-pressed="true">怪群过桥</button>
+<button data-scene="stone" aria-pressed="false">上桥</button>
+<button data-scene="hold" aria-pressed="false">桥头近战</button>
+</nav>
+<footer>
+<a id="wx" href="../build/integration_16_0_16_eb04/build/eb01/mini-wx.html?scene=stone">微信模拟试玩</a>
+<a id="tt" href="../build/integration_16_0_16_eb04/build/eb01/mini-tt.html?scene=stone">抖音模拟试玩</a>
+</footer>
+<small>点「继续冒险」进入场景。试玩只用内存档，刷新即可重来。对照图来自本机 Edge 模拟微信宿主。新版保留小地图和背包入口。</small>
+</div>
+<section aria-live="polite">
+<figure><figcaption>原版 · dev.16.0.10</figcaption><a style="display:contents" href="art/eb01/pub_16_0_10/wx_stone_cross.png"><img alt="修复前" width="390" height="693" src="art/eb01/pub_16_0_10/wx_stone_cross.png"></a></figure>
+<figure><figcaption><b>修复后 · dev.16.0.16</b></figcaption><a style="display:contents" href="art/eb04/pub_16_0_16/wx_stone_cross.png"><img alt="修复后" width="390" height="693" src="art/eb04/pub_16_0_16/wx_stone_cross.png"></a></figure>
+</section>
+</article>
+</main>
+<script>
+const buttons = document.querySelectorAll('button');
+for (const button of buttons) button.onclick = () => {
+    const scene = button.dataset.scene;
+    for (const item of buttons) item.setAttribute('aria-pressed', item === button);
+    for (const img of document.images) {
+        img.src = img.src.replace(/wx_\w+\.png$/, 'wx_'+scene+'.png');
+        img.parentNode.href = img.src;
+    }
+    for (const link of document.querySelectorAll('footer a'))
+        link.search = '?scene='+(scene === 'hold' ? 'hold' : 'stone');
+};
+</script>
+</html>

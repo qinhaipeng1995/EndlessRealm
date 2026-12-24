@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>无尽荒境 · 强化试算</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#193e36;background:#f6f3e8;font:15px/1.6 system-ui,"Microsoft YaHei",sans-serif}main{max-width:1010px;margin:auto;padding:28px 18px 48px}header,nav,.stats,.controls,.grid,.row{display:flex;align-items:center;gap:12px}header,.row{justify-content:space-between}nav,header{flex-wrap:wrap}h1{font-size:clamp(25px,5vw,38px);line-height:1.28;letter-spacing:.03em;margin:12px 0}h2{font-size:19px;margin:0 0 14px}p,figure{margin:0}a{color:#00695d;font-weight:600;text-underline-offset:4px}small,figcaption,.note{font-size:13px;color:#526960}section{padding:22px;border-radius:21px;background:#fffefa;box-shadow:0 3px 15px #4c593509;margin-top:18px}label{flex:1;display:grid;gap:5px;font-size:14px;font-weight:650}select,input{font:inherit;width:100%;min-width:0;background:#f6f5ef;border:1px solid #d6e0d8;border-radius:10px;padding:10px;color:#143d33}.lead{background:#104b41;color:#fff9e6}.lead small{color:#bee2d3}.stats{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;margin:20px 0 6px}.stats div{display:grid;gap:4px}.stats strong{font-size:clamp(21px,3vw,28px);letter-spacing:-.02em}#chance{color:#ffd779}.track{height:9px;background:#34695d;border-radius:12px;overflow:hidden;margin:10px 0 13px}#fill{height:100%;background:#ffca60}.grid{align-items:start;gap:20px}.grid>*{min-width:0;flex:1}.legend{display:flex;gap:20px;align-items:center;font-size:13px;margin-bottom:10px}.legend span:before{content:"";display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;background:#aab9b3}.legend span+span:before{background:#009580}.row{font-variant-numeric:tabular-nums;font-size:14px;margin:6px 0;gap:9px}.row b{width:33px}.row i{flex:1;display:grid;gap:3px}.row em{border-radius:2px;height:7px;background:#aab9b3}.row em+em{background:#009580}.row span{min-width:83px;text-align:right}.row.active{color:#a6530b;font-weight:800}#screen{display:block;width:100%;max-width:300px;aspect-ratio:390/693;margin:10px auto;border-radius:18px}button{min-height:40px;border:0;border-radius:30px;background:#e7f2ea;color:#125649;font:inherit;flex:1;cursor:pointer}button[aria-pressed=true]{background:#116658;color:white}figcaption{text-align:center}.bottom{margin-top:14px;border-top:1px solid #dde2d5;padding-top:14px}.risk{padding:12px 14px;background:#fdf1d7;border-radius:12px;margin-top:14px}.tip{color:#abe4d0}footer{margin-top:18px}
+@media(max-width:670px){section{padding:16px}.grid{display:block}.stats{grid-template-columns:1fr 1fr;row-gap:14px}.controls{gap:8px}.controls label{min-width:0}input,select{padding:9px 4px}main{padding:16px 12px 30px}nav{font-size:14px}header{gap:4px}}
+</style></head>
+<body><main>
+<header><div><small>无尽荒境　/　dev.16.0.11</small><h1>冲到下一档，要试多少次？</h1></div>
+<nav><a href="../build/integration_16_0_11/build/fb01/index.html">营地试玩</a><a href="fb01_ab_balance.md">数值对照表</a></nav></header>
+<p>+1 至 +5 必成。此后每次独立判定，失败不累积，不提高下次概率。</p>
+<section class="lead">
+<div class="controls"><label>当前等级<select id="start"></select></label><label>目标等级<select id="target"></select></label><label>尝试次数<input id="attempts" type="number" min="1" max="999" value="30"></label></div>
+<div class="stats" aria-live="polite"><div><small id="budget">稳妥达成概率</small><strong id="chance"></strong></div><div><small>平均强化次数</small><strong id="mean"></strong></div><div><small>平均金币</small><strong id="gold"></strong></div><div><small>平均精粹</small><strong id="essence"></strong></div></div>
+<div class="track"><div id="fill"></div></div><p id="detail"></p>
+<small>概率按所填次数计算，平均消耗按一直强化到目标计算。已备足材料，始终用稳妥方式，无次数上限。</small>
+</section>
+<div class="grid">
+<section><h2>每次强化的基础成功率</h2><div class="legend"><span>原独立版</span><span>本次调整</span></div>
+<div id="chart"></div><p class="note">两条路线的升级概率相同。橙色标出所选目标。原独立版另有四次失败后必成的规则，本次已取消。</p>
+<div class="bottom"><h2>稳妥与冒险</h2><p>冲 +12 起，稳妥每次用 6 精粹，失败保留当前等级。冒险每次用 3 精粹，失败降 1 级，装备保留。</p><p id="risk" class="risk"></p></div>
+</section>
+<section><h2>强化师 · 游戏运行截图</h2><nav id="switch"><button>稳妥</button><button>冒险</button><button>恢复</button></nav>
+<figure><img id="screen" alt=""><figcaption id="caption"></figcaption></figure></section>
+</div>
+<footer class="note">上方仅供试算，不读写游戏存档。设计参考 <a href="https://www.dfoneople.com/gameinfo/guide/Advanced-Game-Information/Equipment-System">DNF 国际服强化指南</a>的分档风险，概率和费用按无尽荒境本版计算。</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const base=[100,100,100,100,100,80,75,70,60,50,40,35,30,25,20],rates=[100,100,100,100,100,70,60,50,40,30,22,15,10,7,5];
+for(let i=0;i<15;i++){
+    $('start').add(new Option('+'+i,i));
+    $('target').add(new Option('+'+(i+1),i+1));
+}
+$('target').value='15';
+function refresh(){
+    const s=+$('start').value;
+    [...$('target').options].forEach(o=>o.disabled=+o.value<=s);
+    if(+$('target').value<=s)$('target').value=String(s+1);
+    const n=+$('target').value,count=Math.max(1,Math.min(999,Math.floor(+$('attempts').value||1)));
+    let cost=0,gold=0,mats=0,returns=0,extra=0,saved=0;
+    for(let i=s;i<n;i++){
+        const times=100/rates[i];cost+=times;gold+=(i+1)*50*times;
+        mats+=times*(i>=11?6:Math.ceil((i+1)/5));
+        if(i>=11){returns+=times-1;extra+=(times-1)*50*i;saved+=3*times;}
+    }
+    let p=Array(n+1).fill(0);p[s]=1;
+    for(let t=0;t<count;t++)for(let j=n-1;j>=s;j--){
+        const step=p[j]*rates[j]/100;p[j]-=step;p[j+1]+=step;
+    }
+    const chance=Math.min(100,p[n]*100),f=x=>x.toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2});
+    $('budget').textContent=count+' 次内稳妥达成';
+    $('chance').textContent=(!chance?'0':chance<.005?'<0.01':chance>99.995&&n>5?'>99.99':f(chance))+'%';
+    $('fill').style.width=chance+'%';
+    $('mean').textContent=f(cost);$('gold').textContent=f(gold);$('essence').textContent=f(mats);
+    $('detail').textContent='从 +'+s+' 到 +'+n+'，最后一档每次成功率 '+rates[n-1]+'%，平均要试 '+f(100/rates[n-1])+' 次。';
+    $('risk').textContent=n<12?'所选目标还未开放冒险强化。':'冲 +12 起改选冒险，每次掉级后立即恢复，平均用 '+f(mats-saved)+' 精粹、'+f(gold+extra)+' 金币，另含 '+f(returns)+' 次恢复操作。';
+    $('chart').innerHTML=[4,5,6,7,8,9,10,11,12,13,14].map(i=>'<div class="row '+(i+1===n?'active':'')+'"><b>+'+(i+1)+'</b><i><em style="width:'+base[i]+'%"></em><em style="width:'+rates[i]+'%"></em></i><span>'+base[i]+'% → '+rates[i]+'%</span></div>').join('');
+}
+for(const id of ['start','target','attempts'])$(id).addEventListener('input',refresh);
+$('attempts').onchange=()=>{$('attempts').value=Math.min(999,Math.max(1,Math.floor(+$('attempts').value||1)));refresh()};
+const images=['wx-b06','tt-risk','wx-recover'],captions=['微信 · 冲 +12 失败保留 +11','抖音 · 冲 +12 失败降至 +10','微信 · 只恢复至 +11，再冲 +12 仍是 15%'];
+const buttons=[...document.querySelectorAll('button')];
+buttons.forEach((b,i)=>b.onclick=()=>{
+    buttons.forEach(t=>t.setAttribute('aria-pressed',String(t===b)));
+    $('screen').src='art/fb01_ab/pub_16_0_11/'+images[i]+'.png';
+    $('screen').alt=$('caption').textContent=captions[i];
+});
+buttons[0].click();refresh();
+</script></body></html>

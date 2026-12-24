@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>穿戴负重与移速 · 无尽荒境 dev.16.0.7</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0d302c;color:#f7f5da;font:16px/1.65 system-ui,"Microsoft YaHei",sans-serif}
+main{margin:0 auto;width:min(1150px,92vw);padding:42px 0 60px}
+header{border-bottom:1px solid #396056;padding-bottom:2em}
+h1,h2,p,figure{margin:0}
+h1{font-size:clamp(26px,4vw,46px);line-height:1.25;margin:12px 0}
+h2{font-size:clamp(20px,2.5vw,28px);margin:1.4em 0 .35em}
+small{color:#91e2b8;letter-spacing:.15em;font-weight:700}
+p{max-width:56em;color:#cee2d6}
+nav{display:flex;flex-wrap:wrap;gap:.7em;margin-top:1.4em}
+a{color:#ffe2a2;text-underline-offset:4px}
+nav a{border:1px solid #80bb9e77;font-weight:bold;padding:8px 16px;text-decoration:none;border-radius:22px}
+nav a:first-child{color:#573916;background:#ffdc8d}
+nav a:hover{border-color:#ffe69d}
+div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2vw;margin:18px 0 32px}
+img{display:block;width:100%;border-radius:16px;background:#103932;box-shadow:0px 10px 22px #0219114f}
+figcaption{margin-top:14px;color:#c2decd;font-size:15px}
+b{display:block;color:#ffe2a2;font-size:17px}
+details{border-top:1px solid #396056;padding-top:1.5em}
+summary{cursor:pointer;color:#ffd788;font-weight:700;margin-bottom:1em}
+@media(max-width:690px){div{grid-template-columns:1fr;gap:26px}figure{max-width:390px;margin:auto}main{padding-top:24px}}
+</style>
+<main>
+<header>
+<small>无尽荒境　·　DEV.16.0.7　/　EQ03 R1</small>
+<h1>多 6 点防御，少 2% 基础移速</h1>
+<p>同一位 23 级御剑使，先穿星砂轻甲袍，再换青岚重甲袍。以下画面来自 Edge 运行公共脚本的截图。点图片可看原尺寸，微信和抖音采用模拟环境。</p>
+<nav><a href="../build/eq03/穿戴负重与移速试玩.html">试玩六个场景</a><a href="eq03.html">R1 交互稿</a><a href="eq03.html#lab">试算配装</a><a href="release_16_0_7.md">验收与下载</a></nav>
+</header>
+<h2>从捡到重甲到决定是否穿上</h2>
+<p>EQ03-01～03 对应总览、拾取和对比。观察防御、轻甲精通和速度，仍能保留当前装备。实装沿用游戏人物和现有对比卡，攻防生命并列，负重和移速合在同一行。</p>
+<div>
+<figure><a href="art/eq03/pub_16_0_7/wx_bag.png"><img alt="01　背包看负重" src="art/eq03/pub_16_0_7/wx_bag.png" loading="lazy"></a><figcaption><b>01　背包看负重</b>当前 30 / 32，移速 158。竖线标出开始减速前能承受的重量。</figcaption></figure>
+<figure><a href="art/eq03/pub_16_0_7/wx_field.png"><img alt="02　拾取先留包" src="art/eq03/pub_16_0_7/wx_field.png" loading="lazy"></a><figcaption><b>02　拾取先留包</b>青岚重甲袍会让角色慢 2%。点拾取卡直接比较，点右上背包看总览。</figcaption></figure>
+<figure><a href="art/eq03/pub_16_0_7/wx_compare.png"><img alt="03　手动选重甲" src="art/eq03/pub_16_0_7/wx_compare.png" loading="lazy"></a><figcaption><b>03　手动选重甲</b>上衣从 8 点变成 12 点，防御从 55 到 61。保持当前搭配无需确认。</figcaption></figure>
+</div>
+<h2>穿上后，怎么恢复满速</h2>
+<p>点负重条看八件装备。只需减掉 2 点就能回到原速。推荐按背包中可换的装备计算，实际换装仍要自己确认。</p>
+<div>
+<figure><a href="art/eq03/pub_16_0_7/wx_detail.png"><img alt="还可增加 2 点" src="art/eq03/pub_16_0_7/wx_detail.png" loading="lazy"></a><figcaption><b>还可增加 2 点</b>点开绿色负重条看明细。轻步加成和负重减速分开显示。</figcaption></figure>
+<figure><a href="art/eq03/pub_16_0_7/wx_done.png"><img alt="负重 34 / 32" src="art/eq03/pub_16_0_7/wx_done.png" loading="lazy"></a><figcaption><b>负重 34 / 32</b>原上衣放回背包。总重多出 2 点，移速 154.8，背包仍占 12 格。</figcaption></figure>
+<figure><a href="art/eq03/pub_16_0_7/wx_heavy.png"><img alt="背包中有更轻的上衣" src="art/eq03/pub_16_0_7/wx_heavy.png" loading="lazy"></a><figcaption><b>背包中有更轻的上衣</b>可换布甲减 8 点，也可以挑另一件装备，只减掉超出的部分。</figcaption></figure>
+</div>
+<h2>另外三种容易误操作的情况</h2>
+<div>
+<figure><a href="art/eq03/pub_16_0_7/tt_reserve.png"><img alt="预留空槽" src="art/eq03/pub_16_0_7/tt_reserve.png" loading="lazy"></a><figcaption><b>预留空槽</b>再穿重甲只余 1 点，三件首饰共需 3 点。留包提示不影响当前速度。</figcaption></figure>
+<figure><a href="art/eq03/pub_16_0_7/tt_quick.png"><img alt="一键穿戴" src="art/eq03/pub_16_0_7/tt_quick.png" loading="lazy"></a><figcaption><b>一键穿戴</b>按最终整套装备计算移速。切换方案时，先看清楚攻防取舍。</figcaption></figure>
+<figure><a href="art/eq03/pub_16_0_7/tt_protect.png"><img alt="分解时保留提速装备" src="art/eq03/pub_16_0_7/tt_protect.png" loading="lazy"></a><figcaption><b>分解时保留提速装备</b>当前穿重甲，换上这件低品质布甲也能跑快一点。默认保留，可单独选中再确认。</figcaption></figure>
+</div>
+<h2>小屏网页</h2>
+<p>320 × 568 视口，检查负重条、手动穿戴和提交后的超重状态。</p>
+<div>
+<figure><a href="art/eq03/pub_16_0_7/web_320_bag.png"><img alt="总览" src="art/eq03/pub_16_0_7/web_320_bag.png" loading="lazy"></a><figcaption><b>总览</b>顶部属性下方是负重条，背包底部可看到三个操作按钮。</figcaption></figure>
+<figure><a href="art/eq03/pub_16_0_7/web_320_compare.png"><img alt="对比" src="art/eq03/pub_16_0_7/web_320_compare.png" loading="lazy"></a><figcaption><b>对比</b>和小游戏使用同一组装备，穿戴前能看到防御和移速差值。</figcaption></figure>
+<figure><a href="art/eq03/pub_16_0_7/web_320_done.png"><img alt="提交" src="art/eq03/pub_16_0_7/web_320_done.png" loading="lazy"></a><figcaption><b>提交</b>确认穿戴后变为琥珀色，并显示当前减速幅度。</figcaption></figure>
+</div>
+<details><summary>展开 EQ03-01～03 设计原稿</summary><a href="art/eq03/eq03_r1.png"><img alt="手机比例设计三联图" src="art/eq03/eq03_r1.png" loading="lazy"></a></details>
+</main>
+</html>

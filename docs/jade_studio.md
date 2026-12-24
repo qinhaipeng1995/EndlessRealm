@@ -2,7 +2,163 @@
 
 2026-12-20　JV01 A 批由本会话负责。用户批准整体计划并要求执行。沿用 JV01 R1 原三视图优先，范围 tools/jade/study、build/dev16/JV01/a1 和独立审图记录。先做姿态、拆装与造型审样，未逐图批准前不接入运行代码，不改公共包。
 
-## JV01-C01～C03 R1 · 独立动态审稿，待确认
+## JV01-D01～D05 R5 · 待机眨眼与衣摆近景待审
+
+2026-12-23　[dev.16.0.3](release_16_0_3.md) 已按用户指示先接入 R4 战斗动作。[直接试御剑使](../build/integration_16_0_3/build/jade/御剑使试玩.html)使用独立角色，点「继续冒险」后可看持剑跑和走攻。实测飞剑环绕时偶尔经过脸侧，下一轮建议先调飞剑前后层次和投影，再核对战斗尺寸下的清晰度。
+
+[R5 实时近景](../build/dev16/JV01-D5/index.html)复用相邻 D4 目录的四套模型，单独打开需同时保留 D4。用「神态」查看[第 81 帧睁眼](../build/dev16/JV01-D5/portrait81.png)、[第 85 帧正面闭眼](../build/dev16/JV01-D5/portrait85.png)与[第 47 帧斜侧闭眼](../build/dev16/JV01-D5/portrait47.png)。[衣摆](../build/dev16/JV01-D5/fabric87.png)在原金边上方补细纹，分开发束明暗。[竖屏审稿](../build/dev16/JV01-D5/phone_85.png)和[走攻](../build/dev16/JV01-D5/phone_33.png)来自本地 WebGL 预览。
+
+这轮通过材质模拟眼睑与高光轻移，没有改眼球骨骼或绑定真实目标，未加入公共图集。用 node tools/jade/sword/detail-study.mjs 复现。已检查青玉原套正面和斜侧，其他套装及低精度极端转角仍待复核。未使用新增 Meshy 积分。
+
+## JV01-D01～D05 R4 · 战斗动作已接入，以下为原审稿记录
+
+2026-12-23　延续原三视图优先，保留 R3 的剑向、脚步与九秒动作。R4 是独立审稿，未更改公共游戏、实际攻击判定、伤害、存档或联机。C 组 R2 仍待确认。未消耗新 Meshy 积分。
+
+[实时审稿](../build/dev16/JV01-D4/index.html) · [神态与动作同步动图](../build/dev16/JV01-D4/sword.webp) · [R3 与 R4 对照](../build/dev16/JV01-D4/compare.png) · [九格细节](../build/dev16/JV01-D4/details.png) · [离线包](../build/dev16/JV01-D4/jv01_d_r4.zip)
+
+解压后打开 index.html。全身模式可逐帧查看剑光与命中。切换「神态」或「衣料」时，镜头跟随头部或胸部，暂时隐藏剑身、剑光和命中闪光，切回「全身」可还原。近景仍可拖动转身、换装或切换精度。浏览器缺少 WebGL 2 时可直接查看动图。
+
+| 图号 | 推荐观察位置 | 这版关注点 |
+| --- | --- | --- |
+| D01 [持剑跑](../build/dev16/JV01-D4/d01.png) | [发束](../build/dev16/JV01-D4/locks.png)与[衣料](../build/dev16/JV01-D4/cloth.png) | 保留马尾骨骼回弹，外层发梢再错开一点。暖棕发束、素布、青色丝带与金边分开处理高光。 |
+| D02 [移动出剑](../build/dev16/JV01-D4/d02.png) | 45° 第 32、33、35 帧 | [接触前后](../build/dev16/JV01-D4/contact.png)。同帧可对照[开启](../build/dev16/JV01-D4/hit.png)和[关闭](../build/dev16/JV01-D4/miss.png)，保留剑光单独开关。 |
+| D03 [定身斩与回防](../build/dev16/JV01-D4/d03.png) | [神态对照](../build/dev16/JV01-D4/expressions.png) | 左为 85 帧待机微笑，中为 33 帧出剑专注，右为 68 帧受击。眉头、眼周与嘴角随动作改变。 |
+| D04 [三连击](../build/dev16/JV01-D4/d04.png) | 横斩 104、上挑 119.5、突刺 135 帧 | 前两次取剑刃靠前位置，突刺取剑尖。每次只显示一个接触点。 |
+| D05 [御剑](../build/dev16/JV01-D4/d05.png) | [觉醒](../build/dev16/JV01-D4/d06.png)第 181 帧 | 只取主剑尖端。剑影与法阵保持独立，避免重复闪光。 |
+
+移动与定身下劈分别在第 33、57 帧标记接触。全部六次均按已变形剑身取样，约四帧内淡出。这是预览选定的接触时刻，未模拟真实敌人的碰撞。正式接入应以命中事件和实际接触位置触发，落空不闪，另需复核受击红闪、镜头震动与危险预警的叠加。
+
+### R4 模型与预览的区别
+
+四套 Blender 文件每套检查 433 个时刻，共 1,732 个样本。未检出新增活动发梢与上、下飘带或头脸与整剑相交。旧版其余接触检查沿用 R3 记录。12 份 GLB 回读核对表情权重、动作接缝、脚步和剑向通过。每份高清新增约 167 KB，轻量和战斗各约 56 KB。桌面 Edge 已测 320、390、1240 像素宽度、三种镜头、命中切换、白模、半速、整套换装和缺高清回退。动图为 216 帧、9 秒，离线包 37 项逐项校验通过。未测八槽自由混搭、双端真机、多人同屏及实际命中反馈。
+
+[青玉 Blender 源文件](../build/dev16/JV01-D4/original/beauty.blend) · [高清](../build/dev16/JV01-D4/original/jade_high.glb) · [轻量](../build/dev16/JV01-D4/original/jade_low.glb) · [战斗](../build/dev16/JV01-D4/original/jade_battle.glb) · [验证记录](../build/dev16/JV01-D4/verified.json)
+
+Blender 及 GLB 保存专注、微笑、受击和发梢形变及时间曲线，沿用原有皮肤贴图。GLB 的 16 个持剑片段共用新增权重表，保留旧动作。模型调整了已有 Linen 与 Jade silk 材质的粗糙度。发丝、脸部补光、织纹、金属反光和战斗特效由独立预览页实现，其他渲染器需要对应的材质设置。表情依靠网格形变，近看眼睑与嘴角的细节仍受原贴图和网格密度影响。
+
+复现时用 Blender 分别打开 JV01-D3 四套 sword.blend 并运行 tools/jade/sword/beauty.py，再对新 beauty.blend 运行 check_face.py。项目根目录用 Node 运行同目录 build.mjs、verify.mjs、inspect.mjs、review.mjs，各带 --r4。另运行 close.mjs 取近景，最后运行 archive.ps1 -R4。全套四个目录为 original、wind、star、jade。离线包供审稿，源模型保留在对应目录内。
+
+## JV01-D01～D05 R3 · 跑姿、连击与御剑觉醒，历史审稿
+
+2026-12-23　接续用户要求的五项精修，保留原三视图优先和 R2 的正握剑向。御剑使独立动作设计由本会话负责，隔离目录为 build/dev16/JV01-D3。D 组以 R3 送审，C 组 R2 仍待确认。未使用新 Meshy 积分，未更改游戏、职业数值、伤害判定、存档、联机或公共包。
+
+[九秒动图](../build/dev16/JV01-D3/sword.webp) · [实时审稿页](../build/dev16/JV01-D3/index.html) · [R2 与 R3 对照](../build/dev16/JV01-D3/compare.png) · [关键帧](../build/dev16/JV01-D3/check.png) · [离线预览包](../build/dev16/JV01-D3/jv01_d_r3.zip)
+
+| 图号 | 时间条，24 帧/秒 | 设计与观察方法 |
+| --- | --- | --- |
+| [D01 持剑跑](../build/dev16/JV01-D3/d01.png) | 0～24 | 第 14 帧胸部轴线从后仰约 8.5° 改为前倾约 5.5°。点[侧面落脚对照](../build/dev16/JV01-D3/stride.png)，看脚底随深色刻度向后移动。 |
+| [D02 走攻与收步](../build/dev16/JV01-D3/d02.png) | 24～48 | 保留跑步下肢节拍。转肩后压剑，马尾与上、下飘带各自延迟回弹。关闭剑光，或切到[侧面白模](../build/dev16/JV01-D3/clay.png)检查主剑。 |
+| [D03 定身斩与回防](../build/dev16/JV01-D3/d03.png) | 48～96 | 屈膝蓄力、前送、收势，受击时重心后移再回正。双腿反算落脚位置，袍内侧为屈膝让位。 |
+| D04 [横斩](../build/dev16/JV01-D3/d04.png)、[上挑](../build/dev16/JV01-D3/d07.png)、[突刺](../build/dev16/JV01-D3/d08.png) | 96～144 | 前一招结束时直接进入下一招。单招停在交接帧，「三连击」从头循环。横斩建议看 45°，突刺建议看 90°。 |
+| D05 [悬剑](../build/dev16/JV01-D3/d05.png)与[觉醒出剑](../build/dev16/JV01-D3/d06.png) | 144～216 | 手指松开，主剑离手悬停，剑阵展开，剑柄返回掌心后扣指。用「御剑全段」查看完整交接。 |
+
+本次选择三招连续出剑，觉醒以一把实体主剑、四道青玉剑影和金色阵纹示意。主剑路径、掌指和身体动画写入 GLB 与 Blender。剑影、阵纹、剑光、投影与地面刻度由独立预览页绘制，不随模型导出。白模隐藏特效。斜视时个别剑影可能与人物轮廓重叠，游戏战斗尺寸下还需核对警示圈、遮挡与特效预算。未定义新技能、触发条件、冷却或伤害。
+
+### R3 工程与复核
+
+四套 Blender 文件各 433 个采样点，共 1,732 个。按放剑、悬空、回握分段检查握柄、腕部、剑身与服装、双手、头脸，另查双带和裤靴与袍身。修正浅屈膝的衣摆后，每套复查 38 个修改与邻近样本，汇总未检出上述检测项异常。离手过渡不要求四指持续接触。该测试不覆盖任意连续时刻或全部服装组合。
+
+12 份 GLB 均通过动作分段、循环、落脚、剑刃方向、三连击与御剑行程核验。支撑段脚底标记相对刻度的最大偏差小于 0.0065 模型单位。桌面 Edge 已测 320、390、1240 像素宽度、单招结束停帧、换装保留视角与动作、剑光开关、白模、半速与高清缺失转轻量。动图解码为 216 帧、9 秒，离线包 28 项逐项核对 SHA-256 一致。
+
+[青玉 Blender](../build/dev16/JV01-D3/original/sword.blend) · [高清 GLB](../build/dev16/JV01-D3/original/jade_high.glb) · [轻量 GLB](../build/dev16/JV01-D3/original/jade_low.glb) · [战斗 GLB](../build/dev16/JV01-D3/original/jade_battle.glb) · [模型核验](../build/dev16/JV01-D3/verified.json)
+
+侧面刻度来自两轮左右脚承重开始后四帧内的脚底骨骼位置拟合。每帧约 0.06413 模型单位，每九帧一步。移动出剑沿用这段步态。该对照仅检验模型节奏，实战接入时还要按实际位移推进步态，并对齐原攻击时机。四套均为整套演示，未验证自由混搭、四人同屏、微信和抖音真机。
+
+复现时从 JV01-C2 的 original、wind、star、jade 四个 wardrobe.blend 开始。Blender 后台执行 tools/jade/sword/pose.py，脚本参数为 `-- r3`。对输出的 sword.blend 执行 check.py。随后在项目根目录用 Node 依次运行 tools/jade/sword 下的 pack.mjs、build.mjs、verify.mjs、inspect.mjs 与 review.mjs，每条均带 `--r3`。最后执行 `./tools/jade/sword/archive.ps1 -R3`。inspect 读取 R2 页面作为旧版。首次烘焙后用 hem.py 调整浅屈膝时的衣摆并只重测修改帧及相邻帧，新烘焙已包含修正，无需重复运行 hem.py。
+
+## JV01-D01～D03 R2 · 剑向与下劈，历史审稿
+
+2026-12-23　用户指出持剑和攻击方向不对。此次按正握、面朝行进方向、剑刃向前下方斜劈设计。沿用既有持剑手和同一把剑。未更改已审人物造型、职业属性和伤害判定。D 组以 R2 送审，R1 保留作同机位对照。C 组仍待按图号确认。
+
+[同机位新旧对照](../build/dev16/JV01-D2/compare.png) · [双机位动图](../build/dev16/JV01-D2/sword.webp) · [八方向实时审稿](../build/dev16/JV01-D2/index.html) · [白模](../build/dev16/JV01-D2/clay.png) · [四机位关键帧](../build/dev16/JV01-D2/check.png) · [离线包](../build/dev16/JV01-D2/jv01_d_r2.zip)
+
+### 旧版问题与本次修正
+
+R1 把原本用于正面展示的剑面角度带进了挥砍动作。待机时剑尖斜向身体外侧，侧看只露出很窄的剑脊。挥剑时剑尖扫过眼前，最用力时剑身宽面朝向挥动方向。检查握点、腕角和穿模无法发现这类问题。
+
+R2 以皮质握柄的中轴校正刃口朝向，让前臂、手掌与剑作为一组运动。蓄力时抬肘，肩先转，随后压剑。收回时肘向外让开，避免剑柄尾端穿进衣袍。保留原有脚步和四秒时间线。
+
+| 观察点 | R1 | R2 |
+| --- | --- | --- |
+| [D01 持剑跑](../build/dev16/JV01-D2/d01.png) · 90° 第 14 帧 | 剑身近乎竖直，侧面显短 | 剑尖朝前上方，能看清剑身宽面 |
+| [D02 移动出剑](../build/dev16/JV01-D2/d02.png) · 正面第 31.5 帧 | 剑刃遮住一只眼睛 | 从脸的外侧出剑 |
+| D02 第 34.5 帧相对水平面 | 上仰 31.2° | 下压 11.5° |
+| [D03 定身斩](../build/dev16/JV01-D2/d03.png) · 第 58.5 帧 | 上仰 22.2° | 下压 11.5° |
+
+数据取自青玉高清 GLB。按剑刃两侧最宽处的中点到尖端估算剑轴，沿时间轴每半帧读取一次。移动与定身下劈分别看第 29.5～34.5 和 53.5～58.5 帧。第 33、57 帧以剑尖速度方向在剑面法线上的绝对投影检查是否用剑面拍击，值越小越贴近剑刃所在平面。两次读数由 0.926、0.932 降至 0.021、0.032。该指标只用于动作审样，不决定攻击碰撞或命中时间。
+
+### 复现与范围
+
+四套各 193 个时间点均通过握柄、腕部连接和指定部位交叉检查。检查覆盖整剑与护腕、腕部、袍、头脸、双飘带和裤子。12 份 GLB 的两个下劈区间内剑尖仰角逐样本下降，掌骨对前臂最大偏转约 33.8°。桌面 Edge 已验证整套与精度切换、慢放、白模、手机宽度和高清缺失回退。动图解码为 96 帧、4 秒，离线包 22 项逐项核对 SHA-256 通过。
+
+[Blender 源文件](../build/dev16/JV01-D2/original/sword.blend) · [高清 GLB](../build/dev16/JV01-D2/original/jade_high.glb) · [轻量 GLB](../build/dev16/JV01-D2/original/jade_low.glb) · [战斗 GLB](../build/dev16/JV01-D2/original/jade_battle.glb) · [验证数据](../build/dev16/JV01-D2/verified.json)
+
+按下方 R1 工序从 C2 的四个 wardrobe.blend 重新制作。Blender 调用 pose.py 时在脚本参数末加 `-- r2`，使用 direction.py，输出到 JV01-D2。对新 sword.blend 运行 check.py。pack、build、verify、inspect、review 五个 mjs 脚本都带 `--r2`，archive.ps1 带 `-R2`。inspect 还需读取旧版页面生成对照图。用 `node tools/jade/sword/verify.mjs --probe` 可只读复查旧版青玉的剑向，完整验收不加 --probe。
+
+离线包解压后打开 index.html。可在 90° 半速播放「移动出剑」，拖到第 31.5 帧后切换 0° 检查脸部。四套只支持整套切换。斜后角度出剑时剑身和人物轮廓仍可能重叠。尚未校准实战移速和命中窗口，未测微信、抖音真机和联机。未改游戏和公共包，未新增 Meshy 消耗。
+
+## JV01-D01～D03 R1 · 持剑动作历史审稿
+
+2026-12-23　接续 C 组 R2 的跑姿和四套衣装。只读原三视图、C2 和原素材归档，在 tools/jade/sword 与 build/dev16/JV01-D 单独制作。未使用新 Meshy 积分。A、B 通过的范围不变，C 组 R2 与 D 组 R1 仍待按图号确认。
+
+[打开实时审稿页](../build/dev16/JV01-D/index.html) · [45° 与 90° 同步动图](../build/dev16/JV01-D/sword.webp) · [四机位关键帧](../build/dev16/JV01-D/check.png) · [侧面白模](../build/dev16/JV01-D/clay.png) · [离线审稿包](../build/dev16/JV01-D/jv01_d_review.zip)
+
+解压后打开 index.html。预览需要 WebGL 2，浏览器不支持时可直接看 sword.webp。点击动作名可单独播放，起跑与收步停在末帧。拖动时间条可按半帧定位。建议先在 90° 白模看脚底和前臂，切到 315° 看握剑，再用 0° 看剑刃是否遮挡五官。套装仅供整套对比，八槽混搭仍在 [C2 试衣间](../build/dev16/JV01-C2/index.html)。
+
+| 审稿项 | 时间条，24 帧/秒 | 观察重点 |
+| --- | --- | --- |
+| [D01 持剑起跑与跑步](../build/dev16/JV01-D/d01.png) | 0～6、6～24 | 手指握住剑柄，持剑臂减少前后摆幅，另一只手自然摆动，双脚沿用 C2 步态。 |
+| [D02 移动出剑与收步](../build/dev16/JV01-D/d02.png) | 24～42、42～48 | 转肩、伸肘、压剑时保持原步频，前脚承重后收回后脚。正面第 31.5 帧剑刃短暂遮到一只眼睛，斜前与侧面可对照观察。 |
+| [D03 定身斩、受击回防与待机](../build/dev16/JV01-D/d03.png) | 48～66、66～78、78～96 | 双脚站稳，上身后仰并回正，呼吸与马尾回摆后回到起始握姿。 |
+
+### 可编辑动作与复现
+
+[青玉 Blender 源文件](../build/dev16/JV01-D/original/sword.blend) · [高清 GLB](../build/dev16/JV01-D/original/jade_high.glb) · [轻量 GLB](../build/dev16/JV01-D/original/jade_low.glb) · [战斗 GLB](../build/dev16/JV01-D/original/jade_battle.glb) · [导出验证](../build/dev16/JV01-D/verified.json)
+
+Blender 4.5 依次载入 JV01-C2 下 original、wind、star、jade 的 wardrobe.blend，运行 tools/jade/sword/pose.py。每套在 JV01-D 同名目录生成 sword.blend，新增动作在第 74～170 帧。对输出文件运行 check.py，记录 contacts.json。在项目根目录依次用 Node 执行 tools/jade/sword 下的 pack.mjs、build.mjs、verify.mjs、inspect.mjs 和 review.mjs，最后用 PowerShell 运行 archive.ps1。离线包只收审稿页、嵌入模型的脚本、许可、动图及截图。源模型和验证记录留在工程内。
+
+### D 组验证结果
+
+- 四套 Blender 文件从第 74 帧到 170 帧各检查 193 个时间点，共 772 个。所检剑刃与头发脸部、袍身、双飘带，手与袍，裤靴与袍，双带互相之间均未发现相交。握柄与四指接触，腕部与手及护臂保持连接。收步开始后每个样本的最低鞋底都在地面。检查仅覆盖列明的部位与时间点。
+- 修正挥剑中手腕过折，让肩肘承担更多运动。12 份 GLB 回读的掌骨与前臂轴线最大夹角为 36.59°。持剑跑和移动出剑的腿部骨骼矩阵与 C2 跑步逐项差值小于 0.000001，七段动作对连续时间线的骨骼和袍摆权重差值小于 0.000002。靴底高度与 Blender 之间最大差值低于 0.000325 模型单位。
+- 本机 Edge 检查 320、390、1240 像素宽度，四套三档切换、起跑与收步末帧、半速、白模、高清文件缺失转轻量。动图解码为 96 帧、4000 毫秒。离线压缩包共 21 项，逐项 SHA-256 与输出目录一致。
+
+### 接入之前
+
+四秒演示为原地骨骼动作，持剑跑每轮 0.75 秒。实战需要按实际移动距离校准脚底支撑，攻击跟随现有出手时机，受击保持移动朝向和已有伤害、保护规则。还要复核急转、倒地与复起、战斗尺寸下的预警遮挡、联机同步、弱网回退和双端真机帧率。此轮没有更改玩法、运行入口、存档、联机和公共包。其余职业、怪物、召唤物和觉醒未纳入这次御剑使样片。
+
+## JV01-C01～C03 R2 · 御剑使独立审样，待确认
+
+2026-12-23　用户要求继续复查。R2 接续 A、B 已审造型和 C 组 R1 试样，保留原三视图优先。由御剑使会话负责 tools/jade/refine、审样脚本可选参数和 build/dev16/JV01-C2。未新增 Meshy 消耗。未修改 build/dev16/JV01、素材归档、玩法、职业数值、存档、联机及公共版本。
+
+[手机比例总览](../build/dev16/JV01-C2/review.html) · [青玉原套](../build/dev16/JV01-C2/original.html) · [八槽混搭](../build/dev16/JV01-C2/index.html) · [26 项离线包](../build/dev16/JV01-C2/jv01_c_r2.zip)。解压后打开 JV01-C2/review.html，旁边的 JV01 文件夹保留审定参考图。实时预览需要 WebGL 2，缺高清文件尝试轻量档。切换套装保留机位、步态及白模设置。
+
+### 复查和修订
+
+- [C01 起跑](../build/dev16/JV01-C2/c01.png) · [侧面和斜前方同步动图](../build/dev16/JV01-C2/takeoff.webp)。R1 点击跑步跳过 49～54 帧。R2 的「起跑」与「跑步」从 49 帧进入，0.25 秒后接每轮 0.75 秒的跑步。收拢摆臂时的手指，修整裤腰和前摆让位。动图含起步与两轮跑步，重播时返回站姿，不含停步动作。第 49～73 帧按半帧取样，青玉原套原先裤袍相交 6 个采样点，最低鞋底低于地面 0.002976 模型单位。新版四套各 49 个样本均未检出袍与裤、手、靴，双带之间或发束与飘带间相交。检查不覆盖所有连续时刻与自由混搭。
+- [C02 造型](../build/dev16/JV01-C2/c02.png) · [正面](../build/dev16/JV01-C2/front.png) · [侧面](../build/dev16/JV01-C2/side.png)。改善刘海下的过渡、眼神光、下颌明暗和接地阴影。预览页的材质补光、投影不随 GLB 导出。原三视图的发束层次、嘴角线条和金边光泽仍有差异。
+- [C03 战斗尺寸](../build/dev16/JV01-C2/c03.png)。以 dev.15.9.4 的 client/mini/field.ts 移动角色 106 像素绘制框作尺寸参考，三档同姿并列，非实机战斗画面。初次减面后战斗档仅因靴底支撑点被删，整帧离地计数由 6 变 8。重新锁定脚跟到脚尖的支撑点，12 份 GLB 循环都恢复为 6 帧腾空，按每秒 48 个采样核验支撑高度误差小于 0.00001 模型单位。
+
+| 造型与源文件 | 高清三角面 | 轻量三角面 | 战斗三角面 |
+| --- | ---: | ---: | ---: |
+| [青玉白袍](../build/dev16/JV01-C2/original/wardrobe.blend) | [127,269](../build/dev16/JV01-C2/original/jade_high.glb) | [36,123](../build/dev16/JV01-C2/original/jade_low.glb) | [22,572](../build/dev16/JV01-C2/original/jade_battle.glb) |
+| [晨风](../build/dev16/JV01-C2/wind/wardrobe.blend) | [140,677](../build/dev16/JV01-C2/wind/jade_high.glb) | [44,487](../build/dev16/JV01-C2/wind/jade_low.glb) | [24,432](../build/dev16/JV01-C2/wind/jade_battle.glb) |
+| [星砂](../build/dev16/JV01-C2/star/wardrobe.blend) | [172,185](../build/dev16/JV01-C2/star/jade_high.glb) | [62,055](../build/dev16/JV01-C2/star/jade_low.glb) | [27,016](../build/dev16/JV01-C2/star/jade_battle.glb) |
+| [青岚](../build/dev16/JV01-C2/jade/wardrobe.blend) | [143,789](../build/dev16/JV01-C2/jade/jade_high.glb) | [46,115](../build/dev16/JV01-C2/jade/jade_low.glb) | [24,678](../build/dev16/JV01-C2/jade/jade_battle.glb) |
+
+### 接入前仍需完善
+
+1. 跑步仍为原地空手，当前持剑与跑步独立。建议先审持剑起步、移动出剑与收势连续动作，保持脚步和移动朝向，预警与复活保护标记保持可见。另需转身、刹停、受击和倒地，实战步速未校准。
+2. 近景优先检查马尾末端的侧向层次、眼睑和手部左右差异。其余职业、怪物、召唤与觉醒尚未按本套模型接入，不宜直接复制御剑使身形。
+3. [去重试验](../build/dev16/JV01-C2/shared.json)中四份战斗 GLB 共 8,549,876 字节，分别 gzip 后合计 4,285,905 字节。复用完全相同的数据块后含索引共 2,946,788 字节，再 gzip 为 1,386,995 字节。逐个还原与源文件一致。此为离线容量模拟，不能等同于分包大小、加载速度或显存节省。公共整合后应重测最新分包余量、四人同屏、弱网回退及微信和抖音真机。
+
+### 验证与复现
+
+Blender 4.5 以 R1 各款 wardrobe.blend 为只读输入，按顺序运行 tools/jade/refine/fit.py、probe.py、三套混搭另运行 tools/jade/outfits/check.py、最后运行 tools/jade/refine/export.py。Blender 文件保留 24 fps 编辑时间轴。GLB 中 JadeMotion 保留完整 3 秒，另有 SwordPose、StartRun、Run 三段，共用原动画数据。
+
+项目根目录依次用 Node 执行 tools/jade/outfits/ 下的 pack.mjs、build.mjs、verify.mjs、test.mjs，四项均须加 --refine。再用 Node 执行 tools/jade/refine/ 下的 verify.mjs、budget.mjs、shared.mjs、review.mjs，最后用 PowerShell 执行该目录的 archive.ps1。三档各验 65,536 种装配逻辑。GLB 导入测试记录见 [sampling.json](../build/dev16/JV01-C2/sampling.json)。Edge 覆盖三套八向、半速、混搭、高清缺失回退及 320、390 宽排版，动图复核 42 帧共 1.75 秒。仅离线验证。
+
+## JV01-C01～C03 R1 · 历史审稿，保留对比
 
 2026-12-21　用户要求改善跑步并继续还原。御剑使会话接续 A01～A03 R2、B01～B03 R1。保留原三视图优先的约定，保留 A、B 文件。未消耗 Meshy 积分，未改游戏、存档、战斗参数、联机和公共包。
 

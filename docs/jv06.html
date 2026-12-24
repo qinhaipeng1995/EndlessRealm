@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>无尽荒境 · 三首领与精英预警</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f8f4e8;color:#163d37;font-family:"Microsoft YaHei",system-ui,sans-serif;font-size:15px}
+main{max-width:1240px;padding:26px 24px 64px;margin:auto}
+header{border-bottom:1px solid #c6d5c7;padding-bottom:14px}
+h1{font-size:clamp(25px,3vw,36px);letter-spacing:.02em;margin:14px 0 12px}
+h2{margin:28px 0 9px;font-size:21px}
+small{color:#266358;font-weight:bold;letter-spacing:.13em}
+p{font-size:14px;line-height:1.85;color:#425952;margin:5px 0 13px}
+a{color:#05675b;text-underline-offset:4px}
+nav{display:flex;gap:10px;flex-wrap:wrap;align-items:center;position:sticky;top:0;z-index:1;background:#f8f4e8ee;backdrop-filter:blur(8px);padding:12px 0}
+button{border:1px solid #aac6b9;background:#fffdf4;color:#144b42;padding:9px 16px;border-radius:24px;font:inherit;cursor:pointer}
+button[aria-pressed=true]{background:#174a42;color:#fffada;border-color:#174a42}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(var(--n,4),minmax(0,1fr))}
+figure{margin:0}figcaption{padding:5px 0 9px;font-size:14px;font-weight:600}
+img{width:100%;height:auto;display:block;border-radius:14px;box-shadow:0 3px 9px #102c2918}
+details{margin:24px 0;border-top:1px solid #bdcfc3;padding:14px 0}
+summary{cursor:pointer;font-size:17px;font-weight:bold}
+@media(max-width:860px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}main{padding:16px 14px 46px}.grid{gap:10px}nav{gap:6px}button{padding:8px 12px}}
+</style>
+<main>
+<header>
+<small>无尽荒境　／　JV06　·　运行画面</small>
+<h1>三首领与精英预警</h1>
+<p id="caption">dev.16.0.26　·　51 张公共测试包战斗截图，另附同版候选的 38 张回退与图鉴截图。微信、抖音均为浏览器宿主模拟。点图可查看原图。</p>
+<p>查看已批准的 R1　<a href="art/jv06/r1_01.png">同族定妆</a>　<a href="art/jv06/r1_02.png">九个动作</a>　<a href="art/jv06/r1_03.png">五招预警</a>　<a href="art/jv06/review.md">原始说明</a></p>
+</header>
+<nav aria-label="切换运行环境"><button data-key="wx">微信模拟</button><button data-key="tt">抖音模拟</button><button data-key="web">网页</button><a href="#elite">精英五招 ↓</a></nav>
+<div id="shots"></div>
+<p>首领命中列特意留在危险区观察反馈。狂暴列另取半血后的下一次锁定。三位首领分场拍摄，精英选用普通近战怪示范招式，实际出招由原有词缀决定。各帧采用测试战况，未写入玩家存档。</p>
+</main>
+<script>
+const actors = [
+ ['king','果冻王','压低蓄力，举臂起跳。半血后的下一圈由 72 扩大到 82。'],
+ ['elder','石壳长老','抬爪后双爪压地。三处裂地沿同一直线排列，沿垂直方向离开。'],
+ ['queen','星芒女王','举杖后展翼落星。强化时三点变五点，青色双箭头指向可走的空隙。']
+]
+const eliteMoves=[['quake','震地 · 走出单圈'],['twin','双星 · 避开两圈'],['rush','疾冲 · 侧移避开终点'],['sweep','横扫 · 越过扇形侧边'],['ring','雷环 · 贴近或退出外圈']]
+const views={wx:'微信小游戏 390 × 844 宿主模拟',tt:'抖音小游戏 360 × 640 宿主模拟',web:'网页 390 × 844 浏览器运行'}
+const files=(key,name)=>'art/jv06/play/'+key+'_'+name+'.png'
+const grid=(key,cards)=>'<div class="grid" style="--n:'+cards.length+'">'+cards.map(([id,name])=>'<figure><figcaption>'+name+'</figcaption><a target="_blank" rel="noopener" href="'+files(key,id)+'"><img loading="lazy" alt="'+name+'" width="'+(key==='tt'?360:390)+'" height="'+(key==='tt'?640:844)+'" src="'+files(key,id)+'"></a></figure>').join('')+'</div>'
+function show(key){
+  document.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.key===key))
+  const stages=[['still','常态'],['charge','蓄力'],['strike','命中'],['rage','狂暴后锁定']]
+  let html='<p>'+views[key]+'　·　点击任一画面查看原图</p>'
+  for (const [id,name,note] of actors)
+    html+='<h2>'+name+'</h2><p>'+note+'</p>'+grid(key,stages.map(([s,label])=>[id+'_'+s,label]))
+  html+='<h2 id="elite" style="scroll-margin-top:72px">精英五招</h2><p>金色折角提示霸体，肩章区分招式。红边标记锁定范围，空心雷环中心保留地面底色。</p>'+grid(key,eliteMoves)
+  if(key!=='web'){
+    html+='<details><summary>怪物分包不可用时的本地图</summary><p>模拟同一分包加载失败，查看基础常态和蓄力图。轮廓和落点保持一致。</p>'+grid(key,actors.map(([id,name])=>[id+'_idle',name+' · 常态']))+grid(key,actors.map(([id,name])=>[id+'_low',name+' · 蓄力']))+'</details>'
+    html+='<details><summary>冒险图鉴与走位演示</summary>'+grid(key,[['leaders','首领列表'],['elder_detail','长老详情'],['elites','精英列表']])+grid(key,eliteMoves.map(([id,n])=>[id+'_detail',n.split(' · ')[0]+'详情']))+grid(key,eliteMoves.map(([id,n])=>[id+'_drill',n.split(' · ')[0]+'演示']))+'</details>'
+  }
+  document.getElementById('shots').innerHTML=html
+}
+document.querySelectorAll('button').forEach(b=>b.onclick=()=>show(b.dataset.key))
+show('wx')
+</script>
+</html>

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>无尽荒境 · 踩中才显形 | FB01-C R2 概念稿待审</title>
+    <link rel="stylesheet" href="art/fb01/review.css">
+    <link rel="stylesheet" href="art/fb01_b/review.css">
+    <link rel="stylesheet" href="art/fb01_c/review.css">
+    <style>
+        .screen [hidden]{display:none}
+        .screen .msg,.screen .go{font-size:15px}
+        .screen .go{white-space:nowrap}
+        .screen .go.green{color:#fff}
+        .picker button{background:white;border:1px solid #92b9aa;border-radius:12px;font-weight:bold;min-height:44px;padding:0 13px}
+        .picker button[aria-pressed=true]{background:#086b60;color:white}
+        .picker input{width:min(270px,100%);accent-color:#087466;height:32px;margin:0}
+        .picker output{font-variant-numeric:tabular-nums;min-width:85px}
+        .board .grid{gap:30px}
+        .board .note{min-height:48px}
+        .board .rowhead{margin-bottom:12px}
+        .screen .barline{background:#2e172ccc}
+        .picker #go{background:#ffe4a0;border-color:#cd9346;color:#603509;min-width:85px}
+        .screen .msg span{white-space:nowrap}
+        @media(max-width:540px){.picker{gap:7px;padding:9px}.picker button{font-size:14px;padding:0 8px}.picker input{flex:1;min-width:125px}.picker strong{width:100%}}
+    </style>
+</head>
+<body>
+    <header>
+        <small>无尽荒境　／　FB01-C　R2　·　手机分镜待审</small>
+        <h1>踩中才显形，预警后再判定</h1>
+        <p>同一处机关，试着向右躲，或停在原地。切换结果会重播三幕，点任一画面可暂停。下方四个阶段会对齐三类机关各自的关键帧。</p>
+        <nav><a href="fb01_c_r2.md">随机规则与数值建议</a><a href="fb01_c.html#fire">原版六种陷阱</a><a href="fb01_c.html#wear">武器保养</a></nav>
+    </header>
+    <section>
+        <div class="rowhead"><div><span class="brand">无尽荒境</span><h2>隐藏机关 · 踩中前</h2></div><span class="stamp">FB01-C　R2　 /　手机概念稿 · 待审</span></div>
+        <div class="picker">
+            <button id="go">播放</button><button id="again">重播</button>
+            <button id="dodge" aria-pressed="true">向右躲</button><button id="stay" aria-pressed="false">原地停留</button>
+            <input type="range" aria-label="分镜毫秒" min="0" max="4000" value="0">
+            <output>0 ms</output>
+        </div>
+        <div class="grid"></div>
+    </section>
+    <footer>本页固定展示三处有隐藏机关的样例，位置与路线只供审图。三处来自不同战区，同场不会连续出现。没有生成真实地图、判伤或写入存档。</footer>
+    <script src="art/fb01_c_r2/preview.js"></script>
+</body>
+</html>

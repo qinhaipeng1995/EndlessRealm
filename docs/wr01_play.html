@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>晨曦营地 · 回营再战 · WR01 运行对照</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;padding:26px 18px 64px;color:#123d43;background:#f4f6ed;font:16px/1.7 "Microsoft YaHei",sans-serif;max-width:1242px}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}h1,h2,p{margin:0}h1{font-size:clamp(26px,4vw,34px)}small{font-weight:700;letter-spacing:2px;color:#087465}
+a{color:#09655e;text-decoration-thickness:1px;text-underline-offset:4px}.start{display:inline-block;padding:11px 22px;background:#046b64;color:white;border-radius:16px;text-decoration:none;font-weight:700}
+section{margin-top:32px;border-top:1px solid #bed2bf;padding-top:16px}h2{font-size:21px}p{max-width:58em;color:#43625f;margin:8px 0 18px}.row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}figure{margin:0}img{display:block;width:100%;height:auto;border-radius:18px;box-shadow:0 3px 9px #244f3918}figcaption{margin:0 0 9px;font-weight:700}details{margin-top:20px}summary{cursor:pointer;color:#09655e}details img{margin-top:14px}nav{display:flex;gap:18px;flex-wrap:wrap;margin-top:14px}
+@media(max-width:700px){.row{grid-template-columns:1fr;gap:24px}figure{max-width:390px;margin:auto;width:100%}body{padding:18px 12px 36px}h2{font-size:19px}}
+</style>
+<header>
+<div><small>无尽荒境　/　WR01　独立验收</small><h1>晨曦营地 · 回营再战</h1></div>
+<a class="start" href="../build/dev16/WR01/candidate/build/wr01/index.html">打开 7 个试玩场景　›</a>
+</header>
+<p>以下为 390 × 693 的本地运行截图。微信与抖音使用小游戏模拟环境，网页使用本地客户端。截图均可点开查看原图。</p>
+<nav><a href="#yard">营地前后</a><a href="#shield">出营保护</a><a href="#retry">倒地选择</a><a href="#confirm">回退确认</a><a href="wr01.html">原始审稿</a></nav>
+<section id="yard"><h2>01　同一落点，给庭院留出空间</h2>
+<p>帐篷宽度由 95 增到 154，向后移 72。小熊猫在左，传送门在右。安全半径由 86 扩到 112，沿圈站立时按脚底位置判断。</p>
+<div class="row">
+<figure><figcaption>原图 · 微信模拟</figcaption><a href="art/wr01/../fb01_ab/wx-revive.png"><img alt="原图 · 微信模拟" src="art/wr01/../fb01_ab/wx-revive.png"></a></figure>
+<figure><figcaption>方案 B · 微信模拟</figcaption><a href="art/wr01/run/wx-home.png"><img alt="方案 B · 微信模拟" src="art/wr01/run/wx-home.png"></a></figure>
+<figure><figcaption>方案 B · 抖音模拟</figcaption><a href="art/wr01/run/tt-yard.png"><img alt="方案 B · 抖音模拟" src="art/wr01/run/tt-yard.png"></a></figure>
+</div>
+<details><summary>展开最初的设计稿，右侧为选定的 B 版</summary><img src="art/wr01/camp_r1.png" alt="原图与 A、B 营地方案"></details></section>
+<section id="shield"><h2>02　出营才开始倒计时</h2><p>营内保留上方提示，人物和帐篷前没有大盾。离开安全圈后盾光在人物身后，最后 2 秒提示变为金色。遇到攻击预警或简化显示时只留倒计时。再次进入营地不会刷新保护。</p><div class="row">
+<figure><figcaption>网页 · 营内等待</figcaption><a href="art/wr01/run/web-yard.png"><img loading="lazy" alt="网页 · 营内等待" src="art/wr01/run/web-yard.png"></a></figure>
+<figure><figcaption>网页 · 首次出营</figcaption><a href="art/wr01/run/web-shield.png"><img loading="lazy" alt="网页 · 首次出营" src="art/wr01/run/web-shield.png"></a></figure>
+<figure><figcaption>网页 · 最后 2 秒</figcaption><a href="art/wr01/run/web-ending.png"><img loading="lazy" alt="网页 · 最后 2 秒" src="art/wr01/run/web-ending.png"></a></figure>
+</div></section>
+<section id="retry"><h2>03　普通波重新计时，首领保留进度</h2><p>默认重打当前普通波。连败两次可选回退，最多退两波，不能回到已打过的首领。首领战直接续战，保留血量和阶段。</p><div class="row">
+<figure><figcaption>微信模拟 · 第一次倒地</figcaption><a href="art/wr01/run/wx-first.png"><img loading="lazy" alt="微信模拟 · 第一次倒地" src="art/wr01/run/wx-first.png"></a></figure>
+<figure><figcaption>微信模拟 · 第二次倒地</figcaption><a href="art/wr01/run/wx-retry.png"><img loading="lazy" alt="微信模拟 · 第二次倒地" src="art/wr01/run/wx-retry.png"></a></figure>
+<figure><figcaption>微信模拟 · 首领剩余 20%</figcaption><a href="art/wr01/run/wx-boss.png"><img loading="lazy" alt="微信模拟 · 首领剩余 20%" src="art/wr01/run/wx-boss.png"></a></figure>
+</div><details><summary>展开复活界面设计稿</summary><img src="art/wr01/revive_r1.png" alt="普通波与首领战倒地设计"></details></section>
+<section id="confirm"><h2>04　确认目标波次后再回退</h2><p>第二个按钮先打开确认页。取消不会复活，也不会改变波次。确认后回到营地，出营开始第 12 波。下图展示小游戏在简化显示时的倒计时。</p><div class="row">
+<figure><figcaption>微信模拟 · 确认前</figcaption><a href="art/wr01/run/wx-confirm.png"><img loading="lazy" alt="微信模拟 · 确认前" src="art/wr01/run/wx-confirm.png"></a></figure>
+<figure><figcaption>微信模拟 · 出营重开</figcaption><a href="art/wr01/run/wx-shield.png"><img loading="lazy" alt="微信模拟 · 出营重开" src="art/wr01/run/wx-shield.png"></a></figure>
+<figure><figcaption>抖音模拟 · 最后 2 秒</figcaption><a href="art/wr01/run/tt-ending.png"><img loading="lazy" alt="抖音模拟 · 最后 2 秒" src="art/wr01/run/tt-ending.png"></a></figure>
+</div></section>
+</html>

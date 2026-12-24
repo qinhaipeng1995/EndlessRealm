@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>无尽荒境 · 路途陷阱与原件保养</title>
+<style>
+    *{box-sizing:border-box}
+    body{margin:0;background:#ecf5ed;color:#163f3e;font:16px/1.65 "Microsoft YaHei",sans-serif}
+    main{max-width:1080px;margin:auto;padding:20px}
+    header{padding:28px;border-radius:26px;background:linear-gradient(115deg,#113740,#147b68);color:#fffef3}
+    h1{font-size:clamp(23px,4vw,34px);margin:6px 0}
+    p{margin:4px 0 12px}
+    a{color:#006a60;text-decoration-thickness:1px;text-underline-offset:4px}
+    header a,.button{display:inline-block;padding:9px 17px;margin:6px 5px 0 0;background:#ffdf98;color:#523811;border-radius:14px;font-weight:bold;text-decoration:none}
+    header a+a{color:#fffeeb;background:#ffffff14;border:1px solid #ffffff55}
+    small{color:#ffe199;letter-spacing:1px}
+    section{margin:24px auto;padding:20px;border-radius:24px;background:#fffcf0;box-shadow:0 4px 0 #c4dfd2}
+    h2{font-size:21px;margin:0;color:#164944}
+    .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:15px 0 0}
+    figure{margin:0;min-width:0}
+    img{width:100%;height:auto;aspect-ratio:390/693;display:block;border-radius:18px;background:#ddece1}
+    figcaption{font-size:15px;text-align:center;margin-top:8px;font-weight:bold}
+    .bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+    .bar h2{margin-right:auto}
+    .bar b{font-size:13px;color:#946339}
+    .match{margin:22px auto;display:grid;max-width:816px;grid-template-columns:1fr 1fr;gap:20px}
+    select{background:#eff5e7;font:inherit;padding:9px;border-radius:12px;border:1px solid #64877d;color:#124d40}
+    @media(max-width:680px){
+        main{padding:10px}header,section{padding:14px}.grid{display:flex;overflow-x:auto;scroll-snap-type:x mandatory}
+        .grid figure{flex:0 0 85%;scroll-snap-align:start}.match{gap:9px}figcaption{font-size:13px}
+    }
+</style>
+<main>
+    <header>
+        <small>无尽荒境　 /　 FB01-C　 /　 独立候选</small>
+        <h1>踩出机关，留出退路</h1>
+        <p>脚底踩进暗点才会显形。看见亮圈，沿绿色箭头离开。想看受击结果就留在圈内。试玩中每次刷新会复原样例。</p>
+        <a href="../build/dev16/FB01-C/candidate/build/play/index.html">打开 12 个场景 ›</a>
+        <a href="fb01_c_r2.html">暗陷阱分镜</a><a href="fb01_c.html">原设计稿</a><a href="fb01_c_acceptance.md">验收记录</a>
+    </header>
+    <div id="shots"></div>
+    <section>
+        <div class="bar"><h2>同一状态对照</h2><select id="mode" aria-label="选择画面"></select></div>
+        <div class="match" id="compare"></div>
+        <p>左侧为手机设计稿，右侧为运行截图。地形、角色攻击、金币与怪物位置读取试玩场景。第 51 点停用后，重铸成功仍需自己换回原件。</p>
+    </section>
+</main>
+<script>
+    const rows=[
+        ['hidden','暗尖刺 · 从显形到命中','C12　R2',['spike_hidden','脚底未踩入 · 地面无标记'],['spike_warn','踩入亮孔 · 预警 0.9 秒'],['spike_hit','原地停留 · 本次扣 14']],
+        ['warnings','留在圈内，还是先撤一步','C07 / C11 / C12　R2',['rock_warn','落石 · 固定落点'],['ice_warn','寒冰窟 · 裂纹扩散'],['spike_warn','尖刺 · 亮孔抬升']],
+        ['outcomes','同样踩中，后果不同','C07 / C11 / C12　R2',['rock_hit','落地判一次 · 生命 −8%'],['ice_hit','减速 20% · 不扣血'],['spike_hit','伸出 0.6 秒 · 只判一次']],
+        ['visible','三种常显危险','C08～10　R1',['vent_hit','火柱 · 等喷发结束'],['lava_warn','岩浆 · 停足 0.8 秒开始扣血'],['mud_warn','沼泽 · 离开后恢复移速']],
+        ['limits','磨损到停用','C01～03　R1',['low','耐久 20 · 首次提醒'],['limit','第 51 点 · 初始武器接替'],['fairy','同一原件 · 留在背包']],
+        ['repair','营地锻造师 · 修理原件','C02 / C04 / C06　R1',['care','耗尽 · 本件攻击 36'],['care_quote','磨损 25 · 花费 125 金币'],['care_done','原位恢复 · 本件攻击 45']],
+        ['recast','重铸与手动换回','C05～06　R1',['poor_quote','不足时列明差额'],['fairy_quote','精灵同价 · 200 金币和 2 握芯'],['fairy_done','原件修复 · 可比较后换回']]
+    ];
+    const path=name=>'art/fb01_c_dev/wx_'+name+'.png';
+    const figure=(src,label)=>'<figure><a href="'+src+'"><img src="'+src+'" width="390" height="693" alt="'+label+'"></a><figcaption>'+label+'</figcaption></figure>';
+    document.querySelector('#shots').innerHTML=rows.map(([id,title,code,...rest])=>'<section id="'+id+'"><div class="bar"><h2>'+title+'</h2><b>'+code+'　·　运行画面</b></div><div class="grid">'+rest.map(([name,caption])=>figure(path(name),caption)).join('')+'</div></section>').join('');
+    const states=[['04','care_quote','磨损 25 修理'],['05','fairy_quote','原件重铸'],['06','fairy_done','取回原件'],['07','rock_warn','落石'],['08','vent_hit','火柱'],['09','lava_warn','岩浆'],['10','mud_warn','沼泽'],['11','ice_warn','寒冰窟'],['12','spike_warn','尖刺']];
+    const mode=document.querySelector('#mode');
+    for(const [n,k,name] of states)mode.add(new Option('C'+n+' · '+name,k));
+    mode.onchange=()=>{
+        const [n,k]=states[mode.selectedIndex];
+        document.querySelector('#compare').innerHTML=figure('art/fb01_c/c'+n+'_r1.png','C'+n+' · R1 设计稿')+figure(path(k),'独立候选 · 微信模拟端');
+    };
+    mode.onchange();
+</script>
+</html>

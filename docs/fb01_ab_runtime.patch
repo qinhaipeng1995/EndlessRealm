@@ -1,0 +1,4674 @@
+diff --git a/client/adventureWeb.ts b/client/adventureWeb.ts
+new file mode 100644
+index 0000000..2e98968
+--- /dev/null
++++ b/client/adventureWeb.ts
+@@ -0,0 +1,155 @@
++import { Adventure } from './mini/adventure.ts';
++import { WorldMap, type MapAction } from './mini/map.ts';
++import { exploreCommand } from './mini/exploration.ts';
++import { visitClock } from './mini/visit.ts';
++import type { Battle } from '../shared/battle.ts';
++import type { PartyLink } from './partyLink.ts';
++import type { Images } from './mini/adventureArt.ts';
++export function webAdventure(
++    get: () => Battle,
++    link: () => PartyLink | undefined,
++    canvas: HTMLCanvasElement,
++    free: () => boolean,
++    stop: () => void,
++    layer: ConstructorParameters<typeof Adventure>[0],
++    send: ConstructorParameters<typeof Adventure>[1],
++) {
++    const over = document.createElement('canvas');
++    over.width = 780;
++    over.height = 1386;
++    over.style.cssText = 'pointer-events:none;z-index:7';
++    canvas.parentElement!.append(over);
++    const ctx = over.getContext('2d')!;
++    ctx.scale(2, 2);
++    const images: Images = {};
++    let map: WorldMap | undefined,
++        px = -1,
++        ready = false;
++    const desk = new Adventure((which, id) => {
++        if (which === 'map') {
++            map = new WorldMap(get(), link()?.report);
++            return;
++        }
++        layer(which, id);
++    }, send);
++    const paths: Record<string, string> = {
++        gate: '../docs/art/fb01/camp_r1.png',
++        friends: '../docs/art/fb01_b/friends.png',
++        courtyard: '../docs/art/fb01_b/courtyard.png',
++        itemsHD: '../docs/art/fb01_b/wardrobe_items_hd.webp',
++    };
++    const keys = [
++        'hero',
++        'mage',
++        'hero_states',
++        'wardrobe_garden',
++        'wardrobe_items',
++        'gear',
++        'camp',
++        'creatures',
++        'bosses',
++        'meadow',
++        'map_frame',
++        'map_sprites',
++        ...Object.keys(paths),
++    ];
++    Promise.all(
++        keys.map(
++            (name) =>
++                new Promise<void>((resolve) => {
++                    const im = new Image();
++                    im.onload = () => {
++                        images[name] = im;
++                        resolve();
++                    };
++                    im.onerror = () => resolve();
++                    im.src =
++                        paths[name]?.replace('../docs/', '../../../../docs/') ??
++                        'client/mini/assets/' + name + '.webp';
++                }),
++        ),
++    ).then(() => {
++        ready = !!images.gear && !!images.meadow;
++    });
++    function handle(action?: MapAction) {
++        if (!action) return;
++        map = undefined;
++        if (action === 'close') return;
++        if (action === 'camp') return layer('camp');
++        send(exploreCommand(get(), action).command, (err) => {
++            if (err) desk.message = err;
++        });
++    }
++    const xy = (e: PointerEvent) => {
++        const r = canvas.getBoundingClientRect();
++        return [
++            ((e.clientX - r.left) * 390) / r.width,
++            ((e.clientY - r.top) * 693) / r.height,
++        ] as const;
++    };
++    const stopTap = (e: PointerEvent) => {
++        e.stopImmediatePropagation();
++        e.preventDefault();
++        stop();
++    };
++    document.addEventListener(
++        'pointerdown',
++        (e) => {
++            if (!ready || !free() || !desk.b || !canvas.parentElement!.contains(e.target as Node))
++                return;
++            const [x, y] = xy(e);
++            if (map) {
++                px = e.pointerId;
++                stopTap(e);
++                canvas.setPointerCapture(px);
++                handle(map.start(x, y, get()));
++                return;
++            }
++            if (desk.touch(x, y)) stopTap(e);
++        },
++        true,
++    );
++    document.addEventListener(
++        'pointermove',
++        (e) => {
++            if (px === e.pointerId && map) map.move(...xy(e));
++        },
++        true,
++    );
++    document.addEventListener(
++        'pointerup',
++        (e) => {
++            if (px === e.pointerId && map) {
++                const [x, y] = xy(e);
++                handle(map.end(x, y, get()));
++            }
++            px = -1;
++        },
++        true,
++    );
++    document.addEventListener(
++        'pointercancel',
++        () => {
++            px = -1;
++        },
++        true,
++    );
++    let last = Date.now();
++    return {
++        desk,
++        blocked: () => !!map || desk.active || !get().hp,
++        draw() {
++            const b = get(),
++                session = link(),
++                time = Date.now();
++            if (!session && (map || desk.active || !free())) visitClock(b, time - last);
++            last = time;
++            over.hidden = !free() || !ready;
++            if (over.hidden) return;
++            if (!b.hp) map = undefined;
++            ctx.clearRect(0, 0, 390, 693);
++            if (map) map.draw(ctx, b, images.map_sprites, images.map_frame, session?.peers);
++            else desk.draw(ctx, b, images, session?.peers, false, true);
++        },
++    };
++}
+diff --git a/client/gearPanel.ts b/client/gearPanel.ts
+index 4c5453e..f8c5ed6 100644
+--- a/client/gearPanel.ts
++++ b/client/gearPanel.ts
+@@ -293,6 +293,7 @@ export function showGear(
+         read: (id: number) => void;
+     },
+     navigation = { label: '返回战斗', button: '‹', title: '角色装备' },
++    service?:(action:'enhance'|'salvage'|'batch',id:number)=>void,
+ ) {
+     const root = document.createElement('div');
+     root.className = 'gear-box';
+@@ -703,6 +704,9 @@ export function showGear(
+             const button = (e.target as HTMLElement).closest('button');
+             if (!button) return;
+             const { cmd, id, action } = button.dataset;
++            if(service&&(action==='enhance'||action==='salvage'||cmd==='bulk')){
++                service(cmd==='bulk'?'batch':action==='enhance'?'enhance':'salvage',p?.id??0);return
++            }
+             if (button.dataset.card && confirmation === 'enchant') {
+                 card = button.dataset.card as Stat;
+                 render();
+diff --git a/client/main.ts b/client/main.ts
+index 7661386..1381406 100644
+--- a/client/main.ts
++++ b/client/main.ts
+@@ -1,3 +1,6 @@
++import {routeArrow} from './mini/adventureMap.ts';
++import {webAdventure} from './adventureWeb.ts';
++import {localAction} from './mini/visit.ts';
+ import {landing} from '../shared/contact.ts';
+ import {contactCues} from './contact.ts';
+ import { drawProtection, drawProtectionEdges } from './protection.ts';
+@@ -159,7 +162,7 @@ function join(options: Room) {
+     let lastLevel = 0;
+     const link = new PartyLink(
+         options,
+-        () => (el('veil').hidden && game.hp > 0 ? input : { x: 0, y: 0 }),
++        () => (el('veil').hidden && !hub.blocked() && game.hp > 0 ? input : { x: 0, y: 0 }),
+         (b, first) => {
+             if (first) {
+                 online = link;
+@@ -237,7 +240,7 @@ function command(cmd: Command, after?: () => void, gearReply?: (error?: string)
+ }
+ window.addEventListener('pagehide', () => online?.leave());
+ if (mage) el('face').classList.add('mage');
+-const saveKey = 'endless-realm.preview.' + R.version + (mage ? '.mage' : '');
++const saveKey = 'fb01-ab.endless-realm.preview.' + R.version + (mage ? '.mage' : '');
+ let canSave = true;
+ let loaded = false;
+ let previous: string | null = null;
+@@ -599,7 +602,8 @@ function bag() {
+         closePanel,
+         game.job,
+         online ? (cmd, done) => command(cmd, undefined, (error) => done(game.inventory, error)) : undefined,
+-        tray.recent.open(game),
++        tray.recent.open(game),undefined,
++        (verb,id)=>{closePanel();hub.desk.b=game;hub.desk.access(verb,id)},
+     );
+ }
+ el('pickup').onclick = () => {
+@@ -609,7 +613,7 @@ el('pickup').onclick = () => {
+ el('face').onclick = characters;
+ el('settings').onclick = pause;
+ el('later').onclick=()=>{stripUntil=row.hidden?game.timer+6000:0;draw()};
+-el('bag').onclick = bag;
++el('bag').onclick = ()=>{hub.desk.b=game;hub.desk.open('bag')};
+ el('awaken').onclick = () => {
+     if (online) {
+         command({ type: 'awaken' });
+@@ -764,35 +768,12 @@ function draw() {
+                 isRuinGoal(game, world.waypoint)
+             )
+         ) {
+-            const a = Math.atan2(y, x);
+-            g.save();
+-            g.translate(
+-                195 + Math.min(d, 139) * Math.cos(a),
+-                345 + Math.min(d, 139) * Math.sin(a),
+-            );
+-            g.fillStyle = '#185764dc';
+-            g.beginPath();
+-            g.arc(0, 0, 14, 0, 7);
+-            g.fill();
+-            g.fillStyle = 'white';
+-            g.textAlign = 'center';
+-            g.font = 'bold 12px system-ui';
+-            g.fillText(Math.round(d / 10) + 'm', 0, 28);
+-            g.rotate(a);
+-            g.beginPath();
+-            g.moveTo(8, 0);
+-            g.lineTo(-6, -7);
+-            g.lineTo(-3, 0);
+-            g.lineTo(-6, 7);
+-            g.fill();
+-            g.restore();
++            routeArrow(g,game,Math.atan2(y,x),d);
+         }
+     }
+     const area = regionAt(world, p);
+-    el('map').hidden =
+-        game.level < 5 &&
+-        area.danger === 1 &&
+-        Object.keys(world.explored).length <= 1;
++    el('map').hidden = true;
++    el('location').hidden = true;
+     el('level').textContent = 'Lv.' + game.level;
+     el('hp').style.width = (100 * game.hp) / game.maxHealth + '%';
+     el('xp').style.width = (100 * game.xp) / game.goal + '%';
+@@ -808,7 +789,7 @@ function draw() {
+         el('clock').textContent += ' · 同步 ' + game.syncLevel + ' 级';
+     el('thumb').style.transform =
+         'translate(' + input.x * 55 + '%,' + input.y * 55 + '%)';
+-    el('camp').hidden = !nearbyCamp(game) || !!game.warning;
++    el('camp').hidden = true;
+     const hint =
+         now < until
+             ? flash
+@@ -851,25 +832,31 @@ function draw() {
+         ? (S.branches[game.job as keyof typeof S.branches]?.[1] ?? '')
+         : '';
+ }
+-function defeated() {
+-    show(
+-        '暂时倒下',
+-        (game.lost.deathMessage ?? '本次没有遗失物品') +
+-            '。等级、技能和穿戴装备保留。',
+-    );
+-    button(
+-        '复活 · 保护 8 秒',
+-        () => {
+-            if (online) {
+-                command({ type: 'revive' });
+-                return;
+-            }
+-            game.revive();
+-            closePanel();
+-        },
+-        'go',
+-    );
+-}
++function defeated(){reset();el('veil').hidden=true;}
++const hub=webAdventure(()=>game,()=>online,canvas,()=>loaded&&el('veil').hidden,reset,(kind)=>{
++    if(kind==='camp'){
++        show('','');
++        openCamp(panel,game,save,closePanel,bag,online?(cmd)=>command(cmd):undefined);
++    }else if(kind==='pause')pause();
++    else {
++        bag();
++        if(kind==='auto')panel.querySelector<HTMLButtonElement>('[data-cmd="settings"]')?.click();
++    }
++},(cmd,done)=>{
++    if(online){
++        if(!online.active||online.status||online.busy)return done('正在同步，请稍后重试');
++        online.send(cmd,error=>{hub.desk.b=game;done(error)});return;
++    }
++    const error=localAction(game,cmd,next=>{
++        if(!canSave||!loaded||directParty||previous!==localStorage.getItem(saveKey))return false;
++        const raw=JSON.stringify({...next,effects:[]});
++        localStorage.setItem(saveKey,raw);
++        if(localStorage.getItem(saveKey)!==raw)return false;
++        previous=raw;return true;
++    });
++    if(!error)observeBattle(true);
++    done(error);
++});
+ let last = 0;
+ function frame(now: number) {
+     if (!hold) {
+@@ -895,7 +882,7 @@ function frame(now: number) {
+             );
+             draw();
+         }
+-    } else if (el('veil').hidden) {
++    } else if (el('veil').hidden&&!hub.blocked()) {
+         const { level, wave, checkpoint } = game;
+         const count = game.inventory.items.length;
+         game.step(Math.min(50, now - last), input);
+@@ -918,6 +905,7 @@ function frame(now: number) {
+     }
+     if (!document.hidden)
+         mix.scene(false, bagVisible, !el('veil').hidden || !game.hp || !!online?.status, !!online?.rescue);
++    hub.draw();
+     last = now;
+     requestAnimationFrame(frame);
+ }
+diff --git a/client/mini/adventure.ts b/client/mini/adventure.ts
+new file mode 100644
+index 0000000..564224a
+--- /dev/null
++++ b/client/mini/adventure.ts
+@@ -0,0 +1,1926 @@
++import {
++    Paper,
++    blue,
++    teal,
++    gold,
++    red,
++    ink,
++    white,
++    cream,
++    violet,
++    tone,
++    mint,
++    type Tap,
++    type Images,
++} from './adventureArt.ts';
++import { miniMap, zoneEdge } from './adventureMap.ts';
++import { gearPreview, type Command } from '../../shared/partyActions.ts';
++import type { Battle } from '../../shared/battle.ts';
++import type { Peer } from '../partyView.ts';
++import { nearbyCamp, discoveredCamps, reviveCamp, patrolInfo } from '../../shared/camps.ts';
++import { station, spiritHere, foot } from '../../shared/boundaries.ts';
++import { regionAt, centerOf } from '../../shared/world.ts';
++import { WAVES } from '../../configs/waves.ts';
++import { CONTACT } from '../../configs/contact.ts';
++import { GEAR } from '../../configs/equipment.ts';
++import { RECIPES as R } from '../../configs/recipes.ts';
++import {
++    bagSize,
++    pieceStats,
++    pieceName,
++    jobName,
++    type Piece,
++    comparePiece,
++} from '../../shared/equipment.ts';
++import {
++    readShop,
++    strengthen,
++    valueOf,
++    recipe,
++    orderReady,
++    type Plan,
++} from '../../shared/workshop.ts';
++import {
++    eligible,
++    requestService,
++    place,
++    protectedReason,
++    type Intent,
++} from '../../shared/services.ts';
++import { enemySpec } from '../../shared/waves.ts';
++type Layer = 'map' | 'advanced' | 'camp' | 'auto' | 'pause';
++type Screen =
++    | ''
++    | 'gate'
++    | 'town'
++    | 'fairy'
++    | 'features'
++    | 'port'
++    | 'sell'
++    | 'dismantle'
++    | 'buy'
++    | 'confirm'
++    | 'paid'
++    | 'boost'
++    | 'choose'
++    | 'book'
++    | 'scheme'
++    | 'order'
++    | 'sources'
++    | 'forge'
++    | 'made'
++    | 'bag'
++    | 'expired'
++    | 'supply'
++    | 'picker'
++    | 'failure';
++const moves = {
++    slam: '震地',
++    shot: '飞弹',
++    dash: '冲锋',
++    fault: '地裂',
++    star: '星落',
++    touch: '近战',
++    bat: '蝠弹',
++    bean: '豆弹',
++};
++const names = ['商人', '分解师', '强化师', '锻造师'];
++const desks = ['sell', 'dismantle', 'boost', 'book'] as const;
++const fmt = (v: number) => Math.round(v / 10) + '';
++export class Adventure extends Paper {
++    page: Screen = '';
++    message = '';
++    id = 0;
++    role = 3;
++    private sorted = false;
++    private selected: number[] = [];
++    private initial: number[] = [];
++    private risk = false;
++    private polish = false;
++    private blank = false;
++    private useHome = false;
++    private key = 3;
++    private qty = 1;
++    private index = 0;
++    private tabIndex = 0;
++    private via = '';
++    private dest = '';
++    private recycle = false;
++    private result = '';
++    private profit = 0;
++    private num = 0;
++    private choice = 0;
++    private peers: readonly Peer[] = [];
++    private busy = false;
++    readonly layer: (name: Layer, id?: number) => void;
++    readonly send: (cmd: Command, done: (err: string) => void) => void;
++    constructor(layer: Adventure['layer'], send: Adventure['send']) {
++        super();
++        this.layer = layer;
++        this.send = send;
++    }
++    get active() {
++        return !!this.page;
++    }
++    get m() {
++        return readShop(this.b.inventory);
++    }
++    get plan() {
++        return recipe(this.key)!;
++    }
++    get itemNow() {
++        return this.b.inventory.items.find((t) => t.id === this.id);
++    }
++    get spirit() {
++        return this.via.startsWith('spirit');
++    }
++    reset() {
++        this.page = '';
++        this.taps = [];
++        this.message = '';
++        this.via = '';
++        this.useHome = false;
++        this.busy = false;
++        this.id = 0;
++        this.key = 3;
++        this.blank = false;
++        this.selected = [];
++    }
++    open(page: Screen) {
++        this.page = page;
++        this.message = '';
++        this.index = 0;
++        if (page === 'bag' && this.id)
++            this.index = Math.max(
++                0,
++                Math.floor(
++                    this.b.inventory.items
++                        .filter((p) => !this.b.inventory.worn.includes(p.id))
++                        .findIndex((p) => p.id === this.id) / 15,
++                ),
++            );
++        this.taps = [];
++        if (page === '') this.via = '';
++        if (page === 'town' || page === 'gate' || page === 'fairy') this.via = place(this.b);
++        if (page === 'sell' || page === 'dismantle') {
++            this.recycle = page === 'dismantle';
++            this.selected = eligible(this.b).map((p) => p.id);
++            this.initial = [...this.selected];
++        }
++        if (page === 'boost') {
++            this.risk = false;
++            this.polish = false;
++            this.id =
++                this.itemNow?.id ??
++                (this.b.inventory.worn[0] || this.b.inventory.items[0]?.id || 0);
++        }
++        if (page === 'book') {
++            this.key = this.m.order?.key ?? this.key;
++            this.blank = false;
++        }
++        if (page === 'buy')
++            this.qty = Math.max(1, this.plan.count - this.m.supply[this.plan.index]);
++        if (page === 'port') this.dest = reviveCamp(this.b).key;
++    }
++    private back = () => this.open(this.spirit ? 'fairy' : nearbyCamp(this.b) ? 'town' : 'bag');
++    private leave = () => this.open('');
++    private ext = (name: Layer, id = this.id) => {
++        this.leave();
++        this.layer(name, id);
++    };
++    private run(cmd: Command, next: Tap) {
++        if (this.busy) return;
++        this.busy = true;
++        this.message = '';
++        this.send(cmd, (error) => {
++            this.busy = false;
++            if (error) {
++                if (this.page === 'forge' && error.includes('保存失败')) this.open('failure');
++                this.message = error;
++                return;
++            }
++            next();
++        });
++    }
++    private service(a: Intent, next: Tap) {
++        const cmd = requestService(this.b, a);
++        return () => this.run(cmd, next);
++    }
++    private pair(t: string, fn: Tap, left = '返回', back: Tap = this.back, kind = '') {
++        this.btn(16, 485, 100, 48, left, back, 'ghost');
++        this.btn(125, 485, 215, 48, t, fn, kind);
++    }
++    private nav = (p: { x: number; y: number }) =>
++        this.run({ type: 'navigate', target: { x: p.x, y: p.y } }, this.leave);
++    private near = () =>
++        this.nav(
++            discoveredCamps(this.b.world).sort((a, c) => this.dist(a) - this.dist(c))[0] ??
++                reviveCamp(this.b),
++        );
++    private dist(p: { x: number; y: number }) {
++        return Math.hypot(p.x - this.b.player.x, p.y - this.b.player.y);
++    }
++    private pageNav(y: number, n: number, size: number) {
++        const total = Math.max(1, Math.ceil(n / size));
++        this.index = Math.min(total - 1, this.index);
++        if (total > 1) {
++            this.tag(17, y, 70, '‹ 上页', () => (this.index = (this.index + total - 1) % total));
++            this.text(90, y, 175, this.index + 1 + ' / ' + total, 14);
++            this.tag(270, y, 70, '下页 ›', () => (this.index = (this.index + 1) % total));
++        }
++    }
++    private displayName(p: Piece) {
++        return jobName(pieceName(p), this.b.job);
++    }
++    private planName(r: Plan) {
++        return jobName(r.name, this.b.job);
++    }
++    private header(n: number, title: string, note: string) {
++        const g = this.g,
++            b = this.b;
++        if (!this.spirit) this.backdrop('courtyard', 0.47);
++        else {
++            g.fillStyle = '#0a3439a6';
++            g.fillRect(0, 0, 390, 693);
++        }
++        this.badge(14, 17, 72, 40, '▧ 地图', '', 14, () => this.ext('map'));
++        const time = this.b.world.spirit;
++        this.badge(
++            91,
++            17,
++            157,
++            40,
++            this.spirit && time
++                ? '精灵  ' + Math.ceil((time.until - b.timer) / 1000) + ' 秒'
++                : (nearbyCamp(b)?.name ?? '野外 · 仅查看'),
++            'green',
++        );
++        this.badge(253, 17, 123, 40, '   ' + b.inventory.gold, 'gold', 17);
++        this.obj('coin', 265, 24, 26);
++        this.panel(15, 100, 360, 562);
++        this.offset(17, 102);
++        this.friend(n, 8, -29, 104);
++        this.text(114, 15, 185, title, 22, teal, 'left');
++        this.sub(114, 49, 195, note, 13);
++        this.badge(301, 15, 38, 38, '×', 'gold', 23, this.leave);
++        this.box(14, 80, 329, 1, 0, '#e8d8b8');
++    }
++    private title(title: string, desc: string, warning = false) {
++        this.box(
++            145,
++            12,
++            166,
++            49,
++            18,
++            warning ? '#784731' : '#17464c',
++            warning ? '#512930' : '#123743',
++            warning ? '#ffcd89' : '#fffefa88',
++        );
++        this.text(150, 16, 156, title, 15, white);
++        this.text(150, 38, 156, desc, 12, warning ? '#ffe398' : '#b4ffdf');
++    }
++    private field(strip: boolean, full: boolean) {
++        const b = this.b,
++            c = nearbyCamp(b),
++            s = b.world.spirit,
++            area = regionAt(b.world, b.player),
++            leader = b.enemies.find((e) => e.boss && e.hp > 0);
++        const next = (b.wave + 1) % WAVES.bossEvery === 0;
++        const boss =
++            WAVES.leaders[
++                (Math.floor((b.wave + 1) / WAVES.bossEvery) + WAVES.leaders.length - 1) %
++                    WAVES.leaders.length
++            ];
++        const label = WAVES.monsters[boss].name;
++        const left = Math.ceil(
++            (b.waves.left +
++                (b.waves.phase === 'rest'
++                    ? 0
++                    : b.waves.combatVersion
++                      ? CONTACT.rest
++                      : WAVES.restMs)) /
++                1000,
++        );
++        zoneEdge(this.g, b);
++        miniMap(this, this.peers, () => this.ext('map'));
++        if (!b.hp) {
++            this.revive();
++            return;
++        }
++        if (b.level < 3 || full) {
++            this.badge(322, 74, 57, 58, '');
++            this.obj('bag', 333, 76, 34);
++            this.text(322, 110, 57, bagSize(b.inventory) + ' / 40', 12, white);
++        }
++        this.hit(315, 69, 70, 68, () => {
++            this.id = 0;
++            this.open('bag');
++        });
++        this.hit(329, 10, 50, 51, () => this.ext('pause'));
++        const time = s ? Math.ceil((s.until - b.timer) / 1000) : 0;
++        this.title(
++            c?.name ??
++                (leader
++                    ? '第' + b.wave + '波 · ' + enemySpec(leader).name
++                    : area.name + ' · 第' + b.wave + '波'),
++            c
++                ? '◇ 安全区'
++                : leader
++                  ? '生命 ' +
++                    Math.ceil((leader.hp * 100) / leader.max) +
++                    '%' +
++                    (leader.warning ? ' · ' + moves[leader.warning.type] : '')
++                  : next
++                    ? '下一波　' + label
++                    : s && time > 54
++                      ? '首领已击败'
++                      : '狩猎区　·　危险 ' + area.danger,
++            !!leader || next,
++        );
++        if (c) {
++            if (!b.shield || full)
++                this.badge(
++                    111,
++                    182,
++                    168,
++                    33,
++                    b.shield > 0 ? '保护中 ' + Math.ceil(b.shield / 1000) + ' 秒' : '已进入安全区',
++                    'green',
++                );
++            this.btn(
++                144,
++                strip ? 537 : 589,
++                strip && b.level >= 30 ? 115 : 218,
++                48,
++                '进入营地　›',
++                () => this.open('gate'),
++                'sun',
++            );
++            this.hit(108, 176, 175, 41, () => this.open('gate'));
++        } else if (s && time > 0 && !s.away && !leader) {
++            if (!s.fallback) {
++                const x = 195 + s.x - b.player.x,
++                    y = 345 + s.y - b.player.y,
++                    g = this.g;
++                g.save();
++                g.beginPath();
++                g.arc(x, y, 105, 0, Math.PI * 2);
++                g.fillStyle = '#20f5c21b';
++                g.fill();
++                g.strokeStyle = '#baffe2';
++                g.shadowColor = '#0affba';
++                g.shadowBlur = 13;
++                g.lineWidth = 3;
++                g.stroke();
++                g.setLineDash([6, 6]);
++                g.beginPath();
++                g.arc(x, y, 98, 0, Math.PI * 2);
++                g.lineWidth = 1;
++                g.stroke();
++                g.restore();
++                this.friend(6, x - 124, y - 19, 38);
++                this.friend(6, x + 86, y - 19, 38);
++                this.friend(4, 213, 176 + Math.sin(b.timer / 400) * 4, 120);
++                for (const [tx, ty] of [
++                    [226, 214],
++                    [314, 250],
++                    [304, 187],
++                ])
++                    this.text(tx, ty, 18, '✦', 16, '#fff9ae');
++                this.badge(
++                    244,
++                    304,
++                    132,
++                    30,
++                    time <= 10 ? '还剩 ' + time + ' 秒' : '◇ 临时安全区',
++                    time <= 10 ? 'gold' : 'green',
++                );
++            }
++            if (time >= 53) {
++                this.box(113, 84, 198, 62, 18, '#1a4d50', '#183f3b', '#fff1c0', 2);
++                this.text(
++                    117,
++                    92,
++                    190,
++                    WAVES.monsters[s.kind ?? 'king'].name + '已击败',
++                    18,
++                    '#ffeb9d',
++                );
++                this.text(117, 120, 190, '第 ' + s.wave + ' 波　·　个人奖励', 14, white);
++            }
++            this.box(25, 433, 340, 87, 22, '#203c40f7', '#195040ed', '#fee8b8', 2);
++            this.friend(6, 34, 448, 53);
++            this.text(93, 444, 240, R.sets[s.set] + '碎片  +3', 17, cream, 'left');
++            const n = this.m.shards[s.set],
++                goal = this.plan.set === s.set ? this.plan.frags : 30;
++            this.sub(93, 472, 180, '已入材料袋　' + n + ' / ' + goal, 13, mint);
++            this.meter(93, 495, 159, n / goal);
++            this.tag(
++                269,
++                461,
++                77,
++                '查配方 ›',
++                () => {
++                    this.via = place(b);
++                    this.key = s.set * 120 + 3;
++                    this.open('book');
++                },
++                gold,
++                '#ffda89',
++            );
++            this.btn(
++                145,
++                strip ? 542 : 591,
++                strip && b.level >= 30 ? 115 : 216,
++                50,
++                s.fallback ? '无安全落点 · 回营' : '精灵服务　' + time + ' 秒',
++                () => {
++                    this.via = place(b);
++                    this.open(s.fallback ? 'port' : 'fairy');
++                },
++                'sun',
++            );
++            if (!strip)
++                this.badge(
++                    157,
++                    551,
++                    187,
++                    30,
++                    time <= 10 ? '即将离开 · 请尽快整备' : '队友可继续冒险',
++                    time <= 10 ? 'gold' : '',
++                    13,
++                );
++        } else if (leader?.warning) {
++            const a = leader.warning,
++                dir = a.x > b.player.x ? '左' : '右';
++            this.badge(
++                111,
++                87,
++                201,
++                34,
++                moves[a.type] + ' ' + (a.left / 1000).toFixed(1) + ' 秒　向' + dir + '躲',
++                'gold',
++            );
++        } else if (next && left > 0 && left <= 10) {
++            this.box(110, 81, 204, 78, 21, '#663832f9', '#843f28f8', '#ffde87', 2);
++            if (boss === 'king') this.cut('creatures', 5, 3, 103, 85, 65);
++            else this.cut('bosses', boss === 'elder' ? 0 : 1, 2, 104, 86, 61);
++            this.text(170, 91, 138, label + '将至', 18, cream);
++            this.text(170, 121, 70, '第 ' + (b.wave + 1) + ' 波', 14, cream);
++            this.text(240, 115, 68, left + ' 秒', 21, '#ffe97c');
++            this.meter(128, 146, 166, left / 10, 4);
++            if (!strip) this.badge(151, 585, 208, 34, '♛  本区每 5 波出现首领', 'gold', 14);
++        } else if (b.world.waypoint && !leader) {
++            const q = b.world.waypoint,
++                way = discoveredCamps(b.world).find((c) => Math.hypot(c.x - q.x, c.y - q.y) < 32);
++            this.badge(
++                142,
++                95,
++                169,
++                34,
++                (way?.name ?? '目的地') + '　' + fmt(this.dist(q)) + '米',
++                'green',
++                14,
++                () => this.ext('map'),
++            );
++        }
++    }
++    private revive() {
++        const b = this.b,
++            g = this.g,
++            waiting = b.downMs > 0,
++            c = reviveCamp(b, this.useHome),
++            lost = b.lost.chests.at(-1);
++        const bound = c.key === b.world.boundCamp && !this.useHome;
++        g.fillStyle = '#0d333b92';
++        g.fillRect(0, 0, 390, 693);
++        this.panel(30, 160, 330, 411);
++        g.save();
++        g.translate(195, 153);
++        const light = g.createLinearGradient(0, -38, 0, 39);
++        light.addColorStop(0, '#21d7ad');
++        light.addColorStop(1, '#007161');
++        g.beginPath();
++        g.arc(0, 0, 39, 0, Math.PI * 2);
++        g.fillStyle = light;
++        g.fill();
++        g.lineWidth = 3;
++        g.strokeStyle = '#fff6cb';
++        g.stroke();
++        g.beginPath();
++        g.moveTo(0, -24);
++        g.lineTo(21, -16);
++        g.quadraticCurveTo(21, 12, 0, 24);
++        g.quadraticCurveTo(-21, 12, -21, -16);
++        g.closePath();
++        g.fillStyle = '#0c8273';
++        g.fill();
++        g.stroke();
++        g.fillStyle = white;
++        g.fillRect(-11, -4, 22, 7);
++        g.fillRect(-3.5, -11, 7, 21);
++        g.restore();
++        this.text(42, 205, 306, waiting ? '等待队友救援' : '选择复活营地', 24);
++        const cause = b.defeat ? b.defeat.enemy + ' · ' + moves[b.defeat.move] : '生命耗尽';
++        this.text(
++            45,
++            247,
++            300,
++            waiting ? '队友靠近并持续救援 3 秒' : '倒地原因　' + cause,
++            14,
++            gold,
++        );
++        this.card(47, 281, 294, 91, mint, '#8cbd94');
++        this.cut('camp', 0, 2, 51, 286, 81);
++        this.text(139, 294, 130, c.name, 17, teal, 'left');
++        this.tag(264, 294, 67, bound ? '已绑定' : '出生地');
++        this.sub(139, 324, 187, '安全区　·　危险 ' + regionAt(b.world, c).danger, 14, teal);
++        this.text(
++            52,
++            390,
++            286,
++            waiting
++                ? '等待救援　' + Math.ceil(b.downMs / 1000) + ' 秒'
++                : lost
++                  ? '遗失箱　·　距营地 ' + fmt(Math.hypot(lost.x - c.x, lost.y - c.y)) + ' 米'
++                  : '没有遗失的物品',
++            16,
++        );
++        this.text(
++            52,
++            418,
++            286,
++            waiting
++                ? '获救留在原地，保护 3 秒'
++                : lost
++                  ? '复活后可沿路线找回'
++                  : '复活后可重新绑定营地',
++            14,
++            ink,
++        );
++        this.btn(
++            49,
++            459,
++            290,
++            49,
++            waiting ? '救援结束后可复活' : '满血复活　·　保护 8 秒',
++            () => {
++                if (!waiting)
++                    this.run({ type: 'revive', home: this.useHome }, () => {
++                        this.useHome = false;
++                        this.leave();
++                    });
++            },
++            waiting ? 'off' : '',
++        );
++        this.text(
++            49,
++            527,
++            290,
++            waiting ? '获救可避免本次遗失' : this.useHome ? '返回绑定营地 ›' : '改回出生营地 ›',
++            15,
++            teal,
++        );
++        if (!waiting) this.hit(48, 512, 290, 50, () => (this.useHome = !this.useHome));
++    }
++
++    private lobby() {
++        const b = this.b,
++            c = nearbyCamp(b);
++        if (!c) {
++            this.leave();
++            return;
++        }
++        const gate = this.page === 'gate';
++        this.backdrop(gate ? 'gate' : 'courtyard');
++        this.badge(10, 12, 129, 49, '');
++        const g = this.g;
++        g.save();
++        g.beginPath();
++        g.arc(34, 36, 20, 0, Math.PI * 2);
++        g.clip();
++        g.fillStyle = '#a7f3de';
++        g.fill();
++        const pic = this.images[b.isMage ? 'mage' : 'hero'];
++        g.drawImage(
++            pic,
++            b.isMage ? 55 : 87,
++            b.isMage ? 14 : 61,
++            b.isMage ? 149 : 120,
++            b.isMage ? 149 : 120,
++            12,
++            14,
++            43,
++            43,
++        );
++        g.restore();
++        this.text(58, 15, 68, 'Lv.' + b.level, 13, white, 'left');
++        this.meter(58, 34, 72, b.hp / b.maxHealth, 8);
++        this.box(58, 45, 72, 6, 3, '#57cfff');
++        this.title(c.name, '◇ 安全区');
++        this.badge(333, 14, 44, 44, '×', '', 22, this.leave);
++        this.badge(322, 74, 57, 58, '');
++        this.obj('bag', 333, 76, 34);
++        this.text(322, 110, 57, bagSize(b.inventory) + ' / 40', 12, white);
++        this.hit(315, 69, 70, 68, () => this.open('bag'));
++        miniMap(this, this.peers, () => this.ext('map'), gate ? -1 : this.role);
++        if (gate) {
++            this.badge(130, 132, 77, 26, '商人', 'gold', 13, () => this.open('sell'));
++            this.badge(264, 197, 90, 27, '传送门', '', 13, () => this.open('port'));
++            this.hit(240, 73, 81, 119, () => this.open('port'));
++            const bound = b.world.boundCamp === c.key;
++            this.badge(
++                114,
++                235,
++                162,
++                34,
++                b.shield > 0
++                    ? '复活保护　' + Math.ceil(b.shield / 1000) + ' 秒'
++                    : bound
++                      ? '已绑定复活点'
++                      : '已进入安全区',
++                'green',
++            );
++            this.badge(145, 382, 100, 25, '南门 · 区界', 'green', 12, this.leave);
++            this.btn(151, 529, 209, 47, '前往四位帮手　›', () => this.open('town'), 'sun');
++            this.btn(
++                151,
++                594,
++                209,
++                48,
++                bound ? '已绑定 · 进入营地' : '绑定复活营地',
++                bound
++                    ? () => this.open('town')
++                    : this.service({ verb: 'bind' }, () => (this.message = '已绑定 ' + c.name)),
++                bound ? 'ghost' : '',
++            );
++        } else {
++            for (let i = 0; i < 4; i++) {
++                const x = [123, 275, 112, 276][i],
++                    y = i < 2 ? 265 : 485;
++                if (this.role === i) {
++                    g.save();
++                    g.translate(x, y - 8);
++                    g.scale(1, 0.3);
++                    g.beginPath();
++                    g.arc(0, 0, 56, 0, Math.PI * 2);
++                    g.lineWidth = 6;
++                    g.shadowColor = '#30ffd1';
++                    g.shadowBlur = 12;
++                    g.strokeStyle = '#7dffe9';
++                    g.stroke();
++                    g.restore();
++                }
++                this.badge(x - 40, y, 80, 29, names[i], this.role === i ? 'green' : 'gold');
++                this.hit(x - 65, y - 88, 130, 121, () => {
++                    if (this.role === i) this.open(desks[i]);
++                    else this.role = i;
++                });
++            }
++            this.badge(
++                138,
++                555,
++                226,
++                31,
++                [
++                    '买入辅料 · 出售装备',
++                    '拆解闲置装备 · 回收精粹',
++                    '打磨属性 · 强化装备',
++                    '查配方 · 做装备',
++                ][this.role],
++            );
++            this.btn(
++                144,
++                599,
++                215,
++                48,
++                '找' + names[this.role] + '  →',
++                () => this.open(desks[this.role]),
++                'sun',
++            );
++            this.btn(22, 599, 107, 48, '巡查委托', () => this.ext('camp'), 'ghost', 15);
++            this.badge(25, 555, 103, 31, '‹  南门', '', 14, () => this.open('gate'));
++        }
++    }
++    private fairy() {
++        const b = this.b,
++            p = this.page,
++            ex = p === 'features',
++            port = p === 'port',
++            expired = p === 'expired',
++            g = this.g;
++        this.title(
++            regionAt(b.world, b.player).name + ' · 第' + b.wave + '波',
++            nearbyCamp(b) ? '安全区' : '首领已击败',
++        );
++        g.fillStyle = '#073a3f80';
++        g.fillRect(0, 0, 390, 693);
++        this.badge(14, 77, 80, 38, '▧ 地图', '', 14, () => this.ext('map'));
++        this.panel(18, 217, 354, 430);
++        this.friend(port && !this.spirit ? 3 : 4, 127, 84, 136);
++        for (const [x, y] of [
++            [139, 123],
++            [254, 108],
++            [248, 160],
++            [117, 153],
++        ])
++            this.text(x, y, 19, '✦', 17, '#fff7b1');
++        this.offset(20, 219);
++        this.text(
++            0,
++            27,
++            348,
++            port ? '选择传送营地' : expired ? '本次服务已结束' : ex ? '常用功能' : '首领精灵',
++            23,
++            teal,
++        );
++        this.text(
++            12,
++            64,
++            326,
++            port
++                ? '只传送自己，队友留在原地'
++                : expired
++                  ? '已提交的操作可在营地查结果'
++                  : '临时安全区　·　剩余 ' +
++                    Math.ceil(((b.world.spirit?.until ?? 0) - b.timer) / 1000) +
++                    ' 秒',
++            14,
++            ink,
++        );
++        if (expired) {
++            this.cut('camp', 0, 2, 110, 100, 128);
++            this.text(12, 256, 326, '已停止新的交易', 18);
++            this.text(12, 294, 326, '离开后可沿地图前往营地', 14, ink);
++            this.btn(20, 352, 104, 45, '离开', this.leave, 'ghost');
++            this.btn(134, 352, 194, 45, '导航回营', this.near);
++            return;
++        }
++        if (port) {
++            const camps = discoveredCamps(b.world).filter((c) => c.key !== nearbyCamp(b)?.key);
++            if (!camps.some((c) => c.key === this.dest)) this.dest = camps[0]?.key ?? '';
++            for (const [i, c] of camps.slice(this.index * 2, this.index * 2 + 2).entries()) {
++                const y = 100 + i * 88;
++                this.card(18, y, 312, 79, c.key === this.dest ? mint : white);
++                this.cut('camp', 0, 2, 28, y + 4, 69);
++                this.text(106, y + 12, 178, c.name, 17, teal, 'left');
++                this.sub(106, y + 45, 201, '安全区　·　' + c.key);
++                if (c.key === this.dest) this.text(282, y + 22, 36, '✓', 20, teal);
++                this.hit(18, y, 312, 79, () => (this.dest = c.key));
++            }
++            if (!camps.length) this.text(15, 179, 317, '先探索另一座营地', 17);
++            this.pageNav(278, camps.length, 2);
++            this.text(13, 311, 324, '未拾取的装备仍会留在原地', 14, gold);
++            this.btn(18, 353, 104, 47, '取消', this.spirit ? this.back : this.leave, 'ghost');
++            this.btn(
++                132,
++                353,
++                198,
++                47,
++                '确认传送',
++                this.service({ verb: 'port', destination: this.dest }, this.leave),
++                this.dest ? '' : 'off',
++            );
++            return;
++        }
++        const labels = ex
++            ? ['配方册', '制作委托', '修理', '继承', '装备整理', '返回']
++            : ['分解', '功能', '强化', '购买', '锻造', '传送'];
++        const subs = ex
++            ? ['查材料', '查看进度', '耐久未开放', '转移强化', '整理背包', '全部服务']
++            : ['回收精粹', '修理与委托', '提升等级', '买入与出售', '制作装备', '返回营地'];
++        const links: Tap[] = ex
++            ? [
++                  () => this.open('book'),
++                  () => this.open('order'),
++                  () => (this.message = '耐久与修理待第三轮确认'),
++                  () => this.ext('advanced'),
++                  () => this.open('bag'),
++                  this.back,
++              ]
++            : [
++                  () => this.open('dismantle'),
++                  () => this.open('features'),
++                  () => this.open('boost'),
++                  () => this.open('buy'),
++                  () => this.open('book'),
++                  () => this.open('port'),
++              ];
++        for (let i = 0; i < 6; i++) {
++            const x = 14 + (i % 3) * 110,
++                y = 100 + Math.floor(i / 3) * 123;
++            this.card(x, y, 102, 114);
++            if (i === 1 || (i === 5 && !ex))
++                this.cut('camp', i === 1 ? 2 : 1, 2, x + 21, y + 4, 60);
++            else if (ex && i === 4) this.obj('bag', x + 25, y + 9, 51);
++            else this.friend((ex ? [7, 4, 3, 2, 0, 4] : [1, 4, 2, 0, 3, 4])[i], x + 21, y + 4, 60);
++            this.text(x, y + 64, 100, labels[i], 16);
++            this.text(x, y + 88, 100, subs[i], 12, ink, 'center', false);
++            this.hit(x, y, 102, 114, links[i]);
++        }
++        this.btn(
++            23,
++            358,
++            303,
++            46,
++            ex ? '返回精灵服务' : '继续冒险',
++            ex ? this.back : this.leave,
++            ex ? 'ghost' : '',
++        );
++    }
++    private trade() {
++        const b = this.b,
++            s = b.inventory,
++            rec = this.recycle,
++            verb = rec ? 'dismantle' : 'sell',
++            op = rec ? '分解' : '出售',
++            unit = rec ? '精粹' : '金币',
++            amount = rec ? this.m.essence : s.gold;
++        this.header(
++            +rec,
++            rec ? '分解师 · 回收' : '商人 · 交易',
++            rec ? '指定分解台　·　含备用武器' : '营地商店　·　金币结算',
++        );
++        const back = () => this.open(verb),
++            n = bagSize(s);
++        if (this.page === 'paid') {
++            this.text(14, 106, 328, op + '成功', 23, teal);
++            if (rec) this.friend(5, 118, 150, 121);
++            else this.obj('coin', 126, 165, 103);
++            this.text(12, 287, 332, unit + '  +' + this.profit, 22, rec ? violet : gold);
++            this.card(18, 342, 320, 109, mint);
++            this.text(18, 358, 320, '背包格数　' + (n + this.num) + ' / 40　→　' + n + ' / 40');
++            this.text(
++                18,
++                403,
++                320,
++                unit + '　' + (amount - this.profit) + '  →  ' + amount,
++                15,
++                teal,
++            );
++            this.pair(rec ? '前往强化师' : '继续交易', rec ? () => this.open('boost') : back);
++            return;
++        }
++        const picks = s.items.filter((p) => this.selected.includes(p.id));
++        const total = picks.reduce((v, p) => v + valueOf(p, verb), 0);
++        const submit = this.service({ verb, ids: [...this.selected] }, () => {
++            this.profit = total;
++            this.num = picks.length;
++            this.open('paid');
++        });
++        if (this.page === 'confirm' && picks.length === 1) {
++            const p = picks[0];
++            this.text(12, 102, 332, '确认' + op + '这件装备？', 21, red);
++            this.item(p, 128, 152, 100);
++            this.text(12, 268, 332, this.displayName(p) + '　·　' + R.tiers[p.quality], 18);
++            this.card(16, 318, 325, 94);
++            if (rec) this.friend(5, 62, 326, 70);
++            else this.obj('coin', 72, 336, 52);
++            this.text(132, 337, 190, '返还 ' + total + ' ' + unit, 18, rec ? violet : gold, 'left');
++            this.sub(132, 369, 192, '这件装备将消失');
++            this.text(12, 433, 332, op + '后无法找回，请再次确认', 14, red);
++            this.pair('确认' + op + '这一件', submit, '保留', back, 'sun');
++            return;
++        }
++        if (rec) {
++            this.tag(15, 95, 130, '已选 ' + picks.length + ' 件 · 重选', back);
++            this.sub(163, 97, 180, '仅默认勾选闲置白绿装', 13);
++        } else {
++            this.tab(15, 90, 160, '出售', true, back);
++            this.tab(183, 90, 158, '购买', false, () => this.open('buy'));
++        }
++        const list = s.items
++            .filter((p) => !s.worn.includes(p.id) || p.id === 1)
++            .sort(
++                (a, b) =>
++                    Number(this.initial.includes(b.id)) - Number(this.initial.includes(a.id)) ||
++                    Number(b.id === 1) - Number(a.id === 1),
++            );
++        if (!list.length) this.text(18, 232, 320, '暂无闲置装备', 17, ink);
++        this.pageNav(382, list.length, 3);
++        for (const [i, p] of list.slice(this.index * 3, this.index * 3 + 3).entries()) {
++            const y = 143 + i * 77,
++                why = protectedReason(b, p),
++                on = this.selected.includes(p.id);
++            this.card(
++                15,
++                y,
++                326,
++                69,
++                why ? '#f3ecdd' : on ? '#ebfaeb' : white,
++                on ? '#8dc8aa' : '#eddabc',
++            );
++            this.item(p, 22, y + 7, 53);
++            this.text(
++                83,
++                y + 10,
++                140,
++                p.id === 1 ? '初始武器' : this.displayName(p),
++                16,
++                why ? ink : blue,
++                'left',
++            );
++            this.sub(
++                83,
++                y + 36,
++                150,
++                why ||
++                    R.tiers[p.quality] +
++                        '　·　' +
++                        (p.plus || p.fail || p.polished || p.enchant
++                            ? '已培养'
++                            : p.slot
++                              ? '未穿戴'
++                              : '备用武器'),
++                13,
++            );
++            if (!why) {
++                if (rec) this.friend(5, 220, y + 16, 36);
++                else this.obj('coin', 226, y + 22, 22);
++                this.text(249, y + 22, 45, '+' + valueOf(p, verb), 16, rec ? violet : gold);
++            }
++            this.badge(
++                298,
++                y + 18,
++                30,
++                30,
++                why ? '锁' : on ? '✓' : '○',
++                why ? 'gold' : on ? 'green' : '',
++                15,
++            );
++            this.hit(15, y, 326, 69, () => {
++                if (why) {
++                    this.message = why;
++                    return;
++                }
++                if (on) this.selected = this.selected.filter((x) => x !== p.id);
++                else if (!eligible(b).some((t) => t.id === p.id)) {
++                    this.selected = [p.id];
++                    this.open('confirm');
++                } else this.selected.push(p.id);
++            });
++        }
++        this.text(17, 411, 170, op + ' ' + picks.length + ' 件可得', 17, blue, 'left');
++        if (rec) this.friend(5, 213, 400, 45);
++        else this.obj('coin', 222, 409, 28);
++        this.text(259, 408, 77, total + ' ' + unit, 18, rec ? violet : gold, 'right');
++        this.sub(
++            18,
++            444,
++            317,
++            '背包  ' +
++                n +
++                ' / 40   →   ' +
++                (n - picks.length) +
++                ' / 40　·　释放 ' +
++                picks.length +
++                ' 格',
++            14,
++            teal,
++        );
++        this.pair(
++            '确认' + op + ' ' + picks.length + ' 件',
++            picks.length ? submit : () => (this.message = '请先选择闲置装备'),
++            '取消',
++            this.back,
++            picks.length ? (rec ? '' : 'sun') : 'off',
++        );
++    }
++    private buy() {
++        const r = this.plan,
++            cost = this.qty * R.price,
++            b = this.b,
++            m = this.m;
++        this.header(0, '商人 · 交易', '营地商店　·　金币结算');
++        this.tab(15, 90, 160, '出售', false, () => this.open('sell'));
++        this.tab(183, 90, 158, '购买', true, () => this.open('supply'));
++        if (this.page === 'supply') {
++            R.mats.forEach((name, i) =>
++                this.btn(
++                    19 + (i % 2) * 166,
++                    163 + Math.floor(i / 2) * 85,
++                    151,
++                    63,
++                    name + ' ×' + m.supply[i],
++                    () => {
++                        this.key = r.set * 120 + R.parts.findIndex((v) => v[1] === name) * 6 + r.q;
++                        this.open('buy');
++                    },
++                    name === r.mat ? '' : 'ghost',
++                ),
++            );
++            this.pair('查看合成图', () => this.open('scheme'));
++            return;
++        }
++        this.card(15, 151, 326, 117);
++        this.friend(r.slot === 0 ? 8 : 0, 21, 160, 97);
++        this.text(122, 167, 130, r.mat, 20, gold, 'left');
++        this.tag(243, 165, 82, '换辅料 ›', () => this.open('supply'));
++        this.sub(122, 198, 203, this.planName(r) + ' · 制作辅料');
++        this.obj('coin', 122, 228, 22);
++        this.text(147, 228, 140, R.price + ' / 份', 17, gold, 'left');
++        this.text(18, 289, 163, '购买数量', 16, blue, 'left');
++        this.btn(187, 277, 43, 43, '−', () => (this.qty = Math.max(1, this.qty - 1)), 'ghost');
++        this.text(231, 288, 64, this.qty, 18, teal);
++        this.btn(296, 277, 43, 43, '+', () => (this.qty = Math.min(999, this.qty + 1)), 'ghost');
++        this.card(15, 343, 326, 92);
++        const stock = m.supply[r.index];
++        this.sub(
++            29,
++            357,
++            290,
++            '持有 ' + stock + ' 份　→　' + (stock + this.qty) + ' 份　·　需要 ' + r.count + ' 份',
++            15,
++            teal,
++        );
++        this.sub(
++            29,
++            395,
++            298,
++            '金币  ' + b.inventory.gold + '　→　' + (b.inventory.gold - cost),
++            15,
++            b.inventory.gold < cost ? red : gold,
++        );
++        this.text(12, 446, 332, '辅料收入材料袋，不占装备格', 13, ink);
++        this.pair(
++            '购买 ' + this.qty + ' 份 · ' + cost + ' 金币',
++            this.service({ verb: 'buy', key: this.key, amount: this.qty }, () => {
++                this.open('scheme');
++                this.message = '已买入 ' + r.mat + ' ×' + this.qty;
++            }),
++            '取消',
++            this.back,
++            'sun',
++        );
++    }
++
++    private boost() {
++        const b = this.b,
++            s = b.inventory,
++            p = this.itemNow;
++        this.header(2, '强化师 · 淬炼', '精粹提升等级　·　晶石微调');
++        if (this.page === 'choose' || !p) {
++            this.pageNav(422, s.items.length, 5);
++            s.items.slice(this.index * 5, this.index * 5 + 5).forEach((t, i) => {
++                const y = 94 + i * 65;
++                this.card(15, y, 326, 60);
++                this.item(t, 20, y + 4, 52);
++                this.text(79, y + 9, 244, this.displayName(t), 16, tone[t.quality], 'left');
++                this.sub(
++                    79,
++                    y + 34,
++                    244,
++                    R.tiers[t.quality] +
++                        '　·　Lv.' +
++                        t.level +
++                        (s.worn.includes(t.id) ? '　已穿戴' : ''),
++                );
++                this.hit(15, y, 326, 60, () => {
++                    this.id = t.id;
++                    this.open('boost');
++                });
++            });
++            if (!s.items.length) this.text(15, 226, 326, '暂无装备');
++            this.pair('打开背包', () => this.open('bag'));
++            return;
++        }
++        this.tab(15, 90, 160, '装备强化', !this.polish, () => (this.polish = false));
++        this.tab(183, 90, 158, '晶石打磨', this.polish, () => (this.polish = true));
++        const q = strengthen(p, this.risk),
++            stat = GEAR.main[p.slot],
++            diff = pieceStats({ ...p, plus: q.target })[stat],
++            top = p.plus >= 15;
++        this.card(15, 147, 326, 91);
++        this.item(p, 23, 154, 73);
++        this.text(105, 161, 166, this.displayName(p), 17, tone[p.quality], 'left');
++        this.tag(268, 159, 64, '换装备', () => this.open('choose'));
++        this.sub(
++            105,
++            197,
++            224,
++            this.polish
++                ? '打磨后　' + GEAR.labels[stat] + ' +' + (stat === 'hp' ? 3 : 1)
++                : p.recover
++                  ? '冒险失败　+' + q.target + ' → +' + p.plus
++                  : top
++                    ? '已满级'
++                    : '目标 +' +
++                      q.target +
++                      '　·　' +
++                      GEAR.labels[stat] +
++                      ' ' +
++                      pieceStats(p)[stat] +
++                      ' → ' +
++                      diff,
++            14,
++            p.recover ? red : ink,
++        );
++        const act = this.service(
++            { verb: 'strengthen', ids: [p.id], path: q.adventure ? 'risk' : undefined },
++            () => {
++                const after = this.itemNow;
++                this.risk = false;
++                this.message = p.recover
++                    ? '已恢复至 +' + q.target
++                    : after?.plus === q.target
++                      ? '强化成功！  +' + q.target
++                      : after?.recover
++                        ? '冒险失败，装备已保留'
++                        : '未成功，已累计保底';
++            },
++        );
++        if (this.polish) {
++            this.obj('stone', 135, 255, 80);
++            this.text(12, 341, 332, '晶石  ' + s.stones + ' / 3', 18, teal);
++            this.text(12, 386, 332, p.polished ? '此装备已打磨' : '每件限打磨 1 次', 16);
++            this.text(12, 430, 332, '只增加主属性，强化等级保持 +' + p.plus, 14, ink);
++            this.pair(
++                '消耗 3 晶石打磨',
++                this.service({ verb: 'polish', ids: [p.id] }, () => (this.message = '打磨成功')),
++                '返回',
++                this.back,
++                p.polished || s.stones < 3 ? 'off' : '',
++            );
++            return;
++        }
++        if (p.recover) {
++            this.text(12, 253, 332, '已降 1 级　·　可恢复', 19, red);
++            this.card(15, 295, 326, 105);
++            this.text(29, 310, 300, '恢复至 +' + q.target + '　成功率 100%', 17, teal, 'left');
++            this.sub(29, 344, 298, '仅需 ' + q.gold + ' 金币，免精粹');
++            this.sub(29, 369, 298, '保留冲 +' + (q.target + 1) + ' 的保底进度　' + p.fail + ' / 4');
++            this.text(12, 429, 332, '恢复后可继续尝试 +' + (q.target + 1), 14, ink);
++            this.pair('恢复 +' + q.target + ' · ' + q.gold + ' 金币', act, '稍后');
++            return;
++        }
++        this.text(17, 255, 152, top ? '已满级' : '成功率  ' + q.odds / 100 + '%', 18, teal, 'left');
++        this.text(176, 258, 160, '保底　' + p.fail + ' / 4', 14, blue, 'right');
++        for (let i = 0; i < 4; i++) this.meter(19 + i * 81, 288, 75, i < p.fail ? 1 : 0);
++        if (q.split && !top) {
++            this.tab(15, 311, 159, '稳妥 · 6 精粹', !q.adventure, () => (this.risk = false));
++            this.tab(181, 311, 159, '冒险 · 3 精粹', q.adventure, () => (this.risk = true));
++        } else
++            this.tag(
++                21,
++                319,
++                314,
++                top ? '切换装备继续强化' : '常规强化　·　' + q.essence + ' 精粹',
++                () => this.open('choose'),
++            );
++        const danger = q.adventure && q.odds < 10000;
++        this.card(16, 366, 324, 63, danger ? '#fce6d5' : mint);
++        this.text(
++            26,
++            373,
++            302,
++            top
++                ? '已达到强化上限'
++                : q.odds === 10000
++                  ? '本次必成'
++                  : danger
++                    ? '失败降至 +' + (p.plus - 1) + '，装备保留'
++                    : '失败保留 +' + p.plus,
++            16,
++            danger ? red : teal,
++        );
++        this.text(
++            21,
++            400,
++            312,
++            danger
++                ? '可花 ' + p.plus * 50 + ' 金币恢复，保底进度保留'
++                : '连续失败 4 次后，下次必成',
++            13,
++            danger ? red : ink,
++        );
++        this.obj('coin', 66, 443, 22);
++        this.text(91, 442, 77, top ? '—' : q.gold, 17, gold, 'left');
++        this.friend(5, 174, 432, 43);
++        this.text(
++            217,
++            443,
++            118,
++            (top ? 0 : q.essence) + ' / ' + this.m.essence + ' 精粹',
++            16,
++            violet,
++            'left',
++        );
++        this.hit(167, 430, 169, 49, () => this.open('dismantle'));
++        this.pair(
++            top
++                ? '换装备'
++                : q.adventure
++                  ? p.fail >= 4
++                      ? '保底强化'
++                      : '确认冒险强化'
++                  : q.split
++                    ? '稳妥强化'
++                    : '确认强化',
++            top ? () => this.open('choose') : act,
++            danger ? '改稳妥' : '返回',
++            danger ? () => (this.risk = false) : this.back,
++            danger ? 'sun' : '',
++        );
++    }
++    private selectRecipe(i: number) {
++        this.tabIndex = i;
++        this.open('picker');
++    }
++    private catalog() {
++        const r = this.plan,
++            b = this.b,
++            m = this.m,
++            slot = GEAR.slots[r.slot],
++            label = this.planName(r),
++            pass = Object.values(b.world.completed ?? {}).some(Boolean);
++        const done = orderReady(m, r),
++            has = m.order?.key === r.key;
++        this.header(3, '锻造师 · 配方册', '3 个套系　·　360 张配方');
++        this.tag(16, 93, 98, R.sets[r.set] + '套装 ▾', () => this.selectRecipe(0));
++        this.tag(125, 93, 99, slot + ' ▾', () => this.selectRecipe(1));
++        this.tag(
++            234,
++            93,
++            103,
++            R.tiers[r.q] + ' ▾',
++            () => this.selectRecipe(2),
++            tone[r.q],
++            '#f4e8db',
++        );
++        if (this.page === 'picker') {
++            const list =
++                this.tabIndex === 0
++                    ? R.sets
++                    : this.tabIndex === 1
++                      ? R.parts.map((v) => v[0].replace('·', ''))
++                      : R.tiers;
++            list.forEach((v, i) => {
++                const compact = list.length > 6;
++                this.btn(
++                    16 + (i % (compact ? 4 : 2)) * (compact ? 83 : 166),
++                    145 + Math.floor(i / (compact ? 4 : 2)) * (compact ? 60 : 86),
++                    compact ? 75 : 157,
++                    compact ? 46 : 66,
++                    v === '剑' && b.isMage ? '星杖' : v,
++                    () => {
++                        this.key =
++                            this.tabIndex === 0
++                                ? i * 120 + (r.key % 120)
++                                : this.tabIndex === 1
++                                  ? r.set * 120 + i * 6 + r.q
++                                  : r.key - r.q + i;
++                        this.blank = false;
++                        this.page = 'book';
++                    },
++                    i === [r.set, r.part, r.q][this.tabIndex] ? '' : 'ghost',
++                    14,
++                );
++            });
++            this.pair('返回配方册', () => this.open('book'));
++            return;
++        }
++        if (this.page === 'order') {
++            this.item({ ...r, quality: r.q }, 137, 143, 84);
++            this.text(12, 240, 332, R.tiers[r.q] + ' · ' + label, 20, tone[r.q]);
++            this.card(16, 282, 324, 167);
++            const targets = WAVES.leaders
++                .map((k) => WAVES.monsters[k].name)
++                .filter((_, i) => (m.order?.mask ?? 0) & (1 << i));
++            this.text(
++                30,
++                298,
++                296,
++                !r.high
++                    ? '本件无需委托'
++                    : done
++                      ? '委托已完成'
++                      : has
++                        ? '制作委托进行中'
++                        : '接取单件制作委托',
++                17,
++                teal,
++                'left',
++            );
++            this.sub(
++                30,
++                338,
++                300,
++                r.high
++                    ? '前置　营地巡查' + (pass ? '已完成　✓' : '尚未完成')
++                    : '普通至稀有只需备齐材料与金币',
++            );
++            this.sub(30, 372, 300, r.high ? '接取后击败' + r.goal : '可随时追踪材料来源', 15, gold);
++            this.sub(
++                30,
++                410,
++                300,
++                has ? '已击败　' + (targets.join('、') || '暂无') : '高阶装备每件核销一张委托',
++                13,
++            );
++            if (r.high && !pass)
++                this.pair('去做营地巡查', nearbyCamp(b) ? () => this.ext('camp') : this.near);
++            else if (!done && !has && m.order) this.pair('查看已接委托', () => this.open('book'));
++            else if (!done && !has)
++                this.pair(
++                    station(b) ? '接取并追踪' : '前往营地接取',
++                    station(b)
++                        ? this.service({ verb: 'order', key: r.key }, () => this.open('sources'))
++                        : this.near,
++                );
++            else
++                this.pair(done ? '查看合成图' : '追踪首领', () =>
++                    this.open(done ? 'scheme' : 'sources'),
++                );
++            return;
++        }
++        for (let i = 0; i < 8; i++) {
++            const x = 17 + (i % 4) * 82,
++                y = 133 + Math.floor(i / 4) * 82;
++            if (i === r.slot) this.box(x - 3, y - 3, 78, 78, 16, '#039a80');
++            this.item({ slot: i, set: r.set, quality: r.q }, x, y, 72);
++            if (i === r.slot) this.badge(x + 48, y - 4, 28, 28, '✓', 'green');
++            this.hit(x, y, 72, 72, () => {
++                if (i === r.slot && i > 0 && i < 5) return this.selectRecipe(1);
++                this.key = r.set * 120 + (i === 0 ? 0 : i < 5 ? (i - 1) * 4 + 1 : i + 12) * 6 + r.q;
++                this.blank = false;
++            });
++        }
++        this.text(16, 304, 202, R.tiers[r.q] + ' · ' + label, 18, tone[r.q], 'left');
++        this.tag(222, 303, 116, '材料袋 · 来源', () => this.open('sources'));
++        this.card(15, 345, 326, 116, done ? mint : '#fff0cd');
++        this.text(
++            26,
++            357,
++            297,
++            r.high
++                ? '制作委托　·　' + (done ? '已完成' : has ? '进行中' : '待接取')
++                : '常规配方　·　免委托',
++            16,
++            done ? teal : gold,
++            'left',
++        );
++        this.sub(
++            26,
++            389,
++            295,
++            r.high
++                ? '营地巡查' + (pass ? '已完成　✓' : '未完成，点击查看')
++                : '备齐材料后可直接制作',
++        );
++        this.sub(
++            26,
++            420,
++            298,
++            r.high
++                ? '击败' + r.goal + (done ? '　✓' : '　›')
++                : '同系纹章 ×' + r.marks + '　' + r.mat + ' ×' + r.count,
++            14,
++            done ? teal : red,
++        );
++        this.hit(15, 345, 326, 116, () => this.open('order'));
++        this.pair(
++            '查看合成图  ›',
++            () => this.open('scheme'),
++            done ? '返回' : '制作委托',
++            done ? this.back : () => this.open('order'),
++        );
++    }
++
++    private sourceTarget(r: Plan) {
++        const b = this.b,
++            a = regionAt(b.world, b.player);
++        let closest = Infinity,
++            end = centerOf(0, 0);
++        for (let i = a.cx - 12; i <= a.cx + 12; i++)
++            for (let j = a.cy - 12; j <= a.cy + 12; j++) {
++                const q = centerOf(i, j),
++                    k = regionAt(b.world, q).index,
++                    d = this.dist(q);
++                if (Math.floor(k / 2) === r.set && d < closest) {
++                    closest = d;
++                    end = q;
++                }
++            }
++        if (closest === Infinity)
++            for (let i = -10; i <= 10; i++)
++                for (let j = -10; j <= 10; j++) {
++                    const q = centerOf(i, j),
++                        k = regionAt(b.world, q).index,
++                        d = this.dist(q);
++                    if (Math.floor(k / 2) === r.set && d < closest) {
++                        closest = d;
++                        end = q;
++                    }
++                }
++        this.nav(end);
++    }
++    private scheme() {
++        const r = this.plan,
++            b = this.b,
++            m = this.m,
++            n = m.shards[r.set],
++            stock = m.supply[r.index],
++            lack = Math.max(0, r.count - stock),
++            short = Math.max(0, r.frags - n);
++        const task = orderReady(m, r),
++            alt = r.high && this.blank,
++            ready = task && !lack && (alt ? m.blanks[r.q - 3] > 0 : !short);
++        this.header(3, '碎片合成图', '成品 1 件　·　用料可追踪');
++        this.text(17, 92, 210, R.tiers[r.q] + ' · ' + this.planName(r), 18, tone[r.q], 'left');
++        this.tag(
++            232,
++            92,
++            107,
++            r.high
++                ? task
++                    ? '委托已完成'
++                    : m.order?.key === r.key
++                      ? '委托进行中'
++                      : '未接取委托'
++                : '无需委托',
++            () => this.open('order'),
++        );
++        const buy = () => (station(b) ? this.open('buy') : this.near());
++        if (this.page === 'sources') {
++            this.card(16, 138, 324, 116);
++            this.friend(6, 22, 159, 70);
++            this.text(
++                96,
++                150,
++                235,
++                R.sets[r.set] + '碎片　' + n + ' / ' + r.frags,
++                16,
++                teal,
++                'left',
++            );
++            this.sub(96, 182, 240, R.sources[r.set]);
++            this.sub(96, 214, 238, '每次 3 枚　·　还需 ' + Math.ceil(short / 3) + ' 次', 13, gold);
++            this.card(16, 265, 324, 101);
++            this.friend(0, 21, 273, 80);
++            this.text(103, 283, 221, r.mat + '　' + stock + ' / ' + r.count, 16, blue, 'left');
++            this.sub(103, 318, 234, '补买 ' + lack + ' 份　·　共 ' + lack * 20 + ' 金币', 14, gold);
++            this.text(15, 378, 324, '无尽深渊自选碎片　·　当前 ' + R.sets[m.abyss], 14, ink);
++            R.sets.forEach((t, i) =>
++                this.tab(
++                    15 + i * 111,
++                    413,
++                    103,
++                    t,
++                    m.abyss === i,
++                    this.service(
++                        { verb: 'abyss', key: i },
++                        () => (this.message = '已选 ' + t + '碎片'),
++                    ),
++                ),
++            );
++            this.btn(16, 485, 155, 48, '找商人', buy, 'ghost');
++            this.btn(181, 485, 159, 48, '追踪首领区域', () => this.sourceTarget(r));
++            return;
++        }
++        this.card(15, 134, 326, 150, '#f8f9e7');
++        if (alt) this.item({ ...r, quality: r.q }, 31, 150, 62);
++        else this.friend(6, 26, 140, 78);
++        this.text(19, 220, 90, alt ? '同阶胚' : '碎片', 14, gold);
++        this.text(
++            15,
++            244,
++            99,
++            alt ? m.blanks[r.q - 3] + ' / 1' : n + ' / ' + r.frags,
++            15,
++            alt ? (m.blanks[r.q - 3] ? teal : red) : short ? red : teal,
++        );
++        this.text(112, 157, 123, alt ? '替代全部' : '5 枚合成 1 枚', 13, ink);
++        this.text(124, 168, 94, '⟶', 35, teal);
++        this.tag(
++            118,
++            219,
++            110,
++            alt ? '不扣碎片' : short ? '还缺 ' + short + ' 枚' : '材料已齐',
++            () => this.open('sources'),
++            !alt && short ? red : teal,
++            !alt && short ? '#fce5cf' : mint,
++        );
++        this.friend(7, 243, 139, 77);
++        this.text(219, 220, 121, (alt ? '' : '可合') + R.sets[r.set] + '纹章', 14, gold);
++        this.text(
++            227,
++            244,
++            107,
++            alt ? '免 ' + r.marks + ' 枚' : Math.floor(n / 5) + ' / ' + r.marks,
++            15,
++            alt || !short ? teal : red,
++        );
++        this.text(
++            12,
++            294,
++            332,
++            !r.high
++                ? '每 5 枚合成 1 枚，余数保留'
++                : alt
++                  ? '已用同阶胚替代纹章　·　改用碎片 ›'
++                  : '可用 1 个' +
++                    R.tiers[r.q] +
++                    '胚替代全部纹章　·　持有 ' +
++                    m.blanks[r.q - 3] +
++                    ' ›',
++            13,
++            teal,
++        );
++        if (r.high) this.hit(15, 283, 326, 41, () => (this.blank = !this.blank));
++        this.card(15, 326, 326, 60);
++        this.friend(r.slot ? 0 : 8, 20, 329, 52);
++        this.text(76, 334, 153, r.mat + '　' + stock + ' / ' + r.count, 16, blue, 'left');
++        this.sub(
++            76,
++            358,
++            181,
++            lack ? '补买 ' + lack + ' 份需 ' + lack * 20 + ' 金币' : '已备齐',
++            13,
++            lack ? gold : teal,
++        );
++        this.tag(255, 344, 73, lack ? '找商人 ›' : '已备齐', buy);
++        this.obj('coin', 19, 400, 23);
++        this.text(47, 401, 145, '锻造费  ' + r.fee, 16, gold, 'left');
++        this.text(185, 404, 151, '全买共 ' + r.total + ' 金币', 13, ink, 'right');
++        this.text(
++            12,
++            445,
++            332,
++            ready
++                ? '配方已满足，制作必成'
++                : !task
++                  ? '委托未完成，暂不能制作'
++                  : '材料未齐，暂不能制作',
++            14,
++            ready ? teal : red,
++        );
++        this.pair(
++            ready
++                ? station(b)
++                    ? '确认用料  ›'
++                    : '导航回营'
++                : !task
++                  ? '查看制作委托'
++                  : '查看缺口与来源',
++            ready
++                ? station(b)
++                    ? () => this.open('forge')
++                    : this.near
++                : () => this.open(task ? 'sources' : 'order'),
++            '配方册',
++            () => (this.page = 'book'),
++            ready ? 'sun' : '',
++        );
++    }
++    private forge() {
++        const b = this.b,
++            r = this.plan,
++            done = this.page === 'made',
++            s = b.inventory,
++            full = bagSize(s) >= 40;
++        const p: Piece = {
++            id: s.next,
++            slot: r.slot,
++            armor: r.armor,
++            set: r.set,
++            quality: r.q,
++            level: b.level,
++            plus: 0,
++            fail: 0,
++            affix: 'attack',
++            amount: 0,
++            enchant: null,
++        };
++        const stat = GEAR.main[r.slot],
++            line = 'Lv.' + b.level + '　·　基础' + GEAR.labels[stat] + ' +' + pieceStats(p)[stat],
++            name = R.tiers[r.q] + ' · ' + this.planName(r);
++        this.header(
++            3,
++            done ? '锻造成功' : full ? '需要空位' : '确认制作',
++            done ? '已获得新装备' : '锻造师　·　单件制作',
++        );
++        if (done) {
++            const g = this.g;
++            this.box(16, 99, 324, 245, 24, tone[r.q], '#19284b', '#e6c37d', 2);
++            const glow = g.createRadialGradient(178, 182, 1, 178, 182, 152);
++            glow.addColorStop(0, '#fff8dba3');
++            glow.addColorStop(1, '#f0b6ff00');
++            g.fillStyle = glow;
++            g.fillRect(20, 106, 316, 225);
++            g.save();
++            g.shadowColor = '#ffdc6c';
++            g.shadowBlur = 9;
++            for (const [x, y] of [
++                [42, 148],
++                [70, 207],
++                [259, 146],
++                [210, 237],
++                [282, 196],
++                [34, 192],
++            ])
++                this.text(x, y, 20, '✦', 17, '#fff397');
++            g.restore();
++            this.item(p, 90, 95, 176, true);
++            this.text(16, 269, 324, name, 22, '#fff8cf');
++            this.text(16, 306, 324, line, 15, cream);
++            this.card(16, 361, 324, 97);
++            this.obj('bag', 28, 378, 54);
++            this.text(93, 374, 223, '已放入装备包　' + bagSize(s) + ' / 40', 16, teal, 'left');
++            this.sub(
++                93,
++                405,
++                243,
++                r.high ? '本件委托已核销　·　获得 1 件' : '常规配方　·　获得 1 件',
++                13,
++            );
++            this.sub(93, 428, 229, '当前穿戴的装备保留', 13);
++            this.btn(16, 485, 155, 48, '查看属性', () => this.open('bag'), 'ghost');
++            this.btn(181, 485, 159, 48, '立即穿戴', this.wear(this.id), 'sun');
++            return;
++        }
++        if (full || this.page === 'failure') {
++            this.obj('bag', 119, 124, 121);
++            this.text(12, 264, 332, full ? '装备包已满　40 / 40' : '本次制作未保存', 20, red);
++            this.card(16, 315, 324, 109);
++            this.text(18, 331, 317, '材料和委托已保留', 17, teal);
++            this.text(
++                18,
++                373,
++                317,
++                full ? '先空出一格，再回来制作' : '请检查存档状态后重试',
++                14,
++                ink,
++            );
++            this.pair('整理背包', () => this.open('bag'));
++            return;
++        }
++        this.item(p, 128, 100, 98);
++        this.text(12, 213, 332, name + ' ×1', 19, tone[r.q]);
++        this.text(12, 246, 332, line + '　·　另有随机词条', 14, ink);
++        this.card(16, 284, 324, 145);
++        this.sub(
++            29,
++            300,
++            299,
++            this.blank ? '同阶胚 ×1　·　不扣碎片' : r.frags + ' 枚碎片合成 ' + r.marks + ' 枚纹章',
++            15,
++            blue,
++        );
++        this.sub(29, 333, 299, r.mat + ' ×' + r.count + '　·　锻造费 ' + r.fee + ' 金币', 15, blue);
++        this.sub(
++            29,
++            366,
++            298,
++            (r.high ? '单件委托已完成' : '无需委托') + '　·　背包余 ' + (40 - bagSize(s)) + ' 格',
++            14,
++            teal,
++        );
++        this.sub(29, 396, 299, '金币  ' + s.gold + '  →  ' + (s.gold - r.fee), 14, gold);
++        this.text(12, 442, 332, '只消耗所选配方材料，制作必成', 14, teal);
++        this.pair(
++            '确认制作 1 件',
++            this.service(
++                { verb: 'forge', key: r.key, path: this.blank ? 'blank' : undefined },
++                () => {
++                    this.id = this.b.inventory.items.at(-1)!.id;
++                    this.open('made');
++                },
++            ),
++            '取消',
++            () => this.open('scheme'),
++            'sun',
++        );
++    }
++
++    private wear(id: number) {
++        const b = this.b,
++            preview = gearPreview(b.inventory, id);
++        return () =>
++            this.run({ type: 'gear', verb: 'toggle', id, preview }, () => {
++                this.open('bag');
++                this.message = this.b.inventory.worn.includes(id) ? '已穿戴，原装备留包' : '已卸下';
++            });
++    }
++    access(action: 'enhance' | 'salvage' | 'batch', id: number) {
++        const b = this.b;
++        this.id = id;
++        if (!station(b)) {
++            this.open('bag');
++            this.message = '野外需前往营地或精灵，请点下方导航';
++            return;
++        }
++        this.via = place(b);
++        if (action === 'enhance') {
++            this.open('boost');
++            return;
++        }
++        this.open('dismantle');
++        if (action === 'salvage' && this.itemNow) {
++            const reason = protectedReason(b, this.itemNow);
++            if (reason) {
++                this.open('bag');
++                this.message = reason;
++                return;
++            }
++            this.selected = [id];
++            this.open('confirm');
++        }
++    }
++    private bag() {
++        const b = this.b,
++            s = b.inventory,
++            list = s.items.filter((p) => !s.worn.includes(p.id));
++        if (this.sorted)
++            list.sort(
++                (a, b) =>
++                    b.quality - a.quality || b.plus - a.plus || a.slot - b.slot || a.id - b.id,
++            );
++        const p =
++                this.itemNow ??
++                list.find((i) => i.id !== 1 && !i.locked && !i.slot) ??
++                list[0] ??
++                s.items[0],
++            total = Math.max(1, Math.ceil(list.length / 15));
++        if (p) this.id = p.id;
++        this.index = Math.min(this.index, total - 1);
++        this.backdrop('wardrobe_garden', 0.15);
++        this.btn(15, 19, 41, 43, '‹', this.leave, 'ghost', 23);
++        this.text(65, 25, 107, '角色装备', 21, white, 'left');
++        this.badge(186, 22, 121, 36, '↑  升级 × ' + b.points, 'gold', 14, this.leave);
++        this.btn(328, 19, 45, 43, '▧', () => this.ext('map'), 'ghost', 24);
++        this.badge(127, 67, 134, 26, b.job + '   Lv.' + b.level, 'green', 14);
++        this.cut(b.isMage ? 'mage' : 'hero_states', 0, b.isMage ? 1 : 3, 111, 98, 164);
++        this.hit(88, 94, 212, 178, () => this.ext('advanced'));
++        for (let i = 0; i < 8; i++) {
++            const x = i < 4 ? 19 : 318,
++                y = 67 + (i % 4) * 55,
++                t = s.items.find((p) => p.id === s.worn[i]);
++            if (t) {
++                this.item(t, x, y, 50);
++                this.hit(x, y, 50, 50, () => (this.id = t.id));
++            } else {
++                this.box(x, y, 50, 50, 10, '#17463dc9', '#123b34b0', '#ffffff88');
++                this.text(x, y + 16, 50, GEAR.slots[i], 12, white);
++            }
++        }
++        this.box(16, 284, 358, 34, 17, '#fffdee', '#fff3c7');
++        this.text(
++            21,
++            291,
++            348,
++            '攻击 ' + b.power + '　　|　防御 ' + b.stats.defense + '　　|　生命 ' + b.maxHealth,
++            15,
++        );
++        this.panel(9, 324, 372, 364);
++        this.text(26, 337, 156, '背包　' + list.length + ' / 40', 16, blue, 'left');
++        this.tag(174, 337, 58, '配方', () => this.open('book'));
++        this.tag(240, 337, 62, '自动', () => this.ext('auto'));
++        this.tag(310, 337, 55, this.sorted ? '原序' : '整理', () => {
++            this.sorted = !this.sorted;
++            this.index = 0;
++            this.id =
++                list.sort((a, b) =>
++                    this.sorted
++                        ? b.quality - a.quality || b.plus - a.plus || a.slot - b.slot || a.id - b.id
++                        : a.id - b.id,
++                )[0]?.id ?? 0;
++        });
++        for (let i = 0; i < 15; i++) {
++            const x = 25 + (i % 5) * 70,
++                y = 376 + Math.floor(i / 5) * 61,
++                t = list[this.index * 15 + i];
++            this.box(x, y, 56, 53, 12, '#e8d4b0', '#fffaec', '#fffef9', 2);
++            if (!t) continue;
++            if (t.id === p?.id) this.box(x - 4, y - 4, 64, 61, 15, '#ffac2c');
++            this.item(t, x, y, 54);
++            if (t.locked || t.plus)
++                this.badge(x + 22, y + 32, 34, 19, t.locked ? '锁' : '+' + t.plus, '', 12);
++            this.hit(x - 4, y - 3, 64, 60, () => (this.id = t.id));
++        }
++        if (total > 1)
++            this.tag(
++                271,
++                562,
++                94,
++                '翻页  ' + (this.index + 1) + '/' + total,
++                () => (this.index = (this.index + 1) % total),
++            );
++        if (!p) {
++            this.text(30, 573, 330, '3 级后靠近装备拾取', 16);
++            this.btn(35, 627, 320, 43, '查看制作配方', () => this.open('book'));
++            return;
++        }
++        this.text(
++            26,
++            565,
++            240,
++            this.displayName(p) + '  ·  ' + comparePiece(s, p, b.job),
++            15,
++            teal,
++            'left',
++        );
++        const why = protectedReason(b, p),
++            site = station(b);
++        this.sub(
++            26,
++            592,
++            342,
++            why ||
++                (!site
++                    ? '野外可穿戴，分解请前往营地或首领精灵'
++                    : '可直接穿戴或分解，升级点不会消耗'),
++            14,
++            gold,
++        );
++        this.btn(23, 631, 73, 43, '更多', () => this.ext('advanced'), 'ghost');
++        this.btn(
++            106,
++            631,
++            111,
++            43,
++            site ? '分解' : '导航回营',
++            site ? () => this.access('salvage', p.id) : this.near,
++            why && site ? 'off' : 'ghost',
++        );
++        this.btn(230, 631, 133, 43, s.worn.includes(p.id) ? '卸下' : '穿戴', this.wear(p.id));
++    }
++    draw(
++        g: CanvasRenderingContext2D,
++        b: Battle,
++        images: Images,
++        peers: readonly Peer[] = [],
++        strip = false,
++        full = false,
++    ) {
++        this.begin(g, images, b);
++        this.peers = peers;
++        if (!b.hp && this.active) this.reset();
++        if (this.spirit && this.active && !spiritHere(b) && this.page !== 'expired' && !this.busy)
++            this.open('expired');
++        switch (this.page) {
++            case '':
++                this.field(strip, full);
++                break;
++            case 'gate':
++            case 'town':
++                this.lobby();
++                break;
++            case 'bag':
++                this.bag();
++                break;
++            case 'fairy':
++            case 'features':
++            case 'port':
++            case 'expired':
++                this.fairy();
++                break;
++            case 'sell':
++            case 'dismantle':
++            case 'confirm':
++            case 'paid':
++                this.trade();
++                break;
++            case 'buy':
++            case 'supply':
++                this.buy();
++                break;
++            case 'boost':
++            case 'choose':
++                this.boost();
++                break;
++            case 'book':
++            case 'picker':
++            case 'order':
++                this.catalog();
++                break;
++            case 'sources':
++            case 'scheme':
++                this.scheme();
++                break;
++            case 'forge':
++            case 'made':
++            case 'failure':
++                this.forge();
++                break;
++        }
++        this.offset(0, 0);
++        if (this.busy || this.message)
++            this.badge(
++                40,
++                62,
++                310,
++                36,
++                this.busy ? '正在核对交易…' : this.message,
++                'gold',
++                14,
++                () => (this.message = ''),
++            );
++        this.end();
++    }
++    touch(x: number, y: number) {
++        if (this.busy) return true;
++        const modal = this.active || !this.b?.hp;
++        this.message = '';
++        return this.press(x, y) || modal;
++    }
++}
+diff --git a/client/mini/adventureArt.ts b/client/mini/adventureArt.ts
+new file mode 100644
+index 0000000..54e306b
+--- /dev/null
++++ b/client/mini/adventureArt.ts
+@@ -0,0 +1,199 @@
++import type { Battle } from '../../shared/battle.ts';
++import type { Piece } from '../../shared/equipment.ts';
++import { icon } from './icon.ts';
++export const teal = '#086f5e',
++    blue = '#173e4a',
++    ink = '#586c66',
++    gold = '#77421a',
++    red = '#ae4222',
++    cream = '#fff9e9',
++    white = '#fffef4',
++    violet = '#783ea3',
++    mint = '#e4f6e7';
++export const tone = ['#456374', '#0d7559', '#155c9a', '#783ea3', '#9a5015', '#8e5713'];
++export type Tap = () => void;
++export type Images = Record<string, HTMLImageElement>;
++export class Paper {
++    g!: CanvasRenderingContext2D;
++    images!: Images;
++    b!: Battle;
++    taps: { x: number; y: number; w: number; h: number; fn: Tap }[] = [];
++    dx = 0;
++    dy = 0;
++    begin(g: CanvasRenderingContext2D, images: Images, b: Battle) {
++        this.g = g;
++        this.images = images;
++        this.b = b;
++        this.taps = [];
++        this.dx = this.dy = 0;
++        g.save();
++        g.textBaseline = 'middle';
++        g.lineJoin = 'round';
++        g.lineCap = 'round';
++    }
++    end() {
++        this.g.restore();
++    }
++    offset(x: number, y: number) {
++        this.g.translate(x - this.dx, y - this.dy);
++        this.dx = x;
++        this.dy = y;
++    }
++    hit(x: number, y: number, w: number, h: number, fn: Tap) {
++        this.taps.push({ x: x + this.dx, y: y + this.dy, w, h, fn });
++    }
++    press(x: number, y: number) {
++        for (let i = this.taps.length - 1; i >= 0; i--) {
++            const t = this.taps[i];
++            if (x >= t.x && x <= t.x + t.w && y >= t.y && y <= t.y + t.h) {
++                this.taps = [];
++                t.fn();
++                return true;
++            }
++        }
++        return false;
++    }
++    text(
++        x: number,
++        y: number,
++        w: number,
++        s: string | number,
++        size = 15,
++        col = blue,
++        align: 'left' | 'right' | 'center' = 'center',
++        bold = true,
++    ) {
++        const g = this.g;
++        g.font =
++            (bold ? 'bold ' : '') + size + 'px "Microsoft YaHei UI","Microsoft YaHei",sans-serif';
++        g.fillStyle = col;
++        g.textAlign = align;
++        g.fillText(
++            String(s),
++            x + (align === 'center' ? w / 2 : align === 'left' ? 0 : w),
++            y + size * 0.68,
++            w,
++        );
++    }
++    sub(x: number, y: number, w: number, s: string, size = 14, col = ink) {
++        this.text(x, y, w, s, size, col, 'left', false);
++    }
++    box(
++        x: number,
++        y: number,
++        w: number,
++        h: number,
++        r: number,
++        top: string,
++        bottom = top,
++        line = '',
++        lw = 1,
++    ) {
++        if (w <= 0 || h <= 0) return;
++        r = Math.min(w * 0.5, h * 0.5, r);
++        const g = this.g;
++        g.beginPath();
++        g.moveTo(x + r, y);
++        g.arcTo(x + w, y, x + w, y + h, r);
++        g.arcTo(x + w, y + h, x, y + h, r);
++        g.arcTo(x, y + h, x, y, r);
++        g.arcTo(x, y, x + w, y, r);
++        g.closePath();
++        if (top !== bottom) {
++            const f = g.createLinearGradient(x, y, x, y + h);
++            f.addColorStop(0, top);
++            f.addColorStop(1, bottom);
++            g.fillStyle = f;
++        } else g.fillStyle = top;
++        g.fill();
++        if (line) {
++            g.lineWidth = lw;
++            g.strokeStyle = line;
++            g.stroke();
++        }
++    }
++    badge(x: number, y: number, w: number, h: number, s: string, kind = '', size = 14, fn?: Tap) {
++        const c =
++            kind === 'green'
++                ? ['#16856c', '#095648', '#a1f8cd']
++                : kind === 'gold'
++                  ? ['#83522f', '#4c331f', '#ffde91']
++                  : ['#1c4651f5', '#103644ed', '#ffffff88'];
++        this.box(x, y, w, h, 18, c[0], c[1], c[2]);
++        this.text(
++            x + 4,
++            y + h / 2 - size * 0.68,
++            w - 8,
++            s,
++            size,
++            kind === 'gold' ? '#ffecbe' : white,
++        );
++        if (fn) this.hit(x, y - 4, w, h + 8, fn);
++    }
++    tag(x: number, y: number, w: number, s: string, fn?: Tap, c = teal, bg = '#d7f1df') {
++        this.box(x, y, w, 24, 12, bg);
++        this.text(x + 3, y + 3, w - 6, s, 13, c);
++        if (fn) this.hit(x, y - 8, w, 40, fn);
++    }
++    btn(x: number, y: number, w: number, h: number, t: string, fn: Tap, type = '', size = 16) {
++        const c =
++            type === 'sun'
++                ? ['#ffea92', '#ffbc45', '#ce842c', '#653712']
++                : type === 'ghost'
++                  ? ['#ffffff', '#f6ebd4', '#d7c39d', blue]
++                  : type === 'off'
++                    ? ['#e2eae3', '#d4ded6', '#bccbc3', '#62766e']
++                    : ['#1ac8a8', '#078779', '#086b61', white];
++        this.box(x, y + 3, w, h, 16, c[2]);
++        this.box(x, y, w, h, 16, c[0], c[1], c[2]);
++        this.text(x + 6, y + h / 2 - size * 0.68, w - 12, t, size, c[3]);
++        this.hit(x, y, w, h + 3, fn);
++    }
++    tab(x: number, y: number, w: number, t: string, on: boolean, fn: Tap) {
++        this.btn(x, y, w, 38, t, fn, on ? '' : 'ghost', 15);
++    }
++    panel(x: number, y: number, w: number, h: number) {
++        const g = this.g;
++        g.save();
++        g.shadowColor = '#042b3477';
++        g.shadowBlur = 14;
++        g.shadowOffsetY = 7;
++        this.box(x, y, w, h, 27, '#fffef1', '#fcf2dc', '#fffef4', 3);
++        g.restore();
++        this.box(x + 2, y + 2, w - 4, h - 4, 25, '#fffcf1', '#fcf2df', '#d6ab5b', 1.6);
++    }
++    card(x: number, y: number, w: number, h: number, bg = '#fffdf5', line = '#e8d8b8') {
++        this.box(x, y, w, h, 15, bg, bg, line);
++    }
++    cut(name: string, n: number, cols: number, x: number, y: number, w: number, h = w) {
++        const img = this.images[name];
++        if (!img) return;
++        const d = img.width / cols;
++        this.g.drawImage(img, (n % cols) * d, Math.floor(n / cols) * d, d, d, x, y, w, h);
++    }
++    friend(n: number, x: number, y: number, w: number) {
++        if (this.images.friends) this.cut('friends', n, 3, x, y, w);
++        else this.cut('camp', n % 4, 2, x, y, w);
++    }
++    obj(name: string, x: number, y: number, w: number) {
++        icon(this.g, this.images.gear, name, x + w / 2, y + w / 2, w);
++    }
++    item(p: Pick<Piece, 'set' | 'slot' | 'quality'>, x: number, y: number, w: number, raw = false) {
++        const tint = ['#afc0c8', '#63d397', '#6fb2fd', '#ae70ea', '#f1a456', '#ffcb4d'][p.quality];
++        if (!raw) this.box(x, y, w, w, 13, tint, '#fff9e1', '#fffdf1', 2);
++        const n = p.set * 10 + (p.slot ? p.slot + 1 : +this.b.isMage);
++        this.cut(this.images.itemsHD ? 'itemsHD' : 'wardrobe_items', n, 5, x + 3, y + 3, w - 6);
++    }
++    backdrop(name: string, dim = 0) {
++        const im = this.images[name] ?? this.images.meadow;
++        this.g.drawImage(im, 0, 0, 390, 693);
++        if (dim) {
++            this.g.fillStyle = 'rgba(10,48,47,' + dim + ')';
++            this.g.fillRect(0, 0, 390, 693);
++        }
++    }
++    meter(x: number, y: number, w: number, v: number, h = 7) {
++        this.box(x, y, w, h, h / 2, '#d2c7b5');
++        this.box(x, y, w * Math.min(1, v), h, h / 2, '#37d7b0', '#078374');
++    }
++}
+diff --git a/client/mini/adventureMap.ts b/client/mini/adventureMap.ts
+new file mode 100644
+index 0000000..4e67211
+--- /dev/null
++++ b/client/mini/adventureMap.ts
+@@ -0,0 +1,246 @@
++import type { Battle, Point } from '../../shared/battle.ts';
++import { foot, span, zoneX, zoneY } from '../../shared/boundaries.ts';
++import { planRoute } from '../../shared/route.ts';
++import { campAt } from '../../shared/camps.ts';
++import { regionAt } from '../../shared/world.ts';
++import { riverX, riverIndex, bridgeBand, bridgeY } from '../../shared/navigation.ts';
++import type { Peer } from '../partyView.ts';
++import type { Paper } from './adventureArt.ts';
++import { white, teal } from './adventureArt.ts';
++type Project = (p: Point) => Point;
++type Pen = CanvasRenderingContext2D;
++export function dot(g: Pen, x: number, y: number, r: number, c: string) {
++    g.beginPath();
++    g.arc(x, y, r, 0, Math.PI * 2);
++    g.fillStyle = c;
++    g.fill();
++    g.lineWidth = r > 5 ? 2 : 1.2;
++    g.strokeStyle = white;
++    g.stroke();
++}
++const pathCache = new WeakMap<Battle, { to: Point; px: number; py: number; points: Point[] }>();
++function directions(b: Battle, to: Point) {
++    const prev = pathCache.get(b);
++    if (prev && prev.to === to && Math.hypot(prev.px - b.player.x, prev.py - b.player.y) < 18)
++        return prev.points;
++    const points = planRoute(b.world, b.player, to);
++    pathCache.set(b, { points, to, px: b.player.x, py: b.player.y });
++    return points;
++}
++export function chart(
++    g: Pen,
++    b: Battle,
++    project: Project,
++    peers: readonly Peer[],
++    small: boolean,
++    to?: Point,
++) {
++    g.save();
++    const home = project(b.player);
++    const color = (x: number, y: number, r: number, c: string) => dot(g, x, y, r, c);
++    const x0 = zoneX(b.player.x) * span + 195,
++        y0 = zoneY(b.player.y) * span + 345;
++    const corner = project({ x: x0 - span / 2, y: y0 - span / 2 }),
++        far = project({ x: x0 + span / 2, y: y0 + span / 2 });
++    g.strokeStyle = '#864923';
++    g.lineWidth = 4;
++    g.strokeRect(corner.x, corner.y, far.x - corner.x, far.y - corner.y);
++    g.strokeStyle = '#ffe787';
++    g.lineWidth = 2;
++    g.setLineDash([6, 5]);
++    g.strokeRect(corner.x, corner.y, far.x - corner.x, far.y - corner.y);
++    g.setLineDash([]);
++    if (to) {
++        g.beginPath();
++        g.moveTo(home.x, home.y);
++        for (const step of directions(b, to)) {
++            const p = project(step);
++            g.lineTo(p.x, p.y);
++        }
++        g.lineWidth = small ? 4 : 7;
++        g.strokeStyle = '#fffde5';
++        g.stroke();
++        g.lineWidth = small ? 2 : 3.5;
++        g.strokeStyle = teal;
++        g.stroke();
++    }
++    const cells = new Set<number>();
++    for (const e of b.enemies) {
++        if (e.hp <= 0) continue;
++        const p = project(e);
++        if (
++            small
++                ? Math.hypot(p.x - 57, p.y - 119) > 48
++                : p.x < 0 || p.x > 390 || p.y < 35 || p.y > 490
++        )
++            continue;
++        const r = regionAt(b.world, e);
++        if (!b.world.explored[r.cx + ',' + r.cy]) continue;
++        const k = Math.round(p.x / 8) * 1000 + Math.round(p.y / 8);
++        if (!e.boss && !e.elite && cells.has(k)) continue;
++        cells.add(k);
++        if (e.boss) {
++            g.textAlign = 'center';
++            g.fillStyle = '#9e3620';
++            g.font = 'bold 20px sans-serif';
++            g.fillText('♛', p.x, p.y);
++        } else if (e.elite) {
++            g.save();
++            g.translate(p.x, p.y);
++            g.rotate(Math.PI / 4);
++            g.fillStyle = '#ac45d4';
++            g.fillRect(-5, -5, 10, 10);
++            g.strokeStyle = white;
++            g.lineWidth = 1.5;
++            g.strokeRect(-5, -5, 10, 10);
++            g.restore();
++        } else color(p.x, p.y, small ? 2.8 : 4.5, '#ef5136');
++    }
++    for (const m of peers) {
++        const p = project(m.player);
++        color(p.x, p.y, small ? 6 : 10, '#097dba');
++        g.fillStyle = white;
++        g.textAlign = 'center';
++        g.font = 'bold ' + (small ? 9 : 13) + 'px sans-serif';
++        g.fillText(String(m.seat), p.x, p.y);
++    }
++    const s = b.world.spirit;
++    if (s && !s.away && !s.fallback && s.until > b.timer) {
++        const p = project(s);
++        color(p.x, p.y, small ? 6 : 10, '#04ab85');
++    }
++    g.translate(home.x, home.y);
++    g.rotate(b.heading + Math.PI / 2);
++    const r = small ? 9 : 14;
++    g.beginPath();
++    g.moveTo(0, -r);
++    g.lineTo(0.73 * r, 0.8 * r);
++    g.lineTo(0, 0.45 * r);
++    g.lineTo(-0.73 * r, 0.8 * r);
++    g.closePath();
++    g.fillStyle = '#079add';
++    g.fill();
++    g.strokeStyle = white;
++    g.lineWidth = 2;
++    g.stroke();
++    g.restore();
++}
++export function miniMap(d: Paper, peers: readonly Peer[], open: () => void, local = -1) {
++    const { b, g } = d,
++        at = b.player;
++    g.save();
++    dot(g, 57, 119, 46, '#acd976');
++    g.clip();
++    const project = (p: Point) => ({ x: 57 + (p.x - at.x) * 0.147, y: 119 + (p.y - at.y) * 0.147 });
++    if (local < 0) {
++        const i = riverIndex(at.x);
++        g.beginPath();
++        for (let n = -330; n <= 345; n += 15) {
++            const y = at.y + n,
++                p = project({ x: riverX(b.world.seed, i, y), y });
++            g.lineTo(p.x, p.y);
++        }
++        for (const [w, c] of [
++            [13, '#ffedac'],
++            [10, '#2ac1ce'],
++            [6, '#63dde0'],
++        ] as const) {
++            g.lineWidth = w;
++            g.strokeStyle = c;
++            g.stroke();
++        }
++        const k = bridgeBand(i, at.y),
++            y = bridgeY(i, k),
++            pt = project({ x: riverX(b.world.seed, i, y), y });
++        d.box(pt.x - 9, pt.y - 4, 18, 8, 2, '#f8c870', '#ebaa6a', '#85542c');
++        const a = regionAt(b.world, at);
++        for (let x = a.cx - 1; x <= a.cx + 1; x++)
++            for (let y = a.cy - 1; y <= a.cy + 1; y++) {
++                if (!b.world.explored[x + ',' + y]) continue;
++                const camp = campAt(b.world, x, y);
++                if (!camp) continue;
++                const p = project(camp);
++                dot(g, p.x, p.y, 13, '#189f7766');
++                d.cut('camp', 0, 2, p.x - 11, p.y - 11, 22);
++            }
++        chart(g, b, project, peers, true, b.world.waypoint);
++    } else {
++        g.beginPath();
++        g.moveTo(57, 119);
++        g.lineTo(local % 2 ? 78 : 36, local < 2 ? 98 : 137);
++        g.strokeStyle = teal;
++        g.lineWidth = 3;
++        g.stroke();
++        for (let i = 0; i < 4; i++) d.friend(i, i % 2 ? 65 : 23, i < 2 ? 84 : 125, 27);
++        dot(g, 57, 119, 5, '#068dde');
++    }
++    g.restore();
++    d.badge(48, 64, 19, 19, '北', '', 11);
++    d.badge(15, 151, 85, 25, '▧  地图', '', 13);
++    d.hit(10, 66, 96, 112, open);
++}
++export function zoneEdge(g: Pen, b: Battle) {
++    const o = foot(b.player);
++    const x = zoneX(b.player.x) * span + 195,
++        y = zoneY(b.player.y) * span + 345 + o.y - b.player.y;
++    g.save();
++    g.strokeStyle = '#67421b99';
++    g.lineWidth = 5;
++    const box = () =>
++        g.strokeRect(195 + x - span / 2 - b.player.x, 345 + y - span / 2 - b.player.y, span, span);
++    box();
++    g.strokeStyle = '#ffe079';
++    g.lineWidth = 2;
++    g.setLineDash([8, 6]);
++    box();
++    g.setLineDash([]);
++    const a = regionAt(b.world, o);
++    for (let i = a.cx - 1; i <= a.cx + 1; i++)
++        for (let j = a.cy - 1; j <= a.cy + 1; j++) {
++            const c = campAt(b.world, i, j);
++            if (!c) continue;
++            g.beginPath();
++            g.arc(c.x - b.player.x + 195, c.y - b.player.y + 345, 86, 0, Math.PI * 2);
++            g.fillStyle = '#23f2c12b';
++            g.fill();
++            g.lineWidth = 3;
++            g.strokeStyle = '#c4ffe6';
++            g.shadowColor = '#09d293';
++            g.shadowBlur = 9;
++            g.stroke();
++        }
++    g.restore();
++}
++export function routeArrow(g: Pen, b: Battle, angle: number, distance: number) {
++    if (
++        b.warning ||
++        b.enemies.some(
++            (e) =>
++                e.warning &&
++                Math.hypot(e.warning.x - b.player.x, e.warning.y - b.player.y) <
++                    e.warning.radius + 150,
++        )
++    )
++        return;
++    const r = Math.min(distance, 148);
++    if (r < 55) return;
++    g.save();
++    g.translate(195, 345);
++    g.rotate(angle);
++    g.shadowColor = '#155223';
++    g.shadowBlur = 3;
++    for (let x = 52; x < r - 22; x += 14) dot(g, x, 0, 1.65, '#faffd9');
++    g.lineCap = 'round';
++    g.lineJoin = 'round';
++    g.beginPath();
++    g.moveTo(r - 13, -12);
++    g.lineTo(r, 0);
++    g.lineTo(r - 13, 12);
++    g.strokeStyle = '#247554';
++    g.lineWidth = 8;
++    g.stroke();
++    g.strokeStyle = '#fbffb7';
++    g.lineWidth = 5;
++    g.stroke();
++    g.restore();
++}
+diff --git a/client/mini/bag.ts b/client/mini/bag.ts
+index 7f4c6f2..3366277 100644
+--- a/client/mini/bag.ts
++++ b/client/mini/bag.ts
+@@ -73,6 +73,7 @@ function matches(p: Piece, tab: Tab) {
+ }
+ 
+ export class Bag {
++    openAuto(){this.auto=new AutoPanel()}
+     private auto?: AutoPanel;
+     private quick?: QuickBag;
+     private qualityFilter = -1;
+@@ -340,9 +341,9 @@ export class Bag {
+             return;
+         }
+         this.more = this.trying = false;
+-        if (a === 'outfit' || a === 'batch') {
+-            this.quick = a === 'outfit' ? new QuickBag(b, 'balanced') :
+-                new QuickBag(b, 'recycle', this.qualityFilter, this.slotFilter);
++        if (a==='batch'||a==='enhance'||a==='salvage')return cmd(a);
++        if (a === 'outfit') {
++            this.quick=new QuickBag(b,'balanced');
+             return;
+         }
+         if (typeof a === 'object') {
+diff --git a/client/mini/combatCues.ts b/client/mini/combatCues.ts
+index e1d89a4..30268bb 100644
+--- a/client/mini/combatCues.ts
++++ b/client/mini/combatCues.ts
+@@ -137,10 +137,11 @@ export function drawCombatCues(g: CanvasRenderingContext2D, b: Battle) {
+                   : e.boss
+                     ? '留意震地'
+                     : '拉开距离');
+-    // 避开 y87 开始的巡查标签，右侧留给背包。
++    // 左侧给常驻小地图留出方向标和触控空间。
+     g.save();
+     g.textAlign = 'center';
+     g.textBaseline = 'middle';
++    g.translate(80,0);g.scale(.78,1);
+     pill(g, 9, 61, 295, 24, 12, 'rgba(12,45,58,.92)');
+     pill(g, 218, 63, 83, 20, 10, warning ? '#ffb89f' : '#bcf6df');
+     const y = e.boss ? 71 : 73;
+diff --git a/client/mini/exploration.ts b/client/mini/exploration.ts
+index 565853b..5486c9a 100644
+--- a/client/mini/exploration.ts
++++ b/client/mini/exploration.ts
+@@ -11,12 +11,7 @@ export type ExploreAction =
+     | { target: Position }
+     | { travel: string };
+ 
+-export function canExplore(b: Battle) {
+-    return (
+-        b.started &&
+-        (campVisible(b) || b.lost.chests.length > 0 || !!b.world.waypoint)
+-    );
+-}
++export function canExplore(_b: Battle) {return true;}
+ 
+ // 面板不写入世界。仅本机试玩复制命令会修改的状态，保存成功后交回主循环。
+ export function exploreAction(
+diff --git a/client/mini/gearCommand.ts b/client/mini/gearCommand.ts
+index f303d98..07a7d1c 100644
+--- a/client/mini/gearCommand.ts
++++ b/client/mini/gearCommand.ts
+@@ -23,7 +23,8 @@ export function applyGear(b: Battle, c: GearCommand | Quick | AutoCommand, save:
+     const before = b.inventory;
+     const hp = b.hp;
+     // 自动设置不消耗资产，可以在暂存升级选项时调整。
+-    if (!hp || (b.points && !('type' in c && c.type === 'autoGear')) || !b.started) return '请先返回战场';
++    if (!hp) return '请先复活或等待救援';
++    if ('action' in c && ['salvage','enhance','batch'].includes(c.action)) return '请前往营地或首领精灵';
+     if ('revision' in c && before.revision !== c.revision) return '装备已变化，请重新选择';
+     const next = restoreGear(before);
+     let message: string;
+diff --git a/client/mini/guide.ts b/client/mini/guide.ts
+index 03f713c..3a27d22 100644
+--- a/client/mini/guide.ts
++++ b/client/mini/guide.ts
+@@ -1,3 +1,4 @@
++import {routeArrow} from './adventureMap.ts';
+ import type { Battle } from '../../shared/battle.ts';
+ import { CAMPS } from '../../configs/camps.ts';
+ import { RUINS } from '../../configs/ruins.ts';
+@@ -164,7 +165,7 @@ export function drawSites(
+     b: Battle,
+     images: Record<string, HTMLImageElement>,
+ ) {
+-    if (!b.started || (!campVisible(b) && b.level < RUINS.unlock)) return;
++    if (!campVisible(b) && b.level < RUINS.unlock) return;
+     const v = guide(b),
+         p = b.player,
+         w = b.world,
+@@ -196,8 +197,13 @@ export function drawSites(
+                     tile(g, images.camp, 2, 2, c.x - 42, c.y + 8, 36);
+                 tile(g, images.camp, 2, 3, c.x - 18, c.y + 14, 39);
+             }
+-            if (!quiet && !close && Math.abs(x - p.x) < 149)
+-                badge(g, c.name, x, c.y - 93);
++            if (!quiet && !close && Math.abs(x - p.x) < 149) {
++                const top = c.y - p.y + 252;
++                // 避开左上地图、导航和背包，保留营地本身的落点。
++                const underMap = top < 193 && x - p.x < -40;
++                if (top > 131 && !(underMap && (b.warning || b.world.waypoint)))
++                    badge(g, c.name, underMap ? p.x - 32 : x, c.y - 93);
++            }
+         }
+     const q = patrolInfo(w);
+     if (q && !q.done && dist(q.target, p) < 775) {
+@@ -287,7 +293,7 @@ export function drawGuide(g: Pen, b: Battle) {
+     g.save();
+     g.textAlign = 'center';
+     g.textBaseline = 'middle';
+-    if (title && !b.warning) badge(g, title, 121, 98);
++    if (title && !b.warning) badge(g, title, 213, 172);
+     // 在星印附近保留交互标记，避免导航箭头盖住星印。
+     const atRuin =
+         target &&
+@@ -312,25 +318,7 @@ export function drawGuide(g: Pen, b: Battle) {
+         }
+         const a = Math.atan2(v.next.y - p.y, v.next.x - p.x),
+             d = dist(p, target);
+-        const r = Math.max(80, Math.min(d, 126));
+-        g.translate(195 + Math.cos(a) * r, 345 + Math.sin(a) * r);
+-        g.beginPath();
+-        g.arc(0, 0, 15, 0, 7);
+-        g.fillStyle = INK;
+-        g.fill();
+-        g.strokeStyle = '#aafff5';
+-        g.lineWidth = 1.5;
+-        g.stroke();
+-        badge(g, Math.round(d / 10) + ' 米', 0, Math.sin(a) > 0 ? 30 : -30);
+-        g.rotate(a);
+-        g.fillStyle = GOLD;
+-        g.beginPath();
+-        g.moveTo(10, 0);
+-        g.lineTo(-7, -8);
+-        g.lineTo(-4, 0);
+-        g.lineTo(-7, 8);
+-        g.closePath();
+-        g.fill();
++        routeArrow(g,b,a,d);
+     }
+     g.restore();
+ }
+diff --git a/client/mini/hd.ts b/client/mini/hd.ts
+index 50207bc..b680c51 100644
+--- a/client/mini/hd.ts
++++ b/client/mini/hd.ts
+@@ -379,6 +379,7 @@ export class Hd {
+                           'turf',
+                       ];
+         if (scene === 'field') {
++            names.push('biomes','waymarks');
+             let index = 2;
+             if (mixed) names.splice(index++, 0, mage ? 'hero_moves' : 'mage');
+             if (atlas & BOSS_ACTION) names.splice(index++, 0, 'boss_states');
+@@ -387,6 +388,11 @@ export class Hd {
+             if (atlas & COMMON)
+                 names.splice(index, 0, 'creatures', 'creature_states');
+         }
++        if(scene==='service'){
++            names.splice(0,names.length);
++            if(drillKind==='gate'||drillKind==='town')names.push(drillKind==='town'?'courtyard':'gate');
++            names.push('friends','wardrobe_items','wardrobe_garden','hero_states');
++        }
+         this.wanted = names.filter(
+             (n) => this.pack.files[n] && this.original[n],
+         );
+diff --git a/client/mini/host.ts b/client/mini/host.ts
+index fda5cc0..ec3f425 100644
+--- a/client/mini/host.ts
++++ b/client/mini/host.ts
+@@ -58,7 +58,7 @@ export function viewport(host: Host) {
+ export async function loadImages(host: Host) {
+     const images: Record<string, HTMLImageElement> = {};
+     await Promise.all(
+-        C.assets.map(
++        [...C.assets,'friends','courtyard','gate'].map(
+             (name) =>
+                 new Promise<void>((resolve, reject) => {
+                     const image = host.createImage();
+@@ -67,7 +67,7 @@ export async function loadImages(host: Host) {
+                         resolve();
+                     };
+                     image.onerror = () =>
+-                        name === 'cloth_fit' || name === 'map_sprites' || name === 'map_frame' || name === 'map_button'
++                        name === 'friends'||name === 'gate'||name === 'courtyard'||name === 'cloth_fit' || name === 'map_sprites' || name === 'map_frame' || name === 'map_button'
+                             ? resolve()
+                             : reject(new Error(name));
+                     image.src = 'assets/' + name + '.webp';
+diff --git a/client/mini/hud.ts b/client/mini/hud.ts
+index b36490e..a963f06 100644
+--- a/client/mini/hud.ts
++++ b/client/mini/hud.ts
+@@ -159,10 +159,6 @@ export function hitHud(
+     if(s.strip && b.points && y>=604 && y<=685)
+         for(const j of [0,1,2] as const)if(Math.abs(x-69-126*j)<=60)return j;
+     if (Math.hypot(x - 357, y - 33) <= 25) return 'pause';
+-    if (canExplore(b) && Math.abs(x - 346) < 33 && Math.abs(y - 169) < 28)
+-        return 'map';
+-    if (nearbyCamp(b) && Math.abs(x - 195) < 55 && Math.abs(y - 574) < 24)
+-        return 'camp';
+     if (s.rewards?.spoils.hit(x, y)) return 'spoils';
+     if (s.rewards?.hit(x, y)) return 'bag';
+     if (
+@@ -559,26 +555,6 @@ export function drawHud(
+         drawCombatCues(g, b);
+         drawChain(g, b, s);
+         g.restore();
+-        const showMap = canExplore(b);
+-        if (showMap && mapButton) {
+-            g.drawImage(mapButton, 318, 141, 56, 56);
+-        } else if (showMap) {
+-            pill(g, 317, 142, 59, 54, 17, SHADE);
+-            const colors = ['#c3f39d', '#66c7bb', '#fbdf86'];
+-            for (let i = 0; i < 3; i++) {
+-                const left = 333 + i * 9,
+-                    offset = i % 2 ? 4 : 0;
+-                g.beginPath();
+-                g.moveTo(left, 152 + offset);
+-                g.lineTo(left + 9, 156 - offset);
+-                g.lineTo(left + 9, 170 - offset);
+-                g.lineTo(left, 166 + offset);
+-                g.closePath();
+-                g.fillStyle = colors[i];
+-                g.fill();
+-            }
+-            label(g, '地图', 346, 183, 13, WHITE);
+-        }
+         if(b.novice && b.level>=R.promotionAt){
+         pill(g,288,261,94,44,18,'#126963');label(g,'转职',335,283,16);
+     }
+@@ -594,12 +570,8 @@ export function drawHud(
+                 82,
+             );
+         }
+-        if (nearbyCamp(b)) {
+-            pill(g, 140, 551, 110, 46, 20, '#105965');
+-            label(g, '进入营地', 195, 574, 16, '#fff3bc');
+-        }
+         const x = s.stick?.x ?? 74,
+-            y = s.stick?.y ?? 542;
++            y = s.stick?.y ?? 605;
+         orb(g, x, y, 52, 'rgba(23,77,83,.25)');
+         g.lineWidth = 2;
+         g.strokeStyle = 'rgba(255,255,255,.68)';
+@@ -651,7 +623,7 @@ export function drawHud(
+                 '#ffe089',
+             );
+         }
+-    } else overlay(s.rewards?.enabled ?? false, s.online, g, b, view, atlas);
++    } else if(view!=='death')overlay(s.rewards?.enabled ?? false, s.online, g, b, view, atlas);
+     if(view==='field' && s.strip && b.points){
+         const ranks=b.skills;
+         g.save();
+diff --git a/client/mini/map.ts b/client/mini/map.ts
+index 2cac0fe..024cb90 100644
+--- a/client/mini/map.ts
++++ b/client/mini/map.ts
+@@ -1,3 +1,5 @@
++import {chart} from './adventureMap.ts';
++import type {Peer} from '../partyView.ts';
+ import { bossDrops, nearbyDrops, type Drop } from '../../shared/drops.ts';
+ import { WAVES } from '../../configs/waves.ts';
+ import {
+@@ -407,7 +409,7 @@ export class WorldMap {
+         }
+         this.selected = hit ?? safePoint(b.world, at);
+     }
+-    draw(g: Pen, b: Battle, img?: HTMLImageElement, frame?: HTMLImageElement) {
++    draw(g: Pen, b: Battle, img?: HTMLImageElement, frame?: HTMLImageElement,peers:readonly Peer[]=[]) {
+         g.save();
+         g.textAlign = 'center';
+         g.textBaseline = 'middle';
+@@ -484,18 +486,6 @@ export class WorldMap {
+         const target = this.project(this.selected),
+             player = this.project(b.player);
+         const dist = distance(this.selected, b.player);
+-        if (dist > 1 && (!frame || b.world.waypoint)) {
+-            g.beginPath();
+-            g.moveTo(player.x, player.y);
+-            g.lineTo(target.x, target.y);
+-            g.save();
+-            g.setLineDash([3, 5]);
+-            g.lineCap = 'round';
+-            g.strokeStyle = '#fff7cf';
+-            g.lineWidth = 3;
+-            g.stroke();
+-            g.restore();
+-        }
+         let pinLabel = '',
+             detail = 0;
+         for (const pin of this.pins) {
+@@ -561,14 +551,6 @@ export class WorldMap {
+             dot(g, x, y, 10, color);
+             label(g, name, x, y, 12, PAPER);
+         }
+-        if (frame) mapSymbol(g, frame, 14, player.x, player.y, 30);
+-        else if (img) {
+-            dot(g, player.x, player.y, 13, PAPER);
+-            marker(g, img, 14, player.x, player.y, 38);
+-        } else {
+-            dot(g, player.x, player.y, 7, PAPER);
+-            dot(g, player.x, player.y, 5, '#007fdb');
+-        }
+         if (dist > 1) {
+             if (!frame || !pinLabel) {
+                 g.strokeStyle = '#fff8d8';
+@@ -607,6 +589,8 @@ export class WorldMap {
+             const { x, y } = this.project(item);
+             crown(g, x, y - CROWN_OFFSET);
+         }
++        // 地标与人物同坐标时仍须看得见本人与队友。
++        chart(g,b,p=>this.project(p),peers,false,dist>1?this.selected:undefined);
+         if (frame) {
+             g.restore();
+             g.save();
+@@ -633,6 +617,10 @@ export class WorldMap {
+             for (let i = 0; i < 4; i++)
+                 if (!this.nearest[i])
+                     pill(g, 91 + 73.4 * i, 409, 68, 49, 14, '#fff8ec60');
++            pill(g, 94, 359, 148, 30, 13, '#133d48ec');
++            label(g,'● 怪物',119,374,12,'#ffb799',45);
++            label(g,'◆ 精英',167,374,12,'#eac6ff',45);
++            label(g,'┅ 区界',215,374,12,'#ffe397',45);
+             if (!this.zoom) pill(g, 14, 358, 32, 31, 10, '#fff8ec91');
+             if (this.zoom === ZOOM.length - 1)
+                 pill(g, 53, 358, 32, 31, 10, '#fff8ec91');
+@@ -724,7 +712,7 @@ export class WorldMap {
+             g.textAlign = 'left';
+             label(
+                 g,
+-                'X  ' +
++                known&&pinLabel&&detail===0?'安全区　·　'+Math.round(dist/10)+' 米':'X  ' +
+                     Math.round(this.selected.x) +
+                     '    Y  ' +
+                     Math.round(this.selected.y),
+@@ -734,7 +722,7 @@ export class WorldMap {
+                 TEAL,
+                 189,
+             );
+-            const state = piece
++            const state = known&&pinLabel&&detail===0?(dist<86?'已到达营地':'沿绿色路线返回营地'):piece
+                 ? bagSize(b.inventory) >= GEAR.capacity
+                     ? '背包已满，请先腾出空位'
+                     : comparePiece(b.inventory, piece)
+@@ -757,7 +745,7 @@ export class WorldMap {
+                 pill(g, 169, 616, 206, 51, 21, '#80a9a5');
+                 label(g, '轻触地图选点', 272, 642, 18, PAPER);
+             }
+-            if (piece || this.trophies.length || b.world.waypoint) {
++            if (piece || this.trophies.length || (b.world.waypoint&&(!pinLabel||detail!==0))) {
+                 label(
+                     g,
+                     (drop?.boss
+diff --git a/client/mini/start.ts b/client/mini/start.ts
+index fe3a1e2..b3ded18 100644
+--- a/client/mini/start.ts
++++ b/client/mini/start.ts
+@@ -1,3 +1,5 @@
++import {Adventure} from './adventure.ts';
++import {localAction,visitClock} from './visit.ts';
+ import { views } from '../../shared/waves.ts';
+ import { SkillDemo } from './demo.ts';
+ import { Tones, type AudioHost } from './tones.ts';
+@@ -51,7 +53,10 @@ function start(host: Host & Partial<RequestHost> & AudioHost) {
+     const storage = typeof AUDIO_PREVIEW !== 'undefined' && AUDIO_PREVIEW ? {
+         getStorageSync: (key: string) => host.getStorageSync('audio-test.' + key),
+         setStorageSync: (key: string, value: string) => host.setStorageSync('audio-test.' + key, value),
+-    } : host;
++    } : {
++        getStorageSync: (key: string) => host.getStorageSync('fb01-ab.'+key),
++        setStorageSync: (key: string, value: string) => host.setStorageSync('fb01-ab.'+key, value),
++    };
+     const { slots, initial } = loadCharacters(storage, PLATFORM);
+     let active: BaseJob = initial ?? '剑士';
+     let { store, battle: b } = slots[active];
+@@ -91,6 +96,21 @@ function start(host: Host & Partial<RequestHost> & AudioHost) {
+         lobby: Lobby | undefined,
+         rescueFinger: number | undefined;
+     let message = '';
++    const desk=new Adventure((layer,id)=>{
++        if(layer==='map')map=new WorldMap(b,link?.report);
++        else if(layer==='camp')camp=new CampPanel(b);
++        else if(layer==='pause')state.paused=true;
++        else{bag=new Bag(b,id,rewards.recent);if(layer==='auto')bag.openAuto()}
++    },(cmd,done)=>{
++        if(link){
++            if(link.busy||link.status||!link.active){done('正在同步，请稍后重试');return}
++            link.send(cmd,err=>{desk.b=b;done(err);schedule()});return
++        }
++        const error=localAction(b,cmd,next=>store.save(next));
++        if(!error)rewards.observe(b,true);
++        done(error);
++    });
++    let clock=0;
+     const prefKey = 'endless-realm.mini.' + PLATFORM + '.party.v1';
+     const code = () => String(Math.floor(100000 + Math.random() * 900000));
+     function openLobby() {
+@@ -118,7 +138,7 @@ function start(host: Host & Partial<RequestHost> & AudioHost) {
+     }
+     function exitParty(reason?: string) {
+         audioPanel?.close();
+-        const prev = link;
++        desk.reset();const prev = link;
+         release();
+         link = undefined;
+         if (prev) mix?.ui('leave');
+@@ -248,6 +268,7 @@ function start(host: Host & Partial<RequestHost> & AudioHost) {
+         finger = undefined;
+     }
+     function choose(job: BaseJob) {
++        desk.reset();
+         slots[active].battle = b;
+         active = job;lastLevel=0;state.picking=false;
+         store = slots[job].store;
+@@ -271,6 +292,7 @@ function start(host: Host & Partial<RequestHost> & AudioHost) {
+     }
+     function blocked() {
+         return (
++            desk.active ||
+             !!lobby ||
+             !!link?.status ||
+             !!roster ||
+@@ -303,9 +325,9 @@ function start(host: Host & Partial<RequestHost> & AudioHost) {
+         g.scale(scale, scale);
+         if (images) {
+             hd?.update(
+-                bag ? 'bag' : bestiary ? 'guide' : roster ? 'roster' : 'field',
++                desk.active||b.world.spirit&&!b.world.spirit.away?'service':bag ? 'bag' : bestiary ? 'guide' : roster ? 'roster' : 'field',
+                 bestiary?.regionTrial?.battle.isMage ?? b.isMage,
+-                bestiary?.regionTrial ? 'region' : bestiary?.drill?.battle.enemies[0]?.kind,
++                desk.active?desk.page:bestiary?.regionTrial ? 'region' : bestiary?.drill?.battle.enemies[0]?.kind,
+                 link?.peers,
+                 b.enemies,
+             );
+@@ -345,9 +367,9 @@ function start(host: Host & Partial<RequestHost> & AudioHost) {
+             else if (demo) demo.draw(g, images, !!link);
+             else if (book) book.draw(g, b, images);
+             else if (camp) camp.draw(g, b, images);
+-            else if (map) map.draw(g, b, images.map_sprites, images.map_frame);
++            else if (map) map.draw(g, b, images.map_sprites, images.map_frame,link?.peers);
+             else if (bag) bag.draw(g, b, images, fitting, view);
+-            else
++            else if(!desk.active||['fairy','features','port','expired'].includes(desk.page))
+                 drawHud(
+                     g,
+                     b,
+@@ -356,6 +378,7 @@ function start(host: Host & Partial<RequestHost> & AudioHost) {
+                     b.isMage ? images.mage : images.hero,
+                     images.map_button,
+                 );
++            if(!lobby&&!roster&&!demo&&!book&&!bestiary&&!camp&&!map&&!bag&&!state.paused&&!choosing(b,state))desk.draw(g,b,images,link?.peers,!!state.strip);
+             if (audioPanel && state.paused && !lobby && !roster && !bestiary && !book && !camp && !map && !bag)
+                 audioPanel.draw(g, rewards.enabled);
+             if (hd && !audioPanel?.open && state.paused && !lobby && !roster && !bestiary && !book && !camp && !map && !bag)
+@@ -455,6 +478,11 @@ function start(host: Host & Partial<RequestHost> & AudioHost) {
+             debt + Math.max(0, now - (last ?? now)),
+         );
+         last = now;
++        if(clock&&blocked()&&b.world.spirit&&!b.world.spirit.away){
++            visitClock(b,Date.now()-clock);
++            if(b.world.spirit)schedule();
++        }
++        clock=Date.now();
+         const wasStarted = b.started;
+         while (debt >= C.frameMs && !blocked()) {
+             views.set(b.player,{left:195+view.x/view.scale,right:(view.w-view.x)/view.scale-195,
+@@ -470,8 +498,8 @@ function start(host: Host & Partial<RequestHost> & AudioHost) {
+             release();
+             debt = 0;
+             last = undefined;
+-            if (!bag && !camp && !map) save();
+-            if (bag?.animating) schedule();
++            if (!bag && !camp && !map && (!b.world.spirit||savedCheck!==b.checkpoint)) save();
++            if (bag?.animating||b.world.spirit&&!b.world.spirit.away) schedule();
+         } else {
+             if (
+                 (!wasStarted && b.started) ||
+@@ -566,6 +594,12 @@ function start(host: Host & Partial<RequestHost> & AudioHost) {
+             if (bag.startTurn(t.identifier, x, y)) return;
+             const trying = bag.isTrying;
+             const result = bag.touch(x, y, b, link?.busy);
++            if(result&&typeof result==='object'){
++                const act='action' in result?result.action:'mode' in result&&result.mode==='recycle'?'batch':null;
++                if(act==='salvage'||act==='enhance'||act==='batch'){
++                    bag=undefined;desk.b=b;desk.access(act,'id' in result?result.id:0);schedule();return;
++                }
++            }
+             if (trying !== bag.isTrying && !result) mix?.ui('fitting');
+             if (result === 'close') bag = undefined;
+             else if (result && 'type' in result && result.type === 'autoGear') {
+@@ -620,6 +654,9 @@ function start(host: Host & Partial<RequestHost> & AudioHost) {
+             link.rescue = true;
+             return;
+         }
++        if(!state.paused&&!choosing(b,state)&&!up&&desk.touch(x,y)){
++            release();schedule();return;
++        }
+         const action = hitHud(x, y, b, state);
+         if (action === null) {
+             if (!link?.rescue && !blocked() && finger === undefined) {
+@@ -678,7 +715,7 @@ function start(host: Host & Partial<RequestHost> & AudioHost) {
+         else if (action === 'revive') b.revive();
+         else if (action === 'awaken') b.awaken();
+         else if (action === 'map') map = new WorldMap(b, link?.report);
+-        else if (action === 'camp') camp = new CampPanel(b);
++        else if (action === 'camp') desk.open('gate');
+         else if (action === 'spoils') {
+             const reward = rewards.spoils.open();
+             const id = reward.pieceId;
+diff --git a/client/mini/visit.ts b/client/mini/visit.ts
+new file mode 100644
+index 0000000..83a856e
+--- /dev/null
++++ b/client/mini/visit.ts
+@@ -0,0 +1,32 @@
++import { Battle } from '../../shared/battle.ts';
++import { applyPartyAction, type Command } from '../../shared/partyActions.ts';
++import { updateShelter } from '../../shared/boundaries.ts';
++// 本地事务先在旁本结算。联机统一由房间服务器提交与去重。
++export function localAction(b: Battle, cmd: Command, write: (next: Battle) => boolean) {
++    const move = cmd.type === 'revive' || (cmd.type === 'service' && cmd.verb === 'port');
++    const next = Object.assign(new Battle(), b);
++    next.world = structuredClone(b.world);
++    next.inventory = structuredClone(b.inventory);
++    if (move) {
++        next.resting = structuredClone(b.resting);
++        next.enemies = structuredClone(b.enemies);
++        next.lost = structuredClone(b.lost);
++        next.effects = structuredClone(b.effects);
++    }
++    const error = applyPartyAction(next, cmd);
++    if (error) return error;
++    try {
++        if (write(next)) {
++            if (move) b.clearCast();
++            Object.assign(b, next);
++            return '';
++        }
++    } catch {}
++    return '保存失败，未应用本次操作';
++}
++export function visitClock(b: Battle, ms: number) {
++    const s = b.world.spirit;
++    if (!s || s.away || !b.hp) return;
++    s.until -= Math.max(0, ms);
++    updateShelter(b);
++}
+diff --git a/configs/recipes.ts b/configs/recipes.ts
+new file mode 100644
+index 0000000..2ce983f
+--- /dev/null
++++ b/configs/recipes.ts
+@@ -0,0 +1,35 @@
++// FB01-B R1，制作配方与交易报价。品质下标与 GEAR 一致。
++export const RECIPES = {
++    sets: ['晨风', '星砂', '青岚'],
++    sources: ['晨曦谷、幽暗森林', '遗忘墓地、冰封峡谷', '熔岩山脉、龙骨荒原'],
++    tiers: ['普通', '精良', '稀有', '神器', '传说', '史诗'],
++    cost: [50, 100, 200, 400, 800, 1600],
++    marks: [1, 2, 3, 6, 12, 24],
++    quest: ['无', '无', '无', '任意首领 1 次', '不同首领 2 种', '三位首领各 1 次'],
++    parts: [
++        ['剑', '握芯', 3],
++        ['·布甲冠', '棉布', 2],
++        ['·皮甲冠', '韧皮', 2],
++        ['·轻甲冠', '轻铁', 2],
++        ['·重甲冠', '钢板', 2],
++        ['·布甲袍', '棉布', 4],
++        ['·皮甲袍', '韧皮', 4],
++        ['·轻甲袍', '轻铁', 4],
++        ['·重甲袍', '钢板', 4],
++        ['·布甲裤', '棉布', 3],
++        ['·皮甲裤', '韧皮', 3],
++        ['·轻甲裤', '轻铁', 3],
++        ['·重甲裤', '钢板', 3],
++        ['·布甲靴', '棉布', 1],
++        ['·皮甲靴', '韧皮', 1],
++        ['·轻甲靴', '轻铁', 1],
++        ['·重甲靴', '钢板', 1],
++        ['项链', '晶砂', 3],
++        ['戒指', '晶砂', 1],
++        ['手镯', '晶砂', 2],
++    ],
++    version: 1,
++    mats: ['握芯', '棉布', '韧皮', '轻铁', '钢板', '晶砂'],
++    price: 20,
++    sell: [12, 24, 36, 48, 60, 72],
++} as const;
+diff --git a/server/traveler.mjs b/server/traveler.mjs
+index c88b30b..a4b2a95 100644
+--- a/server/traveler.mjs
++++ b/server/traveler.mjs
+@@ -34,6 +34,8 @@ const HERO_KEYS = [
+ const VISIT_KEYS = ['player', 'facing', 'drops', 'lost'];
+ const WORLD_KEYS = [
+     'seed',
++    'boundCamp',
++    'spirit',
+     'waypoint',
+     'patrol',
+     'completed',
+diff --git a/shared/battle.ts b/shared/battle.ts
+index a587bc7..3e91ccd 100644
+--- a/shared/battle.ts
++++ b/shared/battle.ts
+@@ -1,3 +1,4 @@
++import {foot,inside,safety,confine,registerVictory,updateShelter,blockedLine,spiritHere} from './boundaries.ts';
+ import { heading } from './waves.ts';
+ import {CAP,cost} from '../configs/growth.ts';
+ import { mergeBossRecords, recordBoss } from './bossRecords.ts';
+@@ -315,7 +316,7 @@ export class Battle {
+     }
+     #focus?: Enemy;
+     private skillHit(e: Enemy, power: number, skill: number, direct=false) {
+-        if (e.hp <= 0) return;
++        if (e.hp <= 0||safety(this)||!inside(this.player,e)) return;
+         if (this.job === '元素术士' && !e.boss) {
+             if (skill === 1 && (e.slowMs || e.freezeMs))
+                 power *= 1 + C.stormBonus / 10000;
+@@ -343,12 +344,14 @@ export class Battle {
+         this.field = undefined;
+         this.pending = undefined;
+     }
+-    revive() {
++    revive(home=false) {
+         if (this.hp > 0 || this.downMs > 0) return;
+         const previous = this.player;
+-        this.player = reviveSpot(this);
++        delete this.world.spirit;
++        this.player = reviveSpot(this,home);
+         this.staggerMs=this.guardMs=0;
+-        this.player=landing(this.world,this.player,enemiesAt(this,this.player),previous);
++        for(const enemy of enemiesAt(this,this.player))confine(this.world,enemy,this.player);
++        if(this.lost.chests.length)this.world.waypoint={x:this.lost.chests.at(-1)!.x,y:this.lost.chests.at(-1)!.y};
+         relocated(this, previous);
+         this.clearCast();
+         this.awakened = 0;
+@@ -380,7 +383,7 @@ export class Battle {
+         return effect;
+     }
+     private strike(e: Enemy, base: number, elemental = false,direct=false) {
+-        if (e.hp <= 0) return;
++        if (e.hp <= 0||safety(this)||blockedLine(this.world,foot(this.player),e))return;
+         const limit = this.syncLevel;
+         const raw = elemental && this.job === '元素术士' ? base * 1.18 : base;
+         const channel = elemental ? 'elemental' : 'physical';
+@@ -426,6 +429,7 @@ export class Battle {
+                     Math.sin(angle) * 4,
+                 );
+                 constrain(e,ox,oy,this.#partners?.map(b=>b.player)??[this.player],this.world);
++                confine(this.world,e,this.player,{x:ox,y:oy});
+             }
+             return;
+         }
+@@ -437,7 +441,7 @@ export class Battle {
+             for(const wound of e.wounds){
+                 wound.left-=ms;
+                 const owner=members.find(b=>b.combatSeat===wound.owner && b.front===this.front);
+-                if(!owner){wound.ticks=0;continue;}
++                if(!owner||safety(owner)||!inside(e,owner.player)){wound.ticks=0;continue;}
+                 while(wound.left<=0&&wound.ticks>0&&e.hp>0){
+                     wound.left+=CONTACT.period;
+                     wound.ticks--;
+@@ -472,7 +476,7 @@ export class Battle {
+             for (const other of this.#partners) {
+                 if (
+                     other !== this &&
+-                    other.hp > 0 &&
++                    other.hp > 0 && !safety(other) && inside(e,other.player) &&
+                     distance(other.player, e) <= 390
+                 )
+                     other.rewardAt(e, drop);
+@@ -481,6 +485,7 @@ export class Battle {
+     private rewardAt(e: Enemy, drop: Point) {
+         if (this.level >= R.awakenAt && this.awakened <= 0)
+             this.energy = Math.min(R.chargeMax, this.energy + R.killCharge);
++        const previous=this.inventory.workshop?.blanks.slice();
+         const receipt = spawnDrops(
+             this.drops,
+             this.inventory,
+@@ -496,7 +501,10 @@ export class Battle {
+                     : 'king'
+                 : undefined,
+         );
++        const blank=this.inventory.workshop?.blanks.findIndex((n,i)=>n>(previous?.[i]??0))??-1;
++        if(blank>=0)this.fx('loot',drop).label=['神器','传说','史诗'][blank]+'装备胚 +1';
+         if (receipt) {
++            registerVictory(this,drop,e.kind??'king');
+             recordBoss(this.bossRecords, receipt);
+             this.fx('bounty', drop).receipt = receipt;
+             this.checkpoint++;
+@@ -878,6 +886,7 @@ export class Battle {
+         this.staggerMs=Math.max(0,this.staggerMs-ms);
+         this.guardMs=Math.max(0,this.guardMs-ms);
+         walk(this,input.x*speed*fraction,input.y*speed*fraction,ms);
++        updateShelter(this);
+         if (explore(this.world, p)) this.checkpoint++;
+         const magnitude = Math.hypot(input.x, input.y);
+         if (magnitude >= MOTION.directionThreshold) {
+@@ -888,6 +897,7 @@ export class Battle {
+         if (this.pending) this.pending.left -= ms;
+     }
+     takeHit(damage: number, source?: Enemy) {
++        if(safety(this)||source&&!inside(source,this.player))return;
+         if (!(damage > 0 && this.shield <= 0 && this.hurt <= 0 && this.hp > 0)) return;
+         const before = this.hp;
+         this.receive(damage);
+@@ -908,6 +918,12 @@ export class Battle {
+         this.advanceActor(ms, input);
+         soloFront(this);
+         if (!this.hp || !this.started) return;
++        if(safety(this)){
++            const s=spiritHere(this);
++            for(const e of this.enemies)confine(this.world,e,this.player,undefined,s?[s]:[]);
++            this.settle(ms,0);
++            return;
++        }
+         const before=this.kills;
+         this.tickWounds(ms);
+         const damage = stepWaves(this, ms, this.#sources);
+@@ -921,6 +937,7 @@ export class Battle {
+     }
+     act(partners?: readonly Battle[]) {
+         if (!this.hp) return;
++        if(safety(this))return;
+         this.#partners = partners;
+         try {
+             this.cast();
+diff --git a/shared/boundaries.ts b/shared/boundaries.ts
+new file mode 100644
+index 0000000..6605299
+--- /dev/null
++++ b/shared/boundaries.ts
+@@ -0,0 +1,139 @@
++import type { Battle, Point } from './battle.ts';
++import type { WorldState } from './world.ts';
++import { regionAt } from './world.ts';
++import { campAt, type Camp } from './camps.ts';
++import { CAMPS } from '../configs/camps.ts';
++import { FRONTS } from '../configs/fronts.ts';
++import { CHUNK_SIZE } from './world.ts';
++import { FOOT, isWalkable, surface } from './navigation.ts';
++import { earnFragments } from './workshop.ts';
++
++export const span = CHUNK_SIZE * FRONTS.chunks;
++export const zoneX = (x: number) => Math.floor((x - 195 + span / 2) / span);
++export const zoneY = (y: number) => Math.floor((y - 345 + span / 2) / span);
++export const inside = (p: Point, q: Point) =>
++    zoneX(p.x) === zoneX(q.x) && zoneY(p.y) === zoneY(q.y);
++const dist = (p: Point, q: Point) => Math.hypot(p.x - q.x, p.y - q.y);
++const known = new WeakMap<WorldState, Map<string, Camp | null>>();
++export function baseAt(w: WorldState, p: Point) {
++    const x = Math.floor(p.x / 390),
++        y = Math.floor((p.y - 150) / 390);
++    let cache = known.get(w);
++    if (!cache) {
++        cache = new Map();
++        known.set(w, cache);
++    }
++    const key = x + ',' + y;
++    if (!cache.has(key)) {
++        if (cache.size > 128) cache.clear();
++        cache.set(key, campAt(w, x, y));
++    }
++    const c = cache.get(key);
++    return c && dist(p, c) <= CAMPS.radius ? c : null;
++}
++export const foot = (p: Point) => ({ x: p.x, y: p.y + FOOT });
++export const ringRadius = 105;
++export function spiritHere(b: Battle) {
++    const s = b.world.spirit;
++    return s &&
++        s.until > b.timer &&
++        !s.away &&
++        !s.fallback &&
++        inside(b.player, s) &&
++        dist(foot(b.player), s) <= ringRadius
++        ? s
++        : undefined;
++}
++export const safety = (b: Battle) => !!(baseAt(b.world, foot(b.player)) || spiritHere(b));
++export const station = (b: Battle) =>
++    b.hp &&
++    (baseAt(b.world, foot(b.player))?.key ||
++        (spiritHere(b) ? 'spirit' + b.world.spirit!.until : ''));
++export function registerVictory(b: Battle, p: Point, kind: string) {
++    const set = earnFragments(b.inventory, regionAt(b.world, p).index, kind);
++    const f = foot(b.player);
++    const free = (q: Point) =>
++        inside(b.player, q) &&
++        surface(b.world, q.x, q.y) === 0 &&
++        !baseAt(b.world, q) &&
++        b.enemies.every(
++            (e) =>
++                !e.warning ||
++                [e.warning, ...(e.warning.extras ?? [])].every(
++                    (t) => dist(q, t) > e.warning!.radius + 24,
++                ),
++        ) &&
++        b.lost.chests.every((t) => dist(q, t) > 50) &&
++        dist(q, p) > 30;
++    let spot: Point | undefined;
++    for (let i = 0; i < 16; i++) {
++        const a = i * 2.4,
++            r = i < 8 ? 55 : 82;
++        const q = { x: Math.round(f.x + Math.cos(a) * r), y: Math.round(f.y + Math.sin(a) * r) };
++        if (free(q)) {
++            spot = q;
++            break;
++        }
++    }
++    b.world.spirit = {
++        ...(spot ?? f),
++        until: b.timer + 60000,
++        set,
++        wave: b.wave,
++        kind: kind === 'elder' || kind === 'queen' ? kind : 'king',
++        ...(!spot ? { fallback: true } : {}),
++    };
++}
++export function updateShelter(b: Battle) {
++    const s = b.world.spirit;
++    if (!s) return;
++    if (b.timer >= s.until || (b.wave !== s.wave && b.waves.phase === 'boss')) {
++        if (!s.away && !s.fallback && dist(s, foot(b.player)) <= ringRadius)
++            b.shield = Math.max(b.shield, 2400);
++        delete b.world.spirit;
++        return;
++    }
++    if (!inside(b.player, s) || dist(foot(b.player), s) > ringRadius) s.away = true;
++}
++// 保持实体属于其出生战区。被新安全圈覆盖时沿半径移到最近的可走点。
++export function confine(
++    w: WorldState,
++    p: Point,
++    home: Point,
++    prior?: Point,
++    rings: readonly Point[] = [],
++) {
++    const barred = (q: Point) =>
++        !inside(home, q) || baseAt(w, q) || rings.some((c) => dist(c, q) <= ringRadius);
++    if (!barred(p)) return;
++    if (prior && !barred(prior)) {
++        p.x = prior.x;
++        p.y = prior.y;
++        return;
++    }
++    const x = 195 + zoneX(home.x) * span,
++        y = 345 + zoneY(home.y) * span,
++        h = span / 2 - 5;
++    const ox = Math.max(x - h, Math.min(x + h, p.x)),
++        oy = Math.max(y - h, Math.min(y + h, p.y));
++    for (let r = 0; r <= 480; r += 14)
++        for (let i = 0; i < (r ? 16 : 1); i++) {
++            const a = (i * Math.PI) / 8;
++            const q = { x: ox + Math.cos(a) * r, y: oy + Math.sin(a) * r };
++            if (!barred(q) && isWalkable(w, q)) {
++                p.x = q.x;
++                p.y = q.y;
++                return;
++            }
++        }
++}
++export function blockedLine(w: WorldState, p: Point, q: Point, rings: readonly Point[] = []) {
++    if (!inside(p, q)) return true;
++    const steps = Math.ceil(dist(p, q) / 12);
++    for (let i = 0; i <= steps; i++) {
++        const t = i / (steps || 1),
++            at = { x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t };
++        if (baseAt(w, at) || rings.some((c) => dist(c, at) <= ringRadius)) return true;
++    }
++    return false;
++}
+diff --git a/shared/camps.ts b/shared/camps.ts
+index 559b17a..698fa55 100644
+--- a/shared/camps.ts
++++ b/shared/camps.ts
+@@ -1,3 +1,4 @@
++import {baseAt,foot,spiritHere} from './boundaries.ts';
+ import { enemiesAt, relocated } from './fronts.ts';
+ import { CAMPS as C } from '../configs/camps.ts';
+ import {
+@@ -35,7 +36,7 @@ export function campAt(world: WorldState, cx: number, cy: number): Camp | null {
+         world,
+         d === 0 ? { x: 94, y: 241 } : { x: center.x, y: center.y - 87 },
+     );
+-    return { ...spot, cx, cy, key: key(cx, cy), name: name + '营地' };
++    return { ...spot, cx, cy, key: key(cx, cy), name: d===0?'晨曦营地':name + '营地' };
+ }
+ export function discoveredCamps(world: WorldState): Camp[] {
+     return Object.keys(world.explored).flatMap((id) => {
+@@ -44,65 +45,36 @@ export function discoveredCamps(world: WorldState): Camp[] {
+         return c ? [c] : [];
+     });
+ }
+-export function campVisible(b: Battle) {
+-    return (
+-        b.level >= C.unlock ||
+-        !!b.world.explored['1,0'] ||
+-        !!b.world.explored['-1,0'] ||
+-        !!b.world.explored['0,1'] ||
+-        !!b.world.explored['0,-1'] ||
+-        regionAt(b.world, b.player).danger > 1
+-    );
+-}
+-export function nearbyCamp(b: Battle) {
+-    if (!b.hp || !b.started || !campVisible(b)) return null;
+-    const { cx, cy } = regionAt(b.world, b.player);
+-    const camp = campAt(b.world, cx, cy);
+-    return camp && near(b.player, camp, C.radius) ? camp : null;
+-}
+-function byKey(w: WorldState, id: string) {
++export function campVisible(_b:Battle){return true;}
++export function nearbyCamp(b: Battle){return b.hp?baseAt(b.world,foot(b.player)):null;}
++export function byKey(w: WorldState, id: string) {
+     if (!w.explored[id]) return null;
+     const [x, y] = id.split(',').map(Number);
+     const c = campAt(w, x, y);
+     return c?.key === id ? c : null;
+ }
+-export function reviveSpot(b: Battle, random = Math.random) {
+-    const candidates = discoveredCamps(b.world).filter(
+-        (c) => regionAt(b.world, c).danger <= 1 + Math.floor(b.level / 4),
+-    );
+-    const options = [
+-        centerOf(0, 0),
+-        { x: 300, y: 490 },
+-        ...candidates.map(({ x, y }) => ({ x, y })),
+-    ]
+-        .map((p) => safePlayer(b.world, p))
+-        .filter(
+-            (p) =>
+-                enemiesAt(b, p).every(
+-                    (e) =>
+-                        !near(e, p, 100) &&
+-                        (!e.warning ||
+-                            [e.warning, ...(e.warning.extras ?? [])].every(
+-                                (t) => !near(t, p, e.warning!.radius + 10),
+-                            )),
+-                ) && !b.lost.chests.some((c) => near(p, c, 70)),
+-        );
+-    return options[Math.floor(random() * options.length)] ?? centerOf(0, 0);
++export function reviveCamp(b:Battle,home=false){
++    const c=!home&&b.world.boundCamp?byKey(b.world,b.world.boundCamp):null;
++    return c??campAt(b.world,0,0)!;
++}
++export function reviveSpot(b:Battle,home=false){
++    const c=reviveCamp(b,home);
++    return safePlayer(b.world,{x:c.x,y:c.y-28});
+ }
+ import {landing} from './contact.ts';
+ export function travel(b: Battle, id: string) {
+     const from = nearbyCamp(b),
+         dest = byKey(b.world, id);
+     if (
+-        !from ||
++        (!from && !spiritHere(b)&&!(b.world.spirit?.fallback&&!b.world.spirit.away&&b.world.spirit.until>b.timer)) ||
+         !dest ||
+-        dest.key === from.key ||
+-        b.waves.phase === 'boss' ||
+-        b.warning
++        (from && b.waves.phase==='boss') ||
++        dest.key === from?.key ||
++        (!from && !b.world.spirit)
+     )
+         return false;
+     const previous = b.player;
+-    b.player = { x: dest.x, y: dest.y + 32 };
++    b.player = { x: dest.x, y: dest.y - 28 };
+     b.player = safePlayer(b.world, b.player);
+     b.player = landing(b.world, b.player, enemiesAt(b, b.player), previous);
+     if (b.player === previous) return false;
+@@ -112,6 +84,7 @@ export function travel(b: Battle, id: string) {
+         b.shield = Math.max(b.shield, C.shield);
+         b.world.nextProtection = b.timer + 30000;
+     }
++    delete b.world.spirit;
+     delete b.world.waypoint;
+     b.effects = [];
+     b.checkpoint++;
+diff --git a/shared/drops.ts b/shared/drops.ts
+index bc294a5..23b0dd4 100644
+--- a/shared/drops.ts
++++ b/shared/drops.ts
+@@ -1,3 +1,4 @@
++import {counter} from './workshop.ts';
+ import { regionAt } from './world.ts';
+ import { safePoint } from './navigation.ts';
+ import type { WorldState } from './world.ts';
+@@ -153,7 +154,11 @@ export function spawnDrops(
+         boss && source
+             ? { gold: s.gold, stones: s.stones, cards: { ...s.cards } }
+             : undefined;
+-    const piece = rollLoot(s, level, boss, random);
++    let piece = rollLoot(s, level, boss, random);
++    if(piece&&piece.quality>=3){
++        counter(s).blanks[piece.quality-3]++;
++        piece=undefined;
++    }
+     if (piece)
+         insert(d, {
+             id: d.next++,
+diff --git a/shared/enemyProjectiles.ts b/shared/enemyProjectiles.ts
+index a1d3b4f..f37ccab 100644
+--- a/shared/enemyProjectiles.ts
++++ b/shared/enemyProjectiles.ts
+@@ -1,3 +1,5 @@
++import {blockedLine} from './boundaries.ts';
++import type {WorldState} from './world.ts';
+ import type { Enemy } from './waves.ts';
+ import { RANGED as R } from '../configs/ranged.ts';
+ 
+@@ -21,11 +23,12 @@ export function release(shots: Missile[], e: Enemy, angle: number, damage: numbe
+ }
+ 
+ // 检查整段轨迹，选沿射线最先相交的玩家。同一步沿用战区最大伤害规则。
+-export function fly(shots: Missile[], players: Point[], ms: number, damage: number[], sources?: Enemy[]) {
++export function fly(shots: Missile[], players: Point[], ms: number, damage: number[], sources?: Enemy[],world?:WorldState,rings:readonly Point[]=[]) {
+     for (let i = shots.length - 1; i >= 0; --i) {
+         const b = shots[i];
+         const dt = Math.min(ms, b.left) / 1000;
+         const dx = b.vx * dt, dy = b.vy * dt, len = dx * dx + dy * dy;
++        if(world&&blockedLine(world,b,{x:b.x+dx,y:b.y+dy},rings)){shots.splice(i,1);continue;}
+         let first = Infinity, index = -1;
+         for (let j = 0; j < players.length; j++) {
+             const x = players[j].x - b.x, y = players[j].y - b.y;
+diff --git a/shared/equipment.ts b/shared/equipment.ts
+index 949f76f..05b9507 100644
+--- a/shared/equipment.ts
++++ b/shared/equipment.ts
+@@ -1,3 +1,4 @@
++import {verifyShop,counter,type Workshop} from './workshop.ts';
+ import { GEAR as C } from '../configs/equipment.ts';
+ export type Stat = keyof typeof C.units;
+ export type Armor = keyof typeof C.armor;
+@@ -28,6 +29,8 @@ export type Piece = {
+     amount: number;
+     enchant: Stat | null;
+     locked?: boolean;
++    polished?: boolean;
++    recover?: boolean;
+ };
+ // 两项独立记录最近一次开启的版本。0 为关闭，旧档不批量迁移。
+ export type AutoGear = { version: number; wear: number; salvage: number };
+@@ -35,6 +38,7 @@ export const autoGear = (s: GearState): Readonly<AutoGear> =>
+     s.auto ?? { version: 1, wear: 1, salvage: 0 };
+ export type GearState = {
+     auto?: AutoGear;
++    workshop?: Workshop;
+     version: 1;
+     items: Piece[];
+     worn: number[];
+@@ -105,6 +109,7 @@ export function restoreGear(
+         s.next === 0
+     )
+         throw Error('装备存档格式异常');
++    verifyShop(s.workshop);
+     if (s.auto !== undefined) {
+         const a = s.auto;
+         if (!a || !valid(a.version) || a.version < 1 ||
+@@ -139,6 +144,7 @@ export function restoreGear(
+             !valid(p.set, 2) ||
+             !valid(p.plus, C.enhanceOdds.length) ||
+             !valid(p.fail, C.pity) ||
++            (p.polished!==undefined&&p.polished!==true)||(p.recover!==undefined&&(p.recover!==true||p.plus<10||p.plus>13||!p.fail))||
+             !valid(p.amount) ||
+             (p.locked !== undefined && typeof p.locked !== 'boolean') ||
+             !C.affixes.includes(p.affix) ||
+@@ -189,6 +195,7 @@ export function pieceStats(p: Piece, job = '', full = false) {
+         const ratio = C.armor[p.armor];
+         for (const k of C.affixes) stats[k] = Math.round(stats[k] * ratio[k] / 100);
+     }
++    if(p.polished)stats[C.main[p.slot]]+=C.main[p.slot]==='hp'?3:1;
+     if (p.enchant) stats[p.enchant] += C.cardPower * C.units[p.enchant];
+     // 单件详情展示该件的精通贡献。整套结算在 gearStats 中汇总后再取整。
+     if (job && p.armor) {
+@@ -389,6 +396,7 @@ export function transact(
+                 return reject('仅可继承到无强化及附魔的装备');
+             p.plus = source.plus;
+             p.fail = source.fail;
++            if(source.recover){p.recover=true;delete source.recover;}
+             p.enchant = source.enchant;
+             source.plus = source.fail = 0;
+             source.enchant = null;
+diff --git a/shared/fronts.ts b/shared/fronts.ts
+index b1d316c..5ec93dc 100644
+--- a/shared/fronts.ts
++++ b/shared/fronts.ts
+@@ -20,8 +20,7 @@ export function capture(b: Front): Front {
+ }
+ export function attach(b: Battle, key: string, state: Front) {
+     if (b.front && b.front !== key) {
+-        if (b.pending && !state.enemies.some((e) => e.id === b.pending?.id))
+-            b.clearCast();
++        b.clearCast();
+         b.checkpoint++;
+     }
+     b.front = key;
+@@ -72,39 +71,6 @@ function upgrade(key: string, state: Front, members: Battle[]) {
+         if (b.front === key && b.pending) b.pending.id += zone;
+     for (const e of state.enemies) e.id += zone;
+ }
+-// 交接先摘除后插入，同一实体只属于一个时钟。
+-function follow(from: Front, to: Front, group: Battle[], stay: Battle[] = []) {
+-    for (let i = from.enemies.length - 1; i >= 0; i--) {
+-        const e = from.enemies[i];
+-        const close = (b: Battle) =>
+-            visible(b.player, e, 94) ||
+-            (!!e.warning && visible(b.player, e.warning, 150));
+-        if (e.boss || !group.some(close) || stay.some(close)) continue;
+-        from.enemies.splice(i, 1);
+-        delete e.cuts;delete e.wounds;delete e.swing;
+-        to.enemies.push(e);
+-    }
+-}
+-function neighbors(b: Battle) {
+-    const keys = new Set<string>();
+-    for (const x of [-FRONT_SIZE, 0, FRONT_SIZE])
+-        for (const y of [-FRONT_SIZE, 0, FRONT_SIZE])
+-            keys.add(frontKey({ x: b.player.x + x, y: b.player.y + y }));
+-    return keys;
+-}
+-function prepare(b: Battle, states: Fronts, live: Battle[]) {
+-    const p = b.player;
+-    for (const [x, y] of [
+-        [220, 0],
+-        [-220, 0],
+-        [0, 220],
+-        [0, -220],
+-    ]) {
+-        const key = frontKey({ x: p.x + x, y: p.y + y });
+-        if (key !== b.front && key !== frontKey(p) && !states[key])
+-            states[key] = freshFront(b, key, [b], live);
+-    }
+-}
+ export function handoff(
+     states: Fronts,
+     groups: Map<string, Battle[]>,
+@@ -113,84 +79,23 @@ export function handoff(
+     for (const [k, s] of Object.entries(states)) upgrade(k, s, live);
+     for (const [key, g] of groups) {
+         const next = (states[key] ??= freshFront(g[0], key, g, live));
+-        for (const b of g) {
+-            prepare(b, states, live);
+-            for (const k of neighbors(b))
+-                if (k !== key && !groups.has(k) && states[k])
+-                    follow(states[k], next, g);
+-            if (b.front !== key && states[b.front])
+-                follow(states[b.front], next, g, groups.get(b.front));
+-        }
+     }
+ }
+ export function soloFront(b: Battle) {
+     const key = frontKey(b.player);
+     if (!b.front) b.front = key;
+     upgrade(b.front, b, [b]);
+-    const nearby = neighbors(b);
+-    for (const k of nearby)
+-        if (b.resting[k]) upgrade(k, b.resting[k], []);
+-    if (
+-        b.front === key ||
+-        b.enemies.some(
+-            (e) =>
+-                e.boss &&
+-                (visible(b.player, e, 150) ||
+-                    (!!e.warning && visible(b.player, e.warning, 150))),
+-        )
+-    ) {
+-        prepare(b, b.resting, [b]);
+-        for (const k of nearby)
+-            if (b.resting[k]) follow(b.resting[k], b, [b]);
+-        return;
+-    }
+-
++    if (b.front === key) return;
+     b.resting[b.front] = capture(b);
+     const state = b.resting[key] ?? freshFront(b);
+-    follow(b, state, [b]);
++
+     delete b.resting[key];
+     attach(b, key, state);
+ }
+-// 边界两侧处于协作距离内的队友视为同组。先按距离合并，再按区域合并，避免同一时钟推进两次。
+-export function frontGroups(live: Battle[]) {
+-    const groups = new Map<string, Battle[]>();
+-    const remaining = new Set(live);
+-    for (const first of live) {
+-        if (!remaining.delete(first)) continue;
+-        const cluster = [first];
+-        for (const a of cluster)
+-            for (const b of remaining) {
+-                if (
+-                    Math.hypot(
+-                        a.player.x - b.player.x,
+-                        a.player.y - b.player.y,
+-                    ) > WAVES.party.radius &&
+-                    (Math.abs(a.player.x - b.player.x) > 540 ||
+-                        Math.abs(a.player.y - b.player.y) > 845)
+-                )
+-                    continue;
+-                remaining.delete(b);
+-                cluster.push(b);
+-            }
+-        const home =
+-            cluster.find((b) => frontKey(b.player) === b.front) ?? first;
+-        const key =
+-            home.front &&
+-            home.enemies.some(
+-                (e) =>
+-                    e.boss &&
+-                    cluster.some(
+-                        (b) =>
+-                            visible(b.player, e, 150) ||
+-                            (!!e.warning && visible(b.player, e.warning, 150)),
+-                    ),
+-            )
+-                ? home.front
+-                : frontKey(home.player);
+-        const group = groups.get(key) ?? [];
+-        group.push(...cluster);
+-        groups.set(key, group);
+-    }
++// 战区独立推进，跨界不再携带追兵和已锁定的攻击。
++export function frontGroups(live:Battle[]){
++    const groups=new Map<string,Battle[]>();
++    for(const b of live){const k=frontKey(b.player);const group=groups.get(k)??[];group.push(b);groups.set(k,group);}
+     return groups;
+ }
+ const teams = new WeakMap<Battle, Fronts>();
+diff --git a/shared/loadout.ts b/shared/loadout.ts
+index 4a1c568..8a4942f 100644
+--- a/shared/loadout.ts
++++ b/shared/loadout.ts
+@@ -86,7 +86,7 @@ export function recycleList(
+     if (level < GEAR.unlock.salvage) return [];
+     const keep = new Set([1, ...s.worn, ...modes.flatMap((mode) => recommend(s, level, job, mode))]);
+     return s.items.filter((p) =>
+-        !keep.has(p.id) && !p.locked && !p.plus && !p.fail && !p.enchant &&
++        !keep.has(p.id) && !p.locked && !p.polished && !p.plus && !p.fail && !p.enchant &&
+         p.quality <= (rare ? 2 : 1) && (quality === -1 || p.quality === quality) &&
+         (slot === -1 || p.slot === slot));
+ }
+@@ -98,7 +98,7 @@ export function quickPreview(
+ ): string {
+     return JSON.stringify([level, job, mode, rare, slot, quality, s.worn, s.items.map((p) => [
+         p.id, p.uid, p.slot, p.set, p.quality, p.level, p.plus, p.fail, p.affix,
+-        p.amount, p.enchant, !!p.locked, p.armor,
++        p.amount, p.enchant, !!p.locked, p.armor, p.polished,p.recover,
+     ])]);
+ }
+ 
+diff --git a/shared/party.ts b/shared/party.ts
+index d418575..bc7a0da 100644
+--- a/shared/party.ts
++++ b/shared/party.ts
+@@ -1,3 +1,4 @@
++import {safety,spiritHere,confine} from './boundaries.ts';
+ import { mergeBossRecords } from './bossRecords.ts';
+ import {
+     linkFronts,
+@@ -220,21 +221,27 @@ function simulate(p: Party, members: Battle[], online: Online[], ms: number) {
+     for (const [key, group] of groups) {
+         const state = (p.fronts[key] ??= freshFront(group[0], key, group));
+         for (const b of group) attach(b, key, state);
+-        const arena = group[state.waves.batch % group.length];
++        const fighters=group.filter(b=>!safety(b));
++        const rings=group.flatMap(b=>{const p=spiritHere(b);return p?[p]:[];});
++        if(!fighters.length){
++            for(const e of state.enemies)confine(group[0].world,e,group[0].player,undefined,rings);
++            continue;
++        }
++        const arena = fighters[state.waves.batch % fighters.length];
+         const sources: Enemy[] = [];
+         arena.tickWounds(ms,group,members);
+         const hits = stepTeamWaves(
+             arena,
+             ms,
+-            group.map((b) => b.player),
++            fighters.map((b) => b.player),
+             sources,
+             online.map((o) => o.b.player),
+-            group,
++            fighters,rings,
+         );
+         p.fronts[key] = capture(arena);
+         for (const [i, b] of group.entries()) {
+             attach(b, key, p.fronts[key]);
+-            b.takeHit(hits[i], sources[i]);
++            const j=fighters.indexOf(b);if(j>=0)b.takeHit(hits[j],sources[j]);
+         }
+     }
+     // 在本步已存在的倒地记录上推进救援；新倒地的成员从下一步起倒计时。
+diff --git a/shared/partyActions.ts b/shared/partyActions.ts
+index 3c49da4..7b585c3 100644
+--- a/shared/partyActions.ts
++++ b/shared/partyActions.ts
+@@ -1,3 +1,4 @@
++import {applyService,type Service} from './services.ts';
+ import type { Battle, Point } from './battle.ts';
+ import type { Career } from '../configs/skills.ts';
+ import { GEAR } from '../configs/equipment.ts';
+@@ -21,10 +22,11 @@ export type GearCommand =
+     | { type: 'gear'; id: number; verb: Action; preview: string; card?: Stat }
+     | { type: 'batch'; preview: string };
+ export type Command =
++    | Service
+     | GearCommand
+     | { type: 'learn'; index: number; spent: number }
+     | { type: 'promote'; job: Career }
+-    | { type: 'revive' | 'awaken' }
++    | { type: 'revive' | 'awaken'; home?:boolean }
+     | { type: 'accept' | 'turnIn'; origin: string }
+     | { type: 'travel'; origin: string; target: string }
+     | { type: 'navigate'; target: Point | null };
+@@ -49,10 +51,13 @@ export function applyPartyAction(b: Battle, raw: unknown): string {
+     const s = b.inventory;
+     if (a.type === 'revive') {
+         if (b.hp > 0 || b.downMs > 0) return '当前无法复活';
+-        b.revive();
++        b.revive(a.home===true);
+         return '';
+     }
+     if (!b.hp) return '请先等待救援或复活';
++    if(a.type==='service')return applyService(b,a);
++    if(a.type==='gear'&&['enhance','salvage'].includes(a.verb)||a.type==='quick'&&a.mode==='recycle')
++        return '请使用营地或首领精灵服务';
+     switch (a.type) {
+         case 'autoGear':
+             return changeAuto(s, b.level, a);
+@@ -104,13 +109,7 @@ export function applyPartyAction(b: Battle, raw: unknown): string {
+             b.hp = Math.min(b.hp, b.maxHealth);
+             return '';
+         }
+-        case 'batch':
+-            if (!a.preview || batchPreview(s) !== a.preview)
+-                return '分解清单已变化，请重新确认';
+-            // 旧客户端的清单没有排除推荐件。整批拒绝，避免与预览反馈不一致。
+-            if (recycleList(s, b.level, b.job, false, -1).map((p) => p.id).join(',') !== a.preview)
+-                return '含推荐装备，请改用快捷分解';
+-            return salvageBatch(s, b.level, s.revision) ? '' : invalid;
++        case 'batch':return '请使用分解台';
+         case 'navigate': {
+             if (a.target === null) {
+                 delete b.world.waypoint;
+diff --git a/shared/services.ts b/shared/services.ts
+new file mode 100644
+index 0000000..cf41af6
+--- /dev/null
++++ b/shared/services.ts
+@@ -0,0 +1,225 @@
++import { GEAR as G } from '../configs/equipment.ts';
++import { RECIPES as R } from '../configs/recipes.ts';
++import type { Battle } from './battle.ts';
++import { bagSize, restoreGear, type Piece } from './equipment.ts';
++import { station } from './boundaries.ts';
++import { nearbyCamp, travel } from './camps.ts';
++import {
++    counter,
++    readShop,
++    recipe,
++    orderReady,
++    strengthen,
++    valueOf,
++    verifyShop,
++} from './workshop.ts';
++import { recycleList } from './loadout.ts';
++export type Intent = {
++    verb:
++        | 'sell'
++        | 'dismantle'
++        | 'buy'
++        | 'polish'
++        | 'strengthen'
++        | 'order'
++        | 'forge'
++        | 'abyss'
++        | 'bind'
++        | 'port';
++    key?: number;
++    ids?: number[];
++    amount?: number;
++    path?: 'blank' | 'risk';
++    destination?: string;
++};
++export type Service = Intent & { type: 'service'; source: string; serial: number; quote: string };
++export const place = (b: Battle) =>
++    String(
++        station(b) ||
++            (b.world.spirit?.fallback && !b.world.spirit.away && b.timer < b.world.spirit.until
++                ? 'fallback'
++                : ''),
++    );
++const fingerprint = (b: Battle, a: Intent) =>
++    JSON.stringify([
++        b.level,
++        b.job,
++        b.inventory.worn,
++        (a.ids ?? []).map((id) => b.inventory.items.find((p) => p.id === id)),
++        readShop(b.inventory),
++    ]);
++export function requestService(b: Battle, intent: Intent): Service {
++    return {
++        ...intent,
++        type: 'service',
++        source: place(b),
++        serial: readShop(b.inventory).serial,
++        quote: fingerprint(b, intent),
++    };
++}
++export function protectedReason(b: Battle, p: Piece) {
++    return p.id === 1
++        ? '初始武器受保护'
++        : p.locked
++          ? '请先解锁'
++          : b.inventory.worn.includes(p.id)
++            ? '请先卸下'
++            : '';
++}
++export function eligible(b: Battle) {
++    return recycleList(b.inventory, b.level, b.job, false, -1);
++}
++const valid = (n: unknown, max: number) =>
++    typeof n === 'number' && Number.isSafeInteger(n) && n >= 0 && n <= max;
++const stale = '报价已失效，请重新选择';
++export function applyService(b: Battle, a: Service, random = Math.random): string {
++    const inv = b.inventory;
++    const local = place(b);
++    if (!b.hp || !local || local !== a.source || (local === 'fallback' && a.verb !== 'port'))
++        return '请前往营地或当前首领精灵';
++    if (
++        a.ids !== undefined &&
++        (!Array.isArray(a.ids) ||
++            a.ids.length > 40 ||
++            !a.ids.every((n) => valid(n, Number.MAX_SAFE_INTEGER)) ||
++            new Set(a.ids).size !== a.ids.length)
++    )
++        return stale;
++    if (a.serial !== readShop(inv).serial || a.quote !== fingerprint(b, a)) return stale;
++    const next = restoreGear(inv),
++        m = counter(next);
++    if (!Number.isSafeInteger(m.serial + 1) || !Number.isSafeInteger(next.revision + 1))
++        return stale;
++    const ids = a.ids ?? [],
++        selected = next.items.filter((p) => ids.includes(p.id)),
++        p = selected[0];
++    if (selected.length !== ids.length) return stale;
++    const r = recipe(a.key ?? -1);
++    switch (a.verb) {
++        case 'bind': {
++            const c = nearbyCamp(b);
++            if (!c) return '请先进入营地';
++            b.world.boundCamp = c.key;
++            break;
++        }
++        case 'port':
++            if (typeof a.destination !== 'string' || !travel(b, a.destination))
++                return '营地不可用，请另选目的地';
++            break;
++        case 'sell':
++        case 'dismantle': {
++            if (b.level < 3 || !p) return '3 级起可处理闲置装备';
++            const batch = ids.length > 1 ? new Set(eligible(b).map((t) => t.id)) : null;
++            let sum = 0;
++            for (const item of selected) {
++                const why = protectedReason(b, item);
++                if (why) return why;
++                if (batch && !batch.has(item.id)) return '含保护或高品质装备，请逐件确认';
++                sum += valueOf(item, a.verb);
++            }
++            if (a.verb === 'sell') next.gold += sum;
++            else m.essence += sum;
++            next.items = next.items.filter((t) => !ids.includes(t.id));
++            break;
++        }
++        case 'abyss':
++            if (!valid(a.key, 2)) return stale;
++            m.abyss = a.key!;
++            break;
++        case 'buy': {
++            if (!r || !valid(a.amount, 999) || !a.amount) return '购买数量无效';
++            const cost = a.amount * R.price;
++            if (next.gold < cost) return '金币不足';
++            next.gold -= cost;
++            m.supply[r.index] += a.amount;
++            break;
++        }
++        case 'order':
++            if (!r?.high || !Object.values(b.world.completed ?? {}).some(Boolean))
++                return '请先完成一次营地巡查';
++            if (m.order) return '请先完成已接取的委托';
++            m.order = { key: r.key, mask: 0 };
++            break;
++        case 'forge': {
++            if (!r || b.level < 3 || next.next < 2 || next.starterPending)
++                return '请先领取 3 级初始武器';
++            if (bagSize(next) >= G.capacity) return '背包已满，请空出一格';
++            if (
++                !orderReady(m, r) ||
++                (r.high && !Object.values(b.world.completed ?? {}).some(Boolean))
++            )
++                return '请先完成制作委托';
++            if (next.gold < r.fee || m.supply[r.index] < r.count) return '金币或辅料不足';
++            if (a.path === 'blank') {
++                if (!r.high || !m.blanks[r.q - 3]) return '没有同阶装备胚';
++                m.blanks[r.q - 3]--;
++            } else {
++                if (m.shards[r.set] < r.frags) return '碎片不足';
++                m.shards[r.set] -= r.frags;
++            }
++            if (r.high) delete m.order;
++            m.supply[r.index] -= r.count;
++            next.gold -= r.fee;
++            next.items.push({
++                id: next.next++,
++                slot: r.slot,
++                set: r.set,
++                quality: r.q,
++                level: b.level,
++                ...(r.armor ? { armor: r.armor } : {}),
++                plus: 0,
++                fail: 0,
++                affix: G.affixes[Math.floor(random() * 3)],
++                amount: 1 + Math.floor(random() * (r.q + 1)),
++                enchant: null,
++            });
++            break;
++        }
++        case 'polish':
++        case 'strengthen': {
++            if (!p || ids.length !== 1 || b.level < G.unlock.enhance) return '10 级起可强化';
++            if (a.verb === 'polish') {
++                if (p.polished) return '已打磨过这件装备';
++                if (next.stones < 3) return '还需 ' + (3 - next.stones) + ' 晶石';
++                next.stones -= 3;
++                p.polished = true;
++                break;
++            }
++            if (p.plus >= G.enhanceOdds.length) return '已满级';
++            const { gold, essence, odds, adventure } = strengthen(p, a.path === 'risk');
++            if (next.gold < gold || m.essence < essence)
++                return next.gold < gold ? '金币不足' : '精粹不足，请找分解师';
++            next.gold -= gold;
++            m.essence -= essence;
++            if (p.recover) {
++                p.plus++;
++                delete p.recover;
++            } else if (random() * 10000 < odds) {
++                p.plus++;
++                p.fail = 0;
++            } else {
++                p.fail++;
++                if (adventure) {
++                    p.plus--;
++                    p.recover = true;
++                }
++            }
++            break;
++        }
++        default:
++            return '未知服务';
++    }
++    m.serial++;
++    next.revision++;
++    if (!Number.isSafeInteger(next.gold) || !Number.isSafeInteger(next.next))
++        return '资产数量已达上限';
++    try {
++        verifyShop(m);
++    } catch {
++        return '材料数量已达上限';
++    }
++    b.inventory = next;
++    b.hp = Math.min(b.hp, b.maxHealth);
++    b.checkpoint++;
++    return '';
++}
+diff --git a/shared/waves.ts b/shared/waves.ts
+index f73b59b..4c26638 100644
+--- a/shared/waves.ts
++++ b/shared/waves.ts
+@@ -1,3 +1,4 @@
++import {foot,confine,blockedLine,inside} from './boundaries.ts';
+ import { CONTACT as K } from '../configs/contact.ts';
+ import { body, constrain, type ContactState } from './contact.ts';
+ import { RANGED } from '../configs/ranged.ts';
+@@ -384,6 +385,7 @@ function spawn(a: Arena, first: boolean, allies: number, part: 0 | 1 | 2 = 0) {
+             s.lastShooter = ranged;
+         }
+         const location = point ?? ring(p, offset + i, a.world);
++        if(a.world)confine(a.world,location,p);
+         const enemy: Enemy = {
+             ...location,
+             bornWave: w,
+@@ -610,6 +612,7 @@ export function stepTeamWaves(
+     sources?: Enemy[],
+     watchers = players,
+     members?: readonly { level: number; combatSeat?: number }[],
++    rings:readonly Point[]=[],
+ ) {
+     // 逐个玩家记录结算采用的最大伤害来源。同额时保留先命中者。
+     if (sources) sources.length = 0;
+@@ -620,9 +623,10 @@ export function stepTeamWaves(
+         if (Math.hypot(p.x - a.player.x, p.y - a.player.y) <= C.party.radius) allies++;
+     observers.set(a.waves, watchers);
+     schedule(a, ms, Math.max(0, allies));
++    if(a.world)for(const e of a.enemies)confine(a.world,e,a.player,undefined,rings);
+     if (ms === 0) return damage;
+     const shots = (a.waves.shots ??= []);
+-    if (shots.length) fly(shots, players, ms, damage, sources);
++    if (shots.length) fly(shots, players, ms, damage, sources,a.world,rings);
+     const goals =
+         a.wave > 1
+             ? planPursuit(a.waves, a.enemies, players, ms, a.world, members, a.level)
+@@ -656,12 +660,14 @@ export function stepTeamWaves(
+                 d = Infinity;
+             for (let i = 0; i < players.length; i++) {
+                 const candidate = players[i];
++                if(!inside(e,candidate))continue;
+                 const dist = Math.hypot(candidate.x - e.x, candidate.y - e.y);
+                 if (dist < d) {
+                     target = i;
+                     d = dist;
+                 }
+             }
++            if(!Number.isFinite(d))continue;
+             const p = players[target];
+             if (e.strike && (e.strike.left -= ms) <= 0) delete e.strike;
+             const slowed = Math.min(ms, e.slowMs ?? 0);
+@@ -756,7 +762,7 @@ export function stepTeamWaves(
+                     const i = players.findIndex(
+                         (_, j) => (members?.[j]?.combatSeat ?? j) === swing.target,
+                     );
+-                    if (i < 0) continue;
++                    if (i < 0||!inside(e,players[i])) continue;
+                     const q = players[i],
+                         dx = q.x - e.x,
+                         dy = q.y - e.y;
+@@ -848,7 +854,7 @@ export function stepTeamWaves(
+                         powered: mark.powered,
+                     };
+                     for (let i = 0; i < players.length; i++) {
+-                        if (attack > damage[i] && inWarning(e, players[i], mark)) {
++                        if (attack > damage[i] && inside(e,players[i])&&(!a.world||!blockedLine(a.world,e,foot(players[i]),rings))&& inWarning(e, players[i], mark)) {
+                             damage[i] = attack;
+                             if (sources) sources[i] = e;
+                         }
+@@ -951,6 +957,11 @@ export function stepTeamWaves(
+             }
+         } finally {
+             constrain(e, oldX, oldY, players, a.world);
++            if(a.world){
++                const prev={x:oldX,y:oldY};
++                if(Math.hypot(e.x-oldX,e.y-oldY)>12&&blockedLine(a.world,prev,e,rings)){e.x=oldX;e.y=oldY;}
++                confine(a.world,e,a.player,prev,rings);
++            }
+         }
+     }
+     for (let i = a.enemies.length - 1; i >= 0; i--) {
+@@ -973,5 +984,6 @@ export function stepTeamWaves(
+         } else if (e.unseenMs) e.unseenMs = 0;
+     }
+     spreadSwarm(a.enemies, ms, a.world, players);
++    if(a.world)for(const e of a.enemies)confine(a.world,e,a.player,undefined,rings);
+     return damage;
+ }
+diff --git a/shared/workshop.ts b/shared/workshop.ts
+new file mode 100644
+index 0000000..fa91c40
+--- /dev/null
++++ b/shared/workshop.ts
+@@ -0,0 +1,108 @@
++import { GEAR } from '../configs/equipment.ts';
++import { RECIPES as R } from '../configs/recipes.ts';
++import type { Armor, Piece, GearState } from './equipment.ts';
++export type Workshop = {
++    version: 1;
++    serial: number;
++    essence: number;
++    shards: number[];
++    blanks: number[];
++    supply: number[];
++    order?: { key: number; mask: number };
++    abyss: number;
++};
++export function emptyShop(): Workshop {
++    return {
++        version: 1,
++        serial: 0,
++        essence: 0,
++        shards: [0, 0, 0],
++        blanks: [0, 0, 0],
++        supply: R.mats.map(() => 0),
++        abyss: 0,
++    };
++}
++export const readShop = (s: GearState) => s.workshop ?? emptyShop();
++export const counter = (s: GearState) => (s.workshop ??= emptyShop());
++export function verifyShop(m?: Workshop) {
++    if (m === undefined) return;
++    const ok = (n: number) => Number.isSafeInteger(n) && n >= 0;
++    const arr = (a: number[], n: number) => Array.isArray(a) && a.length === n && a.every(ok);
++    if (
++        !m ||
++        m.version !== 1 ||
++        !ok(m.serial) ||
++        !ok(m.essence) ||
++        !arr(m.shards, 3) ||
++        !arr(m.blanks, 3) ||
++        !arr(m.supply, R.mats.length) ||
++        !ok(m.abyss) ||
++        m.abyss > 2 ||
++        (m.order !== undefined &&
++            (!m.order || !recipe(m.order.key)?.high || !ok(m.order.mask) || m.order.mask > 7))
++    )
++        throw Error('材料袋数据异常');
++}
++export function recipe(key: number) {
++    if (!Number.isInteger(key) || key < 0 || key >= 360) return;
++    const set = Math.floor(key / 120),
++        part = Math.floor(key / 6) % 20,
++        q = key % 6;
++    const [name, mat, unit] = R.parts[part];
++    const slot = part === 0 ? 0 : part <= 16 ? Math.ceil(part / 4) : part - 12;
++    const armor =
++        part >= 1 && part <= 16
++            ? (['cloth', 'leather', 'light', 'heavy'] as Armor[])[(part - 1) % 4]
++            : undefined;
++    const count = unit * (q + 1),
++        fee = R.cost[q],
++        marks = R.marks[q];
++    return {
++        key,
++        set,
++        slot,
++        part,
++        q,
++        armor,
++        name: GEAR.sets[set] + name,
++        mat,
++        index: R.mats.indexOf(mat),
++        count,
++        fee,
++        total: fee + count * R.price,
++        marks,
++        frags: marks * 5,
++        goal: R.quest[q],
++        high: q >= 3,
++    };
++}
++export type Plan = NonNullable<ReturnType<typeof recipe>>;
++export function orderReady(m: Workshop, r: Plan) {
++    if (!r.high) return true;
++    if (m.order?.key !== r.key) return false;
++    return [1, 2, 4].filter((k) => m.order!.mask & k).length >= r.q - 2;
++}
++export function earnFragments(s: GearState, region: number, kind: string) {
++    const m = counter(s);
++    const set = region >= 6 ? m.abyss : Math.floor(region / 2);
++    m.shards[set] += 3;
++    if (m.order) m.order.mask |= kind === 'elder' ? 2 : kind === 'queen' ? 4 : 1;
++    return set;
++}
++export function strengthen(p: Piece, risk = false) {
++    const target = p.plus + 1;
++    const odds = p.fail >= GEAR.pity ? 10000 : (GEAR.enhanceOdds[p.plus] ?? 0);
++    const split = target >= 12,
++        adventure = split && (risk || odds === 10000);
++    const essence = p.recover ? 0 : split && !adventure ? 6 : Math.ceil(target / 5);
++    return {
++        target,
++        odds: p.recover ? 10000 : odds,
++        split,
++        adventure,
++        essence,
++        gold: target * GEAR.goldStep,
++    };
++}
++export const valueOf = (p: Piece, mode: 'sell' | 'dismantle') =>
++    mode === 'sell' ? R.sell[p.quality] : 2 ** p.quality;
+diff --git a/shared/world.ts b/shared/world.ts
+index 3843215..8d1a503 100644
+--- a/shared/world.ts
++++ b/shared/world.ts
+@@ -3,6 +3,8 @@ export type WorldState = {
+     seed: number;
+     explored: Record<string, true>;
+     waypoint?: Position;
++    boundCamp?:string;
++    spirit?: Position & {until:number;set:number;wave:number;kind?:'king'|'elder'|'queen';away?:boolean;fallback?:boolean};
+     nextProtection?: number;
+     patrol?: { home: string; stage: number; kills: number };
+     completed?: Record<string, true>;
+diff --git a/tools/build-mini.mjs b/tools/build-mini.mjs
+index 5aa631c..c6067ad 100644
+--- a/tools/build-mini.mjs
++++ b/tools/build-mini.mjs
+@@ -16,6 +16,7 @@ const base = (split ? process.env.MINI_QINIU_URL : process.env.MINI_HD_URL) || '
+ if (hd && base && !/^https:\/\/[a-z0-9.-]+(?:\/[a-z0-9_-]+)*\/$/i.test(base))
+     throw Error('高清资源地址需使用 HTTPS 并以 / 结尾');
+ const files = hd ? JSON.parse(await readFile('build/hd/cdn/manifest.json','utf8')) : {};
++if(split)Object.assign(files,JSON.parse(await readFile('build/hd/cdn/fb01.json','utf8')));
+ const small = split ? await split.prepare(files,process.argv.includes('--reuse')) : {};
+ const root = publicSplit ? 'build/mini' : split ? split.ROOT : hd ? 'build/hd/mini' : audioPreview ? 'build/sfx/game' : 'build/mini';
+ 
+@@ -102,10 +103,25 @@ for (const platform of ['wx', 'tt']) {
+         await writeFile(dir + '/' + (split ? split.soundPath(path) : path), nativeBytes);
+         size += nativeBytes.length;
+     }
++    if(split) for(const name of ['courtyard','gate','friends'])await writeFile(dir+'/assets/'+name+'.webp',small[name]);
+     if (split) await split.measure(dir);
+-    else console.log(platform, '代码及资源字节数', size + (await stat(file)).size);
++    else console.log(platform, '未分包预览的常规资源字节数（不含专项纹理）', size + (await stat(file)).size);
+ }
+ const textures = {};
++const artSrc={'friends.png':'fb01_b/friends.png','courtyard.png':'fb01_b/courtyard.png','itemsHD.webp':'fb01_b/wardrobe_items_hd.webp','gate.png':'fb01/camp_r1.png'};
++for(const [dest,source] of Object.entries(artSrc)){
++    const src='../../../../docs/art/'+source;
++    const name=dest.split('.')[0];
++    const key='assets/'+name+'.webp';
++    if(split){
++        if(small[name])textures[key]='data:image/webp;base64,'+small[name].toString('base64');
++        continue;
++    }
++    for(const p of ['wx','tt']){
++        if(name!=='itemsHD')await copyFile('build/subpackages/base/'+name+'.webp',root+'/'+p+'/'+key);
++    }
++    textures[key]='data:image/'+dest.split('.')[1]+';base64,'+(await readFile(src)).toString('base64');
++}
+ // 离线预览使用内嵌资源，平台包只保留清单。
+ for (const { path, group } of Object.values(files))
+     textures[split ? 'packs/'+group+'/assets/'+path : '../cdn/' + path] = 'data:image/webp;base64,' +
+@@ -123,6 +139,7 @@ for (const platform of ['wx', 'tt']) {
+         root + '/' + platform + '/game.js',
+         'utf8',
+     );
++    if(!split)textures['assets/wardrobe_items.webp']=textures['assets/itemsHD.webp'];
+     const preview = (await readFile('client/mini/preview.html', 'utf8'))
+         .replaceAll('browser-only.', publicSplit ? 'browser-only.' : split ? 'split-preview.' : hd ? 'hd-preview.' : 'browser-only.')
+         .replace('const wx={', split ? "const wx={splitPreview:true,getNetworkType:o=>o.success({networkType:'wifi'}),loadSubpackage:o=>setTimeout(o.success,20)," : hd ? "const wx={hdPreview:'../cdn/'," : 'const wx={')
+diff --git a/tools/pack-fb01.mjs b/tools/pack-fb01.mjs
+new file mode 100644
+index 0000000..14a3e8c
+--- /dev/null
++++ b/tools/pack-fb01.mjs
+@@ -0,0 +1,69 @@
++// FB01 专项离线分包。与项目现有 subpackages 一样只烘焙纹理尺寸及编码，不修改原画。
++import { chromium } from 'playwright-core';
++import { readFile, writeFile, mkdir } from 'node:fs/promises';
++import { crc32 } from 'node:zlib';
++import { createHash } from 'node:crypto';
++const root = 'build/hd/cdn/',
++    base = 'build/subpackages/base/';
++await mkdir(base, { recursive: true });
++const browser = await chromium.launch({
++    channel: 'msedge',
++    headless: true,
++    args: ['--disable-gpu', '--disable-background-networking'],
++});
++const extra = {};
++try {
++    const page = await browser.newPage();
++    for (const [name, path, w, h, fullW, fullH] of [
++        ['friends', '../../../../docs/art/fb01_b/friends.png', 360, 360, 900, 900],
++        ['gate', '../../../../docs/art/fb01/camp_r1.png', 270, 480, 780, 1386],
++        ['courtyard', '../../../../docs/art/fb01_b/courtyard.png', 270, 480, 780, 1386],
++        ['biomes', 'client/mini/assets/biomes.webp', 480, 320],
++        ['waymarks', 'client/mini/assets/waymarks.webp', 448, 224],
++    ]) {
++        const original = await readFile(path);
++        const [low, high, width, height] = await page.evaluate(
++            async ({ url, w, h, fullW, fullH }) => {
++                const im = new Image();
++                im.src = url;
++                await im.decode();
++                function pack(x, y, q) {
++                    const c = document.createElement('canvas');
++                    c.width = x;
++                    c.height = y;
++                    const ctx = c.getContext('2d');
++                    ctx.imageSmoothingQuality = 'high';
++                    ctx.drawImage(im, 0, 0, x, y);
++                    return c.toDataURL('image/webp', q).split(',')[1];
++                }
++                return [
++                    pack(w, h, 0.6),
++                    fullW ? pack(fullW, fullH, 0.94) : null,
++                    fullW || im.width,
++                    fullH || im.height,
++                ];
++            },
++            {
++                url:
++                    'data:image/' +
++                    path.split('.').pop() +
++                    ';base64,' +
++                    original.toString('base64'),
++                w,
++                h,
++                fullW,
++                fullH,
++            },
++        );
++        const bytes = high ? Buffer.from(high, 'base64') : original;
++        const file =
++            name + '_' + createHash('sha256').update(bytes).digest('hex').slice(0, 16) + '.webp';
++        extra[name] = { path: file, bytes: bytes.length, crc: crc32(bytes), w: width, h: height };
++        await writeFile(base + name + '.webp', Buffer.from(low, 'base64'));
++        await writeFile(root + file, bytes);
++        console.log(name, Buffer.from(low, 'base64').length, bytes.length);
++    }
++    await writeFile(root + 'fb01.json', JSON.stringify(extra, null, 4) + '\n');
++} finally {
++    await browser.close();
++}
+diff --git a/tools/subpackages.mjs b/tools/subpackages.mjs
+index 74388ee..91d19d6 100644
+--- a/tools/subpackages.mjs
++++ b/tools/subpackages.mjs
+@@ -13,8 +13,8 @@ const GROUPS = {
+         'boss_states',
+         'region_forms',
+     ],
+-    terrain: ['turf', 'bridge', 'flora'],
+-    wardrobe: ['wardrobe_garden', 'wardrobe_items'],
++    terrain: ['turf', 'bridge', 'flora','gate','courtyard','biomes','waymarks'],
++    wardrobe: ['wardrobe_garden', 'wardrobe_items','friends'],
+     guide: ['guide_book'],
+ };
+ export const MUSIC = ['bgfieldb', 'bgfieldc', 'bgfieldd', 'bgcamp', 'bgboss'];
+@@ -67,6 +67,7 @@ export async function prepare(files, reuse) {
+                             const c = document.createElement('canvas');
+                             // 保证帧宽高为整数，书页沿用原始 960:1330 比例。
+                             const sizes = {
++                                friends:[360,360], gate:[270,480],courtyard:[270,480],biomes:[480,320],waymarks:[448,224],
+                                 hero_moves: [640, 320],
+                                 mage: [640, 320],
+                                 hero_states: [480, 320],

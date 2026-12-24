@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>无尽荒境 · 怪物攻击实绘对照</title>
+    <style>
+        *{box-sizing:border-box}
+        body{margin:0;color:#213c36;background:#f5f4ea;font:15px/1.65 "Microsoft YaHei",sans-serif}
+        main{max-width:1080px;margin:auto;padding:30px 24px 48px}
+        header{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap}
+        small{font-weight:bold;letter-spacing:.12em;color:#846030}h1{font-size:30px;margin:3px 0}
+        h2{margin:32px 0 10px;font-size:21px}p{margin:10px 0;color:#526860}
+        a{color:#155448}nav{display:flex;gap:8px;flex-wrap:wrap}
+        button,nav a{font:inherit;font-weight:600;color:#194d41;background:#fffef9;border:1px solid #cbdacf;padding:8px 13px;cursor:pointer;border-radius:10px;text-decoration:none}
+        button:hover,nav a:hover{border-color:#188564}nav a:first-child,button[aria-pressed=true]{background:#155447;color:white}
+        #panel{display:grid;grid-template-columns:1fr 1fr .95fr;gap:18px;align-items:start;margin-top:20px}
+        figure{margin:0}canvas,img{display:block;width:100%;border-radius:16px}
+        figcaption{display:flex;justify-content:space-between;font-size:14px;margin-bottom:7px;font-weight:bold}
+        aside{padding-top:26px}aside h2{margin:0}#list{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+        button{padding:8px 0;font-size:14px}button:nth-child(n+11){border-style:dashed}
+        #desc{min-height:78px}#clock{font-weight:600;color:#a05e24}
+        .row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+        .row.three{grid-template-columns:repeat(3,1fr)}.row img{border-radius:12px}
+        footer{margin-top:22px;border-top:1px solid #ced8cb;padding-top:14px}
+        @media(max-width:820px){
+            main{padding:16px 10px}h1{font-size:24px}header{gap:9px}p{font-size:14px}nav{gap:5px}
+            nav a{font-size:14px;padding:7px 10px}#panel{grid-template-columns:1fr 1fr;gap:9px}aside{grid-column:1/-1;padding:0}
+            aside h2{font-size:18px}#desc{min-height:0}#list{grid-template-columns:repeat(4,1fr)}
+            button{font-size:13px}figcaption{font-size:12px}.row{grid-template-columns:1fr 1fr;gap:7px}
+            canvas,img{border-radius:8px}
+        }
+    </style>
+</head>
+<body>
+<main>
+    <header>
+        <div><small>无尽荒境　/　EB02 R1　独立验收留档</small><h1>怪物攻击实绘对照</h1></div>
+        <nav>
+            <a href="../build/integration_16_0_5/build/eb02/index.html">公共版回放</a>
+            <a href="../build/dev16/EB02/candidate/build/eb02/index.html">逐帧试演</a>
+            <a href="../build/dev16/EB02/candidate/build/eb02/battle-wx.html">剑士实战</a>
+            <a href="../build/dev16/EB02/candidate/build/eb02/battle-tt.html">法师实战</a>
+        </nav>
+    </header>
+    <p>选招查看同一时刻的两幅竖屏画面。进入实战后点「继续冒险」，试着避开第一轮双星。刷新即可重试，进度只保留在内存中。</p>
+    <section id="panel">
+        <figure><figcaption>批准稿 <span>概念分镜</span></figcaption><canvas width="780" height="1386" aria-label="原批准概念稿"></canvas></figure>
+        <figure><figcaption>候选实绘 <span id="clock"></span></figcaption><a id="detail"><img id="current" alt="候选画面"></a></figure>
+        <aside>
+            <h2 id="title">石壳震地</h2><p id="desc"></p><div id="list"></div>
+            <p>候选画面截自固定站位的小游戏战场，关闭外围操作界面和镜头震动。近卫向玩家靠近了 2 个单位，确保处于实际攻击距离内。虚线框两招仅演示特效。</p>
+        </aside>
+    </section>
+    <h2>石壳震地 · 主包画面</h2>
+    <p>预警结束后，碎石和裂缝贴地展开，接触星在角色腰侧亮起。230 毫秒时只剩微弱余光。</p>
+    <div class="row three" id="stone"></div>
+    <h2>同一招的四种状态</h2>
+    <div class="row" id="modes"></div>
+    <h2>双星实战 · 结算后约 50 毫秒</h2>
+    <p>以下为本机 Edge 运行两份小游戏预览和两个网页入口的截图，保留战斗界面、受击红闪和镜头反馈。两枚星核同时落下，人物只亮一次命中星。</p>
+    <div class="row" id="live"></div>
+    <footer><a href="eb02.html">批准稿动态对照</a>　·　<a href="eb02_acceptance.md">验收记录</a>　·　<a href="art/eb02/run/overview.png">十二招总览</a></footer>
+</main>
+<script src="art/eb02/stage.js"></script>
+<script>
+    const folder = 'art/eb02/run/';
+    const frames = [60,60,60,-63,-147,-86,60,60,60,60,65,75];
+    function choose(i) {
+        const move = moves[i], t = frames[i];
+        $('#title').textContent = move.title;
+        $('#desc').textContent = move.desc;
+        $('#clock').textContent = (t > 0 ? '+' : '') + t + ' ms';
+        $('#current').src = $('#detail').href = folder + 'move' + i + '.webp';
+        $('#current').alt = move.title + '候选实绘';
+        render($('canvas'), move, t, 0, true);
+        document.querySelectorAll('#list button').forEach((el, j) => el.setAttribute('aria-pressed', String(j === i)));
+    }
+    function row(sel, titles, files) {
+        titles.forEach((name,i) => {
+            const path = folder + files[i];
+            $(sel).insertAdjacentHTML('beforeend','<figure><figcaption>'+name+'</figcaption><a href="'+path+'"><img loading="lazy" alt="'+name+'" src="'+path+'"></a></figure>');
+        });
+    }
+    row('#stone',['蓄力 −150 ms','落地 +60 ms','收势 +230 ms'],['stone-150.webp','stone60.webp','stone230.webp']);
+    row('#modes',['躲开','保护中','混战','简化'],[1,2,3,4].map(i=>'mode'+i+'.webp'));
+    row('#live',['微信预览','抖音预览','网页图集','网页模型'],['wx','tt','web','art3d'].map(n=>n+'_impact.png'));
+    Promise.all(['meadow','jelly_faces','creatures','bosses','ranged','region_forms','hero_moves','hero_states','attack'].map(async key => {
+        const img = images[key] = new Image();
+        img.src = key === 'attack' ? 'art/eb02/attack_r1.png' : '../client/assets/'+key+'.webp';
+        await img.decode();
+    })).then(() => {
+        moves.forEach((m,i) => {
+            const btn=document.createElement('button');
+            btn.textContent=m.title;
+            btn.onclick=()=>choose(i);
+            $('#list').append(btn);
+        });
+        choose(2);
+    });
+</script>
+</body>
+</html>

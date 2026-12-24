@@ -1,0 +1,90 @@
+*{box-sizing:border-box}
+:root{font-family:"Microsoft YaHei UI","Microsoft YaHei","PingFang SC",sans-serif;color:#fff9de;background:#0c292b;font-variant-numeric:tabular-nums}
+body,figure,h1,p{margin:0}
+button{font:inherit;border:0;background:none;color:inherit;cursor:pointer;padding:0;touch-action:manipulation}
+button:active{filter:brightness(.93)}
+button:focus-visible,a:focus-visible{outline:3px solid #efac22;outline-offset:2px}
+a{color:#ffe596}
+main{max-width:1332px;margin:auto;padding:24px}
+#story{background:radial-gradient(ellipse at 6% 4%,#24715f,transparent 50%),radial-gradient(ellipse at 95% 99%,#1a5249,transparent 44%),#103438;position:relative;isolation:isolate;overflow:hidden;border-radius:28px;padding:32px 38px}
+#story:before,#story:after{content:'';position:absolute;inset:-490px auto auto -510px;width:1260px;height:1000px;background:repeating-radial-gradient(ellipse closest-side,transparent 0 36px,#9aedbe22 37px,transparent 39px 49px);border-radius:50%;transform:rotate(-25deg) scaleY(.62);z-index:-1}
+#story:after{inset:auto -570px -480px auto}
+header,nav,.row,.choices,.cta,.receipt,.delta,.compare,.item,.hint,.reward,.earn,.grade,.count,.badge,.sides{display:flex;align-items:center}
+header,.row,.sides{justify-content:space-between}
+header{margin:0 0 24px}
+header p{color:#b0e6cd;font-size:15px;letter-spacing:1.5px;font-weight:bold}
+h1{margin-top:7px;letter-spacing:1px;font-size:31px}
+header span{color:#ffe1a5;font-weight:bold;border:1px solid #faf0cc55;padding:9px 16px;border-radius:40px;font-size:14px}
+#phones{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px}
+figure{min-width:0}
+.screen{position:relative;aspect-ratio:390/844;overflow:hidden;box-shadow:0 6px 0 #05202a70,0 16px 32px #0518244d;border-radius:24px}
+figcaption{font-size:21px;text-align:center;font-weight:bold;margin-top:20px}
+figcaption b{background:#abe8c5;color:#103e38;display:inline-block;font-size:14px;border-radius:8px;vertical-align:2px;padding:3px 6px;margin-right:6px}
+figcaption small{display:block;color:#c3e3d5;font-weight:normal;margin-top:8px;font-size:15px}
+nav{flex-wrap:wrap;gap:12px;justify-content:center;margin:22px 0 14px}
+nav button{font-weight:bold;border:1px solid #81ccb477;border-radius:15px;padding:10px 16px}
+nav button[aria-pressed=true]{background:linear-gradient(#fff3bc,#ffc56b);color:#5c350f}
+#note,footer{text-align:center;line-height:1.65;color:#d0e9da}
+footer{margin-top:15px;font-size:14px}
+.phone{position:absolute;top:0;left:0;transform-origin:0 0;width:390px;height:844px;background:#97cc74 url('art/eq01/actual/wx_entry.png') center/cover no-repeat;font-size:16px;font-weight:800;line-height:1.42;color:#5a391e}
+#field{background-image:url('art/eq01/field.png')}
+.full-count{position:absolute;right:15px;top:203px;font-size:13px;background:#203f46;color:#ffe699;border-radius:7px;line-height:22px;width:59px;text-align:center}
+.phone:not(#field):before{content:"";position:absolute;inset:0;background:linear-gradient(#08232959,#08232973)}
+.sheet{position:absolute;left:13px;right:13px;bottom:67px;border:3px solid #ffa435;border-radius:24px;padding:38px 13px 15px;background:linear-gradient(155deg,#fff7dc,#fffcf1 32%,#fff3d6);box-shadow:inset 0 0 0 2px white,0 5px 0 #b87530,0 13px 0 #49250c4a}
+h2{position:absolute;left:50%;transform:translateX(-50%);top:-24px;white-space:nowrap;background:linear-gradient(#fffdf0,#ffe4ac);border:2px solid #fa9719;border-radius:18px;box-shadow:inset 0 2px 0 white;margin:0;padding:8px 27px;font-size:21px}
+.close{position:absolute;top:5px;right:9px;width:42px;height:40px;border-radius:14px;background:linear-gradient(#fffef5,#f7e5c1);box-shadow:0 2px 0 #ce9245;font-size:23px}
+.row{gap:9px}
+.copy{flex:1}
+.sub{display:block;font-size:13px;color:#86633f;margin-top:3px}
+img{display:block;width:40px;height:40px}
+.icon{border-radius:13px;padding:3px;background:linear-gradient(#b9e998,#f3ffdc);box-shadow:0 0 0 2px white}
+.icon.blue{background:linear-gradient(#a7dfff,#f1fdff)}
+.toggle{background:linear-gradient(#70ba3b,#377a13);border-radius:22px;color:white;font-size:15px;padding-left:11px;width:67px;height:34px;text-align:left}
+.toggle:after{content:'';float:right;margin-right:4px;width:28px;height:28px;background:#fffef0;border-radius:50%;box-shadow:0 2px 4px #16391544}
+.toggle span{line-height:28px}
+.toggle.off{background:#8e806c;text-align:right;padding:0 11px 0 0}
+.toggle.off:after{float:left;margin:0 0 0 4px}
+.box{border:1px solid #efc688;background:#fffdf6;border-radius:16px;padding:12px;margin-bottom:9px}
+#settings .box:nth-of-type(2){padding:13px 10px}
+.choices{gap:6px;margin-top:12px;padding:0 4px}
+.choices button{flex:1;position:relative;border:1px solid #ddc694;border-radius:12px;background:linear-gradient(#fffcf1,#f7ebd3);height:46px;box-shadow:0 2px 0 #bc996560;font-size:14px}
+.choices button[aria-pressed=true]{background:linear-gradient(#e8fff5,#b2efce);border:2px solid #139777;color:#075f50;box-shadow:0 2px 0 #11806b}
+.choices button[aria-pressed=true]:after{content:'✓';position:absolute;top:-8px;right:-5px;background:#008c71;color:white;line-height:18px;width:18px;border-radius:50%;font-size:13px}
+.hint{margin-top:11px;gap:5px;justify-content:center;color:#116450;font-size:14px}
+.hint img{width:23px;height:23px}
+.rule{border-radius:14px;background:#f7eacc;padding:10px 12px;font-size:14px;line-height:1.85;margin:10px 0 13px}
+.rule b{color:#11654d;margin-right:10px}
+.cta{gap:10px}
+.cta button,.primary{height:47px;border-radius:15px;background:linear-gradient(#85c639,#377f20);border:1px solid #ffffeb;box-shadow:0 3px 0 #b27e38;font-size:17px;color:#fffef4;width:100%}
+.cta .cancel{background:linear-gradient(#fff3bf,#ffd987);color:#784312;width:105px;flex:none}
+.caption{text-align:center;font-size:17px}
+.caption strong{color:#0b7c62}
+.compare{justify-content:space-around;gap:4px;margin:14px 0 7px}
+.item{flex:1;flex-direction:column;gap:5px}
+.item small{font-size:13px;color:#967140}
+.item .grade{font-size:14px}
+.tile{display:block;width:62px;height:62px;border:2px solid white;border-radius:15px;box-shadow:inset 0 2px 3px #ffffff88,0 3px 0 #96653966;background:linear-gradient(#ccd4d1,#fffefa);padding:3px}
+.tile i{display:block;width:100%;height:100%;background:url('../client/assets/wardrobe_items.webp') 50% 60%/500% 600% no-repeat;filter:drop-shadow(0 2px 1px #84580038)}
+.q1{background:linear-gradient(#58ce94,#ebffe9)}
+.q2{background:linear-gradient(#53b4f4,#dff7ff)}
+.q3{background:linear-gradient(#bb79ee,#f8dcff)}
+.delta{flex-direction:column;color:#ac5034;font-size:15px;gap:6px}
+.delta span{font-size:13px;color:#876e51}
+.delta b{background:#ffe6c9;border-radius:14px;padding:5px 10px}
+.reward{background:#e2f6dd;border-radius:12px;justify-content:center;gap:7px;font-size:15px;color:#176346;padding:6px}
+.reward img{width:25px;height:25px}
+.warning{text-align:center;color:#a3431c;font-size:14px;margin:12px 0}
+.info{padding:24px 12px;text-align:center}
+.info img{margin:6px auto 12px;width:56px;height:56px}
+.info p{margin:12px auto 0;font-size:14px;color:#806342}
+.receipt{position:absolute;bottom:73px;left:25px;right:25px;min-height:72px;padding:9px 11px;gap:10px;background:linear-gradient(110deg,#0e5853f5,#143849fa);border:2px solid #fff2b5;box-shadow:0 4px 0 #11271b3b;border-radius:19px;color:#fff9dd}
+.receipt .tile{width:48px;height:48px;border-radius:13px;flex:none}
+.receipt .sub{color:#e3f7e5;font-size:14px}
+.earn{gap:10px;font-size:17px}
+.earn b{color:#84ffdb}
+.receipt .badge{display:inline-flex;border-radius:7px;background:#ffe5a0;color:#204141;padding:1px 6px;font-size:13px;margin-right:6px}
+.receipt button{font-weight:bold;color:#fff;font-size:15px;min-height:44px;min-width:44px}
+.receipt em{font-style:normal;color:#ffb68b;margin-right:14px}
+.receipt strong{color:#99ffcb}
+.receipt .copy{min-width:0}
+@media(max-width:970px){main{max-width:485px;padding:14px}#story{padding:24px 18px}#phones{grid-template-columns:1fr;gap:24px}header{flex-direction:column;align-items:flex-start;gap:10px}h1{font-size:22px}header p,header span{font-size:12px}figcaption{font-size:18px}nav{gap:6px}nav button{font-size:14px;padding:9px 12px}}

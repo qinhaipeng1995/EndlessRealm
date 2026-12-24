@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+    <title>合招追踪与换组 · 无尽荒境</title>
+    <link rel="stylesheet" href="art/sk03/design.css">
+</head>
+<body>
+    <main>
+        <aside>
+            <div class="mast"><img src="../client/assets/icons/ember.webp" alt="">无尽荒境 <span>SK03　/　R1 手机交互稿</span></div>
+            <h1>想练哪一招？</h1>
+            <p class="lead">在图鉴里选定目标。升级时，一眼就能看到该选哪张卡，换招前也能看清会失去什么。</p>
+            <nav aria-label="审稿步骤" id="steps"></nav>
+            <div class="guide"><b id="hint"></b><p id="details"></p></div>
+            <div class="links"><button id="reset">重新体验</button><a href="art/sk03/overview.png">查看全图</a><a href="sk03.md">交互说明</a></div>
+            <p class="fine">设计预览 · 不写入游戏进度。基于 dev.16.0.4 的素材和固定靶位模拟，试招用关键帧展示。</p>
+        </aside>
+        <div class="place">
+            <div class="mobilebar"><select aria-label="选择步骤" id="pick"></select><button id="next">下一步 →</button></div>
+            <div id="viewport"><div id="screen"></div></div>
+            <div class="mobiletip" id="tip"></div>
+        </div>
+    </main>
+    <script src="art/sk03/scores.js"></script>
+    <script src="art/sk03/review.js"></script>
+</body>
+</html>

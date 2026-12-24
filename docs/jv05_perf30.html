@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>熔岩与龙骨 · 四人联机帧率复测</title>
+<style>
+:root{color-scheme:dark;font:16px/1.55 system-ui,"Microsoft YaHei",sans-serif;--ink:#eeeadd;--muted:#bfd4ce;--gold:#ffcd8b;--mint:#85e5c1;--edge:#405054}
+*{box-sizing:border-box}body{margin:0;background:#0f2026;color:var(--ink)}main{max-width:800px;margin:auto;padding:26px 24px 42px}header{display:flex;justify-content:space-between;align-items:center;color:var(--mint);font-weight:600;letter-spacing:.06em;font-size:13px}a{color:var(--mint)}h1{font-size:clamp(22px,5.5vw,36px);letter-spacing:.03em;line-height:1.18;margin:22px 0 8px}p,small{font-size:14px;color:var(--muted)}p{margin:6px 0 14px}nav,section{display:flex;align-items:center;gap:8px;flex-wrap:wrap}nav{justify-content:space-between;margin:20px 0 8px}button{font:inherit;cursor:pointer;border:1px solid var(--edge);background:#1f3338;color:var(--ink);border-radius:10px;padding:7px 14px}button[aria-pressed=true]{color:#042722;background:var(--mint);font-weight:700;border-color:transparent}button:focus-visible{outline:3px solid var(--gold)}.stats{display:grid;grid-template-columns:repeat(3,1fr);margin:16px 0 10px;border:1px solid var(--edge);border-radius:14px;padding:14px 0;background:#172e34}.stats>div{text-align:center}.stats>div+div{border-left:1px solid var(--edge)}.stats small{display:block;font-size:12px}strong{font-size:clamp(18px,4.5vw,26px);font-variant-numeric:tabular-nums;color:var(--mint)}#hint{color:var(--gold);margin:14px 0 8px}.tag{display:flex;justify-content:space-around;margin:5px 0;color:#f7e6bd;font-size:14px}.tag b{color:var(--mint)}img{border-radius:12px;display:block;max-width:100%;margin:auto}figure{margin:0}footer{border-top:1px solid var(--edge);padding-top:15px;margin-top:20px;color:var(--muted);font-size:13px}#steps{justify-content:center;margin-top:16px}#steps button{font-size:14px;font-variant-numeric:tabular-nums;padding:6px 12px}#caption{font-size:13px;text-align:center;margin-top:9px}#summary{font-size:14px} @media(max-width:530px){main{padding:20px 10px}button{font-size:14px;padding:7px 9px}section{gap:5px}#steps button{padding:5px 8px}nav{gap:6px}.stats{padding:10px 0}h1{margin-top:16px}.stats small{font-size:11px}.tag{font-size:13px}}
+</style>
+</head>
+<body>
+<main><header><span>无尽荒境　·　JV05</span><a href="jv05_perf30.md">完整测试记录</a></header>
+<h1>四人怪潮 · 同帧对照</h1>
+<p>流畅档以 30 帧为目标。四个职业穿戴八槽装备，同时觉醒并移动。开场 260 只怪。下方为两版小游戏的本机模拟实绘。切换到 0.40 秒看冲锋起手，2.55 秒和 4.80 秒看怪群里的预警与流血牌。</p>
+<nav><section id="where" aria-label="地域"></section><section id="which" aria-label="平台"></section></nav>
+<div class="stats" aria-live="polite"><div><small>优化后平均帧率</small><strong id="fps"></strong></div><div><small>帧间隔 P95</small><strong id="gap"></strong></div><div><small>超过 50.5 毫秒</small><strong id="slow"></strong></div></div>
+<p id="summary"></p>
+<p id="hint"></p>
+<figure><div class="tag"><span>整合前 · .35</span><b>本次优化 · .37</b></div>
+<a id="full" target="_blank" href="#"><img id="pair" width="720" height="640" style="height:auto" alt="四人战场左右对照"></a>
+<section id="steps" aria-label="战斗时间"></section>
+<figcaption id="caption">上方按钮切换同一轮的不同时间点，点图可放大。</figcaption></figure>
+<footer>本机 Edge 模拟小游戏流畅档，窗口 360 × 640，画布 540 × 960。四人房使用游戏服务器的战斗结果，按相同时间顺序交替回放两版完整客户端。计时包括绘制和浏览器调度，不包含公网延迟。每档实测数据只代表本轮环境，未验证手机硬件与持续发热。</footer>
+</main>
+<script>
+const results={"wx":{"4":[{"n":552,"fps":44,"p50":16.7,"p95":33.4,"slow":0,"draw":6.1,"draw95":9.9,"submit":6.9},{"n":375,"fps":30,"p50":33.3,"p95":33.5,"slow":0,"draw":5.5,"draw95":8.3,"submit":6}],"5":[{"n":598,"fps":47.8,"p50":16.7,"p95":33.4,"slow":0,"draw":5.5,"draw95":8.3,"submit":5.9},{"n":376,"fps":30,"p50":33.3,"p95":33.5,"slow":0,"draw":5.3,"draw95":7.6,"submit":5.8}]},"tt":{"4":[{"n":447,"fps":35.7,"p50":33.3,"p95":49.9,"slow":3,"draw":13,"draw95":30.2,"submit":13.9},{"n":375,"fps":30,"p50":33.3,"p95":33.6,"slow":0,"draw":6.9,"draw95":11.6,"submit":7.9}],"5":[{"n":571,"fps":45.6,"p50":16.7,"p95":33.4,"slow":0,"draw":5.8,"draw95":10,"submit":6.4},{"n":375,"fps":30,"p50":33.3,"p95":33.5,"slow":0,"draw":5.4,"draw95":7.8,"submit":5.8}]}};
+const $=id=>document.getElementById(id);
+const state={where:4,which:'wx',steps:51};
+const buttons=[];
+function group(id,values){
+ for(const [value,label] of values){
+    const b=document.createElement('button');b.textContent=label;
+    b.onclick=()=>{state[id]=value;render()};
+    $(id).appendChild(b);buttons.push({b,id,value});
+ }
+}
+group('where',[[4,'熔岩山脉'],[5,'龙骨荒原']]);
+group('which',[['wx','微信'],['tt','抖音']]);
+group('steps',[1,8,16,51,96].map(n=>[n,(n*.05).toFixed(2)+' 秒']));
+function render(){
+ const {where:k,which:sys,steps:i}=state;
+ for(const {b,id,value} of buttons)b.setAttribute('aria-pressed',state[id]===value);
+ const [a,b]=results[sys][k];
+ $('fps').textContent=b.fps.toFixed(1);
+ $('gap').textContent=b.p95.toFixed(1)+' ms';
+ $('slow').textContent=b.slow+' / '+b.n;
+ $('summary').textContent='整合前 → 优化后　绘制耗时中位数 '+a.draw+' → '+b.draw+' 毫秒，P95 '+a.draw95+' → '+b.draw95+' 毫秒。';
+ $('hint').textContent=k===4?'熔岩 · 看熔芯果冻的形变和被人物压住的危险圈。':'龙骨 · 看冲锋手的朝向、两段冲锋箭头和落点边缘。';
+ $('pair').src='art/jv05/perf30/'+sys+'-'+k+'-'+i+'.png';$('full').href=$('pair').src;
+}
+render();
+</script></body></html>

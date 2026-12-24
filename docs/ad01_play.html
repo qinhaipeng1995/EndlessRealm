@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>六处激励视频 · 无尽荒境</title>
+<style>
+*{box-sizing:border-box}body{background:#f8f5eb;color:#163d40;font-family:"Microsoft YaHei",system-ui,sans-serif;margin:0}main{max-width:1160px;margin:0 auto;padding:24px 23px 50px}header,nav,.row{display:flex;align-items:center;flex-wrap:wrap;gap:9px}header,.row{justify-content:space-between}header{border-bottom:1px solid #d7d8cb;padding:0 0 16px;margin-bottom:19px}
+b{font-size:13px;letter-spacing:.14em}a{color:#116852;font-weight:bold;text-underline-offset:4px;text-decoration-thickness:1px}h1{font-size:clamp(22px,3.8vw,34px);margin:7px 0}p{font-size:14px;line-height:1.75;margin:7px 0}small{color:#8a572e;font-weight:bold}button{appearance:none;border:1px solid #bdcfc7;background:#fffefb;color:#164844;padding:9px 15px;border-radius:18px;font:inherit;font-size:14px;font-weight:bold;cursor:pointer}
+button[aria-pressed=true]{background:#0b5b52;color:#fff;border-color:#0b5b52}button:hover{box-shadow:0 0 0 2px #ddaf59}button:focus-visible{outline:3px solid #da9742}
+section{background:#eee9dc;margin:16px 0 12px;border-radius:15px;padding:14px 18px}h2{font-size:20px;margin:0 0 6px}figure{margin:0}figcaption{text-align:center;font-weight:bold;margin:10px 0}
+#compare{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}img{max-width:100%;border-radius:19px;display:block;box-shadow:0 6px 16px #0e312723;}footer{margin-top:20px;border-top:1px solid #d7d8cb;padding-top:10px}
+@media(max-width:750px){main{padding:16px}#compare{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px}figure{width:min(100%,390px);flex-shrink:0;scroll-snap-align:center}button{padding:8px 11px}section{padding:12px}header{gap:4px}nav{gap:7px}}
+</style></head><body><main>
+<header><div><b>无尽荒境　/　AD01</b><h1>激励视频 · 六处运行对照</h1><small>dev.16.0.32 历史截图 · 新试玩只提供免费操作</small></div><nav><a href="ad01.html">查看 R1 分镜</a>　<a href="ad01_acceptance.md">验收记录</a></nav></header>
+<nav id="sets" aria-label="选择入口"></nav>
+<section aria-live="polite"><div class="row"><h2 id="title"></h2><a id="demo" target="_blank">试玩免费功能</a><nav id="platforms" aria-label="运行环境"></nav></div><p id="desc"></p><p id="route"></p></section>
+<div class="row"><nav id="states" aria-label="选择右侧画面"></nav><small>各场景独立起档，六处合计每天 8 次</small></div>
+<div id="compare">
+<figure><figcaption>批准稿 · R1</figcaption><a target="_blank"><img alt="R1 设计图"></a></figure>
+<figure><figcaption id="screen"></figcaption><a target="_blank"><img alt="进入观看前的游戏画面"></a></figure>
+<figure><figcaption id="state"></figcaption><a target="_blank"><img alt="操作结果"></a></figure>
+</div>
+<footer><p>点击画面可打开原图，手机上可左右滑动。截图来自 390 × 693 的本地浏览器和小游戏宿主模拟。实际奖励、剩余次数、装备及技能取自各自测试档。六处只有点「看广告」才会播放，提前关闭不扣次数。</p>
+<p><a href="../build/mini/mini-wx.html">微信预览</a>　<a href="../build/mini/mini-tt.html">抖音预览</a>　<a href="../index.html">网页试玩</a></p></footer>
+</main><script>
+const el=id=>document.getElementById(id);
+const data=[
+['原地复活','满血原地续战，保护 5 秒。同一首领限 1 次，每天最多 3 次。','单机首领战倒地。免费回营也保留首领血量，出营保护 8 秒。',[['免费回营','free-camp']]],
+['首领补给箱','每箱 200 金币和 3 晶石。每次有效个人结算寄存 1 箱，每天最多 5 箱。','击败首领后回营，点「补给箱」。原奖励照常结算，额外箱不出装备。',[['营地入口','gate']]],
+['精灵的赠礼','免费 200 金币。另可自选 5 晶石、3 握芯或 3 强化精粹，每份每天限 1 次。','营地南门或四位帮手处点「每日赠礼」。图中先领免费金币，再演示取消并领取晶石。',[['免费领取','03-free'],['取消播放','cancel'],['模拟播放','video'],['营地入口','gate']]],
+['强化精粹','每次 3 点，每天 2 次。与每日赠礼合计最多 9 点。','10 级起前往营地强化师，点顶栏「精粹补给」。示例持有量从 3 到 6，+11 冲 +12 仍为 15%。',[['强化师入口','boost'],['四位帮手','town']]],
+['技能刷新','每段单机冒险先免费换 1 组，再看广告最多换 2 组。每组 3 张，选卡才扣点。','展开技能三选一，点「免费换一组」。下图展示免费刷新后，实际技能随候选池变化。未开放新技能时不会提供无效刷新。',[['免费刷新前','05'],['战场入口','skill']]],
+['遗失物找回','每天 1 箱，只取回该箱原物。先检查容量，成功后移除原箱。','回营后点「精灵寻物」，或在地图选中具体遗失箱。也可以免费导航并走回原处。',[['地图选箱','map'],['免费导航','navigate'],['营地入口','gate']]]
+];
+const hosts=[['微信预览','wx'],['抖音预览','tt'],['网页','web']];
+let selected=Math.max(0,Math.min(5,(Number(location.hash.slice(1))||1)-1)),host=0,state=0;
+function options(name,items,active,change){
+ el(name).replaceChildren(...items.map((t,i)=>{const b=document.createElement('button');b.textContent=t;b.setAttribute('aria-pressed',i===active);b.onclick=()=>{change(i);draw();el(name).children[i].focus({preventScroll:true})};return b}));
+}
+function draw(){
+ const n='0'+(selected+1),[label,desc,route,extra]=data[selected],prefix='art/ad01/play/'+hosts[host][1]+'-';
+ const states=[['领取后',n+'-done'],...extra];
+ options('sets',data.map((a,i)=>'0'+(i+1)+' '+a[0]),selected,i=>{selected=i;state=0;history.replaceState(null,'','#0'+(i+1))});
+ options('platforms',hosts.map(a=>a[0]),host,i=>host=i);
+ options('states',states.map(a=>a[0]),state,i=>state=i);
+ el('demo').href='../build/dev16/AD01/try/index.html?s='+(selected+1);el('title').textContent='AD01-'+n+' · '+label;el('desc').textContent=desc;el('route').textContent=route;
+ el('screen').textContent=hosts[host][0]+' · 观看前';el('state').textContent=states[state][0];
+ const urls=['art/ad01/ad01_'+n+'_r1.png',prefix+n+(n==='05'?'-free':'')+'.png',prefix+states[state][1]+'.png'];
+ document.querySelectorAll('figure a').forEach((a,i)=>{a.href=urls[i];a.firstChild.src=urls[i];a.firstChild.alt=label+' · '+a.previousElementSibling.textContent});
+ if(innerWidth<751)requestAnimationFrame(()=>{
+    const strip=el('compare'),card=strip.children[state?2:1];
+    strip.scrollLeft=card.offsetLeft-strip.offsetLeft-(strip.clientWidth-card.clientWidth)/2;
+ });
+}
+draw();
+</script></body></html>

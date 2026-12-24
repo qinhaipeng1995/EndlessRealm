@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>无尽荒境 · 晨曦营地与复活</title>
+    <link rel="stylesheet" href="art/wr01/review.css">
+    <script defer src="art/wr01/review.js"></script>
+</head>
+<body>
+    <main>
+        <section id="camp">
+            <header>
+                <div><small>无尽荒境　 /　 WR01-C　 R1</small>
+                    <h1>晨曦营地 <span>让出入口，看清帐篷</span></h1>
+                </div>
+                <aside>390 × 693　同机位对照<br>原图与两版设计预览</aside>
+            </header>
+            <div class="grid">
+                <article>
+                    <h2><b>原图</b> 复活落点 <i>安全半径 86</i></h2>
+                    <div class="box"><img class="phone" alt="用户提供的微信模拟复活画面" src="art/fb01_ab/wx-revive.png"></div>
+                    <p>帐篷宽 95，和角色差不多高。复活时角色与护盾一起盖住了营门。</p>
+                </article>
+                <article>
+                    <h2 class="recommend"><b>A</b> 前后错开 <i>推荐 · 半径 86</i></h2>
+                    <div class="box"><div class="phone" id="campA"></div></div>
+                    <p>帐篷宽 132，向后挪 72。小熊猫和传送门分列左右，脚下安全圈保持原样。</p>
+                </article>
+                <article>
+                    <h2><b>B</b> 扩大庭院 <i>安全半径 112</i></h2>
+                    <div class="box"><div class="phone" id="campB"></div></div>
+                    <p>帐篷宽 154，安全面积增加约 70%。需要同步处理区块边界和圈外怪物的位置。</p>
+                </article>
+            </div>
+        </section>
+        <nav class="switches" aria-label="营地审稿选项">
+            <span>对照状态</span>
+            <button data-site="home" aria-pressed="true">回营复活</button>
+            <button data-site="quest">有委托牌</button>
+            <button data-site="walk">走到帐篷后</button>
+            <button data-site="safe">标出脚底与安全圈</button>
+            <a href="#revive">看复活界面 ↓</a>
+        </nav>
+        <section id="revive">
+            <header>
+                <div><small>无尽荒境　 /　 WR01-01 ～ 03　 R1</small>
+                    <h1>回营再战 <span>重打本波，连败可退</span></h1>
+                </div>
+                <aside>手机交互设计稿<br>点下方按钮可预演，不写入存档</aside>
+            </header>
+            <div class="grid">
+                <article>
+                    <h2><b>01</b> 首次倒地 <i>原波重打</i></h2>
+                    <div class="box"><div class="phone" id="first"></div></div>
+                    <p>默认回到绑定营地。返回本区野外再开始计时，清掉上一轮围堵的怪物。</p>
+                </article>
+                <article>
+                    <h2><b>02</b> 连续两次倒地 <i>自选回退</i></h2>
+                    <div class="box"><div class="phone" id="retry"></div></div>
+                    <p>重打是首选。想退波练级，先查看目标波数和要补打的时间，再确认。</p>
+                </article>
+                <article>
+                    <h2><b>03</b> 首领战倒地 <i>保留血量</i></h2>
+                    <div class="box"><div class="phone" id="boss"></div></div>
+                    <p>返回时面对同一只首领。显示血量与下一步，已打掉的生命保留。</p>
+                </article>
+            </div>
+        </section>
+        <nav class="switches" aria-label="第二张复活稿切换">
+            <span>切换第 02 张</span>
+            <button data-mode="retry" aria-pressed="true">第 14 波</button>
+            <button data-mode="near">第 12 波</button>
+            <button data-mode="limit">第 11 波</button>
+            <button data-mode="away">跨区回营</button>
+            <button data-mode="rest">波间倒地</button>
+            <button data-mode="reset">全部重置</button>
+            <a href="#camp">回到营地 ↑</a>
+        </nav>
+        <footer>仅供审图　·　沿用项目原有图集与地表绘制，人物、站位和提示均为排版示意。<a href="wr01.md">规则与试算</a></footer>
+    </main>
+</body>
+</html>

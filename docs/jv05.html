@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>无尽荒境 · 六地域怪战斗对照</title>
+<style>
+*{box-sizing:border-box} body{margin:0;background:#101e2b;color:#f6f4e9;font:16px/1.6 system-ui,"Microsoft Yahei",sans-serif}
+main{max-width:1240px;margin:auto;padding:24px 18px 54px} header,nav,.row,footer{display:flex;flex-wrap:wrap;align-items:center;gap:9px}
+header{justify-content:space-between;border-bottom:1px solid #395262;padding-bottom:14px}
+h1{font-size:clamp(23px,4vw,34px);letter-spacing:1px;margin:0} h2{font-size:22px;margin:22px 0 6px} .eyebrow{font-size:13px;letter-spacing:2px;color:#9be2c4}
+a{color:#a6efdc;text-underline-offset:4px}nav{margin:16px 0 12px}
+button{font:inherit;color:#dfedf3;background:#23394a;border:1px solid #3c596c;border-radius:12px;padding:7px 13px;cursor:pointer;display:flex;align-items:center;gap:7px}
+button:hover{border-color:#ffd584}button[aria-pressed=true]{background:#ffe3a2;border-color:#ffd781;color:#38210b;font-weight:700}
+button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#kinds button{flex:1;justify-content:center;white-space:nowrap;padding:5px 8px}
+i{width:44px;height:44px;display:inline-block;flex:none;background:url(art/jv05/play/poses.png) 0 0/400% 700% no-repeat}
+p{margin:10px 0;color:#c0d4df}.board,.extra{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+figure{margin:0}figure img{display:block;width:100%;height:auto;border-radius:15px;background:#203547}
+figcaption{font-size:15px;line-height:1.5;margin:6px 0;color:#f2e6cc}
+.board figure a{display:block;overflow:hidden;border-radius:15px;position:relative;aspect-ratio:390/315}
+.board figure img{position:absolute;top:-72%;border-radius:0}
+.full .board figure a{aspect-ratio:390/844}.full .board figure img{top:0}
+#full{margin-left:auto;font-size:14px}.extra img{max-height:670px;object-fit:contain;background:transparent}
+details{margin:20px 0;color:#c1d8e6}summary{cursor:pointer}details img{display:block;width:100%;max-width:640px;margin:12px auto}
+footer{margin-top:26px;border-top:1px solid #395262;padding-top:16px;gap:18px}
+@media(max-width:720px){main{padding:16px 12px}.board,.extra{grid-template-columns:1fr;gap:12px}.extra img{max-height:580px}#kinds{display:grid;grid-template-columns:1fr 1fr}button{padding:6px 9px;font-size:14px}#full{margin-left:0}i{width:36px;height:36px}}
+</style>
+<main>
+<header><div><div class="eyebrow">无尽荒境　/　JV05</div><h1>六地域怪 · 战斗对照</h1></div><a href="art/jv05/review.md">查看 R1 原稿说明</a></header>
+<nav id="kinds" aria-label="选择地域怪"></nav>
+<div class="row"><div class="row" id="phases" role="group" aria-label="选择战斗时点"></div><button id="full" aria-pressed="false">看完整竖屏</button></div>
+<p id="note" aria-live="polite"></p>
+<section class="board">
+<figure><figcaption>高清 · 小游戏战场</figcaption><a><img></a></figure>
+<figure><figcaption>基础图 · 小游戏战场</figcaption><a><img></a></figure>
+<figure><figcaption>JV05-03 R1 · 审稿模拟</figcaption><a><img></a></figure>
+</section>
+<p>前两列使用 390 × 844 逻辑画布，在固定站位下调用游戏战场绘制，隐藏操作界面。微信与抖音同档画面逐张比对，展示其中一份。点图查看原尺寸。</p>
+<h2>图鉴、试炼与网页战斗</h2>
+<section class="extra">
+<figure><figcaption>微信模拟器 · 图鉴详情</figcaption><a><img loading="lazy"></a></figure>
+<figure><figcaption>抖音模拟器 · 地域试炼</figcaption><a><img loading="lazy"></a></figure>
+<figure><figcaption>网页版 · 混合队列</figcaption><a><img loading="lazy"></a></figure>
+</section>
+<p>下排为本地浏览器运行截图。试炼和网页战斗使用各自的摄像机与敌群，时点独立于上排。</p>
+<details><summary>查看地域图鉴总览</summary><img loading="lazy" style="max-width:390px" src="art/jv05/play/guide.png" alt="六张地域卡"></details>
+<details><summary>七形态 × 四动作　常态、移动、起手、受击</summary><img loading="lazy" src="art/jv05/play/poses.png" alt="七形态战斗图集"></details>
+<details><summary>网页实验立体模式 · 独立模型预览</summary><img loading="lazy" src="art/jv05/play/models.png" alt="实验立体模型预览"></details>
+<footer><a href="art/jv05/r1_01.png">森林、墓地、冰峡原稿</a><a href="art/jv05/r1_02.png">熔岩、龙骨、深渊原稿</a><a href="art/jv05/r1_03.png">战斗提示原稿</a><a href="jv05.md">验证记录</a></footer>
+</main>
+<script>
+const data=[
+['藤蔓飞兔',['远处跃进','靠近收势'],'相距超过 96 时，叶耳后方出现速度线。靠近后速度线收起。'],
+['幽灯灵龟',['可回复','已回复'],'灯甲上方的加号提示仍可回复。触发一次后，标记变成横杠。'],
+['冰晶水灵',['锁定落点','冰爆'],'冰爆锁定起手时的位置。移出预警圈后，冰晶仍在原来的位置炸开。'],
+['熔芯果冻',['贴身蓄力','喷火'],'火圈以果冻自身为中心。出招后果冻仍在场。'],
+['龙骨冲锋手',['首冲','两冲之间','二冲'],'双箭头提示后续还有一冲。首冲结束留下单箭头，二冲起手时出现新的落点圈。'],
+['虚空近卫',['紫甲收翼','蓝甲展翼'],'生命降到一半时，收翼紫盾换成展翼蓝盾。推荐攻击由元素切换为物理。']
+];
+const el=s=>document.querySelector(s), root='art/jv05/';
+function controls(target,options,idx,select){
+ const nav=el(target);nav.replaceChildren();
+ options.forEach((text,i)=>{
+  const b=document.createElement('button');
+  b.textContent=text;b.setAttribute('aria-pressed',i===idx);
+  if(target==='#kinds'){const icon=document.createElement('i');icon.style.backgroundPosition='0 '+i*100/6+'%';b.prepend(icon)}
+  b.onclick=()=>{select(i);nav.children[i].focus({preventScroll:true})};nav.append(b);
+ });
+}
+function show(n,j){
+ const [title,phases,note]=data[n],id='0'+(n+1)+'abc'[j];
+ controls('#kinds',data.map(x=>x[0]),n,i=>show(i,0));
+ controls('#phases',phases,j,i=>show(n,i));
+ el('#note').textContent=note;
+ const paths=['play/hd-'+id+'.png','play/base-'+id+'.png','phone_'+id+'.png','play/card-'+(n+1)+'.png','play/trial-'+(n+1)+'.png','play/web-'+(n===5?6+j:n+1)+'.png'];
+ document.querySelectorAll('figure').forEach((f,i)=>{
+  const img=f.querySelector('img');
+  img.src=f.querySelector('a').href=root+paths[i];
+  img.alt=title+' · '+f.querySelector('figcaption').textContent+(i<3?' · '+phases[j]:'');
+ });
+ history.replaceState(null,'','#'+id);
+}
+el('#full').onclick=()=>{
+ const f=document.body.classList.toggle('full');
+ el('#full').textContent=f?'看战斗局部':'看完整竖屏';el('#full').setAttribute('aria-pressed',f);
+};
+const m=location.hash.match(/^#0([1-6])([abc])$/),n=m?+m[1]-1:4;
+show(n,m?Math.min(data[n][1].length-1,'abc'.indexOf(m[2])):0);
+</script>
+</html>

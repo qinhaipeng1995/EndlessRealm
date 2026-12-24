@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>无尽荒境 · 受击短震对照 · HF02 R1</title>
+<style>
+    * { box-sizing: border-box }
+    body { background: #f4f5ec; color: #143e3c; margin: 0; font: 15px/1.55 "Microsoft YaHei", system-ui, sans-serif }
+    main { min-height: 100vh; min-height: 100svh; padding: 24px; display: flex; align-items: center; justify-content: center; gap: clamp(28px, 6vw, 92px) }
+    .phone { display: block; flex: none; width: min(390px, 41vw, calc((100svh - 56px) * .462)); min-width: 218px;
+        aspect-ratio: 390 / 844; border: 0; padding: 0; overflow: hidden; border-radius: 22px; position: relative;
+        background: #b4d56c; box-shadow: 0 16px 42px #193c3821, 0 1px 4px #193c3824; isolation: isolate }
+    .plate, .glow { position: absolute; inset: 0; pointer-events: none }
+    .plate { background: url(art/hf01/r3_wx_reduced.png) center/cover; transform: scale(1.028) }
+    .fixed { mask-image: linear-gradient(transparent 7%,black 9%,black 17%,transparent 19%),
+        radial-gradient(ellipse 17% 8% at 19% 73.2%,black 88%,transparent 100%) }
+    .glow { opacity: 0; --red: #ff2520ed 0%,#ff302bab 24%,#ff373c50 55%,#ff414400 100%;
+        --corner: #ff555070,#ff555030 55%,#ff555000;
+        background: radial-gradient(ellipse 12% 18% at 0 50%,var(--red)),
+            radial-gradient(ellipse 12% 18% at 100% 50%,var(--red)),
+            radial-gradient(ellipse 9.5% 4.39% at 0 0,var(--corner)),
+            radial-gradient(ellipse 9.5% 4.39% at 100% 0,var(--corner)),
+            radial-gradient(ellipse 9.5% 4.39% at 0 100%,var(--corner)),
+            radial-gradient(ellipse 9.5% 4.39% at 100% 100%,var(--corner)),
+            linear-gradient(90deg,#ff484417,transparent 2% 98%,#ff484417),
+            linear-gradient(#ff484417,transparent .93% 99.07%,#ff484417) }
+    .panel { width: min(420px, 48vw) }
+    .eyebrow { font-size: 12px; color: #466a62; font-weight: 700; letter-spacing: .09em }
+    h1 { margin: 10px 0 8px; font-size: clamp(28px,3.5vw,39px); line-height: 1.25 }
+    p { margin: 0; color: #48645e }
+    .options, .buttons { display: flex; gap: 9px }
+    .options { margin: 26px 0 15px }
+    button { color: inherit; font: inherit; cursor: pointer; touch-action: manipulation }
+    button:focus-visible, input:focus-visible { outline: 3px solid #de8350; outline-offset: 3px }
+    .options button, .buttons button { flex: 1; background: #fffef7; border-radius: 14px; border: 1px solid #c8d4c7;
+        min-height: 46px; padding: 10px 4px; font-weight: bold }
+    .options button small { display: block; font: 12px/1.8 system-ui; color: #526961 }
+    .options [aria-pressed=true] { border-color: #126758; box-shadow: inset 0 0 0 1px #126758; background: #deefe0 }
+    .buttons #play { flex: 1.6; background: #114c43; color: white; border-color: #114c43 }
+    .scope { margin: 23px 0 16px; border-block: 1px solid #ced7c8; padding: 13px 0 }
+    .labels, .ticks { display: flex; justify-content: space-between; font-size: 13px; gap: 6px; font-variant-numeric: tabular-nums }
+    #clock { font-weight: bold; color: #143e3c }
+    #motion { color: #126758 }
+    #light { color: #b33a28 }
+    .track { position: relative; margin: 12px 2px 2px }
+    svg { display: block; width: 100%; height: 64px; overflow: visible }
+    input { position: absolute; width: calc(100% + 16px); inset: 0 -8px; height: 100%; cursor: ew-resize; opacity: 0; margin: 0 }
+    .track:focus-within { outline: 1px solid #467966 }
+    .ticks { font-size: 11px; color: #57716a }
+    .tip { font-size: 13px; line-height: 1.7 }
+    @media(max-width:700px){
+        main { flex-direction: column; padding: 12px 10px; gap: 10px }
+        .phone { width: min(88vw, max(170px, calc((100svh - 304px) * .462))); min-width: 0; border-radius: 14px }
+        .panel { width: min(100%,410px); text-align: center }
+        .eyebrow { font-size: 11px }
+        h1 { margin: 3px 0; font-size: 21px }
+        .intro { display: none }
+        .options, .buttons { gap: 7px; margin: 8px 0 }
+        .options button,.buttons button { min-height: 41px; padding: 4px 0; border-radius: 11px; font-size: 14px }
+        .options button small { line-height: 1.35; font-size: 11px }
+        .scope { margin: 10px 0; padding: 6px 0 }
+        .track { margin: 7px 5px 2px }
+        svg { height: 38px }
+        .tip { font-size: 12px }
+    }
+</style>
+<main>
+    <button class="phone" aria-label="点画面按原速播放一次受击">
+        <span class="plate" id="world"></span>
+        <span class="glow"></span>
+        <span class="plate fixed"></span>
+    </button>
+    <div class="panel">
+        <div class="eyebrow">无尽荒境　/　HF02 R1　·　动态概念稿</div>
+        <h1>受击时，镜头轻震一下</h1>
+        <p class="intro">同一帧、同样的两侧红光。观察人物脚边的石路，血条和摇杆保持不动。</p>
+        <div class="options" role="group" aria-label="选择震幅，按下方播放键体验">
+            <button data-amp="0" aria-pressed="false">现版<small>仅红闪</small></button>
+            <button data-amp="2" aria-pressed="false">轻震<small>2 像素</small></button>
+            <button data-amp="4" aria-pressed="true">标准震感<small>4 像素 · 建议</small></button>
+        </div>
+        <div class="buttons">
+            <button id="play">▶　原速播放一次</button>
+            <button id="slow">慢放 5 倍</button>
+        </div>
+        <div class="scope">
+            <div class="labels"><span id="clock"></span><span id="motion"></span><span id="light"></span></div>
+            <div class="track">
+                <svg viewBox="0 0 300 64" preserveAspectRatio="none" aria-hidden="true">
+                    <path d="M0 32H300M60 0V64M220 0V64" fill="none" stroke="#b7cabe" stroke-dasharray="3 4"/>
+                    <path d="M0 60L60 4L220 46L300 60" stroke="#e46b4d" fill="none" stroke-width="2"/>
+                    <path id="curve" stroke="#126758" fill="none" stroke-width="2.5" stroke-linejoin="round"/>
+                    <g id="cursor"><path d="M0 0V64" stroke="#27403b"/><circle id="dot" r="3.5" fill="#126758"/></g>
+                </svg>
+                <input id="time" type="range" min="0" max="150" value="0" aria-label="受击后毫秒数">
+            </div>
+            <div class="ticks"><span>0 毫秒</span><span>拖动查看关键帧</span><span>150 毫秒</span></div>
+        </div>
+        <p class="tip">基于实战截帧模拟，人物动作定格。震幅按 390 像素宽的战场标注。镜头在 110 毫秒归位，红光在 150 毫秒消失。</p>
+    </div>
+</main>
+<script>
+    const select = s => document.querySelector(s);
+    const world = select('#world'), glow = select('.glow'), time = select('#time');
+    const stops = [[0,0], [17,-0.85], [30,-1], [65,0.5], [90,-0.15], [110,0], [150,0]];
+    let amp = 4, task;
+    function offset(t) {
+        for (let i = 1; i < stops.length; i++) {
+            const [end, b] = stops[i], [start, a] = stops[i - 1];
+            if (t <= end) {
+                const k = (t - start) / (end - start);
+                return amp * (a + (b - a) * k * k * (3 - 2 * k));
+            }
+        }
+        return 0;
+    }
+    function show(t) {
+        const x = offset(t), y = -x * 0.375;
+        const red = t < 30 ? t / 30 : t < 110 ? 1 - (t - 30) * .75 / 80 : (150 - t) / 160;
+        world.style.transform = 'translate(' + x * 100 / 390 + '%, ' + y * 100 / 844 + '%) scale(1.028)';
+        glow.style.opacity = red;
+        select('#clock').textContent = Math.round(t) + ' 毫秒';
+        select('#light').textContent = '红光 ' + Math.round(red * 100) + '%';
+        select('#motion').textContent = '横移 ' + x.toFixed(1) + ' 像素';
+        select('#cursor').setAttribute('transform', 'translate(' + t * 2 + ',0)');
+        select('#dot').setAttribute('cy', 32 - 7 * x);
+        time.value = Math.round(t);
+    }
+    function pick(button) {
+        cancelAnimationFrame(task);
+        amp = Number(button.dataset.amp);
+        for (const tab of document.querySelectorAll('[data-amp]')) tab.setAttribute('aria-pressed', String(tab === button));
+        select('#curve').setAttribute('d', Array.from({length:151}, (_,t) =>
+            (t ? 'L' : 'M') + t * 2 + ' ' + (32 - 7 * offset(t))).join(' '));
+        show(Number(time.value));
+    }
+    function play(factor) {
+        cancelAnimationFrame(task);
+        show(0);
+        let start;
+        function step(now) {
+            start ??= now;
+            const t = Math.min(150, (now - start) / factor);
+            show(t);
+            if (t < 150) task = requestAnimationFrame(step);
+        }
+        task = requestAnimationFrame(step);
+    }
+    for (const b of document.querySelectorAll('[data-amp]')) b.onclick = () => pick(b);
+    select('#play').onclick = select('.phone').onclick = () => play(1);
+    select('#slow').onclick = () => play(5);
+    time.oninput = () => { cancelAnimationFrame(task); show(Number(time.value)) };
+    pick(select('[data-amp="4"]'));
+</script>
+</html>

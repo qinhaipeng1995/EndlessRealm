@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>晨曦谷 · 桥头与精英试玩</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#173f39;background:radial-gradient(ellipse at top left,#e1f5db,transparent 55%),#f7f5e9;font:16px/1.6 system-ui,"Microsoft YaHei",sans-serif}
+main{max-width:1020px;margin:auto;padding:26px 25px 56px}header,.controls,.tabs,nav,footer{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+header{justify-content:space-between;color:#216557;font-size:14px;padding-bottom:15px;border-bottom:1px solid #c9d7c7}
+a{color:#006d60;text-underline-offset:4px}button,.play{appearance:none;cursor:pointer;font:inherit;font-weight:650;color:#26574e;padding:8px 16px;background:#fffdf5;border:1px solid #cbdcca;border-radius:14px;min-height:44px;text-decoration:none}
+button[aria-pressed=true]{background:#125c51;border-color:#125c51;color:white}button:hover,.play:hover{box-shadow:0 3px 10px #18583829}
+button:focus-visible,a:focus-visible{outline:3px solid #bd5d13;outline-offset:2px}
+article{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,345px);gap:48px;padding:24px 0;align-items:center}
+h1{font-size:clamp(28px,4vw,44px);letter-spacing:.02em;line-height:1.25;margin:10px 0 14px}p{margin:8px 0 16px}small,figcaption,footer{color:#4a665e;font-size:14px}
+nav{display:grid;grid-template-columns:repeat(3,1fr);margin:18px 0 26px}nav button{padding:9px 3px}
+#badge{display:inline-block;font-weight:700;color:#905522;background:#ffebbe;padding:4px 11px;border-radius:8px;font-size:14px}
+.play{display:block;background:#f9be47;color:#432f14;border-color:#d98e2a;text-align:center;box-shadow:0 3px #bd7c21;font-size:18px;padding:12px 14px;margin:20px 0 14px}
+figure{margin:0;text-align:center}figure img{display:block;width:100%;background:#d5e4c7;border-radius:25px;box-shadow:0 10px 24px #163d3022}
+figcaption{padding:9px 0 0}.tabs{justify-content:center;margin-top:8px}.tabs button{font-size:14px;padding:6px 12px}
+section{border-top:1px solid #c9d7c7;padding-top:12px}h2{margin:12px 0;font-size:21px}.numbers{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:12px 0}.numbers div{padding:14px 15px;background:#fffdf6;border-radius:15px;border:1px solid #d8e0ce}
+.numbers strong{display:block;color:#106155;font-size:26px;font-variant-numeric:tabular-nums}footer{padding-top:18px;gap:18px}
+@media(max-width:720px){main{padding:16px 16px 40px}article{grid-template-columns:1fr;gap:18px;padding:16px 0}figure{width:min(100%,345px);margin:auto}nav{gap:6px;margin:10px 0 18px}nav button{font-size:14px}
+.numbers{grid-template-columns:1fr;gap:6px}.numbers div{display:flex;justify-content:space-between;align-items:center;padding:10px 12px}.numbers strong{font-size:19px}.numbers small{font-size:13px}
+header{font-size:13px}.controls button{flex:1}#desc{font-size:15px}.play{margin-top:12px}}
+</style>
+<main>
+<header><b>无尽荒境　/　dev.16.0.10　/　桥头与精英</b><a href="eb01.html">查看批准稿 ↗</a></header>
+<article>
+<div>
+<nav aria-label="选择场景" id="scenes"></nav>
+<div aria-live="polite"><span id="badge"></span><h1 id="title"></h1><p id="desc"></p></div>
+<div class="controls" aria-label="选择平台"><button data-host="wx">微信模拟</button><button data-host="tt">抖音模拟</button></div>
+<a class="play" id="launch" target="_blank" rel="noopener">开始试玩 ↗</a>
+<small>打开后点「继续冒险」，拖动左下角摇杆。预设场景只用内存，刷新即可重来，不写公共存档。使用 dev.16.0.10 公共构建。</small>
+</div>
+<figure><img id="shot" alt=""><figcaption id="caption"></figcaption><div class="tabs" id="frames" aria-label="运行截图"></div></figure>
+</article>
+<section>
+<h2>同一批怪物，15 秒内过桥多少只</h2>
+<div class="numbers">
+<div><small>正对桥口越过出口线</small><strong>704 → 1,152</strong></div>
+<div><small>下游绕桥到达对岸</small><strong>591 → 1,152</strong></div>
+<div><small>绕桥后再前进 22</small><strong>580 → 1,124</strong></div>
+</div>
+<small>每条路线 96 组，每组 12 只。左侧为原规则模拟，右侧为本版实跑。下游有 28 只已上岸但还未跨过第二条线，25 秒时剩 23 只。玩家往内陆移动 1 秒，从起步算起的 4.9 秒内，这 23 只全部越线、重新接近玩家。</small>
+</section>
+<footer><a href="release_16_0_10.md">公共验收</a><a href="eb01.md">参数与原稿</a><a href="eb01_acceptance.md">独立验收留档</a></footer>
+</main>
+<script>
+const data=[
+    ['stone','晨曦石桥','桥宽 76 → 132','十二只果冻过石桥','先停在对岸看怪群分开走上桥，再向左折返。桥口向外展开，怪物接近桥头 29 单位内就会重新选路。',[['怪群上桥','stone_cross'],['靠近桥头','stone']]],
+    ['wood','溪流木桥','桥口外扩 23%','木桥也能并排走','从桥边往上或往下偏一点，再试着穿过桥口。木板和栏杆沿可走边缘外移，两端保留出入口。',[['并排追击','wood_cross'],['进入木桥','wood']]],
+    ['meadow','旧河床','河距 1,170 → 2,340','沿旧河床直接穿过','这里原本是第 1 号河。保留出生溪流和偶数河，旧河床接回陆地，沿着石路横穿即可。',[['原桥位置','meadow'],['跨过旧河床','meadow_cross']]],
+    ['hold','桥上会车','桥口暂缓范围技','桥上留出躲避空间','这只近卫会横扫。先留在桥上，观察追击和普攻。把它引到远离桥面的空地并与它拉开一段距离，才有机会看到红扇。',[['引道相遇','hold'],['五招图鉴','elites']]],
+    ['sweep','弧光横扫','90°　·　半径 132　·　预警 1.15 秒','红扇亮起就侧移','开局近卫在上方。看到金弧开始走，立即向左或向右移出红扇。重开后站着不动可看命中效果。',[['锁定','sweep'],['侧移','sweep_side'],['命中','sweep_hit'],['图鉴','sweep-detail'],['练习','sweep-drill']]],
+    ['ring','空心雷环','半径 70～140　·　预警 1.35 秒','往里贴，或往外退','石壳团子站在环心。向上贴近它，或向下退到大圈以外。两条红边都会命中，每轮只结算一次。',[['锁定','ring'],['向内','ring_inside'],['向外','ring_outside'],['命中','ring_hit'],['图鉴','ring-detail'],['练习','ring-drill']]],
+];
+const $=id=>document.getElementById(id);
+const params=new URLSearchParams(location.search);
+let host=params.get('host')==='tt'?'tt':'wx', active=data.find(d=>d[0]===params.get('scene'))||data[0], frame=0;
+function buttons(parent,list,click){
+    $(parent).replaceChildren();
+    list.forEach((item,i)=>{
+        const b=document.createElement('button');
+        b.textContent=item;
+        b.onclick=()=>click(i);
+        $(parent).append(b);
+    });
+}
+function show(){
+    const [key,name,badge,title,desc,frames]=active;
+    $('title').textContent=title;
+    $('desc').textContent=desc;
+    $('badge').textContent=badge;
+    $('launch').href='../build/integration_16_0_10/build/eb01/mini-'+host+'.html?scene='+key;
+    $('launch').textContent='试玩'+name+' ↗';
+    const [label,path]=frames[frame];
+    $('shot').src='art/eb01/pub_16_0_10/'+host+'_'+path+'.png';
+    $('shot').alt=name+' · '+label;
+    $('caption').textContent=(host==='wx'?'微信':'抖音')+'浏览器模拟 · '+label;
+    document.querySelectorAll('[data-host]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.host===host));
+    Array.from($('scenes').children).forEach((b,i)=>b.setAttribute('aria-pressed',data[i]===active));
+    Array.from($('frames').children).forEach((b,i)=>b.setAttribute('aria-pressed',i===frame));
+}
+function select(i){
+    active=data[i];frame=0;
+    buttons('frames',active[5].map(f=>f[0]),j=>{frame=j;show()});
+    show();
+}
+buttons('scenes',data.map(d=>d[1]),select);
+document.querySelectorAll('[data-host]').forEach(b=>b.onclick=()=>{host=b.dataset.host;show()});
+select(data.indexOf(active));
+</script>
+</html>

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>无尽荒境 · 毒池改稿与四人战斗对照</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:920px;color:#f6f5e8;background:#121322;padding:0 20px 64px;font:16px/1.65 'Microsoft YaHei',sans-serif}
+h1,h2{margin:.35em 0;line-height:1.32}h1{font-size:clamp(26px,5vw,40px)}h2{font-size:clamp(21px,4vw,27px)}
+section,article{margin:0;padding:32px 0 14px;border-bottom:1px solid #444359}
+p{color:#c8c7da;margin:.6em 0 1em}a{color:#cdf278;text-underline-offset:4px}
+small{font-size:14px;color:#d9b7ff;letter-spacing:.1em;font-weight:bold}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:clamp(8px,2vw,24px);justify-items:center}
+figure{margin:0;text-align:center;color:#edeafb;font-size:clamp(12px,2.6vw,17px)}
+img{display:block;max-width:100%;height:auto;margin:8px auto 16px;border-radius:12px}
+nav{display:flex;gap:16px;flex-wrap:wrap;align-items:center}button{font:inherit;border:1px solid #606177;border-radius:10px;padding:.32em 1em;background:#202031;color:white;cursor:pointer}
+[aria-pressed=true]{color:#15212b;background:#c6ef89}
+</style>
+<section>
+<small>无尽荒境　/　JV04-P01 R2　/　概念模拟</small>
+<h1>毒池落地之后</h1>
+<p>旧版厚边和等距绿泡显得像徽章。新稿让草纹透过紫色液膜，黄绿药液在两处聚成气泡，亮边只跟着液面起伏。点击图看原尺寸。</p>
+<div class="pair">
+<figure>手机战斗距离<a href="art/jv04/pool/r2_phone.png"><img src="art/jv04/pool/r2_phone.png" width="390" alt="毒池在角色右下方，与绿种子、月牙同屏"></a></figure>
+<figure>液面、流纹和气泡<a href="art/jv04/pool/r2_detail.png"><img src="art/jv04/pool/r2_detail.png" width="390" alt="毒池局部材质概念"></a></figure>
+</div>
+<p>两张均为美术概念，尚未接入。图中透视只用于观察质感。实际外圈仍按半径 46 的圆形判定，持续 6 秒。</p>
+<nav><a href="art/jv04/play/wx_mixed.png">查看公共版原图</a><a href="art/jv04/pool/review.md">改稿说明</a><a href="jv04_perf.md">查看测试数据</a></nav>
+</section>
+<article><small>JV04-PERF　/　运行截图</small><h2>四人同时觉醒</h2>
+<p>第 31 波固定压力场景，96 只怪中包含 8 只远程怪。下面各组由同一席位、同一房间快照在两版小游戏包中回放，仍用原版毒池贴图。低端档位由桌面浏览器模拟。</p>
+<nav><button aria-pressed="true" data-system="wx">微信模拟</button><button aria-pressed="false" data-system="tt">抖音模拟</button></nav>
+</article>
+<article><h2>三种远程攻击齐发</h2><p>观察主角周围的绿色种子、紫色月牙、飞瓶与池边。</p><div class="pair"><figure>dev.16.0.30<a id="img0_5" href="../build/dev16/JV04-PERF/proof/wx-compare-0-5.png"><img alt="三种远程攻击齐发优化前" width="360" height="640" loading="lazy" src="../build/dev16/JV04-PERF/proof/wx-compare-0-5.png"></a></figure><figure>JV04-PERF 独立版<a id="img1_5" href="../build/dev16/JV04-PERF/proof/wx-compare-1-5.png"><img alt="三种远程攻击齐发优化后" width="360" height="640" loading="lazy" src="../build/dev16/JV04-PERF/proof/wx-compare-1-5.png"></a></figure></div></article>
+<article><h2>第二瓶落地</h2><p>比较池边被遮住的部分和靠近觉醒按钮的读秒。</p><div class="pair"><figure>dev.16.0.30<a id="img0_12" href="../build/dev16/JV04-PERF/proof/wx-compare-0-12.png"><img alt="第二瓶落地优化前" width="360" height="640" loading="lazy" src="../build/dev16/JV04-PERF/proof/wx-compare-0-12.png"></a></figure><figure>JV04-PERF 独立版<a id="img1_12" href="../build/dev16/JV04-PERF/proof/wx-compare-1-12.png"><img alt="第二瓶落地优化后" width="360" height="640" loading="lazy" src="../build/dev16/JV04-PERF/proof/wx-compare-1-12.png"></a></figure></div></article>
+<article><h2>技能展开前</h2><p>对照血条密度、敌弹形状和落点提示。</p><div class="pair"><figure>dev.16.0.30<a id="img0_0" href="../build/dev16/JV04-PERF/proof/wx-compare-0-0.png"><img alt="技能展开前优化前" width="360" height="640" loading="lazy" src="../build/dev16/JV04-PERF/proof/wx-compare-0-0.png"></a></figure><figure>JV04-PERF 独立版<a id="img1_0" href="../build/dev16/JV04-PERF/proof/wx-compare-1-0.png"><img alt="技能展开前优化后" width="360" height="640" loading="lazy" src="../build/dev16/JV04-PERF/proof/wx-compare-1-0.png"></a></figure></div></article>
+<article><h2>移动后的视角</h2><p>检查角色、攻击预警和毒池是否仍能分开看清。</p><div class="pair"><figure>dev.16.0.30<a id="img0_21" href="../build/dev16/JV04-PERF/proof/wx-compare-0-21.png"><img alt="移动后的视角优化前" width="360" height="640" loading="lazy" src="../build/dev16/JV04-PERF/proof/wx-compare-0-21.png"></a></figure><figure>JV04-PERF 独立版<a id="img1_21" href="../build/dev16/JV04-PERF/proof/wx-compare-1-21.png"><img alt="移动后的视角优化后" width="360" height="640" loading="lazy" src="../build/dev16/JV04-PERF/proof/wx-compare-1-21.png"></a></figure></div></article>
+<script>
+document.querySelectorAll('button').forEach(btn=>btn.onclick=()=>{
+ for(const x of document.querySelectorAll('button'))x.setAttribute('aria-pressed',String(btn===x));
+ for(const a of document.querySelectorAll('[id^="img"]')){
+    const url=a.getAttribute('href').replace(/(wx|tt)-compare-/,btn.dataset.system+'-compare-');
+    a.href=url;a.querySelector('img').src=url;
+ }
+});
+</script></html>

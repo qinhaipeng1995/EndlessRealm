@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>无尽荒境 · 智能分解运行对照</title>
+    <style>
+        *{box-sizing:border-box}
+        body{margin:0;background:radial-gradient(circle at 12% 0,#235e51,transparent 44%),#0b2c2f;color:#fff7db;font:16px/1.65 "Microsoft YaHei UI",sans-serif}
+        main{max-width:1300px;margin:auto;padding:3vw}
+        header,nav{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+        header{justify-content:space-between}
+        h1{font-size:clamp(24px,3vw,36px);margin:6px 0 0}
+        p,small{color:#bce7ce}
+        small{font-size:15px;letter-spacing:1.5px}
+        a{color:#ffdfa1;text-underline-offset:4px}
+        button,header a{border:1px solid #b6eada66;padding:9px 15px;font:inherit;font-weight:bold;border-radius:14px;color:#dbf9e5;background:#113a39;cursor:pointer;text-decoration:none}
+        header a,button[aria-pressed=true]{background:linear-gradient(#fff0b8,#ffbf63);color:#5c3512}
+        section{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin:22px 0}
+        figure{margin:0;text-align:center}
+        img{display:block;width:100%;border-radius:20px;box-shadow:0 8px 20px #07222288}
+        figcaption{font-weight:bold;font-size:19px;margin-top:10px}
+        details{margin:22px 0}summary{cursor:pointer;color:#f9dda3;padding:10px}
+        @media(max-width:760px){section{grid-template-columns:1fr}main{padding:20px;max-width:460px}button{font-size:14px;padding:8px 10px}}
+    </style>
+</head>
+<body>
+<main>
+    <header>
+        <div><small>无尽荒境　·　EQ05 R1　/　独立验收</small><h1>按身上装备自动分解</h1></div>
+        <a href="../build/dev16/EQ05/candidate/build/eq05/智能分解试玩.html">打开六场景试玩　›</a>
+    </header>
+    <p>下方为候选游戏在本机 Edge 的运行截图。微信和抖音使用模拟宿主。切换平台查看同一组操作，展开原稿可核对布局和文案。</p>
+    <nav aria-label="切换设备">
+        <button data-device="wx">微信 390</button>
+        <button data-device="tt">抖音 360</button>
+        <button data-device="web_390">网页 390</button>
+        <button data-device="web_320">网页 320</button>
+    </nav>
+    <section id="frames"></section>
+    <details>
+        <summary>查看已批准的三屏设计稿</summary>
+        <img src="art/eq05/eq05_r1.png" alt="原稿中的范围选择、戒指对比和战场提示">
+    </details>
+    <h2>保护和异常反馈</h2>
+    <section id="other"></section>
+    <p>手动分解、换回、背包满时留地均沿用原有资产流程。<a href="art/eq05/actual/wx_error.png">查看保存失败</a>　·　<a href="eq05.md">规则和验收</a></p>
+</main>
+<script>
+    const render=(target,device,items)=>{
+        document.getElementById(target).innerHTML=items.map(([file,text])=>
+            '<figure><a href="art/eq05/actual/'+device+'_'+file+'.png"><img src="art/eq05/actual/'+device+'_'+file+'.png" alt="'+text+'"></a><figcaption>'+text+'</figcaption></figure>').join('');
+    };
+    const buttons=document.querySelectorAll('button');
+    for (const btn of buttons) btn.onclick=()=>{
+        for(const it of buttons) it.setAttribute('aria-pressed',String(it===btn));
+        const device=btn.dataset.device;
+        render('frames',device,[['options05','01　从仅普通选到稀有'],['confirm05','02　确认前查看同槽示例'],['mixed','03　三件装备返还六颗晶石']]);
+        if(device.startsWith('web'))render('other',device,[['manual','神器必须手动处理'],['keep','有取舍就保留'],['upgrade','自动替换，旧件入包']]);
+        else render('other',device,[['manual','神器必须手动处理'],['trade','防御提高，保留对比'],['fullRare','背包已满，装备留地']]);
+    };
+    buttons[0].click();
+</script>
+</body>
+</html>

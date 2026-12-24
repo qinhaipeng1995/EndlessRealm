@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>远征手记 · 晨曦谷试玩</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#faf5df;color:#153e39;font:16px/1.55 "Microsoft YaHei",system-ui,sans-serif}
+header{padding:32px max(5vw,24px) 26px;background:linear-gradient(103deg,#0c3835eF,#175953d8),url(art/ux17/overview_r1.png) center 56%/cover;color:#fffbe0;border-bottom:4px solid #e8bd64}
+header>div,main{max-width:1110px;margin:auto}small{color:#ffe098;letter-spacing:2px;font-weight:bold}h1{font-size:clamp(27px,4vw,42px);margin:6px 0}header p{color:#c3ead9;margin:0}
+main{padding:22px 18px}a{color:#086e60;font-weight:bold;text-underline-offset:4px}button,a.cta{cursor:pointer;font:inherit;font-weight:700;border-radius:13px;border:1px solid #d8c9a1;background:#fffdf0;color:#16483f;padding:10px 16px;text-decoration:none}button:hover{background:#fff6c6}button.active,.cta.cta{background:linear-gradient(#119980,#067367);color:white;box-shadow:0 3px #055243;border-color:#065f54}
+nav,.links{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+section{display:grid;grid-template-columns:minmax(215px,1fr) minmax(210px,1fr) minmax(210px,1fr);gap:20px;margin-top:22px;align-items:start}
+aside{padding:22px;border-radius:24px;background:#fffdf1;border:1px solid #e0c791;box-shadow:0 4px #dfceaa}
+h2{font-size:25px;margin:0}p{margin:10px 0 18px} .pill{padding:5px 12px;background:#feebb8;color:#8a511b;font-weight:bold;font-size:14px;border-radius:12px;display:inline-block;margin:14px 0 5px}
+aside button{margin:3px 3px 5px 0;font-size:15px}hr{margin:18px 0;border:0;border-top:1px solid #e9ddbf}figure{margin:0;text-align:center}figcaption{font-weight:800;color:#11776b;margin:0 0 10px}
+img,iframe{width:100%;display:block;border:3px solid #fffdf2;border-radius:24px;box-shadow:0 4px 19px #36260924;background:#123332}iframe{aspect-ratio:390/790}#result{position:relative}footer{font-size:14px;margin:28px 0;color:#607460}.links{gap:17px}
+@media(max-width:800px){section{grid-template-columns:1fr 1fr;gap:14px}aside{grid-column:1/-1;padding:16px}button,a.cta{font-size:14px;padding:9px 11px}header{padding:19px}main{padding:16px 11px}.playing #result{grid-column:1/-1;grid-row:2;width:min(100%,390px);margin:auto}.playing #draft{display:none}img,iframe{border-radius:14px}figcaption{font-size:14px}}
+</style>
+<header><div><small>无尽荒境　 /　 UX17　·　R1</small><h1>晨曦谷 · 远征手记</h1><p>六组画面对照与独立试玩　·　示例角色只保留在本页，刷新即可重来</p></div></header>
+<main>
+<nav id="tabs" aria-label="选择专题"></nav>
+<section>
+<aside>
+<h2 id="title"></h2>
+<div id="steps"></div>
+<div class="pill">试玩路线</div>
+<p id="tip"></p>
+<button id="start" class="active">开始试玩</button>
+<a id="game" target="_blank" rel="noopener">单独打开 ↗</a>
+<hr><div id="platforms"><button id="wx" class="active">微信模拟</button><button id="tt">抖音模拟</button></div>
+<p>启动后点「继续冒险」。实绘取自打包后的游戏，数值随当前角色与战况变化。</p>
+<div class="links"><a href="ux17.html">完整交互稿</a><a href="ux17_acceptance.md">验收记录</a></div>
+</aside>
+<figure id="draft"><figcaption>R1 · 设计稿</figcaption><img id="concept" alt="对应手机设计稿"></figure>
+<figure id="result"><figcaption id="caption"></figcaption><div id="stage"></div></figure>
+</section>
+<footer>练习使用独立角色副本。正式联机的集合邀请需要多位玩家在同一个房间。本页不连接公共服务器，不读取或写入你的存档。</footer>
+</main>
+<script>
+const groups=[
+['首领登场','靠近战场观察亮相，点「跳过亮相」即可收起。半血后留意第二阶段血条。',[
+['亮相','boss_enter','boss','boss'],['狂暴','boss_rage','rage','rage']]],
+['装备成长','点背包，再点第一格装备和底部「对比」。穿戴后可换回旧装或预览强化。超重场景中，主按钮会保留旧装。',[
+['对比','gear_compare','gear','gear'],['套装共鸣','gear_suit','suit','gear'],['强化','gear_forge','forge','gear'],['换回','gear_back','back','gear'],['超重','gear_risk','overload','risk']]],
+['御剑领域','进入战场后移动角色，观察觉醒刃光和真实伤害。高密度场面会减少装饰，让出危险预警。',[
+['觉醒','hit_awaken','awake','awake']]],
+['倒地复盘','点「怎么躲」查看危险范围，再点复活。回营后可直接检查装备，原波首领保留剩余生命。',[
+['倒地','retry_loss','loss','loss'],['怎么躲','retry_dodge','dodge','loss'],['回营','retry_ready','camp','loss']]],
+['冒险足迹','点暂停、冒险手册、区域图册。可点首领查看路线，或从成就进入首领练习。转职和觉醒条件可从手册单独查看。',[
+['区域图册','atlas_valley','atlas','atlas'],['导航','atlas_track','route','atlas'],['成就','atlas_marks','marks','atlas'],['纪录','atlas_time','times','atlas'],['转职','atlas_job','career','atlas'],['集合','atlas_team','team','atlas']]],
+['林间奇遇','点战场上方的奇遇入口，商人需先查看货物再确认购买。泉水可查看未探索区块。试炼中点地面走位，随时可退出。',[
+['商人','event_shop','shop','shop'],['报价','event_trade','quote','shop'],['购买','event_bought','sold','shop'],['星光泉','event_spring','spring','spring'],['试炼','event_trial','run','trial'],['暮雨','event_weather','spring_field','spring']]]
+];
+const $=id=>document.getElementById(id);
+function choice(label,fn,on){const b=document.createElement('button');b.textContent=label;b.onclick=fn;b.className=on?'active':'';b.setAttribute('aria-pressed',String(on));return b}
+let i=0,j=0,os='wx',live=false;
+function draw(){
+const [name,tip,list]=groups[i], [state,concept,image,scene]=list[j];
+$('tabs').replaceChildren(...groups.map(([label],k)=>choice('0'+(k+1)+'  '+label,()=>{i=k;j=0;live=false;draw()},i===k)));
+$('steps').replaceChildren(...list.map(([l],k)=>choice(l,()=>{j=k;live=false;draw()},j===k)));
+$('title').textContent=name;$('tip').textContent=tip;
+$('concept').src='art/ux17/'+concept+'.png';
+$('game').href='../build/dev16/UX17/candidate/build/ux17/'+os+'.html?scene='+scene;
+$('wx').className=os==='wx'?'active':'';$('tt').className=os==='tt'?'active':'';
+$('caption').textContent=(os==='wx'?'微信':'抖音')+(live?' · 可操作试玩':'模拟实绘 · '+state);
+$('start').textContent=live?'回到实绘':'开始试玩';
+document.body.classList.toggle('playing',live);
+const el=document.createElement(live?'iframe':'img');el.title=state;el.alt=state;el.src=live?$('game').href:'art/ux17/play/'+os+'_'+image+'.png';$('stage').replaceChildren(el);
+}
+$('start').onclick=()=>{live=!live;draw();if(live)$('result').scrollIntoView({block:'nearest'})};
+for(const k of ['wx','tt'])$(k).onclick=()=>{os=k;draw()};
+draw();
+</script></html>

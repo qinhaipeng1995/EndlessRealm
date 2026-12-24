@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>无尽荒境 · 回营再战 · dev.16.0.20 运行对照</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(135deg,#fcf9ee 0%,#f2f6eb 58%,#e7f1e6);font:16px/1.5 "Microsoft YaHei",sans-serif;color:#113e44}
+main{max-width:1266px;margin:auto;padding:24px 28px 22px}header{display:flex;align-items:end;justify-content:space-between;padding-bottom:14px;border-bottom:1px solid #c2d7c2}
+h1,h2,p,figure{margin:0}h1{font-size:30px;letter-spacing:1px}h1 span{font-size:20px;font-weight:500;color:#506961;margin-left:18px}
+small{color:#007c72;font-size:13px;font-weight:bold;letter-spacing:2px}header a{text-decoration:none;font-weight:bold;color:#207164;font-size:14px}
+section{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}h2{font-size:19px;display:flex;gap:10px;align-items:center;margin:15px 0 12px}
+b{font-size:15px;color:white;padding:2px 7px;background:#08786e;border-radius:9px}em{margin-left:auto;color:#14695c;background:#dcefe3;font:600 13px/1.8 "Microsoft YaHei";padding:0 10px;border-radius:10px}
+figure:nth-child(2) b{background:#a36a19}figure:nth-child(2) em{background:#f8eaca;color:#8e5b14}figure:last-child b{background:#335662}figure:last-child em{background:#dfe9e8;color:#345765}
+img{width:100%;display:block;border-radius:20px;box-shadow:0 5px 15px #23482a20}p{margin-top:11px;font-size:15px;color:#2d5250;line-height:1.6}
+@media(max-width:840px){main{max-width:440px;padding:17px 14px}header{display:block}h1 span{display:block;font-size:16px;margin:0 0 8px}section{grid-template-columns:1fr;gap:8px}h2{font-size:18px}}
+nav{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}nav a{border-radius:15px;text-decoration:none;font-weight:bold;padding:10px 18px;background:#0b756a;color:white}nav a:nth-child(2){color:#56360c;background:#f8d681}h3{border-top:1px solid #c2d7c2;padding-top:18px;margin:18px 0 0;font-size:21px}details{margin-top:22px}summary{cursor:pointer;font-weight:bold;color:#0b756a}section img{aspect-ratio:390/693;object-fit:cover}</style>
+</head>
+<body><main>
+<header><div><small>无尽荒境　/　dev.16.0.20　公共测试</small><h1>回营再战<span>营地 B · 复活保护罩 · 普通波重打</span></h1></div><a href="wr01_shield.html">查看批准稿　›</a></header>
+<nav><a href="../build/integration_16_0_20/build/wr01/shield.html">看 8 秒护盾动画　›</a><a href="../build/integration_16_0_20/build/wr01/index.html">试玩 7 个复活场景　›</a></nav>
+<p>护盾试玩点「继续冒险」即可观看，刷新可重播。使用临时角色，不读取玩家存档。下图为本机 Edge 从公共入口加载预设战斗后的截图，点击可放大。</p>
+<h3>回到营地，整备好再出发</h3><section>
+<figure><h2><b>01</b>营地内<em>微信模拟</em></h2><a href="art/wr01/pub_16_0_20/wx-yard.png"><img src="art/wr01/pub_16_0_20/wx-yard.png" alt="微信模拟 营地内"></a><p>安全圈半径 112。人物站在帐篷前，停留时不消耗复活保护。</p></figure>
+<figure><h2><b>02</b>刚出营<em>微信模拟</em></h2><a href="art/wr01/pub_16_0_20/wx-active.png"><img src="art/wr01/pub_16_0_20/wx-active.png" alt="微信模拟 刚出营"></a><p>双层青绿边光在角色身后，脚边留空。</p></figure>
+<figure><h2><b>03</b>呼吸光减弱<em>微信模拟</em></h2><a href="art/wr01/pub_16_0_20/wx-breath.png"><img src="art/wr01/pub_16_0_20/wx-breath.png" alt="微信模拟 呼吸光减弱"></a><p>同一位置的较暗一帧。亮暗每 1.6 秒循环一次。</p></figure>
+</section>
+<h3>最后两秒与攻击预警</h3><section>
+<figure><h2><b>01</b>转为暖金<em>抖音模拟</em></h2><a href="art/wr01/pub_16_0_20/tt-gold.png"><img src="art/wr01/pub_16_0_20/tt-gold.png" alt="抖音模拟 转为暖金"></a><p>数字和盾边同时变色，显示「将结束」。</p></figure>
+<figure><h2><b>02</b>消散<em>抖音模拟</em></h2><a href="art/wr01/pub_16_0_20/tt-dissolve.png"><img src="art/wr01/pub_16_0_20/tt-dissolve.png" alt="抖音模拟 消散"></a><p>最后 450 毫秒，碎光向两侧散开，到期同时关闭计时和盾光。</p></figure>
+<figure><h2><b>03</b>首领预警<em>网页</em></h2><a href="art/wr01/pub_16_0_20/web-warn.png"><img src="art/wr01/pub_16_0_20/web-warn.png" alt="网页 首领预警"></a><p>攻击预警出现时，盾边和碎光收起，倒计时和免疫照常生效。</p></figure>
+</section>
+<h3>卡关后可选回退</h3><section>
+<figure><h2><b>01</b>再次倒地<em>网页</em></h2><a href="art/wr01/pub_16_0_20/web-defeat.png"><img src="art/wr01/pub_16_0_20/web-defeat.png" alt="网页 再次倒地"></a><p>默认重打第 14 波。连续失败两次可选退回第 12 波。</p></figure>
+<figure><h2><b>02</b>回退确认<em>网页</em></h2><a href="art/wr01/pub_16_0_20/web-confirm.png"><img src="art/wr01/pub_16_0_20/web-confirm.png" alt="网页 回退确认"></a><p>二次确认后才提交。回退不能越过已经击败的首领。</p></figure>
+<figure><h2><b>03</b>重新出营<em>网页</em></h2><a href="art/wr01/pub_16_0_20/web-active.png"><img src="art/wr01/pub_16_0_20/web-active.png" alt="网页 重新出营"></a><p>第 12 波从 30 秒重新开始。首领仍存活时继续挑战，保留剩余血量。</p></figure>
+</section>
+<details><summary>对照两张设计稿和实际消散结束画面</summary><section>
+<figure><h2><b>01</b>青绿边光<em>批准稿</em></h2><a href="art/wr01/shield/active_r1.png"><img src="art/wr01/shield/active_r1.png" alt="批准稿 青绿边光"></a><p>只对照盾形和颜色，保留游戏原角色和穿戴。</p></figure>
+<figure><h2><b>02</b>暖金提醒<em>批准稿</em></h2><a href="art/wr01/shield/ending_r1.png"><img src="art/wr01/shield/ending_r1.png" alt="批准稿 暖金提醒"></a><p>透明中心、两侧边光、脚底开口。</p></figure>
+<figure><h2><b>03</b>保护已结束<em>微信模拟</em></h2><a href="art/wr01/pub_16_0_20/wx-end.png"><img src="art/wr01/pub_16_0_20/wx-end.png" alt="微信模拟 保护已结束"></a><p>盾光和倒计时一起消失，原营地安全圈仍可见。</p></figure>
+</section>
+</details></main></body></html>

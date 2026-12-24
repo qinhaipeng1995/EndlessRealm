@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>无尽荒境 · 路途机关与武器保养</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#173e39;background:#e1efe4;font:16px/1.6 "Microsoft YaHei",sans-serif}main,nav{max-width:1350px;margin:0 auto}
+nav{display:flex;gap:10px;align-items:center;padding:20px;flex-wrap:wrap}nav strong{margin-right:auto}a{color:inherit;text-decoration:none}nav a{background:#fffaf1;padding:8px 17px;border-radius:24px;font-weight:bold}nav a.main{background:#0c6959;color:white}a:hover{filter:brightness(1.08)}
+section{background:radial-gradient(circle at 87% -10%,#246e62,transparent 50%),linear-gradient(132deg,#0b2c36,#104d4b);color:#f9eed2;padding:31px 36px 28px;border-radius:30px;margin:0 auto 22px}
+header,footer{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}h1,h2{font-size:clamp(22px,3.1vw,38px);line-height:1.35;margin:3px 0 0;letter-spacing:1px;color:#fff8e6}
+small{color:#a2e6cd;font-size:14px;letter-spacing:2px;font-weight:bold}header>span{font-weight:bold;font-size:17px;color:#ffdc92;border:1px solid #dfba7659;padding:9px 18px;border-radius:30px;background:#05262155}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:20px;margin:25px 0 21px}.six{grid-template-columns:repeat(3,1fr)}
+figure{margin:0;color:#d4ece3;min-width:0}img{width:100%;height:auto;display:block;border:2px solid #e4cf9566;border-radius:21px;box-shadow:0 8px 19px #081b2633}b{display:block;font-size:19px;color:#ffdf9d;margin:13px 0 4px}
+figcaption{font-size:15px}footer{padding-top:16px;border-top:1px solid #d1ede130;color:#d9f5e6}footer a{color:#ffe39b;font-weight:bold}
+@media(max-width:900px){.grid{grid-template-columns:repeat(2,1fr);gap:16px}section{padding:20px 14px;border-radius:18px}b{font-size:16px}figcaption,header>span{font-size:14px}nav strong{width:100%}}
+@media(max-width:520px){nav{font-size:14px;padding:15px 10px}nav a{padding:7px 10px}.grid{gap:20px 10px}img{border-radius:14px}small{font-size:12px}b{font-size:15px;margin:7px 0 3px}footer{font-size:14px}}
+</style>
+</head>
+<body>
+<nav><strong>无尽荒境　/　公共测试实录</strong><a class="main" href="../build/integration_16_0_12/build/play/index.html">双端试玩</a><a href="#six">六类机关</a><a href="#care">武器保养</a><a href="fb01_c_r3.md">规则表</a></nav>
+<main>
+<section id="renew">
+<header><div><small>无尽荒境　/　FB01-C　R3　·　遗忘墓地</small><h1>踩中暗刺后，身边会补一处新机关</h1></div><span>消耗 1 处　→　补充 1 处</span></header>
+<div class="grid" id="sequence"></div>
+<footer>落点以补充时的位置为准。避开脚下、营地、桥头和首领大招，找不到退路就继续等待。<a href="../build/integration_16_0_12/build/play/wx.html?scene=spike">试玩这一段　›</a></footer>
+</section>
+<section id="six">
+<header><div><small>沿途见闻　/　触发与避让</small><h2>三种可隐藏，三种始终可见</h2></div><span>晨曦谷无机关</span></header>
+<div class="grid six" id="kinds"></div>
+<footer>按地貌重新抽取类型。无尽深渊可出现全部六种，身边最多两处暗点。<a href="fb01_c_r2.html">查看暗点设计　›</a></footer>
+</section>
+<section id="care">
+<header><div><small>晨风剑　/　营地锻造师与首领精灵</small><h2>修好原件，再决定要不要换回</h2></div><span>保留强化和附魔</span></header>
+<div class="grid" id="weapons"></div>
+<footer>有效战斗每 30 秒扣 1 点，剩 20 点提醒。额外磨损到 50 仍可用，第 51 点才停用。<a href="../build/integration_16_0_12/build/play/tt.html?scene=fairy">体验重铸　›</a></footer>
+</section>
+</main>
+<script>
+function cards(group,rows){
+    for(const [key,title,tip] of rows){
+        const src='art/fb01_c_r3/wx_'+key+'.png';
+        const figure=document.createElement('figure');
+        figure.innerHTML='<a href="'+src+'"><img alt="'+title+'" src="'+src+'" width="390" height="693"></a><figcaption><b>'+title+'</b>'+tip+'</figcaption>';
+        document.getElementById(group).append(figure);
+    }
+}
+cards('sequence',[
+    ['spike_hidden','01　暗刺潜伏','踩到之前，地面和小地图都不标记。'],
+    ['spike_warn','02　踩中显形','留出 0.9 秒，沿绿箭头撤离可避伤。'],
+    ['refill_wait','03　原处清空','尖刺退场后，随机等待 3～6 秒。'],
+    ['refill_form','04　左下方出现落石','先显现 0.8 秒，靠近才开始预警。']
+]);
+cards('kinds',[
+    ['spike_hit','尖刺　·　可隐藏','预警 0.9 秒，尖刺收回后再通过。'],
+    ['rock_warn','落石　·　可隐藏','预警 1.2 秒，落地前离开亮圈。'],
+    ['ice_warn','寒冰窟　·　可隐藏','预警 1.2 秒，踩空后短暂减速。'],
+    ['vent_hit','火柱　·　可见','预警 1 秒，在两次喷发之间通过。'],
+    ['lava_warn','岩浆　·　可见','持续接触 0.8 秒开始受伤，离开即停。'],
+    ['mud_warn','沼泽　·　可见','踏入后减速 20%，离开恢复。']
+]);
+cards('weapons',[
+    ['care_quote','锻造师　·　修理','耐久耗尽，仅这把剑的攻击从 45 降到 36。'],
+    ['limit','磨损超限　·　初始剑接替','旧剑停用，留在背包等待重铸。'],
+    ['fairy_quote','首领精灵　·　重铸','确认消耗后再扣除费用。'],
+    ['fairy_done','原件修复　·　可选换回','耐久回满，恢复 45 点武器攻击。']
+]);
+</script>
+</body>
+</html>

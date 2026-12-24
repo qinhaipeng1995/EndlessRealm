@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>无尽荒境 · 战斗倍速实绘对照</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff8e8;color:#103e37;font:16px/1.65 system-ui,"Microsoft YaHei",sans-serif}
+main{max-width:1020px;margin:auto;padding:24px 20px 46px}
+header{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+h1{font-size:clamp(24px,4vw,34px);line-height:1.25;margin:4px 0 8px}
+small{font-weight:750;letter-spacing:.07em;color:#59765f}
+a{color:#056457}nav{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button,#play{font:inherit;line-height:1.35;font-weight:750;background:#fffdf5;border:1px solid #d7bf93;box-shadow:0 2px #ddc79e;border-radius:13px;padding:10px 16px;color:inherit;cursor:pointer}
+button[aria-pressed=true],#play{color:white;background:linear-gradient(#078e78,#056454);border-color:#06705d;box-shadow:0 2px #13594f}
+#play{display:inline-block;text-decoration:none;padding:12px 18px}
+section{display:flex;justify-content:center;gap:clamp(12px,4vw,38px);margin:20px auto;max-width:812px}
+figure{margin:0;min-width:0;width:50%}figcaption{display:flex;justify-content:space-between;align-items:center;font-weight:750;margin-bottom:8px}
+img{display:block;width:100%;aspect-ratio:9/16;border-radius:18px;box-shadow:0 5px 20px #553c201c;background:#ebdfc7;object-fit:contain}
+#caption{min-height:1.65em;margin:.8em 0;color:#395e51}
+hr{border:0;border-top:1px solid #ddc999;margin:20px 0}
+@media(max-width:550px){main{padding:16px 12px 30px}button{padding:8px 12px;font-size:14px}figcaption{font-size:14px}img{border-radius:10px}nav{gap:7px}#caption{font-size:14px}}
+</style>
+<main>
+<header><div><small>无尽荒境　/　SP01-01 R2</small><h1>战斗倍速</h1></div>
+<a id="play" href="../build/integration_16_0_17/build/sp01/tt.html#boss">试玩第 4 波</a></header>
+<p>点顶栏 1× 暂停选档。加速时再点一次，立即回到常速。试玩使用临时存档，刷新即可重来。</p>
+<nav id="platforms" aria-label="选择试玩平台"></nav><hr>
+<nav id="states" aria-label="切换实绘画面"></nav>
+<p id="caption" aria-live="polite"></p>
+<section>
+<figure><figcaption>批准稿 <small>R2</small></figcaption><a href="art/sp01/r2/sp01_01_r2.png"><img src="art/sp01/r2/sp01_01_r2.png" alt="战斗倍速 R2 效果图"></a></figure>
+<figure><figcaption id="running">抖音模拟实绘</figcaption><a id="zoom"><img id="shot" alt="倍速选档实绘"></a></figure>
+</section>
+<p>点图查看原尺寸。左侧是设计稿，右侧来自 Edge 中运行的游戏。小游戏使用模拟宿主。面板高度按战场角色位置调整，角色、地图和掉落沿用游戏实时画面。</p>
+<a href="sp01_r2.md">查看操作说明与审图记录</a>
+</main>
+<script>
+const platforms={tt:'抖音模拟',wx:'微信模拟',web:'网页'};
+const states={
+ picker:['选档','整格可点。点右上角关闭、点空白或在网页按 Esc 均可取消。'],
+ speed2:['2×','普通波约 15 秒。人物和敌人一起加速。'],
+ speed3:['3×','普通波约 10 秒。地面装备仍按实际游玩时间保留 90 秒。'],
+ boss:['首领登场','首领登场回到 1×，给你时间看清预警。'],
+ override:['手动加速','同一场首领战可以手动再次加速，躲避提示优先显示。'],
+ slow:['低帧降档','连续两个一秒窗口达不到目标的九成时降一档，恢复后由你决定是否加速。']
+};
+const get=id=>document.getElementById(id), folder='../build/integration_16_0_17/';
+let platform='tt',state='picker';
+function update(){
+ const shot=folder+'build/sp01/shots/'+platform+'_'+state+'.png';
+ get('zoom').href=shot;get('shot').src=shot;
+ get('shot').alt=platforms[platform]+' · '+states[state][0];
+ get('running').textContent=platforms[platform]+'实绘';
+ get('caption').textContent=states[state][1];
+ get('play').href=folder+(platform==='web'?'sp01-web.html':'build/sp01/'+platform+'.html')+'#boss';
+ for(const b of document.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.value===state||b.value===platform));
+}
+for(const [id,values] of [['platforms',platforms],['states',states]])for(const key of Object.keys(values)){
+ const b=document.createElement('button');b.value=key;b.textContent=id==='platforms'?values[key]:values[key][0];
+ b.onclick=()=>{if(id==='platforms')platform=key;else state=key;update()};get(id).append(b);
+}
+update();
+</script>
+</html>

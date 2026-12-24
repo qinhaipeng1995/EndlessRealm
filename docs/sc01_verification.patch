@@ -1,0 +1,386 @@
+diff --git a/tests/mini-link.test.mjs b/tests/mini-link.test.mjs
+index 7bf4871..1ff384e 100644
+--- a/tests/mini-link.test.mjs
++++ b/tests/mini-link.test.mjs
+@@ -11,7 +11,7 @@ test('单机与组队选卡均不中断走位，主动转职才展开面板', ()
+     b.points = 1;
+     const s = { online: '123456', paused: false, stick: null, notice: '' };
+     assert.equal(choosing(b, s), false);
+-    assert.equal(hitHud(335, 232, b, s), 'pick');
++    assert.equal(hitHud(335, 543, b, s), 'pick');
+     for (const online of ['123456', undefined]) {
+         s.online = online;
+         s.strip = true;
+diff --git a/tests/sk02-online.mjs b/tests/sk02-online.mjs
+index 201e36a..73b5bd9 100644
+--- a/tests/sk02-online.mjs
++++ b/tests/sk02-online.mjs
+@@ -120,7 +120,7 @@ try {
+     if (tracking) assert.equal(await flag(),null);
+     await page.screenshot({ path: out + 'wx_stale.png' });
+     await page.waitForTimeout(350);
+-    await tap(334, 232);
++    await tap(334, 543);
+     await frame();
+     const [accepted] = await Promise.all([response('act'), tap(195, 641)]);
+     assert.equal(accepted.error, '');
+diff --git a/tests/sk02-ui.mjs b/tests/sk02-ui.mjs
+index 7ae422b..fae24e2 100644
+--- a/tests/sk02-ui.mjs
++++ b/tests/sk02-ui.mjs
+@@ -312,7 +312,7 @@ async function mini(id, job, platform, mode) {
+             await shot(p, 'danger');
+         } else {
+             let labels = await step(1);
+-            if (!labels.includes('收起 ×1')) labels = await tap(334, 232);
++            if (!labels.includes('收起 ×1')) labels = await tap(334, 543);
+             const name = fire ? '焚月剑轮' : '霜雷莲华';
+             has(labels, '合并 · ' + name);
+             await shot(p, code + 'choose');
+diff --git a/tests/sk03-ui.mjs b/tests/sk03-ui.mjs
+index 8f6329c..d0aceca 100644
+--- a/tests/sk03-ui.mjs
++++ b/tests/sk03-ui.mjs
+@@ -51,7 +51,7 @@ async function mini(id,platform,save=false){
+     else{await tap(195,434);await tap(110,230)}
+     const name=second?'寒霜剑域':'焚月剑轮';
+     let w=await tap(272,644);
+-    if(!w.includes('收起 ×1'))w=await tap(333,231);
++    if(!w.includes('收起 ×1'))w=await tap(333,543);
+     has(w,'解锁 · 可换组');has(w,name);
+     await grab('cards');
+     w=await tap(195,643);
+diff --git a/tests/slow-ui.mjs b/tests/slow-ui.mjs
+index ac99fc8..9b97a17 100644
+--- a/tests/slow-ui.mjs
++++ b/tests/slow-ui.mjs
+@@ -79,7 +79,7 @@ try {
+         await p.mouse.click(348, 34);
+         await see('升级 ×13');
+         await shot('fold');
+-        await p.mouse.click(335, 232);
++        await p.mouse.click(335, 543);
+         await p.waitForTimeout(200);
+         await p.mouse.click(335, 283);
+         await p.waitForTimeout(200);
+diff --git a/tests/sc01.test.mjs b/tests/sc01.test.mjs
+new file mode 100644
+index 0000000..d216814
+--- /dev/null
++++ b/tests/sc01.test.mjs
+@@ -0,0 +1,92 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import { Battle } from '../shared/battle.ts';
++import { SKILLS } from '../configs/skills.ts';
++import { RULES } from '../configs/battle.ts';
++import { hitHud, drawHud } from '../client/mini/hud.ts';
++import { loadImages } from '../client/mini/host.ts';
++import { skillChoice, choiceToggleY } from '../client/skillChoice.ts';
++import { switching } from './sk03-scenes.mjs';
++
++const field = { paused: false, strip: true, stick: null, notice: '' };
++test('晨曦徽章按技能取图，保留当前候选和首级基础值', () => {
++    const b = new Battle();
++    b.level = 2;
++    b.points = 1;
++    const before = JSON.stringify(b);
++    const cards = b.offers.map(i => skillChoice(b, i));
++    assert.deepEqual(cards.map(c => [c.badge, c.title, c.label, c.value, c.hint]), [
++        [0, '焰刃环', '伤害', '44', '焰刃环5 + 生命之泉1'],
++        [1, '引雷剑', '伤害', '34', '引雷剑5 + 灵感1'],
++        [2, '流风斩', '基础攻击', '+6', ''],
++    ]);
++    assert.ok(cards.every(c => !c.goal && !c.combo));
++    assert.equal(JSON.stringify(b), before);
++    const mage = new Battle('法师');
++    assert.equal(skillChoice(mage, 2).icon, 'star');
++    assert.equal(skillChoice(mage, 2).badge, -1);
++    for (const job of ['剑士', '法师', ...Object.keys(SKILLS.branches)]) {
++        b.job = job;
++        for (let i = 0; i < SKILLS.cards.length; i++) {
++            const c = skillChoice(b, i);
++            assert.ok(c.ink && c.tint && c.title && c.kind && c.label && c.icon);
++            assert.match(c.value, /^[+−]?\d+%?$/);
++        }
++    }
++});
++
++test('被动卡带出对应主动技能的进化名', () => {
++    const b = new Battle();
++    b.ranks[1] = RULES.evolution;
++    assert.equal(skillChoice(b, 7).hint, '组合进化 · 紫电天网');
++    b.extras[4] = 1;
++    assert.equal(skillChoice(b, 7).hint, '已组合 · 紫电天网');
++});
++
++test('合招指针与本次可换组技能同序，预览不扣点', () => {
++    const b = switching();
++    const cards = b.offers.map(i => skillChoice(b, i, 0));
++    assert.deepEqual(cards.map(c => c.goal), ['', '焚月剑轮', '']);
++    assert.equal(cards[1].title, '飞剑轮 2');
++    assert.equal(cards[1].hint, '解锁 · 可换组');
++    assert.equal(cards[1].value, '62');
++    assert.equal(b.points, 1);
++    assert.deepEqual(b.offers, [2, 3, 5]);
++});
++
++test('整卡命中，缝隙和摇杆不触发，觉醒时升级入口让位', () => {
++    const b = switching();
++    for (const [i, x] of [67, 195, 322].entries()) {
++        assert.equal(hitHud(x, 602, b, field), i);
++        assert.equal(hitHud(x, 685, b, field), i);
++    }
++    for (const x of [131, 259]) assert.equal(hitHud(x, 642, b, field), null);
++    assert.equal(hitHud(68, 551, b, field), null);
++    assert.equal(hitHud(335, 543, b, field), 'pick');
++    assert.equal(hitHud(335, 232, b, field), null);
++    b.job = '御剑使';
++    b.level = RULES.awakenAt;
++    assert.equal(choiceToggleY(b), 232);
++    assert.equal(hitHud(318, 542, b, field), 'awaken');
++    assert.equal(hitHud(335, 232, b, field), 'pick');
++});
++
++test('徽章缺图退回原技能图集，仍可选卡', async () => {
++    const images = await loadImages({ createImage: () => ({
++        set src(path) { path.endsWith('skill_badges.webp') ? this.onerror() : this.onload(); },
++    }) });
++    assert.equal(images.skill_badges, undefined);
++    const labels = [];
++    const g = new Proxy({
++        createLinearGradient: () => ({ addColorStop() {} }),
++        fillText: text => labels.push(text),
++        measureText: () => ({ width: 18 }),
++        drawImage: img => assert.ok(img),
++    }, { get: (o,k) => o[k] ?? (() => {}) });
++    const b = new Battle();
++    b.level = 2;
++    b.points = 1;
++    drawHud(g, b, { ...field }, images.gear, images.hero, images.map_button, images.wardrobe_items);
++    for (const text of ['收起 ×1', '焰刃环', '引雷剑', '流风斩', '44', '34', '+6'])
++        assert.ok(labels.includes(text), text);
++});
+diff --git a/tests/sc01-ui.mjs b/tests/sc01-ui.mjs
+new file mode 100644
+index 0000000..3ccc9af
+--- /dev/null
++++ b/tests/sc01-ui.mjs
+@@ -0,0 +1,146 @@
++import { chromium } from 'playwright-core';
++import { pathToFileURL } from 'node:url';
++import { mkdir } from 'node:fs/promises';
++import assert from 'node:assert/strict';
++import { example } from './sk02-scenes.mjs';
++import { switching } from './sk03-scenes.mjs';
++
++const out = 'build/sc01/shots/';
++await mkdir(out, { recursive: true });
++const browser = await chromium.launch({channel:'msedge',headless:true});
++const errors = [];
++const file = name => pathToFileURL(name).href;
++const snap = (p,name) => p.screenshot({path:out + name + '.png', animations:'disabled'});
++async function open(width = 390) {
++    const p = await browser.newPage({
++        viewport:{width, height:Math.round(width * 693 / 390)},
++        hasTouch:true, deviceScaleFactor:2,
++    });
++    p.setDefaultTimeout(45000);
++    p.on('pageerror',e=>errors.push(String(e)));
++    return p;
++}
++async function web(width, tracked = false) {
++    const p = await open(width);
++    const b = tracked ? switching() : example('剑士', 2);
++    if (!tracked) { b.wave = 1; b.level = 3; b.points = 2; }
++    await p.addInitScript(({b,tracked})=>{
++        localStorage.setItem('endless-realm.preview.1', JSON.stringify(b));
++        if (tracked) localStorage.setItem('endless-realm.goal.web.solo.s','[0,0]');
++    }, {b,tracked});
++    await p.goto(file('index.html'));
++    await p.getByText('继续冒险',{exact:true}).first().click();
++    await p.locator('#slowRow .card').first().waitFor();
++    await p.evaluate(()=>Promise.all(Array.from(document.querySelectorAll('#slowRow img'),i=>i.decode())));
++    await p.waitForTimeout(180);
++    const inspect = () => p.evaluate(()=>{
++        const cards = Array.from(document.querySelectorAll('#slowRow button'));
++        return cards.map(card => {
++            const r=card.getBoundingClientRect();
++            const children = [...card.querySelectorAll('strong,em,.stat,.pair')];
++            const lines = children.map(e=>e.getBoundingClientRect());
++            return {
++                title:card.querySelector('strong').textContent,
++                outside:children.filter((e,i)=>lines[i].left < r.left-1 || lines[i].right > r.right+1 ||
++                    lines[i].bottom > r.bottom+1 || e.scrollWidth > e.clientWidth+2).map(e=>e.textContent),
++                overlap:lines.some((l,i)=>i>0 && l.top < lines[i-1].bottom-1),
++                bottom:r.bottom, top:r.top,
++            };
++        });
++    });
++    const rects = await inspect();
++    console.log('web',width,tracked,JSON.stringify(rects));
++    await snap(p, tracked ? 'web_track' : 'web_' + width);
++    assert.equal(rects.length,3);
++    for (const r of rects) {
++        assert.deepEqual(r.outside,[]);
++        assert.equal(r.overlap,false);
++        assert.ok(r.bottom <= p.viewportSize().height);
++    }
++    if (tracked) {
++        assert.equal(await p.locator('.tracked strong').innerText(),'飞剑轮 2');
++        assert.equal(await p.locator('.tracked').count(),1);
++    } else if (width===390) {
++        const remaining=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('endless-realm.preview.1')).points);
++        await p.mouse.move(195,642);
++        await p.mouse.down();
++        assert.equal(await p.locator('.pressed strong').innerText(),'引雷剑');
++        await snap(p,'web_down');
++        await p.mouse.move(268,642);
++        await p.mouse.up();
++        assert.equal(await remaining(),2);
++        assert.equal(await p.locator('.pressed').count(),0);
++        await p.locator('#later').click();
++        assert.equal(await p.locator('#slowRow').isVisible(),false);
++        await snap(p,'web_fold');
++        await p.locator('#later').click();
++        await p.locator('#slowRow .card').nth(1).waitFor();
++        await p.mouse.dblclick(195,642);
++        assert.equal(await remaining(),1);
++    }
++    await p.close();
++}
++
++async function mini(id) {
++    const p = await open();
++    await p.addInitScript(()=>{
++        const draw=CanvasRenderingContext2D.prototype.fillText;
++        window.words=[];
++        CanvasRenderingContext2D.prototype.fillText=function(t,...args){
++            words.push(String(t));
++            return draw.call(this,t,...args);
++        };
++        let time=0,seq=0;
++        const tasks=new Map();
++        window.requestAnimationFrame=fn=>{tasks.set(++seq,fn);return seq};
++        window.cancelAnimationFrame=n=>tasks.delete(n);
++        Date.now=()=>1700000000000+time;
++        window.step=(n,skip=0)=>{
++            time+=skip;
++            for(let i=0;i<n;i++){
++                const a=[...tasks.values()];tasks.clear();
++                if(a.length)words=[];
++                time+=16.67;
++                for(const fn of a)fn(time);
++            }
++            return words;
++        };
++    });
++    await p.goto(file('build/sc01/'+id+'.html'));
++    await p.waitForFunction(()=>step(1).includes('继续冒险'),null,{polling:80});
++    const frame=(n=2,skip=0)=>p.evaluate(([n,s])=>step(n,s),[n,skip]);
++    const click=async (x,y)=>{await p.mouse.click(x,y);return frame()};
++    await click(195,412);
++    const labels=await frame(10);
++    await snap(p,id);
++    assert.ok(labels.includes('收起 ×1'),JSON.stringify(labels.slice(-24)));
++    if(id==='tracked') {
++        assert.ok(labels.includes('焚月剑轮')&&labels.includes('解锁 · 可换组'));
++    } else if(id==='mage') {
++        assert.ok(labels.includes('星火阵')&&labels.includes('星弹'));
++    } else {
++        assert.ok(labels.includes('焰刃环')&&labels.includes('引雷剑'));
++        await p.mouse.move(195,643); await p.mouse.down();
++        await frame();
++        await snap(p,'down');
++        await p.mouse.move(258,644);await frame();
++        await p.mouse.up();
++        assert.ok((await frame()).includes('收起 ×1'));
++        assert.ok((await frame(2,6010)).includes('升级 ×1'));
++        await snap(p,'fold');
++        assert.ok((await click(339,542)).includes('收起 ×1'));
++        assert.ok((await click(339,542)).includes('升级 ×1'));
++        assert.ok((await click(339,542)).includes('收起 ×1'));
++        assert.ok(!(await click(196,642)).includes('收起 ×1'));
++    }
++    assert.equal(await p.evaluate(()=>localStorage.length),0);
++    await p.close();
++    console.log('mini OK',id);
++}
++try {
++    for(const id of ['first','tracked','mage'])await mini(id);
++    await web(390);
++    await web(320);
++    await web(390,true);
++    assert.deepEqual(errors,[]);
++} finally {await browser.close()}
+diff --git a/tools/sc01-atlas.mjs b/tools/sc01-atlas.mjs
+new file mode 100644
+index 0000000..c021b3e
+--- /dev/null
++++ b/tools/sc01-atlas.mjs
+@@ -0,0 +1,29 @@
++import { chromium } from 'playwright-core';
++import { readFile, writeFile } from 'node:fs/promises';
++
++// 仅对已批准的透明三格原图作构建尺寸转换。输出共用一张 3:1 贴图。
++const source = process.argv[2] ?? 'docs/art/sc01/badges_r1.png';
++const png = await readFile(source, 'base64');
++const browser = await chromium.launch({ channel: 'msedge', headless: true });
++try {
++    const p = await browser.newPage();
++    const data = await p.evaluate(async bytes => {
++        const img = new Image();
++        img.src = 'data:image/png;base64,' + bytes;
++        await img.decode();
++        if (img.width !== 3 * img.height) throw Error('需要横排三格徽章');
++        const sheet = document.createElement('canvas');
++        sheet.width = 336;
++        sheet.height = 112;
++        const ctx = sheet.getContext('2d');
++        ctx.imageSmoothingQuality = 'high';
++        ctx.drawImage(img, 0, 0, sheet.width, sheet.height);
++        return sheet.toDataURL('image/webp', 0.91);
++    }, png);
++    if (!data.startsWith('data:image/webp;')) throw Error('需要 WebP 支持');
++    const bytes = Buffer.from(data.split(',')[1], 'base64');
++    await writeFile('client/mini/assets/skill_badges.webp', bytes);
++    console.log('skill_badges.webp', bytes.length);
++} finally {
++    await browser.close();
++}
+diff --git a/tools/sc01-preview.mjs b/tools/sc01-preview.mjs
+new file mode 100644
+index 0000000..a32d679
+--- /dev/null
++++ b/tools/sc01-preview.mjs
+@@ -0,0 +1,30 @@
++import { readFile, writeFile, mkdir } from 'node:fs/promises';
++import { example } from '../tests/sk02-scenes.mjs';
++import { switching } from '../tests/sk03-scenes.mjs';
++
++const out = 'build/sc01/';
++await mkdir(out, { recursive: true });
++for (const [id, platform, job] of [
++    ['first', 'wx', '剑士'],
++    ['tracked', 'wx', '剑士'],
++    ['mage', 'tt', '法师'],
++]) {
++    const track = id === 'tracked';
++    const battle = track ? switching(job) : example(job, 2);
++    if (!track) battle.wave = 1;
++    const state = [
++        ['endless-realm.mini.' + platform + '.v1', JSON.stringify({ version: 1, platform, battle })],
++    ];
++    if (track) state.push(['endless-realm.goal.wx.solo.s', '[0,0]']);
++    const local = 'const previewState=new Map(' + JSON.stringify(state) +
++        '); function readLocal(key){return previewState.get(key) ?? null}\n';
++    const page = await readFile('build/mini/mini-' + platform + '.html', 'utf8');
++    const html = page
++        .replace(/const slot=new URLSearchParams[\s\S]*?(?=const wx=)/, () => local)
++        .replace('localStorage.setItem(prefix+k,v)', 'previewState.set(k,v)')
++        .replace("if(location.protocol==='http:' && location.hostname==='127.0.0.1'){", 'if(false){')
++        .replace('晨曦谷 · 小游戏本地触控预览', '晨曦徽章 · ' + job + (track ? ' · 焚月剑轮' : ' · 初次选卡'));
++    if (/localStorage\.|browser-only\./.test(html) || !html.includes('previewState.set(k,v)'))
++        throw Error('独立预览必须使用页内存档');
++    await writeFile(out + id + '.html', html);
++}

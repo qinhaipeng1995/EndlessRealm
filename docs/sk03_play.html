@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>无尽荒境 · 合招追踪试玩</title>
+    <style>
+        *{box-sizing:border-box}
+        body{background:#f6f7ef;color:#163f49;font:16px/1.65 "Microsoft YaHei",system-ui,sans-serif;margin:0}
+        main{max-width:1050px;margin:auto;padding:32px 24px 80px}
+        header,nav a,section,nav,footer{display:flex;align-items:center}
+        header,footer{justify-content:space-between;color:#17685f;gap:14px;font-weight:bold}
+        h1{line-height:1.22;font-size:clamp(31px,5vw,48px);margin:20px 0 14px}
+        h2{font-size:23px;margin:0}
+        a{color:#09695f;text-underline-offset:4px}
+        p{color:#426169;margin:7px 0}
+        nav{gap:14px;align-items:stretch;margin:24px 0 14px}
+        nav a{padding:14px;gap:12px;flex:1;background:#144855;color:#f5ffff;text-decoration:none;font-size:14px;border-radius:18px;box-shadow:0 4px #11383d}
+        nav a:first-child{background:#087972}
+        nav img{width:57px;border-radius:14px}
+        nav strong{display:block;color:#ffe196;font-size:19px}
+        .small,footer{font-size:14px}
+        section{display:block;margin:22px 0;border-top:1px solid #c3d5ca;padding-top:20px}
+        #tabs{display:flex;gap:7px;flex-wrap:wrap;margin:17px 0}
+        button{background:#deeee7;color:#174550;border:0;padding:8px 14px;border-radius:16px;font:600 14px/1.5 inherit;font-family:inherit;font-size:14px;cursor:pointer}
+        button[aria-pressed=true]{background:#0b766d;color:white}
+        figure{margin:0;min-width:0;text-align:center}
+        figcaption{color:#225752;font-weight:bold;margin:0 0 9px}
+        figure img{width:100%;display:block;border-radius:18px}
+        #compare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));max-width:770px;margin:18px auto;gap:22px}
+        .wide{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:18px}
+        @media(max-width:720px){
+            main{padding:20px 14px 50px}
+            nav{flex-direction:column}
+            nav a{padding:11px 14px}
+            nav img{width:45px}
+            #compare{gap:8px}
+            figure img{border-radius:10px}
+            .wide{grid-template-columns:1fr 1fr}
+            header,footer,figcaption{font-size:13px}
+        }
+    </style>
+</head>
+<body>
+<main>
+    <header>无尽荒境　/　SK03 独立测试<a href="sk03.html">查看原交互稿</a></header>
+    <h1>选定一招，亲手换组</h1>
+    <p>三个试玩都从 9 级暂停页开始。进「技能图鉴 → 合并升级」，点「追踪目标 → 返回选卡」，选中间的月轮。此时冰火双生仍在使用。再点右上角暂停，打开图鉴预览并确认替换。</p>
+    <nav id="launch"></nav>
+    <p class="small">试玩进度只留在页面内存里，刷新还原。点图鉴右上角「演示」能切换密集小怪与单个首领。想看三次导雷，选御雷飞剑三阶。</p>
+    <section>
+        <h2>同场景对照</h2>
+        <p>左侧为已确认的设计稿，右侧为游戏在浏览器模拟端运行的截图。点图放大。</p>
+        <div id="tabs"></div>
+        <p id="caption"></p>
+        <div id="compare"></div>
+    </section>
+    <section>
+        <h2>法师与网页</h2>
+        <div class="wide" id="more"></div>
+    </section>
+    <footer><a href="sk03_acceptance.md">回归记录</a><a href="../build/dev16/SK03/candidate/build/mini/晨曦谷-触控试玩.html">独立版正常进度</a><a href="sk03.md">规则说明</a></footer>
+</main>
+<script>
+const base='../build/dev16/SK03/candidate/build/sk03/';
+const $=id=>document.getElementById(id);
+const shot=(id,title,ref=false)=>{
+    const url=(ref?'art/sk03/':base+'shots/')+id+'.png';
+    return '<figure><figcaption>'+title+'</figcaption><a href="'+url+'"><img alt="'+title+'" src="'+url+'"></a></figure>';
+};
+$('launch').innerHTML=[['sword','ember','剑士 · 追踪','焚月剑轮差 1 级月轮'],['mage','glacier','法师 · 改追','选寒霜剑域试试'],['risk','twin','冲锋预警','看暂停键上的小圆点']].map(([id,icon,title,hint])=>'<a href="'+base+id+'.html"><img src="../client/assets/icons/'+icon+'.webp" alt=""><span><strong>'+title+'</strong>'+hint+'</span></a>').join('');
+const items=[
+    ['track','图鉴追踪','追踪标记会出现在对应的系别与配方上。'],
+    ['retarget','改追目标','改追需要确认，当前战斗搭配保持不变。'],
+    ['cards','选卡','给能推进目标的技能加标记，原卡牌顺序不变。'],
+    ['notice','可换提醒','一次升级解锁两组，只提示一次。'],
+    ['risk','预警让位','冲锋预警期间保留暂停键未读点。怪物攻击美术沿用更新后的公共版。','risk_warning'],
+    ['confirm','确认替换','看清停用和启用的合招，再确认。'],
+    ['success','换组成功','确认后保留等级与冷却。'],
+    ['group','密集小怪','三阶御雷飞剑命中 6 次，其中导雷 3 次。'],
+    ['boss','单个首领','月轮命中石壳长老，周围没有其他目标可传。']
+];
+items.forEach(([key,label,tip,live],i)=>{
+    const b=document.createElement('button');b.textContent=label;
+    b.onclick=()=>{
+        [...$('tabs').children].forEach((el,j)=>el.setAttribute('aria-pressed',String(i===j)));
+        $('caption').textContent=tip;
+        $('compare').innerHTML=shot(key,'R1 设计稿',true)+shot(live||'sword_'+key,'SK03 运行截图');
+    };
+    $('tabs').append(b);
+});
+$('tabs').children[2].click();
+$('more').innerHTML=shot('mage_cards','法师追踪寒霜剑域')+shot('mage_notice','法师新搭配提醒')+shot('web_cards','网页选卡')+shot('web_group','网页群怪试招');
+</script>
+</body>
+</html>

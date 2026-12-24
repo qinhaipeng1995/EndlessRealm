@@ -1,0 +1,1216 @@
+diff --git a/client/main.ts b/client/main.ts
+index a446f06..0d00fd6 100644
+--- a/client/main.ts
++++ b/client/main.ts
+@@ -1,5 +1,3 @@
+-import {hazardArt} from './hazardArt.ts';
+-import {validateGround} from '../shared/hazards.ts';
+ import { poisonHud, poisonGround } from './poisonArt.ts';
+ import {initQuality,modes,style,peerLightning} from './skillQuality.ts';
+ import {beginShow,show as mergeShow,showing} from './fusionShow.ts';
+@@ -27,6 +25,7 @@ import { navigator as createNavigator } from '../shared/route.ts';
+ const direction = createNavigator();
+ import { SkillGoal, learnedMask } from './skillGoal.ts';
+ import { upgradeMessage } from './fusionInfo.ts';
++import { choiceToggleY, serviceNearby } from './skillChoice.ts';
+ import { appendChoices, appendSkills } from './skillPanel.ts';
+ import { drawCamps, campHint, openCamp } from './campView.ts';
+ import { nearbyCamp, patrolInfo } from '../shared/camps.ts';
+@@ -268,7 +267,6 @@ function command(cmd: Command, after?: () => void, gearReply?: (error?: string)
+ }
+ window.addEventListener('pagehide', () => online?.leave());
+ if (mage) el('face').classList.add('mage');
+-const hazardAtlas=new Image();hazardAtlas.src='client/assets/hazards.png';
+ const saveKey = 'endless-realm.preview.' + R.version + (mage ? '.mage' : '');
+ let canSave = true;
+ let loaded = false;
+@@ -319,7 +317,7 @@ function resume() {
+         for (const key of Object.keys(fresh)) {
+             if (Object.hasOwn(state, key)) Reflect.set(fresh, key, state[key]);
+         }
+-        fresh.restorePairs();validateGround(fresh);
++        fresh.restorePairs();
+         fresh.inventory = restoreGear(
+             state.inventory,
+             state.gear,
+@@ -625,7 +623,7 @@ function strip(){
+     if(key!==stamp){
+         stamp=key;stripUntil=game.timer+6000;row.replaceChildren();
+         if(game.points)appendChoices(row,game,i=>{
+-            if(key!==stamp || performance.now()<lock || !game.hp || !el('veil').hidden)return;
++            if(row.hidden || key!==stamp || performance.now()<lock || !game.hp || !el('veil').hidden)return;
+             lock=performance.now()+320;
+             if(online)command({type:'learn',index:i,spent:game.level-game.points});
+             else {
+@@ -674,7 +672,7 @@ el('face').onclick = characters;
+ el('settings').onclick = pause;
+ // 网页的原生按钮和画布背包共用右上热区，升级点独占下方一行。
+ el('bag').style.cssText = 'left:auto;right:2%;top:10%;width:16%;height:9%;opacity:0';
+-el('later').style.cssText = 'right:3%;top:76%;z-index:7';
++const later = el('later');
+ el('later').onclick=()=>{stripUntil=row.hidden?game.timer+6000:0;draw()};
+ el('bag').onclick = () => {
+     if (game.level >= 3 && !game.points) return bag();
+@@ -801,7 +799,6 @@ function draw() {
+     }
+     glints(ground, world, p, now);
+     drawCamps(ground, game);
+-    hazardArt(ground,game,hazardAtlas);
+     drawLandmarks(ground, world, p);
+     const ruinHint = drawRuins(ground, game, now, reduced.matches);
+     peerLightning(ground,game,online?.peers,reduced.matches);
+@@ -900,8 +897,15 @@ function draw() {
+     el('hint').hidden = !hint || pickup;
+     el('bag').hidden = !game.gear;
+     strip();
+-    el('later').hidden=!game.points || hub.blocked() || !el('veil').hidden;
+-    el('later').textContent=(row.hidden?'升级 ×':'收起 ×')+game.points;
++    later.hidden = !game.points || !game.hp || hub.blocked() || !el('veil').hidden;
++    if (!later.hidden) {
++        later.classList.toggle('upper', choiceToggleY(game) === 232);
++        later.classList.toggle('folded', row.hidden);
++        const prompt = row.hidden ? '升级 ' : '收起 ';
++        if (later.textContent !== prompt + '×' + game.points)
++            later.innerHTML = prompt + '<b>×' + game.points + '</b>';
++        row.classList.toggle('service', serviceNearby(game));
++    }
+     const button = el('awaken') as HTMLButtonElement;
+     button.hidden = game.level < R.awakenAt || game.novice;
+     button.disabled = game.energy < R.chargeMax;
+diff --git a/client/skillPanel.ts b/client/skillPanel.ts
+index 5549cbb..7fb7ab6 100644
+--- a/client/skillPanel.ts
++++ b/client/skillPanel.ts
+@@ -1,12 +1,13 @@
+ import {
+-    nextFusion, progressHint,
++    progressHint,
+     pairRow,
+     pairSummary,
+     pairChoice,
+     type PairChoice,
+     STAGES,
+ } from './fusionInfo.ts';
+-import { goalHint, type SkillGoal } from './skillGoal.ts';
++import { skillChoice } from './skillChoice.ts';
++import { type SkillGoal } from './skillGoal.ts';
+ import { fusionPractice } from './fusionPractice.ts';
+ import { jobHint } from './skillInfo.ts';
+ import { SKILLS as S } from '../configs/skills.ts';
+@@ -34,7 +35,52 @@ function art(icon: string) {
+ }
+ const css = `
+ #settings[data-goal]::after,.goal-dot::after{content:'';display:inline-block;width:2.6cqw;height:2.6cqw;border-radius:50%;background:#f47837;box-shadow:0 0 0 .45cqw #fff1bf;vertical-align:top}
+-#slowRow .skill-pick .goal-flag{position:absolute;bottom:102%;left:0;right:0;border-radius:2cqw;background:#123f4c;color:#ffe18c;font-weight:bold;font-size:3.4cqw;padding:1.2cqw 0}
++#slowRow{position:absolute;bottom:max(0px,env(safe-area-inset-bottom));left:0;width:100%;height:22.56cqw;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.54cqw;padding:0 1.795cqw 1.795cqw;box-sizing:border-box;align-items:end;isolation:isolate;font-family:"Microsoft YaHei UI","Microsoft YaHei",sans-serif}
++#slowRow:before,#slowRow:after{content:"";position:absolute;z-index:-1;pointer-events:none}
++#slowRow:before{inset:-6.41cqw 0 0;background:linear-gradient(transparent,#224b406e 18%,#173f3c 22.2%,#09292b)}
++#slowRow:after{inset:-.25cqw 0 auto;height:.51cqw;background:linear-gradient(#fee6a4,#aa7441)}
++#slowRow .card{display:flex;flex-direction:column;align-items:center;gap:0;box-sizing:border-box;position:relative;isolation:isolate;min-width:0;height:21.795cqw;margin-top:-1.026cqw;border-radius:3.59cqw;border:.38cqw solid #ffedb2;
++    background:radial-gradient(ellipse 76% 60% at 6% 0,var(--tint),transparent),linear-gradient(#fffef4,#fff8de);
++    box-shadow:inset 0 0 0 .26cqw #dec18d,inset 0 0 0 .51cqw #fffef5,0 .51cqw #ae7737,0 1cqw .8cqw #041619aa;
++    font-weight:700;color:#173d3c;white-space:nowrap;user-select:none;touch-action:none;-webkit-tap-highlight-color:transparent;animation:skill-rise .13s}
++@keyframes skill-rise{from{transform:translateY(1.54cqw)}}
++#slowRow .card:before{content:"";position:absolute;inset:0;border-radius:inherit;z-index:-1;background:radial-gradient(ellipse at 110% 135%,var(--tint) 10%,transparent 70%)}
++#slowRow .card>*{pointer-events:none}
++#slowRow .card b,#later b{display:inline;height:auto;width:auto;background:none;box-shadow:none;border-radius:0}
++#slowRow .card :is(strong,em,.stat,.pair){position:absolute;box-sizing:border-box;margin:0;padding:0}
++#slowRow .card strong,#slowRow .card em{left:10.51cqw;right:0;text-align:center}
++#slowRow .card strong{top:1.03cqw}
++#slowRow .card em{top:5.95cqw}
++#slowRow .card .stat{top:10.31cqw;left:1.28cqw}
++#slowRow .card .pair{top:15.7cqw;left:0;right:0;text-align:center}
++#slowRow .card .pair:empty{margin:auto}
++#slowRow .badge{position:absolute;width:12.05cqw;height:12.05cqw;left:-.77cqw;top:-2.31cqw;filter:drop-shadow(0 .51cqw .25cqw #50290b49);overflow:hidden}
++#slowRow .badge img{display:block;height:100%;width:auto;max-width:none}
++#slowRow .badge.round{border:.51cqw solid #ffd278;box-sizing:border-box;border-radius:50%;background:#103e4a}
++#slowRow .badge.round img{width:100%;object-fit:cover}
++#slowRow .card strong{font-size:4.1cqw;letter-spacing:.05cqw;font-weight:850;line-height:4.92cqw}
++#slowRow .card em{font:600 2.69cqw/3.59cqw "Microsoft YaHei UI",sans-serif;color:var(--ink)}
++#slowRow .stat{display:flex;align-items:center;justify-content:center;gap:1.28cqw;color:#24434b;font-size:3.33cqw;line-height:5.38cqw;width:calc(100% - 2.56cqw);background:linear-gradient(90deg,transparent,var(--tint) 20% 80%,transparent)}
++#slowRow .card .stat b{color:var(--ink);font:800 4.87cqw/1 Arial,sans-serif;letter-spacing:-.13cqw}
++#slowRow .card .pair{font:500 2.82cqw/4.36cqw "Microsoft YaHei UI",sans-serif;color:#5a5542}
++#slowRow .card .pair b{font:900 2.82cqw Arial;color:#9e6624}
++#slowRow .card .pair:empty{width:15cqw;height:4cqw;background:linear-gradient(90deg,transparent,#d6a356,transparent) center/100% .26cqw no-repeat}
++#slowRow .pair:empty:before{content:"";margin:1.3cqw auto;display:block;width:1.28cqw;height:1.28cqw;background:#d6a356;transform:rotate(45deg);outline:.6cqw solid #fff8de}
++#slowRow .combo .pair{color:#803b10;font-weight:bold}
++#slowRow .tracked{border-color:#ffc441;box-shadow:0 0 0 .38cqw #ffbb36,0 0 2.82cqw #ffe35d82,0 .77cqw #8d5319}
++#slowRow .tracked .goal-flag{position:absolute;bottom:calc(100% + 4.1cqw);height:6.67cqw;box-sizing:border-box;left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;background:linear-gradient(#245758,#143741);color:#ffdf81;border:1px solid #ffd46d;box-shadow:0 .51cqw .77cqw #112e29ad;border-radius:2.56cqw;font-size:3.33cqw;font-weight:bold;padding:0 3cqw}
++#slowRow .goal-flag:after{content:"";position:absolute;width:1.8cqw;height:1.8cqw;background:#143741;transform:rotate(45deg);border:solid #ffce5c;border-width:0 1px 1px 0;bottom:-1.2cqw}
++#slowRow.service .tracked .goal-flag{bottom:calc(100% + 18.4cqw)}
++#slowRow .card.pressed{animation:none;transform:translateY(.51cqw);border-color:#fff3a4;background:linear-gradient(#fffde3,#ffdb7c);box-shadow:0 0 0 .51cqw #ffbc35,0 0 3cqw .51cqw #ffa313aa,inset 0 0 3.6cqw #ffd5698c}
++#slowRow .card:focus-visible{outline:.65cqw solid #1388b3}
++#later{display:flex;align-items:center;justify-content:center;gap:1.5cqw;right:2.56%;top:75.76%;height:9.23cqw;min-width:20.5cqw;padding:0 2cqw;border-radius:5.13cqw;background:linear-gradient(#285855,#113a3e);border:.38cqw solid #ffe29f;box-shadow:0 .51cqw #112b29b0,0 .77cqw 1.79cqw #29471861,inset 0 .26cqw .26cqw #c3fefb6e;color:#ffffe6;font:bold 3.33cqw "Microsoft YaHei UI",sans-serif;text-shadow:none;z-index:7}
++#later:before{content:"";width:1.55cqw;height:1.55cqw;transform:rotate(45deg) translate(-.25cqw,-.25cqw);border:solid #ffe29f;border-width:0 .51cqw .51cqw 0}
++#later b{color:#ffda76;font:800 3.59cqw Arial}
++#later.folded{background:linear-gradient(#fff7c9,#ffce56);color:#173e43;border-color:#fff4be;box-shadow:0 .77cqw #a56721,0 1.28cqw 2cqw #6643115e}
++#later.folded:before{transform:rotate(225deg);border-color:#745121}
++#later.folded b{color:#704118}
++#later.upper{top:30.88%}
++#later:active{transform:translateY(.51cqw)}
+ #veil .recipe .fusion-tabs{margin:1cqw 2cqw 0}
+ #veil .recipe .fusion-tabs button{font-size:3.4cqw;padding:1.6cqw 0}
+ #veil .recipe .fusion-tabs button:first-child{background:#ffe198;color:#713f0c}
+@@ -54,12 +100,6 @@ const css = `
+ #veil .fusion-tabs{display:flex;gap:1cqw}
+ #veil .fusion-tabs button{width:50%;font-size:3.7cqw;background:#c9e4d9;color:#184b4e;padding:2.4cqw}
+ #veil .fusion-tabs [aria-pressed=true]{color:white;background:#087b70}
+-#slowRow button.skill-pick{padding:1.3cqw .9cqw;text-align:center;position:relative}
+-#slowRow .skill-pick img{vertical-align:middle;margin-right:1cqw}
+-#slowRow .skill-pick em,#slowRow .skill-pick small{margin-top:.6cqw}
+-#slowRow .skill-pick.combo{background:linear-gradient(#fff1b3,#ffcf62);box-shadow:0 .85cqw 0 #ae7122,inset 0 0 0 .45cqw #fffbdb}
+-#slowRow .skill-pick.combo .pair{font-weight:700;color:#763914}
+-
+ #veil .skill-grid{display:grid;grid-template-columns:1fr 1fr;gap:1.6cqw}
+ #veil .skill-grid .skill-entry,#veil button.skill-pick{
+     border-radius:4cqw;background:linear-gradient(110deg,#f7fffcf7,#e7fffaef);
+@@ -90,7 +130,7 @@ function install() {
+     el.textContent = css;
+     document.head.append(el);
+ }
+-import { info, damageLabel, tip, comboTip } from './skillInfo.ts';
++import { info, damageLabel } from './skillInfo.ts';
+ export function appendChoices(
+     panel: HTMLElement,
+     b: Battle,
+@@ -99,64 +139,69 @@ export function appendChoices(
+ ) {
+     install();
+     for (const i of b.offers) {
+-        const [name, evo, , icon] = info(b, i),
+-            n = b.skills[i] + 1,
+-            change = nextFusion(b.skills, i, b.formation),
+-            c = comboTip(b, i);
+-        const mark=goalHint(b.skills,target,i,b.activeGroup);
++        const c = skillChoice(b, i, target);
+         const button = document.createElement('button');
+         button.type = 'button';
+-        button.className =
+-            'card skill-pick' + (c?.changed || change || mark ? ' combo' : '');
+-        const title =
+-            !change &&
+-            evo &&
+-            (i === 2 ? n >= R.evolution : b.evolved(i) || c?.changed)
+-                ? evo
+-                : name;
+-        const rank = n === 1 ? '新技能' : 'Lv.' + (n - 1) + ' → ' + n;
+-        const channel = damageLabel(b, i);
+-        button.innerHTML =
+-            (mark?'<span class="goal-flag">◎ '+S.fusion.recipes[target].name+'</span>':'')+
+-            art(icon) +
+-            '<span>' +
+-            title +
+-            '<em>' +
+-            (channel ? channel + ' · ' : '') +
+-            rank +
+-            '</em><small>' +
+-            tip(b, i, n).split(' · ')[0] +
+-            '</small>' +
+-            (change || mark || c
+-                ? '<small class="pair">' +
+-                  (change?.card ?? mark ?? c?.desc.replaceAll(' Lv.', '')) +
+-                  '</small>'
+-                : '') +
+-            '</span>';
++        button.className = 'card skill-pick' + (c.combo ? ' combo' : '') + (c.goal ? ' tracked' : '');
++        button.style.setProperty('--ink', c.ink);
++        button.style.setProperty('--tint', c.tint);
++        const flag = c.goal ? '<span class="goal-flag">◎　' + c.goal + '</span>' : '';
++        const size = c.title.length > 5 ? 12 : c.title.length > 3 ? 15 : 16;
++        const compact = c.label.length + c.value.length > 6;
++        const hint = c.hint.replace(/\d+/g, '<b>$&</b>');
++        button.innerHTML = flag +
++            '<span class="badge"></span><strong style="font-size:' + size / 3.9 + 'cqw">' + c.title + '</strong>' +
++            '<em>' + c.kind + '</em><span class="stat">' + c.label + ' <b>' + c.value + '</b></span>' +
++            '<small class="pair">' + hint + '</small>';
++        const badge = button.querySelector<HTMLElement>('.badge')!;
++        const fallback = () => {
++            badge.classList.add('round');
++            badge.innerHTML = art(c.icon);
++        };
++        if (c.badge < 0) fallback();
++        else {
++            const img = new Image();
++            img.alt = '';
++            img.style.transform = 'translateX(-' + c.badge * 100 / 3 + '%)';
++            img.onerror = fallback;
++            badge.append(img);
++            img.src = 'client/mini/assets/skill_badges.webp';
++        }
++        if (compact) {
++            const stat = button.querySelector<HTMLElement>('.stat')!;
++            stat.style.cssText = 'font-size:2.76cqw;gap:.55cqw';
++            stat.querySelector('b')!.style.fontSize = '4.1cqw';
++        }
++        const hintWidth = c.hint.replace(/[ +0-9]/g, '').length + (c.hint.match(/[ +0-9]/g)?.length ?? 0) * .5;
++        if (hintWidth > 10)
++            button.querySelector<HTMLElement>('.pair')!.style.fontSize = 28 / hintWidth + 'cqw';
+         let down: PointerEvent | undefined;
++        const clear = () => {
++            down = undefined;
++            button.classList.remove('pressed');
++        };
++        const inside = (e: PointerEvent) => {
++            const r = button.getBoundingClientRect();
++            return down && Math.hypot(e.clientX - down.clientX, e.clientY - down.clientY) <= 10 &&
++                e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top - r.width / 60 && e.clientY <= r.bottom;
++        };
+         button.onpointerdown = (e) => {
++            if (down || e.button !== 0 || panel.querySelector('.pressed')) return;
+             down = e;
+             button.setPointerCapture(e.pointerId);
++            button.classList.add('pressed');
++        };
++        button.onpointercancel = button.onlostpointercapture = (e) => {
++            if (down?.pointerId === e.pointerId) clear();
+         };
+-        button.onpointercancel = () => (down = undefined);
+         button.onpointermove = (e) => {
+-            if (
+-                down &&
+-                Math.hypot(e.clientX - down.clientX, e.clientY - down.clientY) >
+-                    10
+-            )
+-                down = undefined;
++            if (down?.pointerId === e.pointerId && !inside(e)) clear();
+         };
+         button.onpointerup = (e) => {
+-            if (
+-                down?.pointerId === e.pointerId &&
+-                Math.hypot(
+-                    e.clientX - down.clientX,
+-                    e.clientY - down.clientY,
+-                ) <= 10
+-            )
+-                select(i);
+-            down = undefined;
++            if (down?.pointerId !== e.pointerId) return;
++            const valid = inside(e);
++            clear();
++            if (valid) select(i);
+         };
+         button.onclick = (e) => {
+             if (!e.detail) select(i);
+diff --git a/client/skillChoice.ts b/client/skillChoice.ts
+new file mode 100644
+index 0000000..44d6d1a
+--- /dev/null
++++ b/client/skillChoice.ts
+@@ -0,0 +1,65 @@
++import { RULES as R } from '../configs/battle.ts';
++import { SKILLS as S } from '../configs/skills.ts';
++import type { Battle } from '../shared/battle.ts';
++import { nearbyCamp } from '../shared/camps.ts';
++import { icePower, moonPower } from '../shared/skillValues.ts';
++import { nextFusion } from './fusionInfo.ts';
++import { goalHint } from './skillGoal.ts';
++import { comboTip, damageLabel, info, tip } from './skillInfo.ts';
++
++const colors = [
++    ['#a33b16', '#ffe6c5'], ['#6439a4', '#f0e4ff'], ['#026a61', '#ccf4e8'],
++    ['#006857', '#c7f6e4'], ['#a13956', '#ffe1df'], ['#226e83', '#e2f3f5'],
++    ['#336832', '#daf3ba'], ['#845310', '#ffe7bb'], ['#13598c', '#d9efff'],
++];
++const passive = ['', '', '', '', '生命', '防御', '移动', '辅助'];
++
++export function serviceNearby(b: Battle) {
++    return !!nearbyCamp(b) || !!(b.world.spirit && !b.world.spirit.away);
++}
++
++// 觉醒或场景服务占据右下时，升级入口回到独立的右侧空位。
++export function choiceToggleY(b: Battle) {
++    return (!b.novice && b.level >= R.awakenAt) || serviceNearby(b) ? 232 : 543;
++}
++
++function benefit(b: Battle, i: number, n: number) {
++    if (i === 3) return ['贯穿伤害', String(moonPower(n))];
++    if (i === 4) return ['生命上限', '+18'];
++    if (i === 5) return ['物防、元素防', '+12'];
++    if (i === 8) return ['首段伤害', String(icePower(n))];
++    const line = tip(b, i, n).split(' · ')[0];
++    const split = line.lastIndexOf(' ');
++    return [line.slice(0, split), line.slice(split + 1)];
++}
++
++// 两种渲染共用预览。追踪仅标记现有候选，不改变生成顺序。
++export function skillChoice(b: Battle, i: number, target = -1) {
++    const ranks = b.skills;
++    const n = ranks[i] + 1;
++    const [name, evo, , icon] = info(b, i);
++    const goal = goalHint(ranks, target, i, b.activeGroup);
++    const fusion = nextFusion(ranks, i, b.formation);
++    const combo = comboTip(b, i);
++    const evolved = i === 2 ? n >= R.evolution : b.evolved(i) || combo?.changed;
++    const upgrade = n > 1;
++    const [label, value] = benefit(b, i, n);
++    const [ink, tint] = goal ? ['#86521c', '#ffe9aa'] : colors[i];
++    let hint = combo?.desc.replaceAll(' Lv.', '').replace(' ＋ ', ' + ') ?? '';
++    const active = S.combos.find(pair => pair.passive === i)?.active;
++    const evolvedName = active === undefined ? evo : info(b, active)[1];
++    if (combo?.changed) hint = '组合进化 · ' + evolvedName;
++    else if (i === 2) hint = n === R.evolution ? '可进化 · ' + evo :
++        n > R.evolution ? '已进化' : upgrade ? R.evolution + '级进化' : '';
++    else if (i === 4) hint = '立即恢复 18';
++    else if (hint.startsWith('已组合')) hint = '已组合 · ' + evolvedName;
++    return {
++        title: (evolved && evo && !fusion ? evo : name) + (upgrade ? ' ' + n : ''),
++        kind: (damageLabel(b, i) || passive[i]) + (upgrade ? ' · 升级' : ' · 新技能'),
++        icon, badge: icon === 'fire' ? 0 : icon === 'bolt' ? 1 : icon === 'wind' ? 2 : -1,
++        label, value, ink, tint,
++        hint: fusion?.card ?? goal ?? hint,
++        goal: goal ? S.fusion.recipes[target].name : '',
++        combo: !!(goal || fusion || combo?.changed || (i === 2 && n === R.evolution)),
++    };
++}
+diff --git a/client/mini/assets/skill_badges.webp b/client/mini/assets/skill_badges.webp
+new file mode 100644
+index 0000000000000000000000000000000000000000..1c14e0199a7df8bb08ee22dc2708fa977a58171b
+GIT binary patch
+literal 22352
+zcmaHwQ<Nq_v#!6kZF}0rv~6qJwr$(CZQHhOOxw1*&-{B|?0s?0$y^cjWW>8FBdRWH
+ztt>?eQBiSK06<klP+mozT@4xl05JSBIUs;703abGBtHi9ZwUYz`;Q0xm$J5Ta!?c#
+zBvez^AcWWj0R5Z)HS`S~?f#qoul}FvdF8*gi?sh&#s5DDWn}DV_)l{C&qy8qZT_z&
+z)PIa>`rl0PA2#@J=Kc@6I@vk>)5!ma9h4P?{;|<NrZD|qZ1BI>(9YpM`lx>zZfh&&
+z|Lpaj@t^KsjcxuY{kuZ`GhBcpKoKAY5d2U7|JMJ8Z2<tl{saJk#QjgqARPc`4F&)(
+zH~uF^ng;+N1OWgov;PzOpJ!sH@1Xx*w*&p>flW*RfcsJa08SkMK$!yopf&$1_s{)5
+zY9suY!u?m5?Z0UXumTtZ2mulR8-O8z?jJGzd#Q{7HUVjQ@imNpP2Glm<q}Ce|2Vf-
+zD|C*w*t^eES#P$mT5h&j$5?NQ7N%8jghhp^cIm`(c>aAQC&ra*QT+Y8Ugm-71sd8%
+zaK<;17L^+M^S3-bA}sh1{2`2Jqz1wJQeu9ur!cf6bteKoQ=6%C<bc{O;d7CljYMqZ
+zj>b|~x$dnk7ph>s9XoDJOYeCq-gLOI<3S9EoLt!?0+`n%6K=S0VZ9m+c6g8w4K&(K
+z^kIq%$91LXqCK))=;t8wl)Gr*yf{1P-D7Q8{b#{`1NxsQYc8$!)jGUUd#lX`Wa_`y
+zm~gL&#`fwWrT!!c9Pev}q6n8;B~283BerO{v1rac$FbE|<eAeNnOq-!ru@6=8yyFJ
+z3Zb~}r$Ku>7L!uY4+Ym`y)iNM2{oZQuVdtiDOT3fCCpfZP3Zym$7-84bO^6jpJTN+
+zo_B`2Gn?@&(vuA|i!9N{w9LHjk6rdx(1rc-Hkm@dWX)Tw;=K;q1#ZX}w$A4<c;1!+
+zw4r8{^fERY?^jc8*=uaoZN@^GW$cIZAW~S!m`jYgVz%7ZFM*IC;Ek?^5YPmEv?i%<
+z?5<xtQRt*rRd=UbqMQtVE;Bvh+-xit08vcj$?o3OMc0?MFD#|7k@G{hT2F^#6A4>+
+zxqmgae6Kg9GC|jid=7AaK=e_n?G$(Zyn^g~qKEQ+t<FS|eMC;dh6#+aWh9nNgT+zY
+zWFX!vu56+IxE-EMQwDmL(G*Yp*)`9+JId8vZw{J%9@7aAcKR?IP7`Y>0t;1WaH6by
+zuALaj*(%Ohhvv-YAkn7+L;D23&jp$IX2p+j#|prk&G~D@UgOz@6H#-?osKsfTQg?Z
+zQDJ=Uwy++|X&z#5WIAQjLKK^S<?{KLDy80?6A5g<eHmr7xNS1eji~Ca)F`I8TdA*;
+z>l|M_alc{$FJvW&&xVzryFBZxf*t#DuVm_6h11-n!#JOEgbNaR)q3_Z+)X|4@X5oA
+zgrL0ME?Qu~oRjAgZPBdPv^A`;9sIU!ob$L!Y9k1!vU7)t)|lfNp?CwalHJ}g11`2B
+zCJj-L9ozG!A`G;P1N!8TcI$RFjxuiZ9INllOPE>Jd;d1p?|s&a2_Xg^OF{P_RRvmb
+z?>0Vbju=B8%`!`2YM%YnwrOI-a>{XUMP@oGX!rPo<7N&^jV;BFC{Dz>!OentFdf9`
+zmJSo2gz3w?SjE$Uj*aMCII5Z2Zo_+>z;-|^`a=b`jJfHFCysIIy!U`a&pbzk_OiHs
+z>#BCCK8?WB_jo5<lh9vM`+n~qXEdZMF_FMtIp}mK#FeJk(5M3l9Qs~US{(XA7IJSV
+zWhvN{XLTdN7mMD0Emvt+SZ^Md(OTrKsKYFPd`{wbF=v50Qq||cwhe5B-{y9VNH8x9
+zIVCH)WEv3>UdPJc_C?W(iYvZnK4tW|bq7oQ4YKcWd_r&MaRvSA2i?(^MfLK;G5|3c
+zn|!l%^-8>KlQ(hyzPO($`Q=jSGEsCxi#Ho3yg5sp3w}hWEIq8n0oK_QwWXd|yg<rp
+zDzV4p#bZ57$oZyyKA()z$Vlnwif#$6e-Ybm80X5jW`xkj#;3Fj{%dfJk{|9zTr=`s
+z=EE4b<EBq8&;!&BJ`;L0tYw8Im$$WDLRYAGG%W8IuYA=B1E)pw7|JD&^9_Gt*m+dJ
+zpa@Qsj{?(d$NGSJNyV=hfQ&qTM&)KmbJIP6bY5YTt^%@*R(x%+>5DTuP5hcRWbLj9
+zy%o~h9W*<Rl+e=61bwipnSct^kXnbnk@z60?i0$S?k5oM_HS*xdApiTVz#{nA{L)K
+zkQF&FAmUjSTa&OG0GhmzGd2A}$|H2*N!Utli9eAHj5yV;_?D+u($<EY1a+qj=$hCk
+zWQb&Pm890gx>i9Z`VP*?%`IS#zjV!X6(YO=ohNJQh}D7Q2IpPrWq_VT&Nwv8FV`4G
+zPESd!8aVxdnC16$Z$felJ_vfs&+N&cCWa|4PlD$0jrP??$UQYj&QJ*(rCV{_U8u@m
+z!60+&Nlef_LHQZ@*!k66PAK>8^w1ChXt^WD#YIL%)R?t?^##ABIFz9qTQmp?tUXG&
+zl-=Su=_tU`S_n{+p}y8Ax<5rnOXk_i0x$6I!F5Mzzul5Qj%xL1^mgxe)P_N21a;#_
+z<zQWLBETZf5a!WEM#S~J0dNClRKWU4?fIUN+xIyx7Z5x*%7G=(-PY_r6=rwLwrP@2
+z04H#t-UvMZ6IV31oObeC24Po>m=r-YmaHk)U?8idm%Tvj;tL9pU-PR>e2q$L0*~iy
+zMJV8ct3al6Oa{&}+R9<@gB|TDB#=cw2~Z7Ws091S#Wmr?<|?wRODv4q<k^1`L;aB0
+z+?7zVLWEi)z(AM8<bC_QA$DQ`Bj}#mHw+1;-@-&-%Rrzqt@A<Ix+r}jdw;yH5}2C&
+zMp*(V^ix-Z?6`Mi!)-vK=&2BEp+xsTlgLADlL%q@6yTPA68!TnIFVWJbE68jN<8q0
+zAkj_`;S2RO*m4G!JH@W*!4miGH2%iDkU$=MIla^oQeDF6x(@!u8M~y6>F}fge~UG0
+z$PpM+UEF0Du%0L>>Vn8AeUoxWZ2Vjhd0p|Rfl~ups1-x(c-}Tc!GYp@#(+VjJl%sU
+zp{P`3TWH)uOk>C?P2^;am}`EuUW^xbgh93B%(BKqw0Yo<xZk`|LT)16&#YW#7Ma)e
+z;sB*ahO0vYjjXDT3^>2&Zpou&0&`79DCcM5cv4pD#%~y30D0*>HHM98uoqH(^VZtZ
+z#sj?!qDi?K4E`k`-Fzvl<ocxA{|9T~w@r~!nn=oq#wuOjf^&hq;M|?u>@H1>LeG&<
+zYu~WC^cf8c;WF5h$QnHw)mM{2Ofgslf;M9KFFM#thXDzb6;=MVhMze<s&MsL6R0n}
+z5Oe>m4;RRCi=xEDYg_F;af&bjne37yO3`Mz=p@@$toAXoGykAF2j%_;wj+n4-6$hS
+zWpjYB96@TOMywYIwy6CQf43h(cOCXS_+Fjw_}oJ@cK{`{shx0jbT!CrM8Beve-*l3
+zw%9WcSyroZvv8$)7Xwf+aT>yR9Lro2VMaSIY^(*BI()^^niTt;p<XXm`{-9S@&J;B
+zCim@Lnn-}D>=npu+e)qaI++H)j)d~WvjUyl3x$e;65(%1!L>q;{CFQ?&=qml3g1c<
+zEr!FpP%18M6u*s!D#)y0UZYq1^*51QXcVaoFA%}%M{CriCr>4~m%-n0Ha=7cpLFUo
+zVfQt6upTAf-aH_4G<Q%mm5OMe%pHK!jwZzSb;YqW0kHD9-Pr<hXveG@sXq405eqFI
+zfHdOuVrAt4sjWX<QnhRKuRsTxI31ArujaW~#*g$0h9FN?8dO3qKfht?K9=J#P$)!A
+zRzJk~`^8sQ49G!zd$_pV(m=&Y0vNcW)#2=_sysS7!`l|f5#qW|5cZnwsR)ZPmgZ<s
+zE`Fj@J6umCsoj~x1x!N2Z6(ZEL7xW^XrOyZ^qNW|{*?i70u*4k<8G68JgxTZZU2HJ
+zmqCa*`-4aBypY_KXKK{&(<`K1$@$s^<b3ov6)MURhqLFHg!q@157KS|t#@oL9Ce9H
+ziq!3<W#m;`z<3i)3zH@bKW-U6=FJKCVH>^rwUM*`FHm^G`4K~7)SoC#hvBoZMsb|W
+zl6Swu66Xur0C`OLca;)2AePB2T|k~!YX($Rg)JhVrs%~Pe&CM-GZvf_A5Q=>=S|)C
+zoS;UXD3A@#>2FO*ko!bd2{qO%Hzu)ayJ%(1tTrvtX>LTxLNXlE!elVeJ_RVs3sqir
+zaZ%l8x<jsVS<p<Px{&4(Ow+4!=!pkK)q_0#dzE!t&N}_8Jbn*lap(_yxcgA~&36#U
+zX57wle12Ww<VX{Vwvv`VNivK$Mc47}F6tNj%JLOJUxgSpF;zqCSO?g~6e=)dgIU7L
+zDC~vD&jK7*cm^FsO@x&=(u`|AizvoU+PP%FS66zl`?4eqIwM3f$jX!S9g2b!aSRRA
+zZfvf=3`+}O3x809g4tR0*jW0Sv1ECj&%kG-Bz8yhb3nKnsEk{1@?!;dA*_4Iw}tBv
+z-|amC@A*y2#nfn|0;uA!sf_p`)|>m-;k^0f>r6o**t<?Yfgt0ShohV|yy6Um6#7xX
+z1J_)3l5l8%4otxJ85aFI4fH<7m|3SXRG(m8VI33X{)LdEX?x7+Dj@=z4N4z5YDSwR
+zwH@&w8)T9Tzq{=p<lzXZ3K%mfuuK3>R!O3f@{B(q1K|aHyc*RceohT7?jmg4%E+J4
+zmlBH~H4G6{DUi7VJ<xewmW5?owoW<N`@r9LRYD$*NSeh%z|NGlC3)-u+!;q28sJQc
+z2uD2l39R*7?Q$gBMLbGhip&unuwu6|H(=z8^`;BO0tQC78xtfW^x`kdpHw~m*2g(z
+z00JiPi)kxHXaLV~Nqh&W+7j(k?*oKM0`;{`C70xcaTfSO!{&iD3c`?SwjdpgwE=$*
+z05wjsmVKY{k%Sm#;r%GxVPOnamx6jU_AoRYVw9%r9w1|11O~aB-#`O=`$-AMN7<!(
+zTplu}gReG+Na=@uuiqpDANaYOY~D{LM;Kdc7D<G8BjV4Fn`{8=he+oREeappO)KbE
+zLm&CT{n6+5Fb8<!wP9}rJoB1VSM4;g(H+8wkqzrSBa0X6F(;S`bg0}oM=JskChn9F
+zF%A!Er~!t*MC{{=Z|MM#tj>LCFu?>;SOBrB876BmCl$1X$5^}|J!+R#2tbmw<96hx
+z5H-(FIRxlUOHY(w$Ft>bi3CqR_PTf$;o{IqP(NbJHjqAF;)!66d*rHy&Yqv>6s-xj
+zKSVAcWLysyWWHYX0fAldp;|~hN45;g9J*(~bQdt?_6HDv9S_y+@3b)hzf0U_4vYro
+zQ#5vu1s>k-VZl>c1#G@br|i-%R1|S@gE41!Hh-E9wVOEMkx*VQa5tr$7<L9_P-#j5
+zNC`|pm_pVQ#!^QB9`hx2R77uut4!GrV4`G$l6SFLW#Qk-CZ&h=XHFekL5~&k4|m+U
+zEriN1GHZUmMM<@5xFFUuu7SELp_i~^%wudcst-N26k427T8Uf=9U#T4*vEmuZ)Yam
+zx+;A9Rs1O<Fq0k-<tA9AF^vxKvMJ>`R0}h;6ytUtvc;xWrz3R~_5>XRc0?mqZ%{6u
+ztUi>nOUvgE+~>;_4(Oa!a)!Rdc@P{>-Jmx`x&*&w=oa*dxLG*{)kcwDVAEZEdBUQi
+zE7ZGH61qqV;~MoU_sF*yBM8Ydiu*K4#0`vRdp2v8KD>u3_f0hqMzTRP;yn~bGP~2Q
+zr9kEKJ?9)*aLEOm{K=mmEeC#tXGKf=WD%Y!eupmiRV?L0U)Ap%27I^03JNy4;C6Bw
+z%Zy@Jq1LV&oVRk;bV09QG@6Tw@6!?zoB1LjeYgQuF(e>10mfSld)Jj~tr}}7iLb)t
+z2pU{j4_;!>o(yQ-eznnI*yrDK1I)ZyE=pynS>_9QM(_hy%xm*YB62CZJ99A)%A)&>
+zG^@{)uNkxX9AVWz=%b-=gWo)Rn$8d9_Iv^jh-$=LX`SVq$Wp$|MkP7`bNafXCy{*E
+zx@WJydUm16$X#5m)i6>XNcKAhJ^lI0P;eCR%9S>GNL7)5DbQc;B6J?`)G7Qr1Ku4(
+zkDwDRwB1LYdx~`rCLHkHwsh_yF<&<Li)f9xi(@@w02$=JFaq<1#CZyjlC42vP@4wf
+zU_xvu<&{X1T*8fb2Qmzo{ljUVNB%OKNLIwqRTSv@SC`nr_n(Xh*i}IhaOdu@{0Cs_
+z(>ogXwoB#pop{RR^N&XZW%*25CtY}f;=SdXCKWE+zr#>~7MMU<iF`QtLf^4_V`m@P
+zZ{!iC_6crL1w9CS>WL=FixqY?m6vxz*%}po!^aVxEqHYlQSXx(K99F2*6Pic?KbR#
+zFPJW55UKHp8uE^jlU=Hw9Cf)30`o!6#lLlj1rx0(Jm|{aAFARKKqCGv1&j#iaXfF(
+z(U=N8STT=hpCw131^|6QeES=r^r;nx8-6b<Iw>8_xmcj+{^X+?>P$thOu!2Y<y55S
+z_)9G0C85|4#kSXkU-*Ijn&QLlz(ISp!64!@3c);J|3gXA&=MVae25rC>rDdE9wX;a
+z5+bGDN(8z;R$WtvO_UkNL%o*fUYjO^jLPRdnkU#nz*+)Xi?T*dW6Mjs>Z}xT()7kN
+znCu+5^BZkp8;rwi5TTfy&EJ0P3^^bgvV9%K676JZ_>;sOx6crxjZwpx+9>FauFfYU
+zCsWkMsh3pl0SNcQlWBG!Rl3!a#RC=!c(&S5y|DePSmFfWUtIBEloyrgL6+G}zC582
+zmP=i5(6X5W;*{yW98goFRLyJf)aAR&f;S5zyTHzAL~s5C9|MkzDTg)lZu9x8p;YJZ
+znBdMsps(c9RR+<3jIe6;mr@NMYol`dyPW^Y_rt?DO=M{ar4C6q0w|?X`)1V@Evnz)
+zV1i}_&!cj1Rk}0JwjtgJs!nda-;MG3DydQSu_p|Olfs8J>sELG<g%RA5{&JRN7+_c
+zznYK2mNTSnpbldHnipop9y($P=Du=%etUd{mE!F^dT)<#QnH78t;8t-7%4~{<52Dz
+zC+|qcFMXIB7gJ9e@-^|Gpxc(G1GUBB#&gvcJ%M}(IQNJi@ayD_Z!Q>N^>LIh`$+Zb
+zAn;dSdr{(O@#piwKJu|drGCZ_+*$paE81xZ4Z0S$;VBPLeznds(j33@b*b9Fm~x%I
+z$3&p?+M7~`<yW_9e^Q3dbB+A#m4rRs`JD@o3b$SCdVxAZ7lYF%iLeOOfZWb1psZk*
+zPm0@(y+?gBMLDPlU|5c%V(zpt{uIt)fPs`2xy#B-&)oJ~uzFv8SE^*S8cw+M{aMy4
+zWQHtC{N;N!o676_ZeDcQk7p&Agp0Npg+0T@yG=Ebsbg-bBRLVtL{U)CvUaQn_q%0D
+zy79hrP!l10_6O;drc40B?j?YGI;3+G@-0tCY#OJBVi?&=v2RecEQpmYM-4m)LF0zg
+zw0#_%3TUSvsEAhH$TYZRHz>_U;bIfqQE(aMg#(qJje^24<3SEJOZi8jGu8f$!c|VW
+zHemE@7W|g*(IB?jqrQJ0`pj&n&^X@DMFu3x)TVPMQChtlv0?j#3QH!|X&R?xu9}KP
+zP<ds;-kdU`w1v{`GneLdcwAuhb9XJ=b_5mj=5|Pl#Ck?epGr;eFEJ;IiC~7k8sib0
+zhm5Z08#*IQiJZ7!DqHu)D3>~zs<rd{<F7Nm2F{Fi?ym(0_S{=Nmg?*_QZkw<d*?eq
+zL-^qqjz)vgU!|P(ZXK=EWA0(G^)FO)_p#qUE>4uG%St8n6H4ffH1Wz00@Ua#2HWY?
+z0vS4BzE`Z8TE^;83JuulCKgx5%a>!0Id4}4f64BhoQokROE(V>Ni;~@EoK=i=)V~C
+zx!^I-#}yE_>ydr4b|hK1J=i*yb?z(|9IPOir35AmTee>ZMOdjy?`)hbT`wM^tT&^6
+z-A4^AZhX(&9o>f=x8Ddya`N?1%`~#1O6fPXAZPx?RKtXS4KdX}5ldln$f3Bs8@AAT
+zGdl@@9Jh2b?GOIa(OEWXXoBPGDRQ0eu2(rc!!d@j5Z&hF(&wyLX1<F;(tQ|+*M<hm
+z_*P)+by#EdWizF5e@g6(Vt-vrf2~!GDI0e+e~&bsF4HU-g+u=csDdtK#OC9v^tFsD
+z_04Ktj-%H3v0l$H8aZT4pWY~mx6%6j6v#E&LKhW5<NeFpy|$6y$K!dVq={%sxh39a
+zgXLq>boN5M1bvyjc7~q7Z5U=}YI`YZX6<u~DZx`k`t34bi8JZAGd-QYRlX{(s=#Nd
+zc-A|$u2I%v<H8kpwYZ=P&~_|l{Scw4?1Jms4@{lee5}pXV`v<?&;61S>wb*hTy^O+
+z#`;lJmFRvpCE$!k8^OT+byB~lb|;}(J(XC@NKfJMXYNr)PeaKw^r`WYfq>T`6s<RZ
+z%P}V-)qF<nlfQ?+>|9IS>*qnkJF$aLF%y4BN2RD!>z0?NnywGQm=|wvBIxr=&mk*;
+zyBtrL9Dz6E$F}JR@b3=}p$88DfS3Wu2BMM&vIFo^B8CVO<-_6aM8E<GY66(czk18h
+ze&TY|2uPY*Px-d_xPNrN>R)e`<>=p7++)voZhrcFW4|ije7~i>US9d^39@{TzJ0%d
+zd~v?Rzjr=VUw+nS3w$qqZFwetTz@Rz3~wRcTVLhAevZ0#dbhrpJTty`zGt6vKSRgJ
+zAA6q&KELdFf_z<ie?I(uWqx#jM%PciL$81L>puBD@3ay;`w08${@nTae){<yJ^_B(
+ze}2|L>Nej__6g2TE(rF%pL_aWJ3sQzXZL%lzhXahUuPeF)_os6U-y4ze}aB;Ph;<H
+zS_smAKt3|Rab7eJYTtceKhb|suK5m0?rM*6_k3G?Hhdkw=H3Zkd)BQ(KWo2y<$JAr
+ziobI|5w1&LawQ0!ywTp@ess4W-fo_LUUj#>Mt+KScTRQsd>8oIeP@60zQvwH&tl(g
+zKXp%gnZ2vN1HZ+-U*38jdz*UoekOWLeH*?%zU6-C-*kU|-hA$RKRrXfhJM<w9p4YW
+z4<3?F%}|Ehs$|{Y>bXpv(tT4~JN9-1l1+`|tvuqpb{KqD#&}XZ7S*Y^R%&L|I{E5`
+zeOrJ9@l{o^Io4U0L9}EbyJrSYJSs^Jdb}`$S6S)#xtUG|x-X;gOb@mazan(4VxDj<
+z8JrmxWB=F|=-dSK1B|a1D3Ec5o>YS>Y=sD0&9InkA-{A2j#)raPT&7z-io2Jway-}
+zvandqBYPIBH{INJF=K6SMMCEO3c__VEq;<REp$r3ord==YW~4)qQ#`uFS=fzCBNqY
+z5^ZD-_C0eKw4T6F#N##RqDKw4vH&d-lev2hrst%`A<Jd7cW?0(>B6Y!Q8+du=UKHc
+zbYqvMQJaKX86Z)jX|W9mxiZ%1=cy$UbiO`r;W>QvK3J~hcIe?+_nhU3tWmB>pucI&
+zJ^!rX!ShA2kidRvauHHQCrE>dcYtH3yK!23IMJwg{Nqlhkd|UR7YdTjn^f?yei+@?
+zqn>FuU5M>_$S`><TkEv;!(m0Qa&EeYY0h1vOp|@`O)aC9|7%EtCQ||0SZqr*F-^JL
+z1ObOSH}vOz@p-T!?^ls~IOBDv#w9(URyrdz;~vh~GF7tI<5}&DLj4u~MVc?6-2;*P
+zJtQyZcEEQ=)SAIp(oBb~cK{l&f3rgm^jd7)IOui)B!O$9Y2!k-0rCiI@kEL2C4FkY
+zfsiP-{tlhvL2k~{kN+>nXArJ}9|Msb>dF@tbh0_gq=`EISB@km^lS%LNt9bbO`4hW
+zv-Oq-y;D&tok(8};(Q=s{qRO|V-QMnZq-5@wiRq~ZT0BV1D_IK8MyiWurr<s&veL#
+zzrA-j76=QxVTJ@~2N#8jOn<6*%vFfSeS+7*Ya$rU`@Q?P(EaG%w&DvXqLd~e63nGd
+zZi0V^j;dyjrSU0TcR)F{f7iN2tpU|_E|7n~E>3eTh+KR`i?A87<FHt{U(JG*5%waa
+zDZUeDl}PF&;NnC@W9hyyM>DXcd#@_TX{L73H{V-9nsTO`n~}xOUE9w=XQ#$Er6zrP
+zD%$VYXyI&JbR@FyGN9TwWKV;<VVaD5?zRj+s>%fHGlJ?<g7f}$92mVFj-HGC1$WB9
+zGpL6%_ah_y8D!s0T?PPr|5VD4&~GcyELY%ZLUR%vh5fv-{O&D_8%^iB`cy-pN38~4
+zQ(_JX2;nbk+ICZMgikC*K;i@?R99KExD7-6N~G-fn|vUKJ_aV+DUX@aM$bVXGuNPS
+zBtlg)jNtuTITh&jd~!4-4d4vA*hb?mRf!=?jz)2nkZe-}!~d3h3%ercKvPvFd@@H^
+z`jf5$NIJgU?~m_;n#DILLqAc<w__0s%`9TX!%w7cdLq<$piPpH7PgVKSkziN%R7zw
+zJdJ)QwL8)7%EGqrx3J=&i-FS!i*YC+Mp-43eGW|fDKTWWA~t*g5Jc&lUtZSNWA@Eg
+z>rU=Vm?(lIR8gLBgLMfEY7P^udCs2&Twbw1>_KgoA{2}^7vE_@BeK%u)d0(&1=mrg
+ze4v{2KT{g2Jr~v9Kt@RY)ts$%9=;atG4i=jU?FX5TgPKA6V}s!0Gr&o$iXU5rIND6
+zrQc!Wo!)u5!Kv>F7^c0@(`pdk7m(X8O3&(9<%VNe)k)bJz2woW%`B)jy~u7fiP>-O
+z5%zMVGLfoc`kgBH=C@X3;X}DEC%B!JPUrf}$Blf9Ak!xi;f8+asTgb2mU`uCyulr3
+zKqouIbO~3|bvv3&mvS8);imNPmuPu2!i6;3Kd_!wjkEprt~@Cxcjr__1mOu}!kvz}
+z+`)jPpOg=7RBJ;cz;^X(O7Rni@usRZKcNEl^{X@BrMqSjxSIaxiYrv?st93=pZ|0k
+zC7F;4KTd_K1fBJ$4aiXHy4iRB!e;znhG5k8;A7Z_$$(ExCB8tbU3r*;w8HkQA9#TA
+z{_pw-A8qJ}n)(&6W<?GXUt(yk);Cb=bBRw!hp=XiyTn;|>XaKVai)!VIod;{;pufQ
+z?K1D49(9mOcflDJ*~n7`ws%=Nxoo8H&n_(8sMgStdNs^ILalXr<0LD?HyG|tlh=#p
+z>z7O_519wc-~Q)MuW)xhLP&ymR}n7s#D-aHP6i3;Vby_4k4)+g2tT^(JuDt)w3>C1
+z%L_W^(qPi1>TCo8f)?Q7;hMNn>8<w3v1`TQ(r(5fRT)m-jo7pEgiAAxfuK*f_3C+>
+zoY#GyOJ6%e*S_^c@K7#zy6Hj-!rvhjC@m-`Ap!_Ru@8bt*tb^eH1;dm-dnU)XgzU2
+z+&Z%>5It=v$GsvhqbcljqPt22ETQpfb(BTa`dxPdJE_*UA@fMzPN2FU<n0INZYRr8
+zgx)F}^H=G-F^|7gEg<3;(**O4u@DynG<vKO7>ke{5Ob?D;n$P7OeU9}xXO-o*MQxx
+z^}ti!Fr}!F`rcWbUq-_h8VPI^A-mg<>yvzlF5gZxph>Jkr$mxsX>QvI4|i(=PUnyX
+z6(Z!mZ6)hYddt%k78raQUk(i*^=3}t)jFm}4tHH60<=;rQCbFQ!ie7=ZQ6|8+;vgX
+zZ{yf~>~Q1Y5|Kwh>1gPyyS`&A8K&7=iU*@Bi9-oq6Sf3D0X<_k?}`}gQE6S#-Rd3p
+zl27<;gznL!AdBo&@0ysL8V~bVSpmtqvY73W{sdjQ#~PB)*60@gN&4#gzsZK|QvP6;
+zQwXRPZ?xooxoQDwFI6e513dJ^!<2Irlf^O3j|$`X<<X%4VRJ86J*Od+gHx=|id8pF
+z*L+ddeQa$lBMROMJ}CRtA3oSop(L)y{4y+Zs*}*GAE`#1w?w}eWD*wwWxB(?vyJbB
+z{QsTH+d>Gn);nQ6|K+TN{N_M{PAFTNB{-Tdz4P1OI9x%aIPD&(epqT*id~2-OtSh8
+zQ=LBMNuk9Hg?LvH8`jhJ1g#Q&&0``Xq-8}iAYgeJ(9K?{t64cfJz|6a1s$;*y-*>)
+z1$Ue{tJJp~A7f^#<F2ZK)7D^AHgPKMLct&l$5TCbW4Gz|4l@BFcgVWb^nl)3ww2_$
+zR37u&DvjuM*ltA-caPBY1?Af?;h04i!^0`M&z@5@#OwCE*G+3?aQ#ey@N_Z;e<UL7
+zo9G&D^066FwL(jhJYy$x!34SysS0$1Aj4z}r8+2)SeC!UoBwrpc6ff!)yvkvsi8^6
+z2f*w-YPJ-mgQHhRNXi5MLQ>VBTlIt3Z9D_+wNarlf#T~nrR@j$K+Am(vzOYQQ3Rhx
+zcG*L~E~In3{BVNXI=gn*WVQ6XH+qy~3aL9Yzb#-oB9*YpC2_>QlZUFG-7pjbkvO82
+z0WqkmJD&F#MWOS7649O4joJDMD3aI+t39820}l)#y?_Oh%ptq|p>w=w&a8yo#f(Xy
+z9cYJ__*EHF+G4f$`I3uEMt~&xKyy0s%YJUkouDV#!~SOQ7V~m72^|?<KBV!r1l0&%
+zRCSnS04YNihWKNX+(n1(7tvARbVQ~ZZw>T~r4_I#-p>`)n&WSmP#CvlZF(40K18G6
+zT79Uaa=$h%$6>*)(GLo0D<vlL!+KT*=Uz-ev&1KQqBvlCE2rs<N8+En1SFl9yIg;L
+z(~`xR<Cvp3aZF64qs+dfyTg>wE#FcX!mdoeJx=sw8mVLPgLduiXu?`gPOFg*g(e;h
+zc^7NqwPbNI3N85u@oUHV?n*L&Yfwz5`+$LJL#g%|p&jJWQ3f90a-^W#Hy32AdzkUv
+z((~*kH#l`q)kGX#*-&mHE1ZX~GH%mkN+xF3>YZ7Sv#o{Eu7jZlaEw>f$zn({mTo|i
+zuI8}2vO8XDNGS*L$U{b*ZHcR;<ust!5REkS<ITY6Eb!pm=}nI%0Utoc5lR)ouQe2{
+zomCcLD7ru7monU=LGpXMbG}ga<v4V>VB2hUdj_fMR-5^>apDDY-_@(XUI}t7C!kTh
+zW;TWXwM`o$RDYOgVGqfMhTN$pzZ+LJ{TwMB<vCmf5}EY4gCa*Bobl5r+J0$*6j4bz
+zk7r@g*kY@}Z*TN!=b!E%1E+I@=W}CixFK!Mbv>$-EYxY&>?tWP9=neNA&{_82L%?p
+zh_qU^5_fyDMG;7Wb$*;8A^fdkP(Kk|L~nUt@kqph>Z90HATJWr%?N{gM-zy3ExWtX
+zX+5<}yx?)`lJlXanR$BrI^LX#A>6-&nG_x7;u^dZI0rrl-YaT(i$?v7nsKi1XZ_!K
+zNv&Q8dpt}y631}bAqISS#j5+4JWsJuX?84;;%;)@rA_)TG9F2`)%NtJ2_s#BRkHqL
+znLS<z<c1+0Hf9iz!^c02{dlH&e=$~pu1g;<J=+%?^}vO%mx2u%o^R6}Jip7FOsidK
+zOTI@56OFV_f`cu+X{@7ZyILqc_6mMyh-{}odn?_cgZ*Nq6mjIG2FIdey0c^~STS(`
+zv(Viqdelk(r6Q{R_%|aF3Gc?1HpeUhx%}ZUt~Q4v-5y-)-U38Y$GJh|I+MIu+)9!F
+zB2k(cCw_$9hkXBfgj`^#?!$n_qjvwb`Qk#mGyAv<Y1>d6r5dJTh~W3ryW&xkrL2wD
+zs<3gu?Cv}I2O1ezO-5-BlKW2+2n|9+_g?AL){J#KEM(VHoG+Qi4!bhQC3%*hnRe^~
+zT;%@rXp?PryYMU=GEE)GGS?gHp;`4H^p@;VD2?x%6l@ewDn-cImcrGPzZI_cg*~1N
+zb4xDiYgU-(<hX|)816|^jcZ{c1I;us?Z)cKc{csq0LTd?-!M-8>5x{TI~_FXEkc8E
+z6G9v1TS8J%h#l+`0AVY6ZX&9sc;ZN+-d!6-vIz5FAE3e~3YrGPu;v6Ax+T8~cj-D%
+z(CSt8R{#i>NpW@+^TXfNT`j|)cLV-o`HoSQ7ZX6g5LKi{r>jm?DEWFgc$`UlLQbxR
+zJ<hd_6OLsOCNsFlZJyfAxDugKGTuw%$O@biOj^*S8psU<wRY9tUx<?Zm~~%B;4hF{
+z|0ktqG7^if0fPoVZn<jV16Zr>WfwzZKL31)dNc4_J(}M0hUfk6rgrc$Eb~%?7fxTQ
+zQi((jGPth6RcJq!vGlEm1e)iv-h%vTE0>2HnY@ZaFxH9_*6s@VAZ7$3PYtoYbYW{t
+zy8w1#>C$$ijZpU>62@SkI+r7L6A^Y<%m+s$;PMhp0ou9Um&egkQC6dZBiWPe(Qh^f
+z@=;(gEOfqP@g8HMD??#VB&-IfS}4*G#T#?ZTc!5l=%Nx!f4cCm3B4q-q-GVuei3-B
+zX0Y9Thjl-tDs=KEyHMUh>ng<if{SaadbUA7K8;aUaz<)FD`ySyQbsJZ_$fwVEvcUJ
+z-M4G`aF8g#Rr>eHn2L*dkVvM)p2_yb9lwoN-r@|XZ;o%`Z?)R1!KE1q_$DRHs{oV|
+zQ*l-<)g1|fdurJOP~T>qyWtgsj&m1}kdDJcnc=YT-B9XHKY_ZrRGFknre3RzB-akj
+z0|ms0q=WGyVEWxRhE6<MEX;riBi)IvKOWi{SF}Aa`ktI(ciTY|KV`r)+G&S&INYru
+z>DA_Pm{ZTBaJ7%)8M$qi!iK30_<i}^8&62&RiN_KCKLQ&S*ekZywHcb%7XUW0XCj}
+zu++#;J2TvfNt4=qrM#oH*aH>7AB0{O!-~_^R#J}Xtgw<-n>2d(5(zw6VSh$AciG*5
+zslRn)*|KwC?JbpU1uH!8-QeQ4F)&3o8HsrjW(o;L=dpJ8Wd?qQE_XkzsehVA%}tO|
+zPxeUK2@ZiXJ6PBZBPx>XTFT@U%pYnXLMZLEx31vPRui{ClQG=B`aYJOk#dl2+<411
+zD&Oorj;O)&3Z8P65(G4y+jxVzki6QHbYR?cR3))p(u67f0>+fu^J$%Eky*>eD?s^X
+zlE{Wv)P0qyV%IqHS>Lj1s5!@Zcf`5W<59*f`lAuBtBAFCTw!joNM&w!sK#Fj6G&oI
+z-IJ(F2Xm>wjZ3ext&IfF^b-kYh{zKwJm9chWPW?xj8+lUX0(2pATq<R2JB!rYfm@D
+zg1-InJ;?SH+WVAwsimGe-6~2D$Myn-c0`JA@MmIQdUNju@$o|e#5WjscCdp6Z{2h!
+zH7;li<_%FzuV-ICqiHl@0h5OxD1<+}4f6XEJd@L+{AReR*$g)Yr8ESrt8gW?rw*ah
+z&lPWTM!8HUO8tfY>CO68GQU%9;o_mRM27!cD+6AIFpe)zp<25qWPKx0Y^-}ee|6=|
+zfg5Qd#m8}xWml=ry+zkO#JCxu9Ba8QMV}bw=hOvZiYL4Ga+v5U9swNQC9>!3_hm18
+zmP=A=6s&YU+$cf3&#{t8qjfA9_W&UYb`!xGx~Ob55KSmkOb6<Y6b~a$jgx`Ti8A*w
+z+O>AF7OF`SV))M2Ppent$Q~}nk$D?IvKGjgDg8-n5j=NyL6NJq_`s~`dA(Z#XxM^5
+zvEj9QijA+ADvFv5EW+>I&Mj!Q$+JUcX?G)$@tw2dbUy2BThK(rqLnKMG*q%B2_YZT
+zpwL;)YHz8-K4|Zz&e&B9%t}lrgRSd;d=3toV``yfv*ROHj~u%n-D_|Ib#_^OGgK}U
+zM_$U~&6Z=1ha1D~4^Rk)JD6wH5Sr>TRZ!^ehiNv1#H?UFeh8D_Tj;_wv>dTXvpl_p
+z&a7JUNeSc_`;gulRU4AH7!2Xz9=D;Nw%yl|?d*M2Tvr^SBejiuq93I~9R0N!#Q3Ux
+zeJiI_k&i<wP`ivr6aukoJFk@|@%&Q-A)Z79`n3y5^tCSxCkTMqVNh4x&aSBvdv1#5
+z6H<!C2p#i5@&d6|$U11;!_t_&p@^y1mh0&a)?F&FxEkKypE4NxZ}O<6AL8nBW8pt7
+z;XvOq#AYM03#M%Kyscf)Mq<h^(A3KuR5lW}2_5J(_}+&=1}Bq_c-EAYtLTwXM>(}R
+z!z*B&2;CG&&KIUh-!H(>IJsP+(XO8X(F^I!2-x^nSG#8zF9$m{$(DiV&is?GZbF*m
+z-!Us5p{EB}HI3qL?<8k9D?nU;)p*FoCUh88S{(BLAI)M=v?4-xisY?N@`owJO-e!?
+z`=7e%jIBJ@gP4#$J&0lh$H(_oS+_3JUt*ENELU@3HHm|nLD#c7IK-3RZS<?COHYS~
+z8Zi9*@Nm)m_kSHf2pkgOSKpsR&FjxIKHqc6U6S4gF*-~!Xfdr5esVtjaIP;wrjCS%
+zhd4!vWgew2D72Xan8?Eev7~Ff1o%m!FA=<9zjxIu{E;WUR#rR)^J(<n+uH1_A6s|o
+zzT&fvq}JIsTNzJUe87ko2}eMRY;Gq>8qsAC_Pn(zq4u3O?X6;>CnBc|MP2(vbrg_S
+z7%Wt!ByYtoiZ|MC+ukU;^E*SSPlZ7Y0@IUX{DgCK@vFR%_Ka4zUy4T|H;gP>AOgVE
+z`$CB>Bu?l}>&TLXb($`p`{521{N+R5$aC4Na?kT=@b{+9wG}Lo)7kj7z~iBfxf7h-
+zZA6gKVy+b3i?k!$OBu$O;@oT|dRRh*SGRpN{lbpw1?ij<j=4{sW!Q}(4NoK|@-}0}
+zDXLMbC7mL@G6$)6>>&F_6DWKN*Y&mkUV|#$()u(kmg4-}-P1Ou8gy3A`14P7VA3gM
+z@#OnqZ%~tEXq(l9GSmMF*hLufvGFt<pDQPBf;byD$7ET=MQv`1T)E8+m9q^~V<<_k
+znMv-y-x#dQ0~<a&7(G1k#{bs2w7;dza$CE5b3zibHwgEv1G=FrQDLXa)Zn@br+x2=
+z=t&yUQ0S{V>V9|rGeZgW+5?WaB(rSs44}|9HL_5Sgmqb0Z=-?(9sWJIM;WaHzDf37
+z741%;4<2_a3Laro!^<x8&U;`}Qa*gU0jrRuP!jLd5x0Ay?{M!d($r4dzXB24NIaF9
+zkb=&UPy$OntRuK&6f*u0=i~02ExmUFdEmk|%-s?)Jpk?@Aci!3rhZ1K+AT^lx}z$|
+z8Jo4{T-e-hhLgL%x&$v2+1!7JkT$9#zdhy5ycQ@WGtfXJErG<0>)9Ah*Ll?098b+{
+zd1y;1=qw|7YFtbTW_Q`SI+0FrRVB?H1ruiBfpoasV1BN01}mvog22ZU?uZ>pRqgBZ
+zq)u`*pqZ2NrEp#uK0k#SFQBhkY+Bj8zLi)L$rW$$u6Lh%CXRSe8r_%%6W1Kj5Wb9X
+zOq<_Fp9d3*;oqoQ<sBMA%#iMT2hnp#vPkQ}$W__~zY+$2k@Lzx^vg6hqX;;M3L#L8
+z>HI;1?)64T%PVeG9n9r1lF5#;jj%uK56K#Sh#k{;%M%5vr%geX3~63#KOO(F#^bT5
+zd7D?3SQs5Auw}rIqOgjXWv{Kp5C*J-+4p;BBaV<88OJO#9Jr}<-lShwbw4iDnQ^^n
+z=-4NZeI-*II0d)fx9Ol4WR;jH5X00RT05ehdKdFGeE)#<m$C?@p2`+EhzaH2IgTBR
+zxCZ-nx_mH4L~)G2(bWAa7*l-1Ay_lJU8T0^*l)ZIzllSmh=vrqyh0&3v@5C>z7U9<
+zG3&bY+Hu8k@$7JfyZ;C&EIDgTlo5NlFf3q!cy6}NRj)jow1`>O+vkH~gy?gc!z*}w
+zvfs`*Vt{=Dr9VB`>sS_rEF_Urv2(BDzwZWPfch2GcSqFB1CjQWW=AEelDy7sl^1U9
+zBH1@p%1B8vd$7~^Lsm;%be@%|ZSBQUI$E1jM=~+bwW%B0B#EwFnLF0MxD<Yt8dRdh
+z*!M_g6yMBAx;?g`NM<Z@tL|NMaS%3b2F|b}wUo>qLNB(KnfV_uHE(PxM&APQY6P;E
+zx|}V|X1}obva1bqaQ&u{rPLc#c@$26F0m!fM17oj;9(C6L3r$t9I7trmNQzw08eRJ
+zlNV3-5qBppViA1MDmu<KLk(_H{r$bvFdqLB*XkNB=mS6Cq`|El|AW(m0g1X#LcSBh
+z(_WI%Y`Ug_3pDP-C>!6<*|VaqvS_aUopueY0gmWs8`cLhMx4`(E$2)dc>6l<>tQ71
+zAe3KWgyhPE<KpSmHJS*cio>Y5JGC&YHsW<}&uJ}{z<I^J(O>><Ry<d4C-lklLN9IT
+zFEw1fwJ|!yR)BJ0;K~EOZw0m{*W;Z#Qb;V{Em+pcK@`#*j^)uvX@)wWSZAM&av{L|
+z1(L9+4AyTCx~iZA9D}}`|D_+xt*t@%E(*p*6z09WZp-U(GAA(1rb!(>iL}&ZwPWV~
+z{dg}>OQ>Vgb+1jH-ymVR0~YXRv=<btJXB!_!wo548zD)dHwMDJk(~iP=oo!cRHCx@
+zHd*4*MWzNBG}FVLr>{?g|1r`>3HpuQt<XsnF%l3_P_KcC;WPnCVL)SFgf+(?TuGlq
+zi+T`KV>;;uirQCL*r354u9d?aLd$QPdhO}eEZ8RVHJJ_s0+Pr5x#>mO4fCr5uJg~5
+z)-JDJzw&`pZlhD3Hl*iU6!_ORa6W_U@41Mv@x|xS+ST~nD$zl5{pwf0b}Dx$*bL0d
+zD(Iodsz_C|TIA8o$}_sbIx;LHUsLmog@x677eVeDK#~%Qy&-8wB{$|>x%gs{H87e$
+zdE|tfv>Uw`K_t%ah@rMO%1F-+KREjwxz6oy!lS=Y{cE#}u%?L}MN>O=bMoF-6Wmou
+zbkgjsgmeuRSMYB&y$?w{`?0(ud`c7Bv29qQRD>GByCblsr}!?D8BT<wZwrBT_yh@S
+zi(f-lY}#6Y2a2WYWYxDAcFSoAUXjUsf6DF~J*|=C`I{e^!C1mYk^uj9l5@9Y<snX}
+zo+5Pv=VU=qouo@9!#0nYuV=$5DC06(qu8T88kk1cIIlngP=LsjR|L7-u<2^?sw5a;
+z3GWqWRMi-E;^Vn?e~rB~s6(9C=}buYCyw<P*-yh>jWJn&XDvb9;JpC-+pg2r{P+)+
+z2Y6V#cen&D>PYFtgj~ezU1$a{v#gsiB1rtyF7n%eW2*V8#61~CIeDl_kUXy5{gv!O
+zApXfvZoL-w)ysFG>K;U{`{VT0w0K=68lz`w5@A3Py`l25R#O<>tn0p69@!8(WGuuC
+z81rLZo0dmONkiew5nHHq@Rdo~c9aYvWzkv_@wW;x>{9N6TgH@8ag8|3<8APxlTJH^
+zN8%Et>rPaScRo#*0GM<i=}V}RRKZh!?=z1!In~|%i|+zzbp+yypRuuU=><eps;nbf
+z;!g374_Yzm$xU(Y_$LWsWnj_DWXT2~fB5st`=j29m*d%Iq>@=glW8@Xa-=~6HAC+O
+z5dBR-KzAD;l-OVP{eH8Gg?wh?e7QQUX@Li3s*ng2D!rnWjngq?NuK^u*i}m!JWD*p
+zi%>#mZ%(J#33*5B6IQ)Vdi)NJ{rk5jxT46>O$11hXalnBt26uQb`i{!+BTj)ZtnUv
+z*#`u$%<e3wv%QMxVQxw{wNMt!OizWXYKqk^Mm$p`gC3i>g7Y@*vnxRG)^8Rm06{gH
+z+TomSM6ssZ*y=!mlx((W&YM4k&Zzo>*m6ubO8$@jotu_W!>UvFDW_*oQ`=$YJ<jE=
+zOJbF)UvCHoQQN~*7E<<UUPwMf+kJlcM6#l^11~<moUjMlUsZW|pH@;<dt4Y|X7D*e
+zVA6;OeW@RpbUc>#{q%Omg^P2~J~@NXe;?xaEfPsT&q5R&1{A=g$5>|z@?3d6(T76X
+zDcJ-dlVJD_--p3y)qim#%_v3VlIIO`fs9;|Xx^L!?M;@Ye+C>d^cVEeBrz|T9I9at
+z&WFFUAqt|Y@hbvRY}S5t_F*VU9BDF}GcFD?yH(}JyJ8vgwiitT9wb+H&=1)knTsZ$
+zzIB{a-lQ=3kc}u0O&bqxq&PDs_#;{7CPW$KK$-kn=JQB>@M$~izSa+$+nK}VLO@&Y
+zF=>bBioMQS%wF<EDqBS3sEwii<D{FeP*`X^5@!H9m{W|UtwC-fsC;%LJkSS9-HP0F
+z0Gk=P=1_o-x1tlCeC#R_PWMqD`xvoioiCrbHO_bCQgpLY9_1pu$0GyR<K~pXk*h1w
+zxoNb=!_1UwWQY!d5g63wDjTFh#Yv}8So_mC_LW!WA)IneV#*$tn;LxV0rxE(rLfpK
+z#VO4*N*q1<loT9VXVgqzUz0ZS#n`LdN*1H2N+wERsoP0meMRLjG+x8VX&HR$aq%5?
+z=uMhU67sR+)SI!6L+6ML_Fov<U4pfpX&AFJ&|99luqxt>gI9;Hw;}~)8avbPlnpev
+zcf37giv@;*TUEUhF9fP+6M~~OW50O7u;sg0yB1IHc~VYkWn{)tr4dOJb;@@y*p(Y!
+zl-c{Kd1b<uiMAkHgL{ry?>!A;WZ^{8cM#ou5gVV7y->ih^k2*%X^)5paceZ7i6xRR
+zyEdQm8{bWSMUm*3Hh@KlJq>N|otW%|0jY;iN^3VAY7h-5V;om{50r!{nPfJtaNeI5
+zsy_6pt$c|EbrL4DB<8O&yMyJ=sStdz2c_Bufj=A%5()^NfvTDu7~<E<x&bAjV?>(2
+z8Gg^P;1Bt#`VdO>gqWO7&UUW-nRWp4_P$Z=7MbANy&b}iL>?+Kk0qnFqVVU@xoJ_O
+z>^L#B9McEYHO?60xfLr$ZJa7DF_XMjBacZvN3=yyT1~copPrAl_))ynyos4a5T(a}
+z<K>)R`qNm7nVV{YB^n?o<mQMq01M162%2x^b@&nzv%oT-0J&Jp^|dzA@ID!wuHrzO
+z-DjAyg8Swr@u@g;#ftb8V9O(;v5VbEGOR_Ew?o>>635px_SN3AS;(OpS}@^ta$&{f
+z=BD(q%yj5Z3(7Me!S}+e2F5^f`~xnE>+M`q^(wq#CTtxUH`whvA9Ps!Dxv~Y+EknN
+z_cu%j#a}q}1%?fxDoXsRaBH%xwgUC6w)`#zfLKwk!7730NEmfq!SO9J9efG_IGU0m
+zMsuB;U>4J4l5bAy(O3uN&5F5hWtCVv8b#UZ-O{i~PS>4>k09{cPD}dku4hhq2<mv@
+zloPJpanjNO9KavjU7dEOYo>YmEjfmU?@*T)HN_fTB?Ei5xH$Wq@XpgwlE_A$jLNp6
+zZD~|bP41H*4^(@A`xc@098Z8E47_d*Sh(wD>?F4C`Q5VbNmd>B$t{)?(FShfFaOw*
+z{;XI5_Syz=N(V3U+fhx@?CW(44&M;Jl(&<Hu-+d_m|K|XPTwT?JGO@$`V`5Wp9s$V
+z5Wa$S6DQnBLBCovvyIb%v<lOfVmaK#-VbZkk&PMg?E8RW72}G9wA>PYMfS((&IKX|
+zitn~J+CFm-Bw_J1@J_N&0zB{#Q02omV6W?fFHprB(}$M)%TO$%wkW#74(cOS!fZ6Q
+zCEuDMr~#ImA<-ns4qvkXsL8-lD{|WtB!iG@@)6JhsAdaTHX~a?aOQY0%;OGa!N#v?
+zc{R=Wg(GBAfFs&Z+=U_(3FrodO)*^r>f8Bv-^s8oyzwwm2xdeX49fW1uQxYFDbLb~
+z!fEi+J^tRATK~tAk4*DF6qBYGW}ZI1TY?$TBwJQ090{F>-z|PO4h#&B$&DH(<!m~i
+zt_$Zo6$$v-#T+($S~dopnpni%jem5T8mx0}`u#_F%xr4{siJSXl+XJJT+4AkcD`j0
+zqL*2I?Ml<>sz4>MnJ+p)Ku0SXEr`zcc@7(YMG7y>WZU(WNi-imh!Z}um0&4!O^fOD
+ziah&obn2<Vod^z|>O$=CzB|+lw9OvvNd%qQ&&}6v*!quTN69!=oR?EgWVzpnI@SoB
+zTL>LN#HFa-Wr1kl@l_08<O~c0!G)c=LJmMP+o^3{%gy#+M!?IpQ$?Di2AQ*9Z<+0}
+zN@N}OhlF*0ml>L=*{59NV>HS(f!9^Shc7~P{+|Fx7P#rHee%#lBA0j30RQPnJq%|9
+zq-LKZP{bY@na+-yam;**b<Ttp%E`fIV1O8|D3D(5YQu&0Vw-jGbs8Vpr`Qv_0B95p
+z%deTG3f|{kfw0?1M@p8eLG$#YeZShiG$O4bmN(peraT+DhRPJW&C;tbE2>aV^FEFX
+zzwXb0*w4ci7dhU{Xv=cFLaZ!q5POLRH<hvslG(lTxV7)S>9-mrkgK`S5AGPSR@D2M
+zLZd4T;<KstY2<gf0UEsOQuIKC6F1PNnm{Z){4bJ$iPnRx81$w1l+cVXGU7I=!-0t$
+zLO&H3GFGeF3MPjY($}X*H>5q;jU`-eeJ46Zi{0pP;$7I*D8?TlNU?~5gd6KVE83aM
+zIJD0`y)eu;VZo^j*Rx;?@;jBdi<Hj|#K<IBs2``HhWTrnZ!%cpJ!;JrXFwCBi9a^6
+zHHg}STH;h)s@0<uNVEme1J&3?D_U;NiJ*hSptJcd=v%$T55EO`KXq1cnTCn>fP=U|
+z0HtzHs+oz_a$QJ@%3fWp!GicN3kM2e3<)lleo0`RIH+O_P+DAHjFY#8;f(AOPYef{
+zup@zJ3|c-5#)N~{Ery>W6$$NG;#3l+(T`I*#-10W;VLKZdd94mqK{b3Fqg4|XNS?x
+z4s5UMalMvoyiw$Z1#kELCm1Il_SmgN|FW|U^l;Z@hXa)81igf5u(1)hVcjv#-*CXl
+zkvICQSYGBwD@9e|)cx{6Au;TE(g)<_0Nd?<X?}1|>e~&1yJ9&mVO~75KrWDzwAe>*
+zu+pSN{2{wFCN8<G3osp+R1`q!Z<YT;n&9yD4Hh)m?8w00_KWC{#CD0izb9_d)@&(s
+z7;Yg3Za{RP6dSdY4^M_<KIxP|P1$i$2@(Gak2P_tlo6yeGMJf_>&x)spDJ8({<ea7
+z$ROQ^hSkdENUiVBnjO(1%Sl9h?v<acEiky)0sPPM(X8jPTB*z)(nZ|TetdMaj)~W2
+zJF`{aGSA~QDFYKUd_^&1)vhL_RWhoz7Tzo)hFIp4RaKdV!{-;|%l;n+XHN215(Hv`
+z;$CIxD4Q44;XQ}cO$F0iu(%2<-ceWc`J?$q4pOBN?qm(@C2C+%IN={FE<W3rSsOLj
+z{%)Wg1+z_0gTVHi(0W5aA(2{x6}W6BU$fIFMK;{ib<_<ePO!%;?Kc(>rV$XPz85ef
+zsdqhHjmHE>Pdx6z^Cl{Q@rE@Kkk-4JS1#0S6lZ~r-PmkibvkVaqZMBbVb7syYUi8u
+z(`-P}!sE@c(5Uht$<O8jUS^K}9pti9j-uWf1&?k#6MBLrDL&w<x2iGvFMTsb3`>J4
+z?!sc1O4b>Dt%*{eIIy?g+$WRI5UwEsIxWE2vTmUHU<a1ye}BbiY_jEsW<>MBvolSG
+zUz_vs@0-)sWt%3t=Xm@>3K=HFC!TcHHy7fuX!C1NN~j}FL^klI36pswq*t9@ioGuW
+zNdp;>ttAtEDj1G+%V30hY=QJLoI^<*i_Xfy8G(p&=RhY7!v3(uIb8$B_HXZA^hZ_<
+zQtTf;akyW2`)cQ-+JfWqY+I?9M9HFM(X-5@TiE~j-v1oqJPzpk+eGx`%sn0n+ewht
+zeEEEt)2tEAtOLoTITr>#%i$`vGi(r%Z8%c1)(X0YXI4on3dl&Z8<e?z^Fk)S1wY3j
+z@qlo$=hJabDe*%h3s<#@n8(Qa4|St^I-w$gKWAEkhLA{I+P;id)Xf82?R*V0->X)b
+z&0iFN2+fB@gdnW+Z9=7~A#wW0nVvo5r!X>X3k#&;m&eN#&Ds?4=~5LNLpW%mh1QqV
+z6H>P0IfD?c>Enn8jQHLm_$9oudgVTXbwIXEd!5MUVDXDiOn1>_Gvw7i?1>%}^MIDk
+zpP?V$y*VB05ONf@98kmmSQ@rZduBWsyGzRp3#@d{(^P63ltQ<~>A-NT2KtSq7UdB`
+zGu-}t@yX69zp{~{7TfTp;_q-MsZa`TJCXg?%#Xt+%kdL1<)jKP)T6-A8o2%r@a(@I
+zFpC9Gq2KG)jf41j8waEfE$*Eig29R+KaFXIB4^T*gs~5(aE2yud<ruDlE4=Rx%AA3
+z@}d<2>3T!uVZX4kC#`Y_URu7LNE%OVEMQb>>}}MnT2)*}XjR5qK%@iZM&kRAP=ZRd
+z<eH-mQl7#vsA_9@)~yI3^eO^Eh!<ML$>+laQu3_xeaeKK49X)*&1Is|wjJ2;uLn0q
+z4$BM|YJLDFNo+X&8p|gjzlonE{9~eT%12CqfgG1V1g_PzAWI%h@~6(=Q?~1^92bON
+z2=X?|(A(+`u1eVEk<$1Tjr8_~>&V*Ad_Ntc8KK-Ne+Cv*d;sXi)d$JrBD7hj1xrYv
+zvlzjP`tC(yl5m9;$Y0B=O-D8IsIY;EdLqt+38|jT>tOEa1DhO`ysuRYkCubRQBCi^
+zBIh7wpF&)4E0rkQ*)+%&8eco%oBaFs;9@|}qfHg?hO`1zQbj5C)_^14)D3U#RBl>S
+zmTIEr58M|#J07Qt!rcw1A*3V(xap2)>pUI1a6R*$Gl<3dFVxn_p=Bbb=j(LS2~5`#
+zyI1B5*BxSps5>_gz<*h_jg+Sk-g+@xs7G7XNHRkBT?}YYTF_0_!)~P8#$T{LotFlW
+z(z|j*rCjW0=1gqNxtb#s^7wI0lq&nJ$y|mS*@ZjkLub3Q0?QHd>LO509~|WRMMQ?a
+zDN0##&ZedSvbe!CIYTGCqUt1XsZ<7BzDlt26(nruXf?IL!p}|GXPgMMI+j)wZ)7I#
+zz4FshZ4ki!yzKSxvPrS5gOW0C%WRoTnUAr5Q{EKuIWsH6Xl&u(nZ9k*<pQ2n`-1t!
+z0Q`9$RV6k1Q5sB@pLaOT#@r`}<ryw<#%jWbpW2rlx1<HcFs}ac7tO12-T=1fGA3k0
+zIb3;{Kr0Wzj19Z={sr6f9z<;!-~u>TuK2iaXJ?_V*WJ^(hRd%dydID?4$~))ErE&z
+z{Vk;xc)5!VZHr*=QNAOwxNCrBWy)i;Tr~HZo^v(1xRc4KC^TZc2*NK`v2rE@`_+2n
+z{WQey0z$SyauT(x<x=0d61AZ;k9bGm5cTddN2jI~x__@*X*mFPTWOMwm5`O}uoWIX
+zGui*k{MlZQf3n4o*^ZG9t&W4hf=*q(3K~Uk%q8n42%5-7JMPk~%>>!yMoHyXNLa6{
+z=(PYF^tnw`aoIwxJ_6mk@If{G86eZ>E-35iLhyr9__%VN{(|{+<k3t-V_tly#9SBB
+zyWb?+rk<Z|Tl4d7MX-OGA*mFe8DCk4CJh2XvJcE^Qj;lpBR5isEyCB5gWYNel1Fe^
+z=DZ>9hX)n<?zkY_dm9mAqTmpR+j2RhFXlwld_z=iMc*0XbHDU+D*zAF0Hf_&sRt4A
+zcgguQQyda(*oK<{kwe8-gSDYfXcOld(;|M4384br30Hu4NNkcqxmD+i!PaY|v-HFf
+zDz@7dJ2JnHP$MGFMu)Nj-^OGg$jFLk+3--YSlNJZm95cKxaB7j#GS`Jlo=qk&-7&Q
+z6sP^(HmD3`V+(YT%;YpA(t*|e0`EvXWI=1CbC#Vu?v+X=)npoU1uRhNoW=IxBbW^T
+zXt1(kFn5Ss$I0uLHheT8Rk~m&^K}9B|6VBIQ5|C^_5?%asg*o#l18(ndN+=|DftOD
+zgN6ys{U%*g&}H6!s%)!PX6Gju)gwl5El)ES3o*Kvvn1M1SBD*V86vT!@I-bhx+Oq!
+za4@2So&;46><urv4)`K4qOiwJKw4L{iB;P!X9pS73yc#wL*N4uSnzQ?5j@?98e`+3
+zu6nqW#Nm=ur-l@4h%sEXe>~*|ItxH&OjPIf4#c$%I2#vP%ED^lDo6quSa1ep&=4~K
+z)g_c*{E^EzzbB{U9D673PJghSFAUF*K5<;MArqrJ-P6ok8cx17;0PnT*x`87bs$?z
+zVAz-Ko;d#ws*wOq(DUlh=koTxnUgkMFyoL>3DMfO^{0=ZU`3v(QLx8pVA4Ng3Kc0>
+z9+sHC2=_B-G4p4j0>JD_ByM?5xUR{7!>t?1p)IbzNghcvCcUFox}B^GFe{}ruL~dZ
+z%{{8>%4%F(G*;!&|9p=QUYPl-9I>_1`jHe?GL_|51<1uU>PqPpzu<{FfrLHH_s-PN
+z8|!&%iUypuf15L=Y28rLT{1d_><HpK$e;>a=AhwpZoI2J_+!KflgeuQg`DW{$>Qee
+znPu$?#F;B3*TP<IO!lC?bX**Q2lGPmUl*b~K<~8o2r3t+9p&WA)iN_4uf#_ZGGTB+
+zwn`{f&Zd(^G#fGy#0Cd_X0K6kN;-#`lhr$Til0lX`|S_D*URDdQlSPt@qPVHPHr!~
+z?kce3A>%pvJj*(U(RS9yjl?w3fIsYl2L(JkmK^DUP=(+dIqp4X{(%^xrPQeM6iFc?
+z6sJ&Zy~4q+4oYy0Z)#dEp=BSZ;kJl27c@*m!#-fdgGJl4vgWo@v+ZOR;4z}s$dc78
+zs_MfD*Df_3vrGZX)yVDgw+(OrBC2esDE9Zx3{R)X(eq|Il%5@LBuup4lpSs{3C3%!
+z_|8@jQvRw#sC_(DfdkgCut^-&0E;chZ<x&`J(XUqUfXL$-bc(8z^{`l0?Fu7ji&26
+zSEVU*8#Xg(3(U<=HjI=JR*jwULY?EFoaKfUqW@J8)=>s_QF#y*z{3|QtE2m-{cr79
+zizMq7ac^nLh^Eg0lAi!FwI?%37Ki_Zhj3o8oY_K(Y;jS>W)hwF+)v|#cYWU}Yk?GK
+zpbH<+m7w<#x8Vc3+C*s0n0vqJgpd+EQtjx_rA3<3vX)?8cUphGeoX5=3IGPEJEGC*
+zjUN=(pTzmdw}KhHWt(-}{Cnt)Q!IB#p6!0xo=@=3xp&?OfG_PEE5&kU-vTZJLE&9Q
+zbpJARBs=kE0tgcJ%2Q?s9}d3STj+@IlBQqw`Xin7Iz6p6K(2$x*(z+fzX@y0SaxgV
+zLUQ?`XRO{S?0F%wjRxt#PLcfx?0-6?Sbq>l2A{lPOQnm?&i2Nq|GjSBj=xHzj7ikb
+zDQQP^F^IFE`aGdLwjK2fD~!9zJjO&?I)+!eEIZ!5kmI^$vVNQ#`s+Ht`4rl&RU<+c
+zyI_>3JM1?Rm=FJLJge@CD8>hmmBxWm%s49(wvuj&Ev=zIQOFLy07b#~vP${4wgY&W
+zD_I!;xR4|Sk3=qLBNHKG%O2R*l=G&;_#eXx>x8l!tq;~pNmMuk5U!(T#<ZuRwmN=K
+zVx{TyY3@Eb<M&|s0-6r}4gsuS$th26b&olF<JBNW!XWHrXE4TQ@v-9W39z+;oyOho
+zs`28ADkblf#+PTLAI7U$d=Ph)G>fo!y|99|9X-yEEH0c-!h2jk?_PTzU6~`yd}a{`
+zp&R?^+8q0|ZuMoDc18;<k%WjZN@M|SkT3ZtL#-`X-}JK`%%&~culda!8MPcC-hwW)
+z>JX|RHg=hYkZe@2=VGjcUEru%`Z|(idIcMe3RYYF`V1iG$?jR2B3E1b+OG$l^5~^0
+z9e=1oywU2mJ`R7W9-`xaP_H3b!SWx%Va671O&;Y)Pna~y#LQ?Fz+*iL3Uu7r&BBFU
+zSUt+zLHxy3riDL}FWM(cqv;!~@X;W=nLv0eiLfn1+pmm0CTK}4RFCv<sOm|s0AI;t
+z#t?=i9Dm7(aJB#z^x_^UxPC!}9UFQJPcR)_4+W~fq=vl!3RQYfkOq8VBcJR`+G#6l
+zhEA{uiO)&PHqYeG6cA$lgzVnqXirK2{9=T*oKeR0MfNTSyt7SA1m7AZ7qb9sLNh^E
+zvlZKhtr{cZMH{Xy+ctKAb?qHu4wwAJ(TLiACXYB6QJQ;I)`-a;tztkt)L_sLzt-0c
+zSWQ^^ggcNEt(>JCxcQ8VFMD$-qadvHnWM@KNxsGWMmspj%=&spQfq^}p#JitnPb81
+zYoFEbs{gARq2Cx)8FGykOob4FI~UTA^Xqe#J`wOvq17!IMKCe+gxy}5bZDW4YQ)AI
+z1n<>R74d9OCMVKBUxX$k$C?65%5PxxTJ5ft>+wJpWwN|Oao<d)^XG2ki?(dyA(Tb-
+z#LOaT*oP|$;k?V}`8Q33BdC@=RjHdUNLqo?2p^zsAEH;4>7sg=(R~>xFz#F9mZ@A6
+ztGRqEX7mAX+pcaMd;%?U1!G`$Vqi75*O!`zYv8ZcJzBA3OHSsNN^vCs5%pU%_|4+#
+z&HZ0MBNz5whXiZuG!go`j0K6xTb?wvgAf%L+Y{N;IDv1yKJq!eGHk#ioxSvsDTRa3
+z1*nJ|4hik466hAM@dTwLv)8<PyC6-yZIX{h8-v9BM}f<0`||=S1E}Z1wpBt+TJ6Mp
+z8uzRDp4MOh0H|^|E#9#;S5nq^B>n}&NP8u<_zir?oQM(x@*+$)p)mA|b`WHdHzBHG
+zEdWS(HEt{HqvjVrs0paHNeCF6A474|vIVAzU35F=u&ZO(IS>{y(Q7M&%qZrYxeHAo
+z4Zo&|PQ`wg<~F*W9nNfB4Dv>QW`N*3l(2xXCr1J{eH;*G7=e#`FOSZ73}WftV5%f(
+z`^>GILz8vBvpvP%yG_cP)cGH#H#N!ZsIv}<8x552zN}qAuveY1ByT?I?a@y|IQ->#
+zgiU0!us``sMSkMFR@r-)pxnt2sJd!WKame1WN8ZT@M=TfWkBWtNF8cVDX052^ulCS
+zD3Ek@v}Fw*EXK;DTWjG3<V^I@A@?OrR9-I#v++jcG)S&PxBSBCXb;W?{qK1hb06dc
+zTy3%vbL1!b#inS+@q`T6g~dV=*$fkjS5Uxn-~pjlUsAEF9;p=5gDif2@vab{bit&N
+z?5Fr3C~`04q<NEGIZsX@a6zwDV0YxJZ_W;8uBOMR<aYf$>(qc2*iH-)LYf({CEyvB
+z%itTul5}iiAKCi8G7q*e$iPun?{d`)l9fQ4CcKWKOlAm1H2VMb9by0s26xeuB0mD)
+zVO0fZVg%167qb8X3j?vwN6aawvQKy_xYP-=H)eU&Ty!gS(K<c%m+~>|6#*m$xd9oU
+zT5a^hV4_Tta2*3E!B$#~H;<NI6?<^%KpU9aBUvUbLfyZ=_GslB+@IKy8xG!3I>UEK
+zizel-k(Y_#nMwHY1f89S-J%`UH;6v1Pb`{bH9Mv6?U8KSg7hW!!8hN^baf0FY3Puu
+z$=#R|U!y1csVY99$-~PHlRDPqgh$PZOQaWz88TS&Pw3W43cc(l!pFvFLv{11oVMbM
+zO4HvKYaOD5r&rs}@oF0-n@;7XjQ1(L1|&$np4{&v{s;<ZDe3ldYnAqJ?Cs#&hE8`s
+zn)F-os8l1Ub<`ufs&G%ia*8+huT+pAOAfwz`k2V6XkOqI-%+jRn2WG2^@y^QJS*_8
+zcOMwmgEAjL%wta%J!EqUGwlZ=!L?H@g`uU)0t|ZI@rQaT;h(OP4_4k9=2>xYgd4#$
+zGg*)MoS&6HmdzoRtsUkXE8<`xLLZq5=~U|4f~%&dGil59Kx=b#JM{ZN0OF|{Pw%PW
+VIr*U^UT)mRLPdWNs{jB1004c@0Z;${
+
+literal 0
+HcmV?d00001
+
+diff --git a/configs/mini.ts b/configs/mini.ts
+index 63b67b6..8374ac9 100644
+--- a/configs/mini.ts
++++ b/configs/mini.ts
+@@ -35,6 +35,7 @@ export const MINI = {
+         'bridge',
+         'flora',
+         'gear',
++        'skill_badges',
+         'camp',
+         'ruin',
+         'biomes',
+diff --git a/client/mini/host.ts b/client/mini/host.ts
+index 743d1dd..f2e2620 100644
+--- a/client/mini/host.ts
++++ b/client/mini/host.ts
+@@ -67,7 +67,7 @@ export async function loadImages(host: Host) {
+                         resolve();
+                     };
+                     image.onerror = () =>
+-                        name === 'hazards'||name === 'enemy_fx' || name === 'friends'||name === 'gate'||name === 'courtyard'||name === 'cloth_fit' || name === 'map_sprites' || name === 'map_frame' || name === 'map_button'
++                        name === 'hazards'||name === 'skill_badges' || name === 'enemy_fx' || name === 'friends'||name === 'gate'||name === 'courtyard'||name === 'cloth_fit' || name === 'map_sprites' || name === 'map_frame' || name === 'map_button'
+                             ? resolve()
+                             : reject(new Error(name));
+                     image.src = 'assets/' + name + '.webp';
+diff --git a/client/mini/start.ts b/client/mini/start.ts
+index b7ba0f3..56e9aeb 100644
+--- a/client/mini/start.ts
++++ b/client/mini/start.ts
+@@ -336,6 +336,9 @@ function start(host: Host & Partial<RequestHost> & AudioHost) {
+         wasPaused = state.paused;
+         lastLevel=b.level;lastSpent=spent;
+         state.strip=!!b.points && Date.now()<stripUntil && !b.enemies.some(e=>e.warning && e.warning.y-b.player.y+e.warning.radius>=254);
++        if (tap && (!state.strip || blocked() || tap.hero !== b || tap.spent !== spent || tap.index !== b.offers[tap.slot]))
++            tap = undefined;
++        state.pressed = tap?.slot;
+         if(state.strip && !b.started && !blocked())schedule();state.fade=Math.min(1,(Date.now()-opened)/130);
+         if(!b.novice)state.picking=false;
+         const { dpr, scale, x, y, w, h } = view;
+@@ -404,6 +407,7 @@ function start(host: Host & Partial<RequestHost> & AudioHost) {
+                     b.isMage ? images.mage : images.hero,
+                     images.map_button,
+                     images.wardrobe_items,
++                    images.skill_badges,
+                 );
+             if(merge)show(g,b,(name,size)=>icon(g,images!.gear,name,0,0,size),cue=>mix.ui(cue));
+             if(!lobby&&!roster&&!demo&&!book&&!bestiary&&!camp&&!map&&!bag&&!state.paused&&!choosing(b,state))desk.draw(g,b,images,link?.peers,!!state.strip);
+@@ -563,7 +567,7 @@ function start(host: Host & Partial<RequestHost> & AudioHost) {
+         );
+     }
+     type Touch={identifier:number; clientX:number;clientY:number};
+-    let tap:{t:Touch;slot:number;spent:number;hero:typeof b}|undefined, lock=0;
++    let tap:{t:Touch;slot:number;index:number;spent:number;hero:typeof b}|undefined, lock=0;
+     host.onTouchStart(({changedTouches})=>{for(const t of changedTouches)press(t,false)});
+     function press(t:Touch,up:boolean){
+         if (hidden) return;
+@@ -716,7 +720,10 @@ function start(host: Host & Partial<RequestHost> & AudioHost) {
+         else if (action === 'leave') return exitParty();
+         else if (typeof action === 'number') {
+             if(!up){
+-                if(Date.now()>=lock && !tap)tap={t,slot:action,spent:b.level-b.points,hero:b};
++                if (Date.now() >= lock && !tap) {
++                    tap = { t, slot: action, index: b.offers[action], spent: b.level - b.points, hero: b };
++                    schedule();
++                }
+                 return;
+             }
+             lock=Date.now()+320;
+@@ -779,13 +786,19 @@ function start(host: Host & Partial<RequestHost> & AudioHost) {
+         save();
+         schedule();
+     }
+-    function moved(t:Touch){return tap && Math.hypot(t.clientX-tap.t.clientX,t.clientY-tap.t.clientY)>10*view.scale}
++    function moved(t: Touch) {
++        return tap && (Math.hypot(t.clientX - tap.t.clientX, t.clientY - tap.t.clientY) > 10 * view.scale ||
++            hitHud((t.clientX - view.x) / view.scale, (t.clientY - view.y) / view.scale, b, state) !== tap.slot);
++    }
+     host.onTouchMove(({ changedTouches }) => {
+         if(bestiary?.drill){
+             for(const t of changedTouches)bestiary.drill.move(t.identifier,(t.clientX-view.x)/view.scale,(t.clientY-view.y)/view.scale);
+             return;
+         }
+-        for(const t of changedTouches)if(t.identifier===tap?.t.identifier && moved(t))tap=undefined;
++        for (const t of changedTouches) if (t.identifier === tap?.t.identifier && moved(t)) {
++            tap = undefined;
++            schedule();
++        }
+         if (audioPanel?.open) {
+             for (const t of changedTouches) audioPanel.move(t.identifier, (t.clientX - view.x) / view.scale);
+             schedule();
+@@ -837,10 +850,11 @@ function start(host: Host & Partial<RequestHost> & AudioHost) {
+             return;
+         }
+         for(const t of changedTouches)if(tap && tap.t.identifier===t.identifier){
+-            const valid=!moved(t)&&!blocked()&&tap.hero===b && tap.spent===b.level-b.points &&
+-             hitHud((t.clientX-view.x)/view.scale,(t.clientY-view.y)/view.scale,b,state)===tap.slot;
+-            tap=undefined;
+-            if(valid)press(t,true);
++            const valid = !moved(t) && !blocked() && tap.hero === b && tap.spent === b.level - b.points &&
++                tap.index === b.offers[tap.slot] && Date.now() < stripUntil;
++            tap = undefined;
++            if (valid) press(t, true);
++            schedule();
+         }
+         if (audioPanel?.open) {
+             for (const t of changedTouches) audioPanel.end(t.identifier);
+@@ -881,7 +895,7 @@ function start(host: Host & Partial<RequestHost> & AudioHost) {
+             if (!b.started) schedule();
+         }
+     });
+-    host.onTouchCancel(() => {tap=undefined;
++    host.onTouchCancel(() => {tap=undefined; schedule();
+         if(bestiary?.drill){bestiary.drill.suspend();schedule();return;}
+         audioPanel?.end();
+         bag?.cancelTurn();
+diff --git a/client/mini/hud.ts b/client/mini/hud.ts
+index 8cfdf5f..5e72c9a 100644
+--- a/client/mini/hud.ts
++++ b/client/mini/hud.ts
+@@ -7,10 +7,9 @@ import { drawCombatCues } from './combatCues.ts';
+ import { WAVES } from '../../configs/waves.ts';
+ import { KillChain } from '../feedback.ts';
+ import { FEEDBACK } from '../../configs/feedback.ts';
+-import { moonPower, flamePower } from '../../shared/skillValues.ts';
+-import { goalHint, type SkillGoal } from '../skillGoal.ts';
+-import { nextFusion } from '../fusionInfo.ts';
+-import { comboTip, tip, info as cardInfo } from '../skillInfo.ts';
++import type { SkillGoal } from '../skillGoal.ts';
++import { comboTip, tip } from '../skillInfo.ts';
++import { choiceToggleY, serviceNearby, skillChoice } from '../skillChoice.ts';
+ import { RULES as R } from '../../configs/battle.ts';
+ import { SKILLS as S } from '../../configs/skills.ts';
+ import type { Battle } from '../../shared/battle.ts';
+@@ -26,6 +25,8 @@ export type HudState = {
+     goal?: SkillGoal;
+     online?: string;
+     picking?: boolean; strip?:boolean; fade?:number;
++    pressed?: number;
++    choices?: { key: string; cards: ReturnType<typeof skillChoice>[] };
+     paused: boolean;
+     stick: { x: number; y: number; dx: number; dy: number } | null;
+     notice: string;
+@@ -157,12 +158,13 @@ export function hitHud(
+     if (
+         b.points>0 &&
+         Math.abs(x - 335) < 47 &&
+-        Math.abs(y - 232) < 24
++        Math.abs(y - choiceToggleY(b)) < 22
+     )
+         return 'pick';
+     if(b.novice && b.level>=R.promotionAt && Math.abs(x-335)<47 && Math.abs(y-283)<23)return 'promote';
+-    if(s.strip && b.points && y>=604 && y<=685)
+-        for(const j of [0,1,2] as const)if(Math.abs(x-69-126*j)<=60)return j;
++    if (s.strip && b.points && y >= CARD_TOP && y <= CARD_TOP + CARD_HEIGHT)
++        for (const j of [0, 1, 2] as const)
++            if (x >= cardLeft(j) && x <= cardLeft(j) + CARD_WIDTH) return j;
+     if (Math.hypot(x - 357, y - 33) <= 25) return 'pause';
+     if (s.rewards?.spoils.hit(x, y)) return 'spoils';
+     if (s.rewards?.hit(x, y)) return 'bag';
+@@ -451,6 +453,157 @@ function drawChain(g: Canvas, b: Battle, s: HudState) {
+     g.restore();
+ }
+ 
++const CARD_GAP = 6;
++const CARD_WIDTH = (390 - 14 - 2 * CARD_GAP) / 3;
++const cardLeft = (slot: number) => 7 + slot * (CARD_WIDTH + CARD_GAP);
++const CARD_TOP = 601;
++const CARD_HEIGHT = 85;
++
++function wash(g: Canvas, top: number, height: number, a: string, b: string) {
++    const grad = g.createLinearGradient(0, top, 0, top + height);
++    grad.addColorStop(0, a);
++    grad.addColorStop(1, b);
++    return grad;
++}
++
++function drawToggle(g: Canvas, b: Battle, open: boolean) {
++    g.save();
++    const y = choiceToggleY(b);
++    const w = b.points > 9 ? 91 : 83;
++    const x = 380 - w;
++    const gold = open ? '#ffe29f' : '#fff4be';
++    pill(g, x, y - 15, w, 36, 18, open ? '#112b29b0' : '#a56721');
++    pill(g, x, y - 18, w, 36, 18, gold);
++    pill(g, x + 1, y - 17, w - 2, 34, 17,
++        wash(g, y - 17, 34, open ? '#285855' : '#fff7c9', open ? '#113a3e' : '#ffce56'));
++    g.beginPath();
++    const d = open ? 1 : -1;
++    g.moveTo(x + 9, y - 2 * d);
++    g.lineTo(x + 14, y + 3 * d);
++    g.lineTo(x + 19, y - 2 * d);
++    g.strokeStyle = open ? gold : '#745121';
++    g.lineWidth = 2;
++    g.stroke();
++    const color = g.createLinearGradient(x + 51, y, x + 53, y);
++    color.addColorStop(0, open ? '#ffffe6' : '#173e43');
++    color.addColorStop(1, open ? '#ffda76' : '#704118');
++    g.fillStyle = color;
++    g.font = 'bold 13px sans-serif';
++    g.fillText((open ? '收起 ×' : '升级 ×') + b.points, x + w / 2 + 8, y + 1, w - 29);
++    g.restore();
++}
++
++function drawGoal(g: Canvas, name: string, raised: boolean) {
++    const y = raised ? -85 : -30;
++    pill(g, -49, y - 13, 98, 26, 10, '#ffd46d');
++    pill(g, -48, y - 12, 96, 24, 9, wash(g, y - 12, 24, '#245758', '#143741'));
++    g.beginPath();
++    g.moveTo(-5, y + 12);
++    g.lineTo(0, y + 17);
++    g.lineTo(5, y + 12);
++    g.fillStyle = '#143741';
++    g.fill();
++    g.strokeStyle = '#ffd46d';
++    g.lineWidth = 1;
++    g.stroke();
++    label(g, '◎', -30, y + 1, 15, '#ffe7a1');
++    label(g, name, 10, y + 1, 13, '#ffdf81', 68);
++}
++
++function drawChoice(g: Canvas, c: ReturnType<typeof skillChoice>, atlas: HTMLImageElement,
++    sheet: HTMLImageElement | undefined, pressed: boolean) {
++    const x = -CARD_WIDTH / 2, w = CARD_WIDTH, h = CARD_HEIGHT;
++    if (pressed) g.translate(0, 2);
++    const shine = !!c.goal || pressed;
++    g.save();
++    g.shadowColor = shine ? '#ffb111ba' : '#041619aa';
++    g.shadowBlur = shine ? 10 : 3;
++    pill(g, x, 2, w, h, 14, shine ? '#ae7029' : '#ae7737');
++    g.restore();
++    if (shine) pill(g, x - 2, -2, w + 4, h + 4, 16, '#ffbc35');
++    pill(g, x, 0, w, h, 14, shine ? '#ffdc75' : '#ffedb2');
++    pill(g, x + 1, 1, w - 2, h - 2, 13, shine ? '#ffbc35' : '#dec18d');
++    pill(g, x + 2, 2, w - 4, h - 4, 12, '#fffef5');
++    pill(g, x + 3, 3, w - 6, h - 6, 11,
++        wash(g, 0, h, pressed ? '#fffde3' : '#fffef4', pressed ? '#ffdb7c' : '#fff8de'));
++    g.save();
++    g.clip();
++    const gloss = g.createLinearGradient(0, 14, 45, 90);
++    gloss.addColorStop(0, 'rgba(255,255,255,0)');
++    gloss.addColorStop(1, c.tint);
++    g.fillStyle = gloss;
++    g.fillRect(x, 0, w, h);
++    g.restore();
++    const band = g.createLinearGradient(x + 5, 0, -x - 5, 0);
++    band.addColorStop(0, 'rgba(255,255,255,0)');
++    band.addColorStop(.24, c.tint);
++    band.addColorStop(.76, c.tint);
++    band.addColorStop(1, 'rgba(255,255,255,0)');
++    pill(g, x + 4, 42, w - 8, 21, 7, band);
++    g.save();
++    g.shadowColor = '#50290b49';
++    g.shadowBlur = 2;
++    g.shadowOffsetY = 2;
++    if (c.badge >= 0 && sheet) {
++        const size = sheet.height;
++        g.drawImage(sheet, c.badge * size, 0, size, size, x - 2, -8, 47, 47);
++    } else {
++        orb(g, x + 21.5, 15.5, 23.5, '#ffd278');
++        orb(g, x + 21.5, 15.5, 21.5, '#103e4a');
++        g.clip();
++        icon(g, atlas, c.icon, x + 21.5, 15.5, 43);
++    }
++    g.restore();
++    label(g, c.title, 20.5, 15, c.title.length > 3 ? 15 : 16, '#173d3c', 70);
++    label(g, c.kind, 20.5, 32, 10.5, c.ink, 71);
++    const compact = c.label.length + c.value.length > 6;
++    const gap = compact ? 2 : 5;
++    const size = compact ? 10.5 : 13;
++    g.font = 'bold ' + (compact ? 16 : 19) + 'px Arial,sans-serif';
++    const valueWidth = Math.min(47, g.measureText(c.value).width);
++    const labelWidth = Math.min(109 - valueWidth - gap, c.label.length * size);
++    g.fillStyle = c.ink;
++    g.fillText(c.value, (labelWidth + gap) / 2, 54, 47);
++    label(g, c.label, -(valueWidth + gap) / 2, 54, size, '#24434b', labelWidth);
++    if (c.hint) {
++        g.font = (c.combo ? 'bold ' : '') + '11px sans-serif';
++        g.fillStyle = c.combo ? '#803b10' : '#5a5542';
++        g.fillText(c.hint, 0, 72, 111);
++    } else {
++        g.fillStyle = '#deb56c';
++        g.fillRect(-29, 71, 23, 1);
++        g.fillRect(6, 71, 23, 1);
++        g.translate(0, 71.5);
++        g.rotate(Math.PI / 4);
++        g.fillRect(-2.5, -2.5, 5, 5);
++    }
++}
++
++function drawChoices(g: Canvas, b: Battle, s: HudState, atlas: HTMLImageElement,
++    sheet: HTMLImageElement | undefined, alert: boolean) {
++    g.save();
++    g.translate(0, 6 * (1 - (s.fade ?? 1)));
++    const base = wash(g, 580, 113, 'rgba(34,75,64,0)', '#09292b');
++    base.addColorStop(.18, '#224b406e');
++    base.addColorStop(.222, '#173f3c');
++    g.fillStyle = base;
++    g.fillRect(0, 580, 390, 113);
++    g.fillStyle = wash(g, 604, 2, '#fee6a4', '#aa7441');
++    g.fillRect(0, 604, 390, 2);
++    const key = [b.job, b.level - b.points, b.activeGroup, s.goal?.target, ...b.skills].join('/');
++    if (s.choices?.key !== key)
++        s.choices = { key, cards: b.offers.map(i => skillChoice(b, i, s.goal?.target)) };
++    const raised = serviceNearby(b);
++    for (const [slot, card] of s.choices.cards.entries()) {
++        g.save();
++        g.translate(cardLeft(slot) + CARD_WIDTH / 2, CARD_TOP);
++        if (card.goal && !alert) drawGoal(g, card.goal, raised);
++        drawChoice(g, card, atlas, sheet, slot === s.pressed);
++        g.restore();
++    }
++    g.restore();
++}
++
+ export function drawHud(
+     g: Canvas,
+     b: Battle,
+@@ -459,6 +612,7 @@ export function drawHud(
+     portrait: HTMLImageElement,
+     mapButton?: HTMLImageElement,
+     wardrobe?: HTMLImageElement,
++    badges?: HTMLImageElement,
+ ): void {
+     g.save();
+     g.textAlign = 'center';
+@@ -566,21 +720,10 @@ export function drawHud(
+         if(b.novice && b.level>=R.promotionAt){
+         pill(g,288,261,94,44,18,'#126963');label(g,'转职',335,283,16);
+     }
+-    if (b.points) {
+-            pill(g, 288, 208, 94, 48, 20, '#ffdd86');
+-            label(
+-                g,
+-                s.strip?'收起 ×'+b.points:'升级 ×'+b.points,
+-                335,
+-                232,
+-                16,
+-                INK,
+-                82,
+-            );
+-        }
+-        const x = s.stick?.x ?? 74,
+-            y = s.stick?.y ?? 605;
+-        orb(g, x, y, 52, 'rgba(23,77,83,.25)');
++        if (b.points) drawToggle(g, b, !!s.strip);
++        const x = s.stick?.x ?? (s.strip ? 68 : 74),
++            y = s.stick?.y ?? (s.strip ? 551 : 605);
++        orb(g, x, y, s.strip ? 45 : 52, 'rgba(23,77,83,.25)');
+         g.lineWidth = 2;
+         g.strokeStyle = 'rgba(255,255,255,.68)';
+         g.stroke();
+@@ -659,42 +802,10 @@ export function drawHud(
+         label(g,description || '本次未扣点，请重新选择',cx,y+13,14,'#fffbea',185);
+         if (!picking) { g.restore(); return; }
+     }
+-    if(picking){
+-        const ranks=b.skills;
+-        g.save();
+-        g.translate(0,6*(1-(s.fade??1)));
+-        for(const [j,i] of b.offers.entries()){
+-            const x=69+j*126,n=ranks[i]+1,c=comboTip(b,i);
+-            const [name,evo,,asset]=cardInfo(b,i);
+-            const change=nextFusion(ranks,i,b.formation);
+-            const ready=!!change || c?.changed || (i===2 && n===R.evolution);
+-            pill(g,x-60,608,120,80,17,'#164d54aa');
+-            pill(g,x-60,604,120,80,17,ready?'#ffe59a':'#fff9e9');
+-            const id=progress?.target??-1,mark=goalHint(ranks,id,i,b.activeGroup);
+-            if(mark&&!fusion&&!failed){
+-                const r=S.fusion.recipes[id];
+-                pill(g,x-60,569,120,30,10,'#103f4b');
+-                icon(g,atlas,r.icon,x-35,584,22);
+-                label(g,r.name,x+11,584,14,'#ffe58b',84);
+-            }
+-            if (change||mark) {
+-                pill(g,x-60,603,120,82,17,'#df8921');
+-                const gold=g.createLinearGradient(x,604,x,684);
+-                gold.addColorStop(0,'#fff6bd');
+-                gold.addColorStop(1,'#ffd064');
+-                pill(g,x-58,605,116,78,15,gold);
+-            }
+-            if (i>=4 && i<=7) orb(g,x-39,624,16,ORBS[i]);
+-            icon(g,atlas,asset,x-39,624,32);
+-            label(g,name+' '+n,x+15,624,15,INK,76);
+-            const benefit = i===3 ? '贯穿伤害 '+moonPower(n) : i===4 ? '生命上限 +18' :
+-                i===0 ? '火环伤害 '+flamePower(n) : tip(b,i,n).split(' · ')[0];
+-            label(g,benefit,x,649,14,INK,111);
+-            const hint=ready ? '可进化 · '+(i===2?evo:'组合') :
+-                (c?.desc.replaceAll(' Lv.','').replace(' ＋ ','+').replace(/1$/,'')??(n>=5?'已进化':'5级进化'));
+-            label(g,change?.card ?? mark ?? (i===4 && !ready ? '立即恢复 18' : hint),x,669,12,change||mark?'#803b10':'#14756b',110);
+-        }
+-        g.restore();g.restore();return;
++    if (picking) {
++        drawChoices(g, b, s, atlas, badges, !!fusion || failed);
++        g.restore();
++        return;
+     }
+     const notice =
+         s.notice ||
+diff --git a/index.html b/index.html
+index 6bb7d37..5562c54 100644
+--- a/index.html
++++ b/index.html
+@@ -322,11 +322,7 @@
+         }
+     </style>
+     <style>
+-#slowRow{position:absolute;bottom:max(1%,env(safe-area-inset-bottom));left:2%;width:96%;display:grid;grid-template-columns:repeat(3,1fr);gap:1cqw}
+-#slowRow button{touch-action:none;display:block;background:#fff9e9;color:#18444b;font:bold 3.3cqw/1.2 sans-serif;border-radius:4cqw;padding:1cqw;min-width:0;box-shadow:0 1cqw #17415266;animation:rise .14s}
+-@keyframes rise{from{transform:translateY(5px)}}
+-#slowRow img{width:7cqw;height:7cqw} #slowRow small,#slowRow em{display:block;font:normal 2.75cqw/1.14 sans-serif;color:#14695f}
+-#slowRow .combo{background:#ffe39a}#slowBranch{position:absolute;right:3%;top:24%;background:#126963;border-radius:5cqw;padding:2cqw}
++#slowBranch{position:absolute;right:3%;top:24%;background:#126963;border-radius:5cqw;padding:2cqw}
+ main:has(#veil:not([hidden])) :is(#slowBranch,#slowRow){display:none}
+ #awaken{bottom:22%}
+ </style><main>

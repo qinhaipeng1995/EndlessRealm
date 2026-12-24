@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>无尽荒境 · 拾取穿戴与白装分解 | EQ01 R1 概念稿</title>
+    <style>
+        :root {
+            --paper: #f7f5ea;
+            --ink: #133f36;
+            --muted: #496862;
+            --accent: #137358;
+            --line: #d4dfd2;
+            font: 16px/1.6 "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;
+            color: var(--ink);
+            background: var(--paper);
+        }
+        * { box-sizing: border-box }
+        body, figure, h1, h2, p { margin: 0 }
+        main { max-width: 1160px; margin: auto }
+        button { font: inherit; cursor: pointer; padding: 0; border: 0; color: inherit }
+        button:focus-visible, a:focus-visible { outline: 3px solid #ec863b; outline-offset: 2px }
+        a { color: var(--accent); font-weight: bold; text-underline-offset: 4px }
+        header, footer { padding: 32px 30px }
+        header { display: grid; grid-template-columns: auto max-content; gap: 12px 20px; align-items: center }
+        .series { color: var(--accent); letter-spacing: 1.4px; font-size: 14px; font-weight: 800 }
+        h1 { font-size: clamp(29px,4vw,42px); letter-spacing: -.5px; line-height: 1.4; margin: 4px 0 12px }
+        header p, footer p { color: var(--muted) }
+        header p { max-width: 660px }
+        nav { display: flex; gap: 12px; flex-wrap: wrap }
+        nav a, nav button {
+            font-size: 14px; text-decoration: none; background: #fffdf6;
+            border-radius: 12px; border: 1px solid var(--line); padding: 9px 14px;
+        }
+        nav button { color: var(--accent) }
+        nav a:hover, nav button:hover { background: #e4efdc }
+        .board { padding: 26px 30px 24px; border-top: 1px solid var(--line); background: var(--paper) }
+        .heading { display: flex; align-items: center; gap: 16px; margin-bottom: 21px; flex-wrap: wrap }
+        .code { background: var(--ink); color: #fff9e6; border-radius: 10px; padding: 6px 12px; font: bold 16px/1.4 system-ui }
+        h2 { font-size: 25px; line-height: 1.25 }
+        .stamp { color: var(--muted); font-size: 14px; margin-left: auto; font-weight: bold }
+        .shots { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 24px }
+        figure { min-width: 0 }
+        .device { width: 100%; aspect-ratio: 390/844; overflow: hidden; position: relative;
+            border-radius: 22px; box-shadow: 0 6px 14px #274f3720; background: #d7e8bc }
+        .stage {
+            width: 390px; height: 844px; position: relative; transform-origin: top left;
+            background: center / cover no-repeat; overflow: hidden;
+            color: #593d24; font-weight: bold; font-size: 16px; line-height: 1.45;
+        }
+        .bag { background-image: url("art/eq01/bag.png") }
+        .field { background-image: url("art/eq01/field.png") }
+        .hero { background-image: url("art/mini_dressed.png") }
+        .full { background-image: url("art/mini_full.png") }
+        figcaption { padding: 16px 3px 0; line-height: 1.6 }
+        figcaption strong { font-size: 19px; display: block; margin-bottom: 5px }
+        figcaption p { font-size: 15px; color: var(--muted) }
+        figcaption b { color: var(--ink) }
+        .auto {
+            position: absolute; top: 492px; left: 169px; width: 92px; height: 37px;
+            display: flex; align-items: center; justify-content: center; gap: 6px;
+            color: #165347; background: linear-gradient(#effae7,#c7e9c2);
+            border: 1.6px solid white; border-radius: 14px;
+            box-shadow: 0 2px 0 #7ea978, inset 0 0 0 1px #95c39b; font-size: 15px
+        }
+        .auto svg { width: 19px; height: 19px }
+        .shade { position: absolute; inset: 0; background: rgba(13,41,42,.49) }
+        .sheet {
+            position: absolute; width: 364px; left: 13px; bottom: 65px; padding: 0 14px 16px;
+            border-radius: 26px; background: linear-gradient(#fff4d8,#fff9eb 60%,#ffedc7);
+            border: 3px solid #eba94f; box-shadow: inset 0 0 0 2px #fffdf3, 0 5px 0 #8e4b2396,0 9px 18px #222b1c50;
+            text-align: center;
+        }
+        .sheet h3 {
+            font-size: 21px; line-height: 45px; margin: -21px auto 13px; width: 186px;
+            background: linear-gradient(#fff8e3,#ffe3a0); border: 2px solid #e9a140; color: #5e391c;
+            border-radius: 21px; box-shadow: inset 0 2px 0 white
+        }
+        .x { position: absolute; right: 9px; top: 7px; border-radius: 15px; width: 40px; height: 39px;
+            background: linear-gradient(white,#f6e1bb); box-shadow: 0 2px 0 #d7a667; font-size: 23px }
+        .row {
+            display: grid; width: 100%; grid-template-columns: 48px auto 65px; align-items: center;
+            gap: 8px; padding: 12px 10px; border: 1px solid #edd1a4; border-radius: 17px;
+            background: #fffdf4; text-align: left; margin-top: 8px;
+        }
+        .tile { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 14px;
+            box-shadow: inset 0 2px 0 #ffffffd9, 0 2px 1px #61341120;
+            background: linear-gradient(#cbebae,#eff8db) }
+        .tile img { width: 88%; height: 88%; filter: drop-shadow(0 2px 1px #2d43502e) }
+        .blue { background: linear-gradient(#a2ddff,#e3f9fc) }
+        .row b { display: block; font-size: 17px }
+        .row small { display: block; color: #725c45; margin-top: 2px; font-size: 13px }
+        .toggle { height: 34px; border-radius: 19px; display: flex; align-items: center; justify-content: space-between;
+            background: #817566; color: white; padding: 3px 10px 3px 3px; font-size: 14px;
+            box-shadow: inset 0 2px 2px #20170740,0 1px 0 white }
+        .toggle::before { content: ""; width: 27px; height: 27px; border-radius: 50%;
+            background: linear-gradient(#fff,#fff2da); box-shadow: 0 2px 2px #47351650 }
+        .toggle.on { flex-direction: row-reverse; background: linear-gradient(#61a234,#397b27); padding: 3px 3px 3px 10px }
+        .rules { background: #f7e9cc; padding: 10px 12px; border-radius: 14px; margin: 11px auto 12px;
+            text-align: left; font-size: 14px; color: #624e32; line-height: 1.85 }
+        .rules b { color: #206341; margin-right: 8px }
+        .primary,.secondary { display: block; width: 100%; border-radius: 17px; font-size: 18px; line-height: 46px;
+            border: 1px solid #fffbe9; box-shadow: 0 3px 0 #ad8149, inset 0 1px 0 #ffffff82 }
+        .primary { background: linear-gradient(#80c738,#3d8421); color: white; text-shadow: 0 1px 1px #2c5e1d }
+        .secondary { background: linear-gradient(#fffef4,#f1dbb4) }
+        .pair { display: grid; grid-template-columns: 1fr 1.25fr; gap: 10px; margin-top: 15px }
+        .note { margin: 6px 0 12px; font-size: 14px; color: #70593c }
+        .note.success { color: #297327 }
+        .convert {
+            display: flex; align-items: center; justify-content: center; gap: 16px;
+            padding: 13px 0 11px; border-radius: 17px; background: #f6e7c6; margin: 12px 0;
+        }
+        .convert .tile { margin: 0 auto 6px; width: 61px; height: 61px; border: 2px solid white }
+        .plain { background: linear-gradient(#bac9ce,#f4f0e5) }
+        .convert .yield { color: #216535 }
+        .convert .arrow { color: #967445; font-size: 32px; padding-bottom: 23px }
+        .warning { font-size: 15px; color: #a34421; margin: 8px auto 0 }
+        .keep { color: #246345; font-size: 15px; line-height: 1.68 }
+        .offline { background: #fee4be; padding: 9px; border-radius: 12px; color: #894121; font-size: 14px; margin: 8px auto 12px }
+        .stage button:active { filter: brightness(.94) }
+        .notice {
+            position: absolute; left: 27px; width: 336px; bottom: 67px; padding: 9px 11px 10px;
+            background: linear-gradient(125deg,#124857f7,#153748fa); color: white;
+            border: 2px solid var(--rim,#a7f0e4); border-radius: 20px; box-shadow: 0 4px 10px #244a4445;
+            display: grid; grid-template-columns: 49px 1fr auto; text-align: left; gap: 10px; align-items: center
+        }
+        .notice .title { color: var(--rim,#c1ffca); font-size: 16px; white-space: nowrap }
+        .notice .sub { margin-top: 3px; font-size: 14px; white-space: nowrap }
+        .notice .see { color: white; font-size: 14px }
+        .notice .inc { color: #b2ffad }
+        .notice .dec { color: #ffc1a2 }
+        .notice em { font-style: normal; font-size: 13px; color: #173b3a; background: var(--rim,#a7f0e4);
+            padding: 2px 6px; border-radius: 7px; margin-right: 6px; vertical-align: 1px }
+        .receipt { position: absolute; bottom: 67px; left: 50%; transform: translateX(-50%); padding: 7px 15px 7px 9px;
+            display: flex; align-items: center; gap: 5px; white-space: nowrap;
+            color: white; background: #103c4aeb; border: 1px solid #fff5c8; border-radius: 22px;
+            box-shadow: 0 2px 6px #30462830; font-size: 15px }
+        .receipt img { width: 27px; height: 27px }
+        .receipt b { color: #ffe28e; margin-left: 6px }
+        .error .row { opacity: .78; cursor: default }
+        footer { border-top: 1px solid var(--line) }
+        footer h2 { margin-bottom: 12px }
+        .numbers { display: flex; flex-wrap: wrap; gap: 20px 42px; margin: 20px 0 }
+        .numbers div { display: flex; align-items: center; gap: 10px }
+        .numbers b { font: bold 26px/1.2 system-ui; color: var(--accent) }
+        footer p { margin: 10px 0 }
+        @media(max-width: 920px) {
+            header { grid-template-columns: auto }
+            .shots { grid-template-columns: repeat(2, minmax(0,1fr)) }
+            h2 { font-size: 22px }
+        }
+        @media(max-width: 650px) {
+            .board, header, footer { padding: 20px 14px }
+            .shots { grid-template-columns: minmax(0,1fr); max-width: 390px; margin: auto; gap: 30px }
+            .heading { gap: 10px }
+            .stamp { width: 100%; margin-left: 0 }
+            nav { gap: 7px }
+            nav a,nav button { padding: 7px 10px }
+            h2 { font-size: 20px }
+            .code { font-size: 14px; padding: 4px 8px }
+        }
+    </style>
+</head>
+<body>
+<main>
+    <header>
+        <div>
+            <div class="series">无尽荒境　 /　装备设计　 ·　 EQ01 R1</div>
+            <h1>捡到装备，先穿再拆</h1>
+            <p>空位直接补，有明确提升就换，旧装备留在包里。自动分解单独开启，只处理之后新捡到、确认无用的普通白装。</p>
+        </div>
+        <nav aria-label="审图分组">
+            <a href="#settings">背包</a><a href="#battle">战斗</a><a href="#limits">边界情况</a>
+            <button id="reset">重置示意</button>
+        </nav>
+        <p>可点第一组的「自动」、开关和确认按钮。每格独立演示，刷新即复原，不读写存档。</p>
+    </header>
+    <section class="board" id="settings">
+        <div class="heading">
+            <span class="code">EQ01-01</span><h2>背包里的两个开关</h2>
+            <div class="stamp">无尽荒境　·　R1 手机概念稿　/　已采用</div>
+        </div>
+        <div class="shots">
+            <figure>
+                <div class="device"><div class="stage bag" data-sample="entry"></div></div>
+                <figcaption><strong>从背包进入</strong>
+                    <p>点「整理」左边的<b>自动</b>。保留八个穿戴位、每页十五格、原有一键穿戴和快捷分解。</p>
+                </figcaption>
+            </figure>
+            <figure>
+                <div class="device"><div class="stage bag" data-sample="options"></div></div>
+                <figcaption><strong>穿戴默认开，分解默认关</strong>
+                    <p>两个开关独立。建议从 3 级开始处理新掉落，锁住身上那件就能固定该部位。</p>
+                </figcaption>
+            </figure>
+            <figure>
+                <div class="device"><div class="stage bag" data-sample="ask"></div></div>
+                <figcaption><strong>每次开启只需确认一次</strong>
+                    <p>每件无用白装换 1 颗晶石。捡到符合条件的白装直接处理，关闭后再开启需要重新确认。</p>
+                </figcaption>
+            </figure>
+        </div>
+    </section>
+
+    <section class="board" id="battle">
+        <div class="heading">
+            <span class="code">EQ01-02</span><h2>捡到戒指，换不换？</h2>
+            <div class="stamp">无尽荒境　·　R1 手机概念稿　/　已采用</div>
+        </div>
+        <div class="shots">
+            <figure>
+                <div class="device"><div class="stage field">
+                    <div class="notice" style="--rim:#c1f8bd">
+                        <span class="tile plain"><img src="../client/assets/icons/ring.svg" alt=""></span>
+                        <div>
+                            <div class="title"><em>已穿上</em>普通 · 晨风戒指</div>
+                            <div class="sub">戒指栏原为空　<span class="inc">攻击 +10</span></div>
+                        </div>
+                        <span class="see">查看 ›</span>
+                    </div>
+                </div></div>
+                <figcaption><strong>空位先穿，白装也有用</strong>
+                    <p>普通戒指提供 10 点攻击，直接戴上。即使开着自动分解，也会优先补空位。</p>
+                </figcaption>
+            </figure>
+            <figure>
+                <div class="device"><div class="stage hero">
+                    <div class="notice" style="--rim:#99e3ff">
+                        <span class="tile blue"><img src="../client/assets/icons/ring.svg" alt=""></span>
+                        <div>
+                            <div class="title"><em>已换上</em>稀有 · 晨风戒指</div>
+                            <div class="sub"><span class="inc">攻击 +5</span>　旧戒指已入包</div>
+                        </div>
+                        <span class="see">查看 ›</span>
+                    </div>
+                </div></div>
+                <figcaption><strong>攻击 10 → 15，自动换</strong>
+                    <p>防御和生命上限没降，套装奖励没丢。旧白戒指回包，保留原属性，想换回去仍可手动穿戴。</p>
+                </figcaption>
+            </figure>
+            <figure>
+                <div class="device"><div class="stage field">
+                    <div class="notice" style="--rim:#ffe299">
+                        <span class="tile plain"><img src="../client/assets/icons/ring.svg" alt=""></span>
+                        <div>
+                            <div class="title"><em>已留包</em>普通 · 晨风戒指</div>
+                            <div class="sub"><span class="inc">防御 +2</span>　<span class="dec">攻击 −6</span>　手动选择</div>
+                        </div>
+                        <span class="see">对比 ›</span>
+                    </div>
+                </div></div>
+                <figcaption><strong>防御涨，攻击降，交给你选</strong>
+                    <p>这枚白戒指有 9 点攻击和 2 点防御。保留现有穿戴，新戒指入包，点「对比」查看详情。</p>
+                </figcaption>
+            </figure>
+        </div>
+    </section>
+
+    <section class="board" id="limits">
+        <div class="heading">
+            <span class="code">EQ01-03</span><h2>白装分解与满包处理</h2>
+            <div class="stamp">无尽荒境　·　R1 手机概念稿　/　已采用</div>
+        </div>
+        <div class="shots">
+            <figure>
+                <div class="device"><div class="stage hero">
+                    <div class="receipt">
+                        <img src="../client/assets/icons/stone.svg" alt="">已分解普通装备 ×3 <b>晶石 +3</b>
+                    </div>
+                </div></div>
+                <figcaption><strong>三件白装，一次提示</strong>
+                    <p>只拆本次捡到且没有提升和推荐用途的白装。汇总到账，不占背包格，不生成「新」角标。</p>
+                </figcaption>
+            </figure>
+            <figure>
+                <div class="device"><div class="stage full" role="img" aria-label="现有满包提示，装备保留在地面"></div></div>
+                <figcaption><strong>背包已满，旧装备有去处才换</strong>
+                    <p>空位仍能直接穿，无用白装仍能拆。需要收回旧装却没有空格时，新装备留在地上，经验照收。</p>
+                </figcaption>
+            </figure>
+            <figure>
+                <div class="device"><div class="stage bag" data-sample="error"></div></div>
+                <figcaption><strong>同步失败，保留原设置</strong>
+                    <p>联机时以服务器为准。结果未知时先显示同步中，重连核对结果，同一件只结算一次。</p>
+                </figcaption>
+            </figure>
+        </div>
+    </section>
+    <footer>
+        <h2>如果连续捡到 40 件装备</h2>
+        <div class="numbers">
+            <div><b>40</b>格　全留包</div>
+            <div><b>32.01</b>格　只自动穿戴</div>
+            <div><b>26.95</b>格　两个开关都开</div>
+        </div>
+        <p>96 组固定等级样本的平均占用。使用 ER16-B 装备规则，每组从空背包开始，含初始武器，不做手动整理。3840 件中，395 件白装直接穿上，486 件白装符合分解条件。数值模拟不代表实机掉率或实际游戏时长。</p>
+        <p>底图来自项目已有的背包和战斗截图。每格用独立样例，右上角为原画面数量。开关、提示和差值为审图示意。晶石沿用现有强化石余额。</p>
+        <p><a href="eq01_compare.html">对照运行截图</a>　·　<a href="eq01.md">规则与数值</a>　·　<a href="#settings">回到开关</a></p>
+    </footer>
+</main>
+
+<template id="entry">
+    <button class="auto" data-go="options" aria-label="自动">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 10a9 9 0 0 1 15-5l3 3m0-6v6h-6M21 14a9 9 0 0 1-15 5l-3-3m0 6v-6h6"/>
+        </svg>
+        自动
+    </button>
+</template>
+<template id="options">
+    <div class="shade"></div>
+    <div class="sheet">
+        <h3>自动处理装备</h3>
+        <button class="x" data-go="entry" aria-label="关闭">×</button>
+        <p class="note" aria-live="polite">仅处理新拾取的装备</p>
+        <button class="row" data-go="wear" role="switch" aria-checked="true">
+            <span class="tile"><img src="../client/assets/icons/jade_armor.svg" alt=""></span>
+            <span><b>自动穿戴</b><small>补空位，有明确提升就换</small></span>
+            <span class="toggle on">开</span>
+        </button>
+        <button class="row" data-go="split" role="switch" aria-checked="false">
+            <span class="tile blue"><img src="../client/assets/icons/stone.svg" alt=""></span>
+            <span><b>自动分解普通装备</b><small>只拆无用白装，精良起不拆</small></span>
+            <span class="toggle">关</span>
+        </button>
+        <div class="rules">
+            <div><b>换装</b>品质、攻防和生命不降，不破套装</div>
+            <div><b>保留</b>换下的旧装和有用的白装都留包</div>
+        </div>
+        <button class="primary" data-go="entry">完成</button>
+    </div>
+</template>
+<template id="ask">
+    <div class="shade"></div>
+    <div class="sheet">
+        <h3>开启自动分解？</h3>
+        <p>只处理开启后新掉落的无用白装</p>
+        <div class="convert">
+            <div>
+                <span class="tile plain"><img src="../client/assets/icons/ring.svg" alt=""></span>
+                普通装备 ×1
+            </div>
+            <span class="arrow">→</span>
+            <div class="yield">
+                <span class="tile blue"><img src="../client/assets/icons/stone.svg" alt=""></span>
+                晶石 +1
+            </div>
+        </div>
+        <p class="keep">不清理背包，不拆换下的装备<br>属性有提升、能激活套装或获推荐的都留</p>
+        <p class="warning">分解后无法找回</p>
+        <div class="pair">
+            <button class="secondary" data-go="options">取消</button>
+            <button class="primary" data-go="confirm">确认开启</button>
+        </div>
+    </div>
+</template>
+<script>
+    // 每格只切换审图样式，彼此独立。没有游戏对象、存档、请求或资产操作。
+    const samples = document.querySelectorAll('[data-sample]');
+    function show(stage, page, message = '') {
+        const source = document.getElementById(page === 'error' ? 'options' : page);
+        stage.replaceChildren(source.content.cloneNode(true));
+        const controls = stage.querySelectorAll('.row');
+        if (!controls.length) return;
+        const note = stage.querySelector('.note');
+        for (const row of controls) {
+            const on = stage.dataset[row.dataset.go] === 'yes';
+            row.setAttribute('aria-checked', String(on));
+            const indicator = row.querySelector('.toggle');
+            indicator.classList.toggle('on', on);
+            indicator.textContent = on ? '开' : '关';
+        }
+        if (message) {
+            note.textContent = message;
+            note.classList.add('success');
+        }
+        if (page === 'error') {
+            stage.querySelector('.sheet').classList.add('error');
+            note.className = 'offline';
+            note.textContent = '设置未能同步，自动分解暂未开启';
+            controls.forEach(row => row.disabled = true);
+            const retry = stage.querySelector('.primary');
+            retry.dataset.go = 'sync';
+            retry.textContent = '重新同步';
+        }
+    }
+    function resetExamples() {
+        for (const stage of samples) {
+            stage.dataset.wear = 'yes';
+            stage.dataset.split = 'no';
+            show(stage, stage.dataset.sample);
+        }
+    }
+    for (const stage of samples) {
+        stage.addEventListener('click', (event) => {
+            const button = event.target.closest('button');
+            if (!button || button.disabled) return;
+            const target = button.dataset.go;
+            if (target === 'wear') {
+                stage.dataset.wear = stage.dataset.wear === 'yes' ? 'no' : 'yes';
+                show(stage, 'options', stage.dataset.wear === 'yes' ? '已开启自动穿戴' : '已关闭自动穿戴');
+            } else if (target === 'split' && stage.dataset.split === 'no') {
+                show(stage, 'ask');
+            } else if (target === 'split' || target === 'confirm') {
+                stage.dataset.split = target === 'confirm' ? 'yes' : 'no';
+                show(stage, 'options', target === 'confirm' ? '已开启自动分解，旧装备全部保留' : '已关闭自动分解');
+            } else if (target === 'sync') {
+                show(stage, 'options', '已同步，自动分解仍关闭');
+            } else {
+                show(stage, target);
+            }
+        });
+    }
+    const observer = new ResizeObserver(entries => {
+        for (const item of entries) {
+            item.target.firstElementChild.style.transform = 'scale(' + item.contentRect.width / 390 + ')';
+        }
+    });
+    document.querySelectorAll('.device').forEach(el => observer.observe(el));
+    document.getElementById('reset').addEventListener('click', resetExamples);
+    resetExamples();
+</script>
+</body>
+</html>

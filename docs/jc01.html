@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>转职 · 星翼徽章 | 无尽荒境</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 75% 0,#fef4d9,transparent 46%),#f2f5e8;color:#173e3a;font:16px/1.65 system-ui,"Microsoft YaHei",sans-serif}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:3px solid #e0952a;outline-offset:3px}button[hidden]{display:none}
+main{width:min(94vw,932px);margin:32px auto;display:grid;grid-template-columns:minmax(285px,360px) minmax(325px,1fr);gap:clamp(24px,5vw,64px);align-items:center}
+aside{min-width:0}header small{letter-spacing:.12em;color:#417a6b;font-weight:700}
+h1{margin:6px 0 8px;font-size:clamp(26px,3.2vw,35px);line-height:1.3}
+p{color:#49635c;margin:0 0 16px;font-size:15px}
+.phones{min-width:0}
+nav{display:flex;gap:4px;flex-wrap:wrap;margin:0 0 14px}
+nav button{font-size:14px;padding:6px 10px;font-weight:700;border:1px solid #c5d5c6;border-radius:10px;background:#ffffffc9}
+nav button[aria-pressed=true]{background:#0a6559;color:#fff8d7;border-color:#0a6559}
+#source{margin:0 0 12px;justify-content:center}#source button{flex:1}
+.viewport{position:relative;width:100%;aspect-ratio:9/16;border-radius:22px;overflow:hidden;box-shadow:0 8px 25px #0f392d26;isolation:isolate}
+.scene{position:relative;width:100%;aspect-ratio:9/16;container-type:inline-size;user-select:none;-webkit-user-select:none;background:#c0d781}
+.scene>img{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.job{position:absolute;left:67.25%;top:42.21%;width:25.65%;height:6.22%;isolation:isolate;line-height:1;touch-action:manipulation}
+.job .key{position:absolute;inset:0;transition:transform .09s ease-out;pointer-events:none}
+.key:before,.key:after{content:"";position:absolute}
+.key:before{inset:.25cqw .04cqw .25cqw 2.5cqw;border-radius:4.12cqw;background:linear-gradient(#fffad6 0%,#ffc65b 40%,#dc8e2a 68%,#ffe8a0);box-shadow:0 .52cqw 0 #825820,0 .89cqw 1.15cqw #10463955}
+.key:after{inset:.8cqw .58cqw .76cqw 3cqw;border-radius:3.64cqw;background:linear-gradient(165deg,#3fb49c -18%,#168374 29%,#09645b 61%,#084542);box-shadow:inset 0 .38cqw .3cqw #adffe287,inset 0 -.68cqw .2cqw #052f33a6,inset 0 0 0 .19cqw #126459}
+.key img{position:absolute;z-index:2;left:-.25cqw;top:50%;transform:translateY(-50%);width:11.38cqw;height:11.38cqw;filter:drop-shadow(0 .4cqw .24cqw #082f3477)}
+.key b{position:absolute;z-index:1;color:#fff8cc;left:11.97cqw;top:49%;transform:translateY(-50%);font:bold 4.24cqw/1 "Microsoft YaHei",sans-serif;letter-spacing:.03cqw;white-space:nowrap;text-shadow:0 .4cqw .18cqw #063937}
+.key i{position:absolute;z-index:1;top:48%;left:21.32cqw;width:1.7cqw;height:1.7cqw;transform:translateY(-50%) rotate(45deg);border-top:.53cqw solid #ffdd82;border-right:.53cqw solid #ffdd82;filter:drop-shadow(.2cqw .2cqw .12cqw #004539);border-radius:.2cqw}
+.job.press .key,.job:active .key{transform:translateY(.42cqw);filter:brightness(.91)}
+.job.press .key:before,.job:active .key:before{box-shadow:0 .14cqw 0 #6a4e17,0 0 0 .26cqw #ffec9e}
+.job.intro .key img{animation:discover .55s ease-out 1}
+@keyframes discover{0%,100%{filter:drop-shadow(0 .4cqw .24cqw #082f3477)}36%{filter:brightness(1.27) drop-shadow(0 0 1cqw #ffeb93)}}
+@media(prefers-reduced-motion:reduce){.job.intro .key img{animation:none}.job .key{transition:none}}
+.hot{position:absolute;left:12%;width:76%;height:12%;border-radius:16px}.hot:active{background:#299b7333}
+.hot.sword{top:41.4%}.hot.jade{top:55%}.hot.later{top:76.9%;left:27%;width:46%;height:7%}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:clamp(9px,1.7vw,18px);margin:20px 0}
+figure{margin:0;min-width:0}figcaption{margin-top:6px;font-weight:650;font-size:14px;text-align:center}
+.detail{width:100%;position:relative;overflow:hidden;aspect-ratio:1.88;border-radius:15px;box-shadow:0 2px 4px #05332418;pointer-events:none}
+.detail .scene{width:302%;position:absolute;left:-191.5%;top:-405%}
+#description{font-size:15px;min-height:4.8em;padding:12px 16px 13px;background:#fffcf0;border:1px solid #edd8a9;border-radius:13px}
+.foot{font-size:13px;margin:12px 0 0}a{color:#146962}a+a{margin-left:16px}
+@media(max-width:724px){main{display:flex;flex-direction:column;max-width:430px;margin:14px auto 28px;gap:14px}.phones{width:min(100%,360px)}aside{width:100%}.pair{margin:14px 0}h1{font-size:25px}p{margin-bottom:11px}#description{min-height:0}#source{position:sticky;top:0}}
+</style>
+<main>
+<div class="phones">
+<nav id="source" aria-label="选择战场底图"></nav>
+<div class="viewport">
+<div class="scene" id="phone">
+<img alt="晨曦谷战场">
+<button class="job" aria-label="转职，查看职业方向"><span class="key"><img src="art/jc01/jade_wings.png" alt=""><b>转职</b><i></i></span></button>
+<button class="hot sword" aria-label="预览血怒战士方向" hidden></button>
+<button class="hot jade" aria-label="预览御剑使方向" hidden></button>
+<button class="hot later" aria-label="稍后选择" hidden></button>
+</div>
+</div>
+</div>
+<aside>
+<header><small>无尽荒境　/　JC01-01 R1</small><h1>转职 · 星翼徽章</h1></header>
+<p>右侧的转职入口保留原位。用金色双翼和青玉星标出职业成长，向右的小箭头提示还有方向可选。</p>
+<div class="pair" id="pair">
+<figure><div class="detail" id="old"></div><figcaption>原按钮</figcaption></figure>
+<figure><div class="detail" id="new"></div><figcaption>星翼徽章</figcaption></figure>
+</div>
+<nav id="states" aria-label="预览按钮状态"></nav>
+<div id="description" aria-live="polite"></div>
+<p class="foot">这是手机设计预览。点「转职」可查看原有的两个职业方向。演示不读写游戏存档。操作场景采用新版选卡底图。</p>
+<p class="foot"><a href="art/jc01/phone_r1.png">手机原图</a><a href="art/jc01/compare_r1.png">并排对照</a></p>
+</aside>
+</main>
+<script>
+const get=id=>document.getElementById(id),phone=get('phone'),job=phone.querySelector('.job');
+const options={before:'你发的画面',field:'新版选卡'};
+const states={original:['原样','原按钮只有一块纯色底和两个字，和旁边的普通操作按钮很接近。'],ready:['可转职','剑士或法师达到 15 级后显示。首次出现时徽章轻亮一次，平时保持静止。点徽章或文字都能查看方向。'],press:['按住','按钮轻微下沉，金边提亮。松手进入方向选择，滑出取消，不会直接转职。'],branches:['点开','沿用当前的职业选择页。点「稍后选择」返回，点职业才会转职。此处仅演示，未接入游戏。'],later:['稍后','回到战场，保留入口，不再闪动。升级点仍可单独使用。'],promoted:['已转职','完成选择后，转职入口消失。此处以御剑使为例。']};
+let source='before',state='ready';
+for(const [name,items] of [['source',options],['states',states]]){
+ for(const [key,data] of Object.entries(items)){
+  const b=document.createElement('button');b.textContent=Array.isArray(data)?data[0]:data;b.value=key;
+  b.onclick=()=>{if(name==='source'){source=key;state='ready'}else{state=key;if(['branches','later','promoted'].includes(state))source='field'}render(true)};
+  get(name).append(b);
+ }
+}
+for(const id of ['old','new']){
+ const div=phone.cloneNode(true);div.removeAttribute('id');div.setAttribute('inert','');div.querySelector('.job').hidden=id==='old';get(id).append(div);
+}
+function render(shine=false){
+ const open=state==='branches',ended=state==='promoted';
+ const bg=open||ended||state==='later'?state:source;
+ phone.querySelector('img').src='art/jc01/'+bg+'.png';
+ for(const img of document.querySelectorAll('.detail .scene>img'))img.src='art/jc01/'+source+'.png';
+ job.hidden=state==='original'||open||ended;
+ job.classList.toggle('press',state==='press');
+ job.classList.remove('intro');
+ if(shine&&state==='ready'){void job.offsetWidth;job.classList.add('intro')}
+ for(const b of phone.querySelectorAll('.hot'))b.hidden=!open;
+ for(const b of document.querySelectorAll('nav button'))b.setAttribute('aria-pressed',String(b.value===state||b.value===source));
+ get('description').textContent=states[state][1];
+}
+let canceled=false;
+job.onpointerdown=()=>{canceled=false};
+job.onpointercancel=()=>{canceled=true};
+job.onpointerup=e=>{
+ const box=job.getBoundingClientRect();
+ canceled=e.clientX<box.left||e.clientX>box.right||e.clientY<box.top||e.clientY>box.bottom;
+};
+job.onclick=e=>{if(canceled&&e.detail)return;source='field';state='branches';render()};
+phone.querySelector('.later').onclick=()=>{state='later';render()};
+for(const kind of ['sword','jade'])phone.querySelector('.'+kind).onclick=()=>{
+ state='promoted';render();if(kind==='sword'){phone.querySelector('img').src='art/jc01/warrior.png';get('description').textContent='以血怒战士为例，选定方向后转职入口消失。此处仅为预览。'}
+};
+render();
+</script>
+</html>

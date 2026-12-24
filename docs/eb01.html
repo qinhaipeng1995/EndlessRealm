@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>晨曦谷 · 宽桥与精英招式 | EB01 R1</title>
+    <style>
+        * { box-sizing: border-box }
+        :root { --ink: #123f3d; --teal: #007e72; --dim: #526b63; --line: #d1ddd1 }
+        body { margin: 0; background: #f7f7ee; color: var(--ink); font: 16px/1.65 "Microsoft YaHei",system-ui,sans-serif }
+        main { width: min(100% - 48px, 990px); margin: auto }
+        a { color: var(--teal); text-underline-offset: .22em }
+        header,footer,.controls { display: flex; align-items: center; justify-content: space-between; gap: 12px }
+        header { padding: 20px 0; border-bottom: 1px solid var(--line); font-size: 14px }
+        header b { font-size: 17px; letter-spacing: .05em }
+        header b::before { content: '◆'; color: #f2a436; margin-right: 9px }
+        header span { color: var(--dim) }
+        .review { display: grid; grid-template-columns: minmax(260px, 38%) 1fr; gap: clamp(30px,6vw,88px);
+            padding: 32px 0 44px; align-items: center }
+        figure { margin: 0 }
+        canvas { width: 100%; display: block; border-radius: 24px; box-shadow: 0 13px 38px #163d3924; background: #9ac95b }
+        .preview { width: min(100%, max(285px, 43vh)); justify-self: center }
+        nav, .options { display: flex; gap: 5px; flex-wrap: wrap }
+        button { border: none; border-radius: 11px; background: transparent; padding: 10px 15px; color: inherit;
+            cursor: pointer; font: inherit; font-size: 15px; font-weight: bold; touch-action: manipulation }
+        button:focus-visible, input:focus-visible { outline: 3px solid #e69122; outline-offset: 2px }
+        nav { background: #e4eadf; padding: 4px; border-radius: 15px }
+        nav button { flex: 1; padding: 8px 0; white-space: nowrap }
+        nav [aria-pressed=true] { background: white; box-shadow: 0 2px 6px #18423418; color: var(--teal) }
+        .eyebrow { margin: 28px 0 4px; font: bold 13px/1.5 system-ui; letter-spacing: .1em; color: var(--teal) }
+        h1,h2 { margin: 0; letter-spacing: -.035em; line-height: 1.28 }
+        h1 { font-size: clamp(26px,3.6vw,40px) }
+        h2 { font-size: 25px }
+        p { margin: 13px 0 }
+        .options { gap: 8px; margin-top: 22px }
+        .options button { background: #fffef9; border: 1px solid #c8d5ca }
+        .options [aria-pressed=true], #play { background: #006e63; color: white; border-color: #006e63 }
+        button:hover { filter: brightness(.95) }
+        .controls { margin-top: 16px }
+        [hidden] { display: none !important }
+        #play { min-width: 78px; padding: 8px }
+        input { flex: 1; min-width: 20px; accent-color: #007e72; cursor: pointer }
+        output { font: 600 14px system-ui; font-variant-numeric: tabular-nums; text-align: right; min-width: 58px }
+        #notes, figcaption, footer { color: var(--dim); font-size: 14px }
+        #notes { padding-top: 16px; border-top: 1px solid var(--line); margin-top: 18px }
+        #stats { display: grid; grid-template-columns: repeat(3,1fr); margin: 20px 0; gap: 6px }
+        #stats b { display: block; font-size: clamp(18px,2.35vw,25px); line-height: 1.45; letter-spacing: -.03em }
+        #stats span { font-size: 13px; color: var(--dim) }
+        .art { border-top: 1px solid var(--line); padding: 28px 0 }
+        .art img { display: block; width: 100%; height: auto; border-radius: 18px; margin-top: 18px }
+        .art figcaption { margin-top: 10px }
+        footer { border-top: 1px solid var(--line); padding: 18px 0 36px }
+        @media (max-width: 760px) {
+            main { width: min(100% - 28px, 480px) }
+            header { font-size: 12px; padding: 12px 0 }
+            header b { font-size: 14px }
+            .review { display: flex; flex-direction: column; align-items: stretch; gap: 0; padding: 15px 0 28px }
+            .panel { display: contents }
+            nav { order: -2 }
+            .preview { align-self: center; width: min(100%, max(220px, 31svh)); margin: 14px 0 0 }
+            .options { margin-top: 14px; order: 1; justify-content: center }
+            .options button { font-size: 14px; padding: 8px 10px }
+            .controls { order: 2; margin-top: 10px }
+            .copy { order: 3 }
+            #stats { order: 4; margin: 6px 0 0 }
+            #notes { order: 5; margin-bottom: 0 }
+            .eyebrow { margin-top: 20px }
+            h2 { font-size: 20px }
+            footer { align-items: flex-start; flex-direction: column }
+        }
+    </style>
+</head>
+<body>
+<main>
+    <header><b>无尽荒境 · 晨曦谷</b><span>EB01　R1　已批准</span></header>
+    <section class="review" aria-label="竖屏效果对照">
+        <figure class="preview">
+            <canvas id="screen" width="780" height="1386" role="img" aria-label="手机比例概念分镜"></canvas>
+        </figure>
+        <div class="panel">
+            <nav aria-label="审稿模块">
+                <button>过桥</button><button>河道</button><button>横扫</button><button>雷环</button>
+            </nav>
+            <div class="copy" aria-live="polite">
+                <div class="eyebrow" id="serial"></div>
+                <h1></h1>
+                <p id="description"></p>
+            </div>
+            <div class="options" aria-label="对照状态"></div>
+            <div class="controls">
+                <button id="play">回放</button>
+                <input aria-label="预览时间" type="range" min="0" max="15000" step="10">
+                <output></output>
+            </div>
+            <div id="stats"></div>
+            <p id="notes"></p>
+        </div>
+    </section>
+    <figure class="art">
+        <h2>石桥、横扫与雷环的美术方向</h2>
+        <figcaption>EB01-01、03、04 R1　·　概念稿。保留原有界面、金色精英血条和斜桥方向，判定范围以上方分镜为准。</figcaption>
+        <a href="art/eb01/eb01_r1.png"><img src="art/eb01/eb01_r1.png" alt="三幅竖屏概念图，分别展示三只果冻并排过桥、剑士侧移躲过扇形横扫、从空心雷环外撤离"></a>
+    </figure>
+    <footer><span>设计分镜。<a href="eb01_play.html">查看运行截图与试玩 ↗</a></span><a href="eb01.md">数值、规则与验收范围 ↗</a></footer>
+</main>
+<script src="art/eb01/paths.js"></script>
+<script src="art/eb01/review.js"></script>
+</body>
+</html>

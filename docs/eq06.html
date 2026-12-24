@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>无尽荒境 · 地面装备保留时间 · EQ06 R1</title>
+    <link rel="stylesheet" href="eq06.css">
+    <script defer src="eq06.js"></script>
+</head>
+<body>
+<svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="clock" viewBox="0 0 32 32">
+        <circle cx="16" cy="17" r="12" stroke="#d17e24" stroke-width="3" fill="#fff4bc"/>
+        <path d="M13 2h6v5h-6zM25 5l4 4-3 3-4-4z" fill="#ffd675"/>
+        <circle cx="16" cy="17" r="11.5" stroke="#ffe18b" stroke-width="3" fill="#fffbd6"/>
+        <path d="M16 10v7l5 3" fill="none" stroke="#984921" stroke-width="3" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="crown" viewBox="0 0 30 25">
+        <path stroke="#96391e" stroke-linejoin="round" stroke-width="3" fill="#ffd146" d="M6 20 2 6l8 5 5-9 5 9 8-5-4 14z"/>
+        <path fill="none" stroke="#fff585" stroke-width="2" d="M6 18h18"/>
+        <circle fill="#eb5347" cx="15" cy="13" r="3"/>
+    </symbol>
+</svg>
+<main>
+    <article id="story">
+        <header>
+            <div><div class="kicker">无尽荒境　/　装备拾取　　·　　EQ06　R1</div>
+            <h1>地面装备保留 <em>90 秒</em></h1></div>
+            <aside>手机交互设计稿<br><small>基于现有游戏截图合成</small></aside>
+        </header>
+        <section class="shots">
+            <figure>
+                <h2><b>01</b> 刚掉落 <span>战斗中</span></h2>
+                <div class="viewport">
+                    <div class="phone" id="field">
+                        <div class="ground">
+                            <div class="beam"></div><div class="foot"></div>
+                            <div class="boot"></div><svg class="crown"><use href="#crown"/></svg>
+                            <div class="title">首领 · 稀有 · 晨风皮甲靴<small>攻击 +4　防御 +14</small></div>
+                        </div>
+                    </div>
+                </div>
+                <figcaption>平时沿用装备名和属性。<br>前 75 秒不在战场挂倒计时。</figcaption>
+            </figure>
+            <figure>
+                <h2><b>02</b> 地图查看 <span id="mapTime">剩余 12 秒</span></h2>
+                <div class="viewport">
+                    <div class="phone" id="map">
+                        <div class="pin"><svg><use href="#crown"/></svg></div>
+                        <div class="mapcard">
+                            <div class="spec">
+                                <div class="icon"><div class="boot"></div>
+                                    <strong class="timer"><svg><use href="#clock"/></svg><span id="mapLeft">剩 12 秒</span></strong>
+                                </div>
+                                <div><small>危险 1</small>稀有 · 晨风皮甲靴
+                                    <p class="coords">X　195　 Y　230</p>
+                                    <p>攻击 +4　 防御 +14</p>
+                                </div>
+                            </div>
+                            <div class="guide">果冻王掉落　·　直线 12 米　·　皇冠是首领掉落</div>
+                            <div class="nav"><button disabled id="cancel">取消导航</button><button id="select">设为目的地</button></div>
+                        </div>
+                        <div class="result" role="status"></div>
+                    </div>
+                </div>
+                <figcaption>点地图装备看剩余时间。<br>到期移除标记，只取消这件装备的导航。</figcaption>
+            </figure>
+            <figure>
+                <h2><b>03</b> 满包提醒 <span id="fullTime">剩余 5 秒</span></h2>
+                <div class="viewport">
+                    <div class="phone" id="full">
+                        <div class="ground">
+                            <div class="beam"></div><div class="foot"></div>
+                            <div class="boot"></div><svg class="crown"><use href="#crown"/></svg>
+                            <div class="title">首领 · 稀有 · 晨风皮甲靴<small>攻击 +4　防御 +14</small><strong class="timer"><svg><use href="#clock"/></svg><span id="left">5 秒</span></strong></div>
+                        </div>
+                        <div class="note" role="status">背包已满，腾出空位再拾取</div>
+                    </div>
+                </div>
+                <figcaption>最后 15 秒只提示一件，5 秒内变橙红。<br>满包照常计时，消失后不分解、不发奖。</figcaption>
+            </figure>
+        </section>
+        <footer><span>建议保留仅发一次的 3 级首剑</span><span>经验球、遗失箱、已入包和已穿戴装备不受影响</span></footer>
+    </article>
+    <section class="explore">
+        <h2>切换预览 <span>只演示界面</span></h2>
+        <div class="switches">
+            <button data-mode="story" aria-pressed="true">三步分镜</button>
+            <button data-mode="90">刚掉落</button>
+            <button data-mode="15">剩 15 秒</button>
+            <button data-mode="5">剩 5 秒</button>
+            <button data-mode="picked">压线拾取</button>
+            <button data-mode="expired">到期消失</button>
+        </div>
+        <p id="details" role="status"></p>
+        <a href="eq06.md">查看规则对照与验收范围</a>
+    </section>
+</main>
+</body>
+</html>

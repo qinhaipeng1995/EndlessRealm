@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>无尽荒境 · 营地与装备实测对照</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;background:#f5f2e5;color:#0e383e;font:15px/1.5 "Microsoft YaHei",system-ui,sans-serif}main{max-width:1160px;margin:auto;padding:24px}
+header,.line{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}h1{font-size:clamp(21px,3vw,30px);margin:0 0 6px}small{color:#42716a}
+nav{display:flex;gap:5px;flex-wrap:wrap;margin:16px 0}
+button,a{font:inherit;color:inherit;cursor:pointer;text-decoration:none;border:1px solid #9ebcb0;background:#fffdf4;border-radius:10px;padding:8px 13px}
+button[aria-current=true],a.play{background:#086d62;border-color:#086d62;color:#fff}a.gold{background:#ffcf69;color:#663b13;border-color:#dda84e}
+article{display:grid;grid-template-columns:minmax(200px,1fr) minmax(200px,1fr) minmax(240px,.8fr);gap:22px;align-items:start}
+figure{margin:0}figure a{display:block;border:none;background:none;padding:0}img{display:block;width:100%;height:auto;border-radius:18px;box-shadow:0 4px 14px #0e393423}
+figcaption{font-size:16px;font-weight:bold;margin-bottom:10px}aside{padding:20px 0}h2{margin:6px 0;font-size:23px}p{line-height:1.8}aside a{display:block;text-align:center;margin:8px 0}
+section{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:22px}
+section figcaption{margin:8px 0}details{border-top:1px solid #bbcdc3;margin:28px 0;padding-top:20px}summary{font-size:18px;font-weight:bold;cursor:pointer;margin-bottom:15px}
+#board{display:none;width:1220px;padding:21px 25px 27px;background:#faf8ed}#board img{width:374px;border-radius:18px}#board>div{display:flex;justify-content:space-between;gap:24px;margin-top:14px}#board strong{color:#00786d}
+@media(max-width:820px){article{grid-template-columns:1fr 1fr;gap:12px}aside{grid-column:1/-1;padding:0}main{padding:12px}button{padding:7px 9px}figcaption{font-size:14px}img{border-radius:10px}section{grid-template-columns:1fr 1fr;gap:15px}}
+</style>
+<main><header><div><h1>无尽荒境 · 营地与装备</h1><small>FB01-AB　/　R1 独立候选　·　左侧为原稿，右侧为 390 × 693 运行截图</small></div>
+<div class="line"><a href="fb01_ab.md">验收记录</a><a class="play" href="../build/dev16/FB01-AB/play/index.html">进入九场景试玩</a></div></header>
+<nav id="tabs"></nav>
+<article><figure><figcaption id="draftCap"></figcaption><a id="draft" target="_blank"><img alt="原效果图"></a></figure>
+<figure><figcaption id="nowCap"></figcaption><a id="now" target="_blank"><img alt="独立候选截图"></a></figure>
+<aside><div class="line"><button id="wx">微信模拟</button><button id="tt">抖音模拟</button></div><h2 id="title"></h2><p id="desc"></p>
+<a id="play" class="gold">试玩对应场景</a><a id="source" target="_blank">查看原始分镜</a>
+<p><small>点击图片放大。地形、敌人、路径、距离和装备属性由存档决定。营地内采用原稿场景插画配合可操作界面。手机真机和线上发布另验。</small></p>
+<div class="line"><button id="prev">‹ 上一张</button><span id="counter"></span><button id="next">下一张 ›</button></div>
+</aside></article>
+<details><summary>再看 17 个操作状态</summary><section id="states"></section></details>
+</main><div id="board"><header><h1>无尽荒境　<span style="font-weight:400">营地与装备</span></h1><strong>FB01-AB　/　微信模拟端运行截图</strong></header><div id="three"></div></div>
+<script>
+const pages=[["a01","常驻小地图","route","点击左上角看地图，跟随浅黄色箭头回营。附近出现招式预警时，箭头让位。"],["a02","路线与怪物","route","点选目标可查看通行路线。蓝箭头代表自己，红点是普通怪，紫菱形是精英。队友在场时显示编号。"],["a03","营地与绑定","camp","越过青色边界进入安全区。可绑定此地，进营地面见四位帮手。"],["a04","首领将至","boss","第四波提前预告，最后十秒显示倒计时。第五波入场后改为血量和招式。"],["a05","选择复活营地","death","查看倒地原因、复活点与遗失箱距离。满血复活，保留八秒保护和找回路线。"],["a06","带着升级点换装","bag","从右上角打开装备，选中备用武器。穿戴保留升级点，手动分解按 B05 返精粹。"],["b01","四位营地帮手","camp","进入营地后点击 NPC，选中圈、地图路线和底部按钮一起切换。左下可去做巡查委托。"],["b02","首领奖励与精灵","fairy","碎片计入个人材料袋。安全圈可用 60 秒，剩 10 秒时提示，走出后结束服务。"],["b03","精灵六项服务","fairy","击败首领后可就地购买、出售、分解、强化与锻造。传送只移动本人，修理留待耐久专项。"],["b04","商人出售","camp","选择商人。普通冠和精良剑共售 36 金币。确认后释放两格，原件不能再分解。"],["b05","分解回收","camp","选择分解师。同样两件装备可返 3 精粹。初始武器、锁定件和穿戴件不可分解。"],["b06","稳妥与冒险强化","fail","目标 +12 时默认稳妥。冒险失败会掉一级。进入掉级场景后，找强化师可恢复原级并保留保底。"],["b07","装备配方册","camp","点锻造师。三个套系、二十种款式和六个品质可组合查询，查看单件任务和材料来源。"],["b08","碎片合成图","camp","点查看合成图。27 枚可合 5 枚纹章，余 2 枚。点胚的说明行可切换材料路线。"],["b09","成品入包","craft","进入营地找锻造师，查看合成图后确认用料。制成的装备先入包，可选择立即穿戴。"]],states={"intro":"1 级进入游戏","first-map":"新角色地图","bound":"已绑定复活点","king":"首领入场","revive":"复活保护与找回路线","sold":"出售到账","scrapped":"精粹到账","risk":"冒险强化确认","recover":"掉级后可恢复","restored":"恢复后保底进度","port":"选择传送目的地","order":"接取单件委托","sources":"材料来源","buy":"购买缺少的辅料","before":"制作前核对","full":"满包保护","dressed":"成品穿戴"};
+const by=id=>document.getElementById(id),src=(id,p='wx')=>'art/fb01_ab/'+p+'-'+id+'.png';
+let platform='wx',index=0;
+const figure=(id,cap,p)=>'<figure><figcaption>'+cap+'</figcaption><a target="_blank" href="'+src(id,p)+'"><img alt="'+cap+'" src="'+src(id,p)+'"></a></figure>';
+function show(){
+    const n=pages.findIndex(x=>x[0]===location.hash.slice(1).toLowerCase());index=n<0?0:n;
+    const [id,name,mode,desc]=pages[index],a=id[0]==='a';
+    const label=id.toUpperCase();
+    by('draftCap').textContent=label+'　R1 原稿';
+    by('nowCap').textContent=label+'　'+(platform==='wx'?'微信':'抖音')+'模拟端';
+    by('title').textContent=name;by('desc').textContent=desc;
+    by('counter').textContent=(index+1)+' / 15';
+    by('play').href='../build/dev16/FB01-AB/play/'+platform+'.html?scene='+mode;
+    by('source').href='fb01_'+id[0]+'.html';
+    by('draft').firstElementChild.src=by('draft').href='art/fb01'+(a?'':'_b')+'/'+id+'_r1.png';
+    by('now').firstElementChild.src=by('now').href=src(id,platform);
+    [...by('tabs').children].forEach((b,i)=>b.setAttribute('aria-current',i===index));
+    for(const k of ['wx','tt'])by(k).setAttribute('aria-current',platform===k);
+    by('states').innerHTML=Object.entries(states).map(([i,t])=>figure(i,t,platform)).join('');
+}
+function step(dir){location.hash=pages[(index+dir+15)%15][0]}
+for(const [i,t] of pages){const b=document.createElement('button');b.textContent=i.toUpperCase();b.title=t;b.onclick=()=>location.hash=i;by('tabs').append(b)}
+for(const k of ['wx','tt'])by(k).onclick=()=>{platform=k;show()};
+by('prev').onclick=()=>step(-1);by('next').onclick=()=>step(1);
+addEventListener('hashchange',show);addEventListener('keydown',e=>{if(e.key==='ArrowLeft')step(-1);if(e.key==='ArrowRight')step(1)});
+show();
+if(location.search==='?board'){
+    document.querySelector('main').hidden=true;by('board').style.display='block';
+    by('three').innerHTML=[6,8,11].map(i=>figure(pages[i][0],pages[i][0].toUpperCase()+'　'+pages[i][1],'wx')).join('');
+}
+</script></html>

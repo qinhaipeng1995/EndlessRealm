@@ -1,0 +1,429 @@
+diff --git a/client/bridges.ts b/client/bridges.ts
+index 07e85b0..701693c 100644
+--- a/client/bridges.ts
++++ b/client/bridges.ts
+@@ -2,12 +2,128 @@ import { BRIDGE_HALF, BRIDGE_STEP, bridgeBand, bridgeSlope, bridgeY, riverBase,
+ import type { Position } from '../shared/world.ts';
+ type Pen = CanvasRenderingContext2D;
+ 
+-// 与 deck 同一个入口渐宽函数。按实际图集宽高裁取石板与上下沿，空出左右出口。
+-function deckArt(g: Pen, img: HTMLImageElement, stone: boolean) {
+-    const length = stone ? 59 : 80;
+-    const h = BRIDGE_HALF;
+-    const edge = (x: number) => h * (1 + .23 * Math.min(1, Math.max(0, (Math.abs(x) - 16) / 38)));
+-    const w = img?.width, a = img?.height;
++const edge = (x: number) =>
++    BRIDGE_HALF * (1 + .23 * Math.min(1, Math.max(0, (Math.abs(x) - 16) / 38)));
++
++// 使用 deck 的 dx 和 off。水上止于 ±59，只有两岸的石阶延伸到干地上，盖住底图旧桥台。
++const STONE_SIDE = [
++    [-59, -edge(59)], [-54, -edge(54)], [-16, -edge(16)], [16, -edge(16)], [30, -edge(30)],
++    [91, 30], [92, 36], [86, 42], [73, 48], [59, 54],
++];
++const RAIL = [-30, -16, 16, 56];
++const STONE_LIPS = [2, 4, 6, 4, 2];
++const STEP_ANGLE = Math.atan2(12.5, 13);
++
++function stoneDeck(g: Pen, img: HTMLImageElement, slope: number) {
++    const w = img?.width, h = img?.height;
++    const textured = w && h;
++    // 直接投影轮廓和栏柱。即使画布没有 transform，铺面也仍与通行范围对齐。
++    g.save();
++    for (const dy of [7, 3, 1, 0]) {
++        g.beginPath();
++        for (const dir of [-1, 1])
++            for (const [x, off] of STONE_SIDE)
++                g.lineTo(dir * x, dir * (off + slope*x) + dy);
++        g.closePath();
++        g.fillStyle = dy === 7 ? '#2d37183d' : dy === 3 ? '#a47b62' : dy ? '#ffe9c6' : '#efd2ac';
++        g.fill();
++    }
++    g.clip();
++    // 仅变换石板。横缝顺着河岸，纵缝指向来路。没有斜切时用旋转铺满同一轮廓。
++    const shear = typeof g.transform === 'function';
++    if (shear) g.transform(1, slope, .64, 1 + .64*slope, 0, 0);
++    else g.rotate(Math.atan(slope));
++    if (textured) {
++        const width = shear ? 182 : 212;
++        for (const row of [-1, 0, 1])
++            g.drawImage(img, .109*w, .363*h, .78*w, .292*h,
++                -width/2 + (row ? 5 : -6), row*55-28, width, 56);
++    } else {
++        g.fillStyle = '#c19773';
++        g.fillRect(-110, -86, 220, 172);
++        for (let j = -5; j < 5; j++) {
++            g.fillStyle = j % 2 ? '#fae2bd' : '#f1d4ad';
++            for (let x = -120 + (j & 1)*12; x < 110; x += 24)
++                g.fillRect(x+1, 17*j+1, 23, 16);
++        }
++    }
++    g.restore();
++
++    for (const dir of [-1, 1]) {
++        // 用几块短踏石把铺面收进两侧草地，避免裁切线横穿路面。
++        for (let j = 0; j < STONE_LIPS.length; j++) {
++            const x = 30 + j*13, y = slope*30 - edge(30) + j*12.5;
++            g.save();
++            g.translate(dir*x, dir*y);
++            g.rotate(STEP_ANGLE + (dir < 0 ? Math.PI : 0));
++            const lip = STONE_LIPS[j];
++            for (let layer = 1; layer >= 0; layer--) {
++                const dy = layer * dir * 2.5;
++                g.beginPath();
++                g.lineTo(1, 11 + dy);
++                g.lineTo(0, 8 + dy);
++                g.lineTo(1, 1 - lip + dy);
++                g.lineTo(4, dy - lip);
++                g.lineTo(15, dy - lip);
++                g.lineTo(18, 3 - lip + dy);
++                g.lineTo(18, 9 + dy);
++                g.lineTo(14, 12 + dy);
++                g.closePath();
++                g.fillStyle = dy ? '#a77d5d' : '#f6dcb8';
++                g.fill();
++            }
++            if (textured) {
++                g.clip();
++                g.drawImage(img, (j%2 ? .398 : .282)*w, (j%2 ? .399 : .484)*h,
++                    .108*w, .143*h, 0, -lip, 18, 13+lip);
++            }
++            g.restore();
++        }
++        // 石栏随桥口展开，桥下加深，压住河面。两岸入口不画横栏。
++        for (let i = 1; i < RAIL.length; i++) {
++            const a = RAIL[i-1], b = RAIL[i];
++            const rise = (edge(b)-edge(a))/(b-a);
++            const x = dir < 0 ? -b : a;
++            const angle = Math.atan(slope+rise);
++            const span = (b-a)/Math.cos(angle)+.5;
++            g.save();
++            g.translate(x, slope*x + dir*edge(x));
++            g.rotate(angle);
++            g.fillStyle = '#3f281d46';
++            g.fillRect(0, 0, span, dir < 0 ? 8 : 18);
++            if (dir > 0) {
++                g.fillStyle = '#93664a';
++                g.fillRect(0, 1, span, 12);
++            }
++            if (textured) {
++                g.drawImage(img, (i === 1 ? .25 : i === 2 ? .46 : .15)*w,
++                    (dir < 0 ? .165 : .68)*h, (i === 1 ? .16 : .36)*w, .155*h,
++                    0, dir < 0 ? -12 : -6, span, 18);
++            } else {
++                g.fillStyle = '#bd946b';
++                g.fillRect(0, -5, span, 13);
++                g.fillStyle = '#ffedc4';
++                g.fillRect(0, -7, span, 8);
++            }
++            g.restore();
++        }
++        for (const u of [RAIL[0], RAIL[RAIL.length-1]]) {
++            const x = u*dir, y = slope*x + dir*(edge(x)+3);
++            if (textured) {
++                g.drawImage(img, (x < 0 ? 0 : .85)*w, (dir < 0 ? .105 : .61)*h,
++                    .15*w, .28*h, x-13, y-18, 26, 32);
++            } else {
++                g.fillStyle = '#b88c66';
++                g.fillRect(x-9, y-11, 18, 19);
++                g.fillStyle = '#ffedc4';
++                g.fillRect(x-10, y-14, 20, 11);
++            }
++        }
++    }
++}
++
++function woodDeck(g: Pen) {
++    const length = 80;
+     g.save();
+     const outline = (dy: number) => {
+         g.beginPath();
+@@ -16,50 +132,27 @@ function deckArt(g: Pen, img: HTMLImageElement, stone: boolean) {
+                 g.lineTo(u * dir, dir * edge(u) + dy);
+         g.closePath();
+     };
+-    // 桥身下沿、接地阴影与石板端头。出入口保持平坦，不加横栏。
++    // 木桥下沿和接地阴影。出入口保持平坦，不加横栏。
+     for (const dy of [14, 10, 6]) {
+         outline(dy);
+-        g.fillStyle = dy === 6 ? (stone ? '#94705a' : '#693b22') : '#2934153d';
++        g.fillStyle = dy === 6 ? '#693b22' : '#2934153d';
+         g.fill();
+     }
+-    if (stone) for (const dir of [-1,1]) {
+-        for (let j = -3; j <= 3; j++) {
+-            const x = dir * (length - 1);
+-            const y = j*21;
+-            const width = 7 + ((j+4)*7 % 5);
+-            for (const d of [4,2,0]) {
+-                g.fillStyle = d===4 ? '#76421e70' : d===2 ? '#b99574' : '#eac9a4';
+-                g.beginPath();
+-                g.ellipse(x,y+d,width,10.6,0,0,Math.PI*2);
+-                g.fill();
+-            }
+-        }
+-    }
+     outline(0);
+-    g.fillStyle = stone ? '#cfab83' : '#8d4826';
++    g.fillStyle = '#8d4826';
+     g.fill();
+     g.clip();
+-    if (stone && w && a) {
+-        for (let j = -2; j < 2; j++) {
+-            g.drawImage(img, .12*w, (.345 + (j & 1) * .06)*a, .76*w, .26*a, -length, 41*j, 2*length, 42);
+-            g.fillStyle = '#a6785377';
+-            g.fillRect(-length, 41*j, 2*length, 1);
+-            g.fillStyle = '#fff7d791';
+-            g.fillRect(-length, 41*j+1, 2*length, 1);
+-        }
+-    } else {
+-        for (let x = -length; x < length; x += 16) {
+-            g.fillStyle = stone ? '#fae2b9' : x % 32 ? '#dc9c57' : '#e9ad63';
+-            g.fillRect(x, -84, 15.2, 168);
+-            g.fillStyle = '#fff3c783';
+-            g.fillRect(x + 1, -84, 1.6, 168);
+-            g.fillStyle = '#8a481b55';
+-            g.fillRect(x + 12, -62, 1.5, 107);
+-            g.fillRect(x + 5, -40 + (x % 3) * 16, 1.6, 37);
+-            for (const side of [-1, 1]) {
+-                g.fillStyle = '#8d572f';
+-                g.fillRect(x + 6, side * (edge(x+8) - 9), 2, 2);
+-            }
++    for (let x = -length; x < length; x += 16) {
++        g.fillStyle = x % 32 ? '#dc9c57' : '#e9ad63';
++        g.fillRect(x, -84, 15.2, 168);
++        g.fillStyle = '#fff3c783';
++        g.fillRect(x + 1, -84, 1.6, 168);
++        g.fillStyle = '#8a481b55';
++        g.fillRect(x + 12, -62, 1.5, 107);
++        g.fillRect(x + 5, -40 + (x % 3) * 16, 1.6, 37);
++        for (const side of [-1, 1]) {
++            g.fillStyle = '#8d572f';
++            g.fillRect(x + 6, side * (edge(x+8) - 9), 2, 2);
+         }
+     }
+     g.restore();
+@@ -69,45 +162,15 @@ function deckArt(g: Pen, img: HTMLImageElement, stone: boolean) {
+             g.save();
+             g.translate(x, dir * edge(x));
+             if (g.transform) g.transform(1, dir * (edge(end)-edge(x))/(end-x), 0, 1, 0, 0);
+-            if (stone && w && a) {
+-                g.drawImage(img, .20*w, (dir < 0 ? .17 : .69)*a, .59*w, .14*a, 0, dir < 0 ? -11 : -3, end-x+.5, 15);
+-            } else {
+-                g.fillStyle = '#6d3724';
+-                g.fillRect(0, -3, end-x+1, 10);
+-                g.fillStyle = '#e4a252';
+-                g.fillRect(0, -5, end-x+1, 7);
+-                g.fillStyle = '#ffdf94';
+-                g.fillRect(0, -5, end-x+1, 2);
+-            }
++            g.fillStyle = '#6d3724';
++            g.fillRect(0, -3, end-x+1, 10);
++            g.fillStyle = '#e4a252';
++            g.fillRect(0, -5, end-x+1, 7);
++            g.fillStyle = '#ffdf94';
++            g.fillRect(0, -5, end-x+1, 2);
+             g.restore();
+         }
+-        // 两侧栏沿随桥口外扩，石桥端柱落在可行走边缘以外。
+-        if (stone) {
+-            for (let u=-54; u<54; u+=12) {
+-                const y = edge(u+6)*dir;
+-                g.save();
+-                g.translate(u, y);
+-                if (g.transform) g.transform(1,dir*(edge(u+12)-edge(u))/12,0,1,0,0);
+-                g.fillStyle = '#735544';
+-                g.fillRect(0,-4,12,11);
+-                g.fillStyle = '#cda783';
+-                g.fillRect(.4,-4,11.2,9);
+-                g.fillStyle = '#fff0c8';
+-                g.fillRect(.4,-6,11.2,6);
+-                g.restore();
+-            }
+-            for (const x of [-53,53]) {
+-                const y = dir*(edge(x)+3);
+-                g.fillStyle = '#8e644c';
+-                g.fillRect(x-6,y-10,12,18);
+-                g.fillStyle = '#dfba91';
+-                g.fillRect(x-5,y-10,8,16);
+-                g.fillStyle = '#a77854';
+-                g.fillRect(x-8,y-10,16,5);
+-                g.fillStyle = '#fff0c9';
+-                g.fillRect(x-8,y-13,16,6);
+-            }
+-        } else for (const x of [-54, 0, 54]) {
++        for (const x of [-54, 0, 54]) {
+             const y = dir * (edge(x) + 4);
+             g.fillStyle = '#894826';
+             g.fillRect(x-5, y-10, 10, 14);
+@@ -130,10 +193,13 @@ export function drawBridges(g: Pen, img: HTMLImageElement, seed: number, p: Posi
+         const x = riverX(seed,i,y), slope = bridgeSlope(i,k);
+         if (Math.abs(x - p.x) > 335) continue;
+         g.save();
+-        g.translate(x,y);
+-        if (g.transform) g.transform(1,slope,0,1,0,0);
+-        else g.rotate(Math.atan(slope));
+-        deckArt(g,img,i === 0 && k === 0);
++        g.translate(x, y);
++        if (i === 0 && k === 0) stoneDeck(g, img, slope);
++        else {
++            if (g.transform) g.transform(1, slope, 0, 1, 0, 0);
++            else g.rotate(Math.atan(slope));
++            woodDeck(g);
++        }
+         g.restore();
+     }
+ }
+diff --git a/tests/eb03-bridge.test.mjs b/tests/eb03-bridge.test.mjs
+index bfed8d0..548681d 100644
+--- a/tests/eb03-bridge.test.mjs
++++ b/tests/eb03-bridge.test.mjs
+@@ -28,10 +28,14 @@ test('桥面按通行几何绘制，高清、基础、无图、无剪切接口
+             assert.deepEqual(anchors,i%2?[]:[[x,y]]);
+             if (i%2) continue;
+             
+-            assert.ok(Math.abs(slopes[0]-bridgeSlope(i,k))<1e-8);
++            const stone = i === 0 && k === 0, slope = bridgeSlope(i,k);
++            if (!stone || !shear) assert.ok(Math.abs(slopes[0]-slope)<1e-8);
+             assert.equal(copies>0,!!width&&!i&&!k);
+-            assert.ok(points.some(([u,v])=>u===16&&v===66));
+-            assert.ok(points.some(([u,v])=>u===-54&&v===-66*1.23));
++            // 石桥按世界投影画轮廓，木桥在局部斜切坐标里画轮廓。
++            for (const [x,off] of [[16,66],[-54,-66*1.23]]) {
++                const y = off + (stone ? slope*x : 0);
++                assert.ok(points.some(([u,v])=>u===x && Math.abs(y-v)<1e-8));
++            }
+         }
+     }
+ });
+diff --git a/tests/eb04-bridge.test.mjs b/tests/eb04-bridge.test.mjs
+new file mode 100644
+index 0000000..2ac07c7
+--- /dev/null
++++ b/tests/eb04-bridge.test.mjs
+@@ -0,0 +1,64 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import { drawBridges } from '../client/bridges.ts';
++import { CHANNEL, bridgeY, deck, riverX } from '../shared/navigation.ts';
++
++const seed = 2026;
++const cy = bridgeY(0,0), cx = riverX(seed,0,cy);
++
++function trace(texture, shear) {
++    let path, clip, depth = 0;
++    const posts = [];
++    const g = {
++        save(){depth++;}, restore(){depth--;}, translate(){}, rotate(){},
++        transform:shear ? () => {} : undefined,
++        fillRect(){}, fill(){}, closePath(){},
++        beginPath(){path = [];}, lineTo(x,y){path.push([x,y]);},
++        clip(){clip ??= path;},
++        drawImage(img, u,v,w,h,x,y,dx,dy) {
++            if (depth === 1) posts.push([x+dx/2, y+dy/2]);
++        },
++    };
++    drawBridges(g, texture, seed, {x:cx,y:cy}, 200);
++    assert.equal(depth,0);
++    return {clip, posts};
++}
++
++function inside(poly,x,y) {
++    let hit = false;
++    for (let i=0, j=poly.length-1; i<poly.length; j=i++) {
++        const [a,b]=poly[i], [c,d]=poly[j];
++        if ((b>y)!==(d>y) && x < a+(c-a)*(y-b)/(d-b)) hit = !hit;
++    }
++    return hit;
++}
++
++test('石桥铺面只延伸到干地，河床上的每个落脚点都与通行判定一致', () => {
++    const {clip} = trace(undefined,true);
++    // 在像素中心取样，避开恰好落在裁切边界上的点。
++    for (let dy=-110.5; dy<111; dy++) {
++        const rx = riverX(seed,0,cy+dy);
++        for (let dx=-110.5; dx<111; dx++) {
++            const x=cx+dx, y=cy+dy;
++            if (Math.abs(x-rx) < CHANNEL)
++                assert.equal(inside(clip,dx,dy), deck(seed,x,y), '水上错位 '+x+','+y);
++        }
++    }
++    for (const dir of [-1,1]) {
++        // 干地接缝，原底图左侧石柱与对侧石路。
++        assert.ok(inside(clip,dir*76,-dir*20));
++        assert.ok(!inside(clip,dir*54,-dir*106));
++    }
++});
++
++test('基础、高清、缺图及无斜切时石桥位置相同，四根端柱直立且避开入口', () => {
++    const base = trace({width:256,height:170},true);
++    assert.equal(base.posts.length,4);
++    for (const [x,y] of base.posts) assert.ok(!deck(seed,cx+x,cy+y));
++    for (const image of [undefined, {width:256,height:170}, {width:1536,height:1024}])
++        for (const shear of [true,false]) {
++            const actual = trace(image, shear);
++            assert.deepEqual(actual.clip,base.clip);
++            if (image) assert.deepEqual(actual.posts,base.posts);
++        }
++});
+diff --git a/tests/eb04-terrain.mjs b/tests/eb04-terrain.mjs
+new file mode 100644
+index 0000000..bcab17c
+--- /dev/null
++++ b/tests/eb04-terrain.mjs
+@@ -0,0 +1,56 @@
++import { build } from 'esbuild';
++import { chromium } from 'playwright-core';
++import { pathToFileURL } from 'node:url';
++import { mkdir, writeFile } from 'node:fs/promises';
++import assert from 'node:assert/strict';
++
++const dir = 'build/eb04/';
++await mkdir(dir, {recursive:true});
++const bundle = await build({
++    stdin: {
++        contents: `
++            import { drawTerrain } from './client/terrain.ts';
++            import { createWorld } from './shared/world.ts';
++            const world = createWorld(2026);
++            const g = document.querySelector('canvas').getContext('2d');
++            window.draw = () => {
++                g.save();
++                g.translate(-136, 256);
++                drawTerrain(g, world, {x:331, y:90});
++                g.restore();
++            };
++        `,
++        resolveDir: process.cwd(),
++    },
++    bundle: true,
++    write: false,
++});
++await writeFile(dir+'terrain.html', `<!doctype html><meta charset="utf-8"><base href="../../">
++<title>晨曦谷 · 石桥地表</title><style>body{margin:0}canvas{display:block}</style>
++<canvas width="390" height="693"></canvas><script>
++const atlas=[];
++window.Image=class extends Image {constructor(){super(); atlas.push(this)}};
++${bundle.outputFiles[0].text}
++Promise.all(atlas.filter(i=>i.src).map(i=>i.decode())).then(draw);
++</script>`);
++const browser = await chromium.launch({channel:'msedge', headless:true});
++try {
++    const page = await browser.newPage({viewport:{width:390,height:693}});
++    const errors = [];
++    page.on('pageerror', e=>errors.push(e.message));
++    for (const kind of ['web', 'base', 'no_shear', 'no_image']) {
++        await page.goto(pathToFileURL(dir+'terrain.html').href);
++        await page.evaluate(async kind => {
++            const stone = atlas.find(i=>i.src.endsWith('/bridge.webp'));
++            if (kind==='base') stone.src='build/subpackages/base/bridge.webp';
++            await Promise.all(atlas.filter(i=>i.src).map(i=>i.decode()));
++            if (kind==='no_shear') document.querySelector('canvas').getContext('2d').transform=undefined;
++            if (kind==='no_image') stone.removeAttribute('src');
++            window.draw();
++        },kind);
++        await page.screenshot({path:dir+kind+'.png'});
++    }
++    assert.deepEqual(errors, []);
++} finally {
++    await browser.close();
++}

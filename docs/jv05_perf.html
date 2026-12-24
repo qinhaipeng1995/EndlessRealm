@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>六地域怪潮 · 四人联机实绘对照</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#102127;color:#f8f4e3;font:16px/1.55 system-ui,"Microsoft Yahei",sans-serif}main{max-width:852px;margin:auto;padding:24px 18px 48px}header{display:flex;gap:10px;justify-content:space-between;align-items:center;font-size:13px;color:#87dfc6;letter-spacing:.08em}a{color:#90e5d0}h1{margin:12px 0 6px;font-size:clamp(24px,5vw,34px)}p{margin:8px 0 14px;color:#c9d7d7;font-size:14px}nav{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}button{font:inherit;background:#203940;color:#e6edeb;border:1px solid #385358;border-radius:12px;padding:7px 13px;cursor:pointer}button[aria-pressed=true]{color:#102127;background:#8be3c3;border-color:#8be3c3;font-weight:bold}button:focus-visible{outline:3px solid #fbce87}section{display:grid;grid-template-columns:1fr 1fr;gap:16px}figure{margin:0;min-width:0}figcaption{color:#ffe4ad;padding:6px 0 10px;font-size:14px}img{display:block;width:100%;max-width:390px;height:auto;border-radius:12px;margin:auto}#note{margin:14px 0;color:#ffdfa2}footer{border-top:1px solid #385358;margin-top:18px;padding-top:12px;font-size:13px;color:#b5c9cc}strong{color:#99ebd5}@media(max-width:540px){main{padding:16px 10px}section{gap:7px}button{font-size:14px;padding:6px 10px}figcaption{font-size:13px}}
+</style>
+</head>
+<body><main>
+<header><span>无尽荒境　/　JV05</span><a href="jv05_perf.md">测试记录</a></header>
+<h1>四人联机 · 六地域怪潮</h1>
+<p>每组左右两图使用同一份 260 怪快照，点击图片查看原尺寸。上排可看原房间战况，下排可单独检查危险圈。</p>
+<label>美术版本 <select id="build"><option value="30">dev.16.0.30</option><option value="27">dev.16.0.27</option></select></label><nav id="rooms" aria-label="快照回放"></nav>
+<nav id="probes" aria-label="遮挡复现"></nav>
+<p id="note" aria-live="polite"></p>
+<section>
+<figure><figcaption id="base">原版 · dev.16.0.30</figcaption><a target="_blank" id="before"><img width="390" height="693" alt="原版"></a></figure>
+<figure><figcaption><strong>修复版 · 独立测试</strong></figcaption><a target="_blank" id="after"><img width="390" height="693" alt="修复版"></a></figure>
+</section>
+<footer>本地 Edge 回放小游戏的 390 × 693 联机战场。房间使用测试数据和实际服务端战斗逻辑。遮挡复现另外放置 12 个已有怪物压住同一落点，不参与计时。画面未包含完整菜单或设备状态栏。</footer>
+</main>
+<script>
+const names=['','森林','墓地','冰峡','熔岩','龙骨','深渊'];
+const tips=['','保留叶耳轮廓与近战前缘。','留意灵龟的回复标记，远处普通血条已减少。','冰爆的危险范围和倒计时在人物上方可见。','留意熔芯自爆与玩家当前位置的距离。','双箭头对应第一冲蓄力，单箭头对应后续冲锋。','翼盾形态保留，危险前缘优先显示。'];
+const buttons=[],build=document.getElementById('build');let current=[3,'probe'];build.onchange=()=>change(...current);
+function change(k,type){
+ current=[k,type];document.getElementById('base').textContent='原版 · dev.16.0.'+build.value;const code=k+'-'+type;
+ for(const item of buttons)item.setAttribute('aria-pressed',item.value===code);
+ for(const mode of ['before','after']){
+    const link=document.getElementById(mode);
+    link.href='art/jv05/perf/'+(build.value==='30'?'r30-':'')+mode+'-'+code+'.png';
+    link.firstElementChild.src=link.href;
+    link.firstElementChild.alt=names[k]+(type==='probe'?'遮挡复现':'房间快照')+(mode==='before'?'原版':'修复版');
+ }
+ document.getElementById('note').textContent=type==='probe'?'人工遮挡复现 · 玩家刚走出圈边 9 像素。请看主角左侧的完整红圈和亮色倒计时弧。':'四人房快照 · '+names[k]+'　'+tips[k];
+}
+function add(k,type,label){
+ const el=document.createElement('button');
+ el.value=k+'-'+type;el.textContent=label;el.onclick=()=>change(k,type);buttons.push(el);
+ document.getElementById(type==='probe'?'probes':'rooms').append(el);
+}
+names.slice(1).forEach((label,i)=>add(i+1,'screen',label));
+['冰爆遮挡','自爆遮挡','冲锋遮挡'].forEach((label,i)=>add(i+3,'probe',label));
+change(3,'probe');
+</script>
+</body></html>

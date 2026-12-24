@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>无尽荒境 · 按身上装备自动分解｜EQ05 R1</title>
+    <link rel="stylesheet" href="eq05.css">
+</head>
+<body>
+<main>
+    <section id="story">
+        <header>
+            <div><p>无尽荒境　/　装备背包　 ·　 EQ05 R1</p>
+            <h1>只拆同部位明确更差的新装备</h1></div>
+            <span>手机交互设计稿　·　未接入游戏</span>
+        </header>
+        <div id="phones">
+            <figure><div class="screen"><div id="settings" class="phone"></div></div>
+                <figcaption><b>01</b> 选择分解范围<small>保留原设置，玩家主动扩大范围</small></figcaption></figure>
+            <figure><div class="screen"><div id="confirm" class="phone"></div></div>
+                <figcaption><b>02</b> 确认前看一件实例<small>只比较同部位，换下的旧装留包</small></figcaption></figure>
+            <figure><div class="screen"><div id="field" class="phone"></div></div>
+                <figcaption><b>03</b> 战场反馈<small>合并显示件数与晶石，不挡走位</small></figcaption></figure>
+        </div>
+    </section>
+    <nav aria-label="切换示例">
+        <button data-mode="base">分解到账</button><button data-mode="trade">攻防取舍</button>
+        <button data-mode="manual">高阶手动</button><button data-mode="full">背包已满</button>
+        <button data-mode="error">同步失败</button><button data-mode="off">关闭分解</button>
+    </nav>
+    <p id="note" aria-live="polite"></p>
+    <footer>可点选各档范围、确认与取消，三个画面依次展示操作过程。示例仅在本页生效。　<a href="eq05.md">规则与试算</a></footer>
+</main>
+<script src="eq05.js"></script>
+</body>
+</html>

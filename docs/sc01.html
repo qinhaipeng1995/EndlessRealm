@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>无尽荒境 · 技能三选一设计审稿</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f4ea;color:#103a38;font:15px/1.6 "Microsoft YaHei",system-ui,sans-serif}main{width:min(880px,100%);margin:auto;padding:26px 12px}h1,h2,p{margin:0}h1{font-size:clamp(22px,4vw,30px);letter-spacing:.02em}h2{font-size:19px;letter-spacing:.04em;line-height:1.4}small,code{font:12px/1.4 "Microsoft YaHei",system-ui;color:#507371}small{display:block}code{margin-left:auto;font-size:13px;letter-spacing:.04em}a{color:#08736c;text-underline-offset:4px}a:focus-visible{outline:3px solid orange;outline-offset:3px}.heading,nav,header,footer{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.heading,footer{justify-content:space-between}.heading{padding:0 10px}.heading small{color:#836247;font-weight:bold;letter-spacing:.09em}
+nav{margin:20px auto 12px;display:grid;grid-template-columns:repeat(4,1fr);padding:5px;background:#dfe7db;border-radius:16px;gap:3px}
+nav label{display:grid;place-items:center;min-height:42px;color:#315553;cursor:pointer;border-radius:12px;font-weight:700}
+input{position:absolute;left:-9999px}p{font-size:14px;padding:0 8px 7px;line-height:1.7}main input:focus-visible~nav{outline:2px solid #007868}
+.s0,.s1,.s2,.s3{display:none}
+#s0:checked~* .s0{display:block}#s0:checked~nav label[for=s0]{background:#104944;color:#fff3d4;box-shadow:0 2px 4px #19483c2b}
+#s1:checked~* .s1{display:block}#s1:checked~nav label[for=s1]{background:#104944;color:#fff3d4;box-shadow:0 2px 4px #19483c2b}
+#s2:checked~* .s2{display:block}#s2:checked~nav label[for=s2]{background:#104944;color:#fff3d4;box-shadow:0 2px 4px #19483c2b}
+#s3:checked~* .s3{display:block}#s3:checked~nav label[for=s3]{background:#104944;color:#fff3d4;box-shadow:0 2px 4px #19483c2b}
+.boards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px;padding:0 16px 20px;border-radius:20px;background:#f3f4ea}
+header{height:74px;line-height:1.5;flex-wrap:nowrap}header span{display:grid;place-items:center;flex:0 0 37px;height:37px;border-radius:14px;background:#ffda85;color:#754a13;font:800 21px/1 Arial;box-shadow:0 2px 0 #c89443}
+article+article header span{background:#165c5e;color:#e0fff1;box-shadow:0 2px 0 #163e43}
+article{min-width:0}article a{border-radius:19px;overflow:hidden;box-shadow:0 0 0 1px #1640391a,0 7px 16px #143f3524}article img{display:block;width:100%;height:auto}
+footer{font-size:13px;color:#496963;padding:15px 6px;border-top:1px solid #d7dfd5}
+@media(max-width:670px){main{padding:20px 10px}nav{font-size:13px;margin-top:14px}.boards{grid-template-columns:1fr;gap:8px;max-width:410px;margin:auto;padding:0 5px 15px}header{height:65px}.heading{padding:0 3px}.heading a{font-size:13px}p{font-size:13px}.heading small{font-size:11px}code{font-size:11px}}
+</style>
+</head>
+<body><main>
+<div class="heading"><div><small>无尽荒境　/　SC01　·　R1　设计稿</small><h1>战斗中选择技能</h1></div><a href="art/sc01/original.png">查看原画面</a></div>
+<input type="radio" name="state" id="s0" aria-label="初次选择" checked>
+<input type="radio" name="state" id="s1" aria-label="按下时" >
+<input type="radio" name="state" id="s2" aria-label="追踪合招" >
+<input type="radio" name="state" id="s3" aria-label="收起后" >
+<nav><label for="s0">初次选择</label><label for="s1">按下时</label><label for="s2">追踪合招</label><label for="s3">收起后</label></nav>
+<div><p class="s0">先看技能名和本次收益，再看下方搭配。整张卡都可以点，战斗继续进行。</p><p class="s1">按住引雷剑，卡面微微下沉。松手确认，滑出取消，其他两张保持原位。</p><p class="s2">沿用 9 级追踪样例。当前目标为焚月剑轮，只有中间的飞剑轮加金边，出牌顺序不变。</p><p class="s3">收起后保留这次升级。点右侧「升级 ×1」重新打开，危险预警仍优先显示。</p></div>
+<div class="boards"><article><header><span>A</span><div><h2>晨曦徽章</h2><small>暖白瓷面 · 浮雕圆徽</small></div><code>SC01-01　R1</code></header><a class="s0" href="art/sc01/adefault_r1.png"><img src="art/sc01/adefault_r1.png" alt="晨曦徽章 · 初次选择效果图" width="390" height="693"></a><a class="s1" href="art/sc01/apress_r1.png"><img src="art/sc01/apress_r1.png" alt="晨曦徽章 · 按下时效果图" width="390" height="693"></a><a class="s2" href="art/sc01/atracked_r1.png"><img src="art/sc01/atracked_r1.png" alt="晨曦徽章 · 追踪合招效果图" width="390" height="693"></a><a class="s3" href="art/sc01/afold_r1.png"><img src="art/sc01/afold_r1.png" alt="晨曦徽章 · 收起后效果图" width="390" height="693"></a></article><article><header><span>B</span><div><h2>翡翠技能匣</h2><small>深青卡面 · 全彩招式</small></div><code>SC01-02　R1</code></header><a class="s0" href="art/sc01/bdefault_r1.png"><img src="art/sc01/bdefault_r1.png" alt="翡翠技能匣 · 初次选择效果图" width="390" height="693"></a><a class="s1" href="art/sc01/bpress_r1.png"><img src="art/sc01/bpress_r1.png" alt="翡翠技能匣 · 按下时效果图" width="390" height="693"></a><a class="s2" href="art/sc01/btracked_r1.png"><img src="art/sc01/btracked_r1.png" alt="翡翠技能匣 · 追踪合招效果图" width="390" height="693"></a><a class="s3" href="art/sc01/afold_r1.png"><img src="art/sc01/afold_r1.png" alt="翡翠技能匣 · 收起后效果图" width="390" height="693"></a></article></div>
+<footer><span>设计预览 · 点击画面看原尺寸</span><a href="sc01_play.html">方案 A 试玩与运行对照</a><a href="sc01.md">查看交互说明</a></footer>
+</main></body></html>
