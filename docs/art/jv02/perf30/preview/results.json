@@ -1,0 +1,370 @@
+{
+  "summary": [
+    {
+      "sys": "wx",
+      "rate": 1,
+      "i": 0,
+      "n": 256,
+      "time": 5.78,
+      "fps": 44.3,
+      "p95": 33.4,
+      "over": 0,
+      "submit": 3.8,
+      "thread": 5.52,
+      "rounds": [
+        44.3
+      ]
+    },
+    {
+      "sys": "wx",
+      "rate": 1,
+      "i": 1,
+      "n": 174,
+      "time": 5.8,
+      "fps": 30,
+      "p95": 33.5,
+      "over": 0,
+      "submit": 2.9,
+      "thread": 4.77,
+      "rounds": [
+        30
+      ]
+    },
+    {
+      "sys": "wx",
+      "rate": 2,
+      "i": 0,
+      "n": 243,
+      "time": 5.82,
+      "fps": 41.8,
+      "p95": 33.4,
+      "over": 0,
+      "submit": 7.5,
+      "thread": 5.53,
+      "rounds": [
+        41.8
+      ]
+    },
+    {
+      "sys": "wx",
+      "rate": 2,
+      "i": 1,
+      "n": 174,
+      "time": 5.8,
+      "fps": 30,
+      "p95": 33.5,
+      "over": 0,
+      "submit": 6.9,
+      "thread": 5.36,
+      "rounds": [
+        30
+      ]
+    },
+    {
+      "sys": "wx",
+      "rate": 4,
+      "i": 0,
+      "n": 172,
+      "time": 5.8,
+      "fps": 29.7,
+      "p95": 49.9,
+      "over": 1,
+      "submit": 20.9,
+      "thread": 6.52,
+      "rounds": [
+        29.7
+      ]
+    },
+    {
+      "sys": "wx",
+      "rate": 4,
+      "i": 1,
+      "n": 174,
+      "time": 5.8,
+      "fps": 30,
+      "p95": 33.6,
+      "over": 0,
+      "submit": 16,
+      "thread": 5.66,
+      "rounds": [
+        30
+      ]
+    },
+    {
+      "sys": "tt",
+      "rate": 1,
+      "i": 0,
+      "n": 256,
+      "time": 5.78,
+      "fps": 44.3,
+      "p95": 33.4,
+      "over": 0,
+      "submit": 3.7,
+      "thread": 5.33,
+      "rounds": [
+        44.3
+      ]
+    },
+    {
+      "sys": "tt",
+      "rate": 1,
+      "i": 1,
+      "n": 174,
+      "time": 5.8,
+      "fps": 30,
+      "p95": 33.5,
+      "over": 0,
+      "submit": 3.2,
+      "thread": 5.19,
+      "rounds": [
+        30
+      ]
+    },
+    {
+      "sys": "tt",
+      "rate": 2,
+      "i": 0,
+      "n": 250,
+      "time": 5.82,
+      "fps": 43,
+      "p95": 33.5,
+      "over": 0,
+      "submit": 7.6,
+      "thread": 5.45,
+      "rounds": [
+        43
+      ]
+    },
+    {
+      "sys": "tt",
+      "rate": 2,
+      "i": 1,
+      "n": 174,
+      "time": 5.8,
+      "fps": 30,
+      "p95": 33.5,
+      "over": 0,
+      "submit": 6.5,
+      "thread": 5.18,
+      "rounds": [
+        30
+      ]
+    },
+    {
+      "sys": "tt",
+      "rate": 4,
+      "i": 0,
+      "n": 179,
+      "time": 5.82,
+      "fps": 30.8,
+      "p95": 50,
+      "over": 0,
+      "submit": 19.9,
+      "thread": 6.09,
+      "rounds": [
+        30.8
+      ]
+    },
+    {
+      "sys": "tt",
+      "rate": 4,
+      "i": 1,
+      "n": 174,
+      "time": 5.8,
+      "fps": 30,
+      "p95": 33.5,
+      "over": 0,
+      "submit": 16,
+      "thread": 5.3,
+      "rounds": [
+        30
+      ]
+    }
+  ],
+  "live": [
+    {
+      "sys": "wx",
+      "s": 1,
+      "packets": 113,
+      "ok": 147,
+      "run": 99,
+      "arc": 111,
+      "skills": 63,
+      "peak": 63,
+      "full": 113,
+      "pair": 55,
+      "body": 563,
+      "slots": [
+        "血怒战士",
+        "剑士",
+        "血怒战士"
+      ],
+      "errors": [],
+      "slam": 46,
+      "job": "剑士",
+      "n": 129,
+      "fps": 22.2
+    },
+    {
+      "sys": "wx",
+      "s": 2,
+      "packets": 112,
+      "ok": 146,
+      "run": 99,
+      "arc": 83,
+      "skills": 52,
+      "peak": 63,
+      "full": 112,
+      "pair": 43,
+      "body": 560,
+      "slots": [
+        "剑士",
+        "剑士",
+        "血怒战士"
+      ],
+      "errors": [],
+      "slam": 36,
+      "job": "血怒战士",
+      "n": 129,
+      "fps": 22.2
+    },
+    {
+      "sys": "wx",
+      "s": 3,
+      "packets": 112,
+      "ok": 145,
+      "run": 99,
+      "arc": 110,
+      "skills": 62,
+      "peak": 63,
+      "full": 112,
+      "pair": 55,
+      "body": 564,
+      "slots": [
+        "剑士",
+        "血怒战士",
+        "血怒战士"
+      ],
+      "errors": [],
+      "slam": 46,
+      "job": "剑士",
+      "n": 130,
+      "fps": 22.3
+    },
+    {
+      "sys": "wx",
+      "s": 4,
+      "packets": 113,
+      "ok": 145,
+      "run": 100,
+      "arc": 111,
+      "skills": 63,
+      "peak": 63,
+      "full": 113,
+      "pair": 56,
+      "body": 564,
+      "slots": [
+        "剑士",
+        "血怒战士",
+        "剑士"
+      ],
+      "errors": [],
+      "slam": 47,
+      "job": "血怒战士",
+      "n": 130,
+      "fps": 22.3
+    },
+    {
+      "sys": "tt",
+      "s": 1,
+      "packets": 115,
+      "ok": 169,
+      "run": 102,
+      "arc": 114,
+      "skills": 67,
+      "peak": 63,
+      "full": 115,
+      "pair": 60,
+      "body": 649,
+      "slots": [
+        "血怒战士",
+        "剑士",
+        "血怒战士"
+      ],
+      "errors": [],
+      "slam": 50,
+      "job": "剑士",
+      "n": 143,
+      "fps": 24.6
+    },
+    {
+      "sys": "tt",
+      "s": 2,
+      "packets": 114,
+      "ok": 166,
+      "run": 102,
+      "arc": 98,
+      "skills": 66,
+      "peak": 63,
+      "full": 114,
+      "pair": 54,
+      "body": 642,
+      "slots": [
+        "剑士",
+        "剑士",
+        "血怒战士"
+      ],
+      "errors": [],
+      "slam": 50,
+      "job": "血怒战士",
+      "n": 142,
+      "fps": 24.4
+    },
+    {
+      "sys": "tt",
+      "s": 3,
+      "packets": 114,
+      "ok": 165,
+      "run": 102,
+      "arc": 113,
+      "skills": 66,
+      "peak": 63,
+      "full": 114,
+      "pair": 60,
+      "body": 641,
+      "slots": [
+        "剑士",
+        "血怒战士",
+        "血怒战士"
+      ],
+      "errors": [],
+      "slam": 50,
+      "job": "剑士",
+      "n": 142,
+      "fps": 24.4
+    },
+    {
+      "sys": "tt",
+      "s": 4,
+      "packets": 114,
+      "ok": 162,
+      "run": 102,
+      "arc": 113,
+      "skills": 67,
+      "peak": 63,
+      "full": 114,
+      "pair": 60,
+      "body": 632,
+      "slots": [
+        "剑士",
+        "血怒战士",
+        "剑士"
+      ],
+      "errors": [],
+      "slam": 50,
+      "job": "血怒战士",
+      "n": 141,
+      "fps": 24.2
+    }
+  ]
+}

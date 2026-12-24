@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>御剑使 · 战斗动作复核</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#164943;background:#f6f3e9;font:16px/1.6 "Microsoft Yahei",sans-serif}
+main{max-width:944px;padding:26px 18px 48px;margin:auto}h1{font:700 clamp(25px,4vw,39px)/1.2 serif;margin:8px 0}
+a{color:#855922;text-underline-offset:5px}p{margin:10px 0 18px}button,a{font:inherit}
+nav{display:flex;gap:6px;flex-wrap:wrap;position:sticky;top:0;background:#f6f3e9;padding:10px 0;z-index:2}
+button{border:1px solid #aecac0;border-radius:18px;background:transparent;color:inherit;padding:6px 16px;cursor:pointer}
+button[aria-pressed=true]{background:#125d55;color:#fff;border-color:#125d55}
+section{display:grid;grid-template-columns:1fr 1fr;gap:24px;justify-items:center}figure{margin:0;width:100%;max-width:390px}figcaption{margin:8px 0;font-weight:bold}
+img{width:100%;display:block;border-radius:16px}small{color:#577770;letter-spacing:1px}footer{margin-top:12px}
+@media(max-width:680px){section{grid-template-columns:1fr;gap:10px}button{padding:5px 10px;font-size:14px}}
+</style>
+<main>
+<small>无尽荒境　/　JV01-E02　/　R5</small>
+<h1>御剑使 · 战斗动作复核</h1>
+<p>同一段向右移动的触控输入。点击动作看完整画面，点击画面查看原尺寸。</p>
+<a href="../../../../build/integration_16_0_15_eq06/build/jade/御剑使试玩.html">进入御剑使试玩</a>　<a href="../../../../build/dev16/JV01-E02-R5/index.html">查看三维源动作</a>
+<nav></nav>
+<section>
+<figure><figcaption>微信模拟 · 原剑</figcaption><a><img alt="微信战斗画面"></a></figure>
+<figure><figcaption>抖音模拟 · 换装剑</figcaption><a><img alt="抖音战斗画面"></a></figure>
+</section>
+<footer><small>Edge 宿主模拟　390 × 844　2 倍像素密度</small><p>低画质页展示触发内存告警后的基础图。试玩从 23 级样例开始，存档留在页面内，刷新即可重置。</p></footer>
+</main>
+<script>
+const root='../../../../build/integration_16_0_15_eq06/build/jade/';
+const nav=document.querySelector('nav');
+for(const [key,name] of Object.entries({idle:'待机',run:'持剑跑',ready:'蓄力',hit:'出剑',recover:'收招',base:'低画质'})){
+    const b=document.createElement('button');
+    b.textContent=name;
+    b.onclick=()=>{
+        for(const item of nav.children)item.setAttribute('aria-pressed',item===b);
+        document.querySelectorAll('figure img').forEach((img,i)=>{
+            img.parentElement.href=img.src=root+(key==='base'?'':'mobile/')+(i?'tt':'wx')+'_'+key+'.png';
+        });
+    };
+    nav.append(b);
+}
+nav.children[3].click();
+</script>
+</html>

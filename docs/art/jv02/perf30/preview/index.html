@@ -1,0 +1,26 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>剑士与血怒战士 · 四人同屏复测</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0d2327;color:#e8f4ef;font:16px/1.6 system-ui,"Microsoft Yahei",sans-serif}main{width:min(990px,94%);margin:auto;padding:34px 0 64px}h1{font-size:clamp(26px,4vw,42px);line-height:1.22;margin:10px 0}h2{margin:34px 0 10px;font-size:22px}p{color:#bbd1d1;margin:10px 0 14px}small,b,a{color:#ffda92}small{letter-spacing:1px}button{font:inherit;border:1px solid #44615e;border-radius:24px;background:#173438;color:#d6e6dc;padding:6px 15px;margin:3px 3px 3px 0;cursor:pointer}button[aria-pressed=true]{background:#ffda92;color:#173438}section{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:812px;margin:auto}figure{margin:8px 0}figcaption{text-align:center;padding:7px 0;font-weight:600}img{width:100%;display:block;border-radius:12px}table{width:100%;white-space:nowrap;border-collapse:collapse;font-size:15px}td,th{text-align:right;padding:8px 10px;border-bottom:1px solid #375358}td:first-child,th:first-child{text-align:left}th{color:#92cbbe}div{overflow:auto}header{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px}details{margin:12px 0}summary{cursor:pointer}
+</style><main>
+<small>无尽荒境　 /　JV02　 /　独立预演</small>
+<h1>四人围攻，剑招和脚步能否跟上</h1>
+<p>两名剑士、两名血怒战士，三套装备混穿。下图为本机小游戏宿主模拟，使用同一组四席战斗数据，点击图片可看原始像素。实机表现还取决于芯片、散热与网络。</p>
+<header><nav id="system"><button data-v="wx">微信 · 剑士</button><button data-v="tt">抖音 · 血怒</button></nav><nav id="moment"><button data-v="12">蓄力</button><button data-v="14">命中</button><button data-v="36">重击落地</button><button data-v="69">跑动</button><button data-v="103">密集重击前</button></nav></header>
+<section><figure><figcaption>.37 怪物组候选</figcaption><a id="a" target="_blank"><img alt="改动前战场"></a></figure><figure><figcaption>独立预演</figcaption><a id="b" target="_blank"><img alt="改动后战场"></a></figure></section>
+<h2>同一战斗的出帧间隔</h2><p>360 × 640 视口，流畅档，540 × 960 画布。每个客户端依次回放，CPU 倍数越大，模拟降速越多。帧率按有效间隔总数除以总时间计算，P95 表示 95% 的间隔不超过该值。长帧统计超过 50.5 毫秒的次数。计时期间不截图。</p>
+<div><table><thead><tr><th>宿主</th><th>CPU 降速</th><th>前 FPS</th><th>后 FPS</th><th>后 P95 毫秒</th><th>后长帧 / 总数</th><th>后主线程毫秒 / 帧</th></tr></thead><tbody><tr><td>微信</td><td>1×</td><td>44.3</td><td><b>30</b></td><td>33.5</td><td>0 / 174</td><td>4.77</td></tr><tr><td>微信</td><td>2×</td><td>41.8</td><td><b>30</b></td><td>33.5</td><td>0 / 174</td><td>5.36</td></tr><tr><td>微信</td><td>4×</td><td>29.7</td><td><b>30</b></td><td>33.6</td><td>0 / 174</td><td>5.66</td></tr><tr><td>抖音</td><td>1×</td><td>44.3</td><td><b>30</b></td><td>33.5</td><td>0 / 174</td><td>5.19</td></tr><tr><td>抖音</td><td>2×</td><td>43</td><td><b>30</b></td><td>33.5</td><td>0 / 174</td><td>5.18</td></tr><tr><td>抖音</td><td>4×</td><td>30.8</td><td><b>30</b></td><td>33.5</td><td>0 / 174</td><td>5.3</td></tr></tbody></table></div>
+<p>统计已提交画布绘制的浏览器回调，未测屏幕硬件呈现。主线程耗时与帧间隔分开统计。测试机同时运行其他任务会造成波动，重压档仍可能低于 30 帧。<a href="results.json">各轮帧率和联机检查</a></p>
+<h2>四客户端实时同房</h2>
+<p>单机并排运行四个客户端，各自连接临时服务器。每席持续转向移动，实测收到普通攻击、第三段重击、技能和另外三席的状态。此处单独验证联机，四窗口共用电脑资源，未混入上表的逐端回放。</p>
+<figure><figcaption>微信小游戏</figcaption><a href="wx-live.png"><img src="wx-live.png" loading="lazy" alt="微信四人同屏"></a></figure><figure><figcaption>抖音小游戏</figcaption><a href="tt-live.png"><img src="tt-live.png" loading="lazy" alt="抖音四人同屏"></a></figure>
+</main>
+<script>
+let sys='tt',step='14';
+function show(){
+ for(const k of ['a','b']){
+ const a=document.getElementById(k);a.href=a.firstElementChild.src=sys+'-'+(k==='a'?0:1)+'-'+step+'.png';
+ }
+ for(const b of document.querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.v===sys||b.dataset.v===step)
+}
+for(const b of document.querySelectorAll('button'))b.onclick=()=>{if(b.parentNode.id==='system')sys=b.dataset.v;else step=b.dataset.v;show()};show()
+</script></html>

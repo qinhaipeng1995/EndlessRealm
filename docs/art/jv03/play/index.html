@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>无尽荒境 · 法师与两位转职</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f8f5ed;color:#26263b;font:16px/1.65 system-ui,"Microsoft YaHei",sans-serif}
+main{max-width:1240px;padding:24px;margin:auto}header{display:flex;align-items:center;justify-content:space-between;gap:14px;border-bottom:1px solid #dacfc5;padding:0 0 14px}header b{color:#685099;letter-spacing:.08em;font-size:.82rem}a{color:#634396;text-underline-offset:4px}h1{font-size:clamp(26px,5vw,42px);margin:26px 0 5px}h2{margin:34px 0 2px;font-size:24px}p{margin:0 0 14px;color:#585568}img{display:block;max-width:100%;border-radius:14px}.sheet{overflow:auto;border-radius:14px}.sheet img{min-width:840px}nav{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}button{font:inherit;font-weight:600;color:#574a72;background:#fffaf3;border:1px solid #dbd3de;border-radius:24px;padding:7px 15px;cursor:pointer}
+button[aria-pressed=true]{background:#514474;color:white;border-color:#514474}section{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}figure{margin:0}figcaption{text-align:center;font-weight:700;margin:0 0 6px}footer{margin:30px 0 10px}small{color:#635d78}
+@media(max-width:700px){main{padding:16px}header{font-size:14px}section{display:flex;scroll-snap-type:x mandatory;overflow-x:auto;padding-bottom:10px}figure{flex:0 0 min(90%,390px);scroll-snap-align:center}button{font-size:14px;padding:6px 12px}}
+</style>
+<main>
+<header><b>无尽荒境　/　JV03　·　R1</b><a href="../r1_01.png">查看审定稿</a></header>
+<h1>法师与两位转职</h1>
+<p>短杖、双晶长杖和翼珠杖分别对应法师、元素术士和星界召唤师。以下图片由游戏绘制代码输出，可点开看原尺寸。</p>
+<h2>战斗和装备试衣</h2>
+<p>同一存档场景按职业切换。微信与抖音使用浏览器模拟宿主运行小游戏构建，网页使用本地试玩入口。画面尺寸均为 390 × 844。</p>
+<nav id="choices" aria-label="平台和状态"></nav>
+<section id="phones"></section>
+<small>出招和收招保留职业原杖。换杖组穿戴同一把初始武器。低清画面取自模拟内存告警之后。</small>
+<h2>移动施法、反向瞄准与收招</h2>
+<p>从左向右依次为向前出弹、举杖向后出弹、收回法杖。浅色背景用于观察角色边缘及法术起点。</p>
+<div class="sheet"><a href="fx.png"><img src="fx.png" alt="三职业的三段移动施法动作"></a></div>
+<h2>定妆和视角</h2>
+<p>斜前方、正面、右侧、背面、前推、上举及受击。<a href="../r1_02.png">对照三视原稿</a></p>
+<div class="sheet"><a href="grid.png"><img src="grid.png" alt="各职业七种视图"></a></div>
+<h2>步态与队友</h2>
+<p>每职业两行各十二个步相，上行为高清收招，下行为低清前送。最后一幅按队友尺寸比较两档背射。</p>
+<div class="sheet"><a href="motion.png"><img src="motion.png" alt="三职业十二步相对照"></a></div><br>
+<div class="sheet"><a href="party.png"><img src="party.png" alt="队友反向射击的两个画质档"></a></div>
+<footer><a href="../r1_03.png">施法审定稿</a>　·　<a href="../../../jv03.md">验收记录</a></footer>
+</main>
+<script>
+const nav=document.querySelector('#choices'), phones=document.querySelector('#phones');
+const scenes=[['wx','_cast','微信 · 前射'],['tt','_cast','抖音 · 反向举杖'],['wx','_recover','微信 · 收招'],['tt','_recover','抖音 · 收招'],['wx','','微信 · 待机'],['wx','_walk','微信 · 移动'],['wx','_base','微信 · 低清'],['tt','','抖音 · 换杖'],['tt','_walk','抖音 · 移动'],['tt','_base','抖音 · 低清'],['web','','网页']];
+for(const [id,word] of [['wx','微信原杖'],['tt','抖音换杖']])for(const [state,title] of [['_front','正面'],['_side','侧面'],['_back','背面']])scenes.push([id,state,word+' · '+title]);
+for(const [p,state,name] of scenes){
+ const button=document.createElement('button');button.textContent=name;
+ button.onclick=()=>{
+   for(const b of nav.children)b.setAttribute('aria-pressed',String(b===button));
+   phones.replaceChildren(...['法师','元素术士','星界召唤师'].map((job,r)=>{
+     const f=document.createElement('figure'),a=document.createElement('a'),label=document.createElement('figcaption'),img=new Image();
+     label.textContent=job;img.src=a.href=p+'_'+r+state+'.png';img.alt=job+' · '+name;a.append(img);f.append(label,a);return f;
+   }));
+ };nav.append(button);
+}
+nav.firstChild.click();
+</script></html>

@@ -1,0 +1,1799 @@
+{
+  "stats": [
+    {
+      "id": "verify-wx",
+      "mode": "微信立体",
+      "seats": 4,
+      "tx": 12,
+      "turns": 12,
+      "first": 6149,
+      "ready": 102,
+      "op": 184,
+      "pan": 153,
+      "worst": 421,
+      "poll": 5797,
+      "empty": 0
+    },
+    {
+      "id": "verify-tt",
+      "mode": "抖音立体",
+      "seats": 4,
+      "tx": 12,
+      "turns": 12,
+      "first": 2062,
+      "ready": 65,
+      "op": 196,
+      "pan": 73,
+      "worst": 213,
+      "poll": 2000,
+      "empty": 0
+    },
+    {
+      "id": "final-web",
+      "mode": "网页立体",
+      "seats": 4,
+      "tx": 12,
+      "turns": 12,
+      "first": 6394,
+      "ready": 918,
+      "op": 894,
+      "pan": 167,
+      "worst": 3289,
+      "poll": 5684,
+      "empty": 0
+    },
+    {
+      "id": "r2-wxlow",
+      "mode": "微信基础",
+      "seats": 4,
+      "tx": 12,
+      "turns": 12,
+      "first": 131,
+      "ready": 72,
+      "op": 187,
+      "pan": null,
+      "worst": null,
+      "poll": 3512,
+      "empty": null
+    },
+    {
+      "id": "r1-ttlow",
+      "mode": "抖音基础",
+      "seats": 4,
+      "tx": 12,
+      "turns": 12,
+      "first": 75,
+      "ready": 64,
+      "op": 335,
+      "pan": null,
+      "worst": null,
+      "poll": 1404,
+      "empty": null
+    }
+  ],
+  "frames": {
+    "frames": 180,
+    "min": 8,
+    "max": 13480,
+    "restored": 5
+  },
+  "runs": {
+    "base1-web": {
+      "mode": "web",
+      "tag": "base1",
+      "rate": "4",
+      "loops": 4,
+      "bots": [
+        [
+          2,
+          627,
+          4
+        ],
+        [
+          3,
+          627,
+          4
+        ],
+        [
+          4,
+          627,
+          4
+        ]
+      ],
+      "pass": true,
+      "turns": 4,
+      "models": 76,
+      "zero": 0,
+      "stall": {
+        "n": 4,
+        "median": 191,
+        "p95": 218,
+        "max": 218,
+        "over100": 4
+      },
+      "gaps": {
+        "n": 114,
+        "median": 17,
+        "p95": 133,
+        "max": 167,
+        "over100": 8
+      },
+      "act": {
+        "n": 4,
+        "median": 1014,
+        "p95": 2171,
+        "max": 2171,
+        "over100": 4
+      },
+      "open": {
+        "n": 3,
+        "median": 521,
+        "p95": 2995,
+        "max": 2995,
+        "over100": 3
+      },
+      "ready": {
+        "n": 3,
+        "median": 562,
+        "p95": 3193,
+        "max": 3193,
+        "over100": 3
+      },
+      "cold": {
+        "n": 1,
+        "median": 3328,
+        "p95": 3328,
+        "max": 3328,
+        "over100": 1
+      },
+      "longTasks": [
+        258
+      ],
+      "polls": [
+        217
+      ],
+      "tickets": [
+        1
+      ],
+      "errors": []
+    },
+    "base4-web": {
+      "mode": "web",
+      "tag": "base4",
+      "rate": "4",
+      "loops": 3,
+      "bots": [],
+      "pass": false,
+      "turns": 6,
+      "models": 64,
+      "zero": 0,
+      "stall": {
+        "n": 6,
+        "median": 381,
+        "p95": 635,
+        "max": 635,
+        "over100": 6
+      },
+      "gaps": {
+        "n": 85,
+        "median": 33,
+        "p95": 300,
+        "max": 450,
+        "over100": 24
+      },
+      "act": {
+        "n": 5,
+        "median": 1615,
+        "p95": 4333,
+        "max": 4333,
+        "over100": 5
+      },
+      "open": {
+        "n": 5,
+        "median": 1652,
+        "p95": 1933,
+        "max": 1933,
+        "over100": 5
+      },
+      "ready": {
+        "n": 5,
+        "median": 1681,
+        "p95": 2112,
+        "max": 2112,
+        "over100": 5
+      },
+      "cold": {
+        "n": 4,
+        "median": 4667,
+        "p95": 5919,
+        "max": 5919,
+        "over100": 4
+      },
+      "longTasks": [
+        147,
+        97,
+        195,
+        144
+      ],
+      "polls": [
+        115,
+        173,
+        70,
+        129
+      ],
+      "tickets": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "errors": [
+        [
+          2,
+          "move",
+          409
+        ],
+        [
+          2,
+          "poll",
+          409
+        ],
+        [
+          1,
+          "poll",
+          409
+        ],
+        [
+          1,
+          "move",
+          409
+        ],
+        [
+          4,
+          "move",
+          409
+        ],
+        [
+          1,
+          "leave",
+          409
+        ],
+        [
+          2,
+          "leave",
+          409
+        ],
+        [
+          4,
+          "leave",
+          409
+        ]
+      ]
+    },
+    "base4-wx": {
+      "mode": "wx",
+      "tag": "base4",
+      "rate": "4",
+      "loops": 3,
+      "bots": [],
+      "pass": false,
+      "turns": 7,
+      "models": 195,
+      "zero": 0,
+      "stall": {
+        "n": 7,
+        "median": 179,
+        "p95": 855,
+        "max": 855,
+        "over100": 7
+      },
+      "gaps": {
+        "n": 199,
+        "median": 17,
+        "p95": 133,
+        "max": 600,
+        "over100": 16
+      },
+      "act": {
+        "n": 5,
+        "median": 376,
+        "p95": 591,
+        "max": 591,
+        "over100": 4
+      },
+      "open": {
+        "n": 3,
+        "median": 51,
+        "p95": 84,
+        "max": 84,
+        "over100": 0
+      },
+      "ready": {
+        "n": 3,
+        "median": 51,
+        "p95": 84,
+        "max": 84,
+        "over100": 0
+      },
+      "cold": {
+        "n": 4,
+        "median": 1773,
+        "p95": 4297,
+        "max": 4297,
+        "over100": 4
+      },
+      "longTasks": [
+        19,
+        26,
+        18,
+        32
+      ],
+      "polls": [
+        20,
+        37,
+        92,
+        72
+      ],
+      "tickets": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "errors": [
+        [
+          4,
+          "poll",
+          409
+        ],
+        [
+          4,
+          "move",
+          409
+        ],
+        [
+          4,
+          "leave",
+          409
+        ]
+      ]
+    },
+    "before-web": {
+      "mode": "web",
+      "tag": "before",
+      "rate": "4",
+      "loops": 3,
+      "pass": false,
+      "turns": 0,
+      "models": 0,
+      "zero": 0,
+      "stall": {
+        "n": 0,
+        "median": null,
+        "p95": null,
+        "max": null,
+        "over100": 0
+      },
+      "gaps": {
+        "n": 0,
+        "median": null,
+        "p95": null,
+        "max": null,
+        "over100": 0
+      },
+      "act": {
+        "n": 0,
+        "median": null,
+        "p95": null,
+        "max": null,
+        "over100": 0
+      },
+      "open": {
+        "n": 0,
+        "median": null,
+        "p95": null,
+        "max": null,
+        "over100": 0
+      },
+      "ready": {
+        "n": 0,
+        "median": null,
+        "p95": null,
+        "max": null,
+        "over100": 0
+      },
+      "cold": {
+        "n": 1,
+        "median": 13182,
+        "p95": 13182,
+        "max": 13182,
+        "over100": 1
+      },
+      "polls": [
+        23,
+        29,
+        26,
+        31
+      ],
+      "tickets": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "errors": [
+        [
+          1,
+          "poll",
+          409
+        ],
+        [
+          1,
+          "move",
+          409
+        ],
+        [
+          4,
+          "poll",
+          409
+        ],
+        [
+          4,
+          "move",
+          409
+        ],
+        [
+          2,
+          "move",
+          409
+        ],
+        [
+          2,
+          "leave",
+          409
+        ],
+        [
+          3,
+          "move",
+          409
+        ],
+        [
+          4,
+          "leave",
+          409
+        ],
+        [
+          1,
+          "leave",
+          409
+        ],
+        [
+          3,
+          "leave",
+          409
+        ]
+      ]
+    },
+    "before-wx": {
+      "mode": "wx",
+      "tag": "before",
+      "rate": "4",
+      "loops": 3,
+      "pass": false,
+      "turns": 4,
+      "models": 138,
+      "zero": 0,
+      "stall": {
+        "n": 4,
+        "median": 126,
+        "p95": 128,
+        "max": 128,
+        "over100": 3
+      },
+      "gaps": {
+        "n": 136,
+        "median": 17,
+        "p95": 83,
+        "max": 167,
+        "over100": 2
+      },
+      "act": {
+        "n": 0,
+        "median": null,
+        "p95": null,
+        "max": null,
+        "over100": 0
+      },
+      "open": {
+        "n": 0,
+        "median": null,
+        "p95": null,
+        "max": null,
+        "over100": 0
+      },
+      "ready": {
+        "n": 0,
+        "median": null,
+        "p95": null,
+        "max": null,
+        "over100": 0
+      },
+      "cold": {
+        "n": 4,
+        "median": 2439,
+        "p95": 2566,
+        "max": 2566,
+        "over100": 4
+      },
+      "polls": [
+        39,
+        35,
+        38,
+        40
+      ],
+      "tickets": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "errors": []
+    },
+    "final-tt": {
+      "mode": "tt",
+      "tag": "final",
+      "rate": "4",
+      "loops": 4,
+      "bots": [],
+      "pass": true,
+      "turns": 16,
+      "models": 413,
+      "zero": 0,
+      "stall": {
+        "n": 16,
+        "median": 115,
+        "p95": 277,
+        "max": 277,
+        "over100": 13
+      },
+      "gaps": {
+        "n": 598,
+        "median": 17,
+        "p95": 67,
+        "max": 267,
+        "over100": 14
+      },
+      "act": {
+        "n": 16,
+        "median": 192,
+        "p95": 394,
+        "max": 394,
+        "over100": 13
+      },
+      "open": {
+        "n": 12,
+        "median": 107,
+        "p95": 763,
+        "max": 763,
+        "over100": 7
+      },
+      "ready": {
+        "n": 12,
+        "median": 107,
+        "p95": 763,
+        "max": 763,
+        "over100": 7
+      },
+      "cold": {
+        "n": 4,
+        "median": 1528,
+        "p95": 5868,
+        "max": 5868,
+        "over100": 4
+      },
+      "longTasks": [
+        78,
+        67,
+        72,
+        72
+      ],
+      "polls": [
+        167,
+        135,
+        162,
+        205
+      ],
+      "tickets": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "errors": []
+    },
+    "final-web": {
+      "mode": "web",
+      "tag": "final",
+      "rate": "4",
+      "loops": 3,
+      "bots": [],
+      "pass": true,
+      "turns": 12,
+      "models": 259,
+      "zero": 0,
+      "stall": {
+        "n": 12,
+        "median": 213,
+        "p95": 3289,
+        "max": 3289,
+        "over100": 12
+      },
+      "gaps": {
+        "n": 416,
+        "median": 17,
+        "p95": 100,
+        "max": 1683,
+        "over100": 16
+      },
+      "act": {
+        "n": 12,
+        "median": 894,
+        "p95": 6029,
+        "max": 6029,
+        "over100": 12
+      },
+      "open": {
+        "n": 8,
+        "median": 864,
+        "p95": 2196,
+        "max": 2196,
+        "over100": 8
+      },
+      "ready": {
+        "n": 8,
+        "median": 918,
+        "p95": 2206,
+        "max": 2206,
+        "over100": 8
+      },
+      "cold": {
+        "n": 4,
+        "median": 6394,
+        "p95": 6485,
+        "max": 6485,
+        "over100": 4
+      },
+      "longTasks": [
+        160,
+        168,
+        136,
+        210
+      ],
+      "polls": [
+        187,
+        265,
+        211,
+        125
+      ],
+      "tickets": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "errors": []
+    },
+    "final-wx": {
+      "mode": "wx",
+      "tag": "final",
+      "rate": "4",
+      "loops": 4,
+      "bots": [],
+      "pass": false,
+      "turns": 15,
+      "models": 331,
+      "zero": 0,
+      "stall": {
+        "n": 15,
+        "median": 203,
+        "p95": 682,
+        "max": 682,
+        "over100": 15
+      },
+      "gaps": {
+        "n": 475,
+        "median": 17,
+        "p95": 84,
+        "max": 667,
+        "over100": 19
+      },
+      "act": {
+        "n": 14,
+        "median": 213,
+        "p95": 718,
+        "max": 718,
+        "over100": 12
+      },
+      "open": {
+        "n": 11,
+        "median": 184,
+        "p95": 1022,
+        "max": 1022,
+        "over100": 7
+      },
+      "ready": {
+        "n": 11,
+        "median": 184,
+        "p95": 1022,
+        "max": 1022,
+        "over100": 7
+      },
+      "cold": {
+        "n": 4,
+        "median": 915,
+        "p95": 6127,
+        "max": 6127,
+        "over100": 4
+      },
+      "longTasks": [
+        71,
+        65,
+        81,
+        76
+      ],
+      "polls": [
+        241,
+        203,
+        179,
+        196
+      ],
+      "tickets": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "errors": []
+    },
+    "focus-tt": {
+      "mode": "tt",
+      "tag": "focus",
+      "rate": "4",
+      "loops": 4,
+      "bots": [
+        [
+          2,
+          367,
+          4
+        ],
+        [
+          3,
+          365,
+          4
+        ],
+        [
+          4,
+          366,
+          4
+        ]
+      ],
+      "pass": true,
+      "turns": 4,
+      "models": 104,
+      "zero": 0,
+      "stall": {
+        "n": 4,
+        "median": 93,
+        "p95": 178,
+        "max": 178,
+        "over100": 2
+      },
+      "gaps": {
+        "n": 165,
+        "median": 17,
+        "p95": 67,
+        "max": 133,
+        "over100": 2
+      },
+      "act": {
+        "n": 4,
+        "median": 192,
+        "p95": 331,
+        "max": 331,
+        "over100": 4
+      },
+      "open": {
+        "n": 3,
+        "median": 141,
+        "p95": 142,
+        "max": 142,
+        "over100": 2
+      },
+      "ready": {
+        "n": 3,
+        "median": 141,
+        "p95": 142,
+        "max": 142,
+        "over100": 2
+      },
+      "cold": {
+        "n": 1,
+        "median": 3482,
+        "p95": 3482,
+        "max": 3482,
+        "over100": 1
+      },
+      "longTasks": [
+        57
+      ],
+      "polls": [
+        182
+      ],
+      "tickets": [
+        1
+      ],
+      "errors": []
+    },
+    "focus-wx": {
+      "mode": "wx",
+      "tag": "focus",
+      "rate": "4",
+      "loops": 4,
+      "bots": [
+        [
+          2,
+          341,
+          4
+        ],
+        [
+          3,
+          341,
+          4
+        ],
+        [
+          4,
+          340,
+          4
+        ]
+      ],
+      "pass": true,
+      "turns": 4,
+      "models": 120,
+      "zero": 0,
+      "stall": {
+        "n": 4,
+        "median": 66,
+        "p95": 81,
+        "max": 81,
+        "over100": 0
+      },
+      "gaps": {
+        "n": 191,
+        "median": 17,
+        "p95": 50,
+        "max": 67,
+        "over100": 0
+      },
+      "act": {
+        "n": 4,
+        "median": 136,
+        "p95": 287,
+        "max": 287,
+        "over100": 4
+      },
+      "open": {
+        "n": 3,
+        "median": 82,
+        "p95": 100,
+        "max": 100,
+        "over100": 0
+      },
+      "ready": {
+        "n": 3,
+        "median": 82,
+        "p95": 100,
+        "max": 100,
+        "over100": 0
+      },
+      "cold": {
+        "n": 1,
+        "median": 5440,
+        "p95": 5440,
+        "max": 5440,
+        "over100": 1
+      },
+      "longTasks": [
+        38
+      ],
+      "polls": [
+        146
+      ],
+      "tickets": [
+        1
+      ],
+      "errors": []
+    },
+    "r1-tt": {
+      "mode": "tt",
+      "tag": "r1",
+      "rate": "4",
+      "loops": 3,
+      "bots": [],
+      "pass": false,
+      "turns": 5,
+      "models": 71,
+      "zero": 2,
+      "stall": {
+        "n": 5,
+        "median": 1091,
+        "p95": 1178,
+        "max": 1178,
+        "over100": 4
+      },
+      "gaps": {
+        "n": 205,
+        "median": 17,
+        "p95": 67,
+        "max": 801,
+        "over100": 6
+      },
+      "act": {
+        "n": 3,
+        "median": 431,
+        "p95": 866,
+        "max": 866,
+        "over100": 3
+      },
+      "open": {
+        "n": 2,
+        "median": 24,
+        "p95": 254,
+        "max": 254,
+        "over100": 1
+      },
+      "ready": {
+        "n": 2,
+        "median": 24,
+        "p95": 254,
+        "max": 254,
+        "over100": 1
+      },
+      "cold": {
+        "n": 4,
+        "median": 6350,
+        "p95": 9958,
+        "max": 9958,
+        "over100": 4
+      },
+      "longTasks": [
+        22,
+        18,
+        31,
+        38
+      ],
+      "polls": [
+        18,
+        17,
+        75,
+        27
+      ],
+      "tickets": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "errors": [
+        [
+          2,
+          "move",
+          409
+        ],
+        [
+          2,
+          "leave",
+          409
+        ],
+        [
+          1,
+          "poll",
+          409
+        ],
+        [
+          1,
+          "move",
+          409
+        ],
+        [
+          1,
+          "leave",
+          409
+        ]
+      ]
+    },
+    "r1-ttlow": {
+      "mode": "ttlow",
+      "tag": "r1",
+      "rate": "4",
+      "loops": 3,
+      "bots": [],
+      "pass": true,
+      "turns": 12,
+      "models": 0,
+      "zero": 12,
+      "stall": {
+        "n": 12,
+        "median": 1090,
+        "p95": 1259,
+        "max": 1259,
+        "over100": 12
+      },
+      "gaps": {
+        "n": 335,
+        "median": 17,
+        "p95": 134,
+        "max": 267,
+        "over100": 30
+      },
+      "act": {
+        "n": 12,
+        "median": 335,
+        "p95": 826,
+        "max": 826,
+        "over100": 11
+      },
+      "open": {
+        "n": 8,
+        "median": 64,
+        "p95": 169,
+        "max": 169,
+        "over100": 3
+      },
+      "ready": {
+        "n": 8,
+        "median": 64,
+        "p95": 169,
+        "max": 169,
+        "over100": 3
+      },
+      "cold": {
+        "n": 4,
+        "median": 75,
+        "p95": 587,
+        "max": 587,
+        "over100": 2
+      },
+      "longTasks": [
+        71,
+        106,
+        92,
+        103
+      ],
+      "polls": [
+        139,
+        72,
+        75,
+        88
+      ],
+      "tickets": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "errors": []
+    },
+    "r1-web": {
+      "mode": "web",
+      "tag": "r1",
+      "rate": "4",
+      "loops": 3,
+      "bots": [],
+      "pass": true,
+      "turns": 12,
+      "models": 253,
+      "zero": 0,
+      "stall": {
+        "n": 12,
+        "median": 482,
+        "p95": 1092,
+        "max": 1092,
+        "over100": 11
+      },
+      "gaps": {
+        "n": 319,
+        "median": 17,
+        "p95": 183,
+        "max": 817,
+        "over100": 23
+      },
+      "act": {
+        "n": 12,
+        "median": 493,
+        "p95": 2531,
+        "max": 2531,
+        "over100": 12
+      },
+      "open": {
+        "n": 8,
+        "median": 482,
+        "p95": 1686,
+        "max": 1686,
+        "over100": 8
+      },
+      "ready": {
+        "n": 8,
+        "median": 499,
+        "p95": 1784,
+        "max": 1784,
+        "over100": 8
+      },
+      "cold": {
+        "n": 4,
+        "median": 3493,
+        "p95": 3702,
+        "max": 3702,
+        "over100": 4
+      },
+      "longTasks": [
+        49,
+        83,
+        117,
+        68
+      ],
+      "polls": [
+        242,
+        252,
+        145,
+        216
+      ],
+      "tickets": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "errors": []
+    },
+    "r1-wx": {
+      "mode": "wx",
+      "tag": "r1",
+      "rate": "4",
+      "loops": 3,
+      "bots": [],
+      "pass": true,
+      "turns": 12,
+      "models": 310,
+      "zero": 0,
+      "stall": {
+        "n": 12,
+        "median": 161,
+        "p95": 435,
+        "max": 435,
+        "over100": 12
+      },
+      "gaps": {
+        "n": 436,
+        "median": 17,
+        "p95": 83,
+        "max": 283,
+        "over100": 18
+      },
+      "act": {
+        "n": 12,
+        "median": 252,
+        "p95": 513,
+        "max": 513,
+        "over100": 12
+      },
+      "open": {
+        "n": 8,
+        "median": 50,
+        "p95": 559,
+        "max": 559,
+        "over100": 3
+      },
+      "ready": {
+        "n": 8,
+        "median": 50,
+        "p95": 559,
+        "max": 559,
+        "over100": 3
+      },
+      "cold": {
+        "n": 4,
+        "median": 3356,
+        "p95": 3810,
+        "max": 3810,
+        "over100": 4
+      },
+      "longTasks": [
+        18,
+        69,
+        65,
+        72
+      ],
+      "polls": [
+        221,
+        107,
+        94,
+        104
+      ],
+      "tickets": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "errors": []
+    },
+    "r1-wxlow": {
+      "mode": "wxlow",
+      "tag": "r1",
+      "rate": "4",
+      "loops": 3,
+      "bots": [],
+      "pass": false,
+      "turns": 10,
+      "models": 0,
+      "zero": 10,
+      "stall": {
+        "n": 10,
+        "median": 1095,
+        "p95": 1142,
+        "max": 1142,
+        "over100": 10
+      },
+      "gaps": {
+        "n": 256,
+        "median": 17,
+        "p95": 133,
+        "max": 250,
+        "over100": 18
+      },
+      "act": {
+        "n": 7,
+        "median": 225,
+        "p95": 762,
+        "max": 762,
+        "over100": 5
+      },
+      "open": {
+        "n": 7,
+        "median": 303,
+        "p95": 1131,
+        "max": 1131,
+        "over100": 5
+      },
+      "ready": {
+        "n": 7,
+        "median": 303,
+        "p95": 1131,
+        "max": 1131,
+        "over100": 5
+      },
+      "cold": {
+        "n": 4,
+        "median": 107,
+        "p95": 297,
+        "max": 297,
+        "over100": 3
+      },
+      "longTasks": [
+        27,
+        17,
+        55,
+        52
+      ],
+      "polls": [
+        160,
+        156,
+        91,
+        102
+      ],
+      "tickets": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "errors": []
+    },
+    "r1solo-web": {
+      "mode": "web",
+      "tag": "r1solo",
+      "rate": "4",
+      "loops": 4,
+      "bots": [
+        [
+          2,
+          516,
+          4
+        ],
+        [
+          3,
+          517,
+          4
+        ],
+        [
+          4,
+          515,
+          4
+        ]
+      ],
+      "pass": true,
+      "turns": 4,
+      "models": 72,
+      "zero": 0,
+      "stall": {
+        "n": 4,
+        "median": 104,
+        "p95": 528,
+        "max": 528,
+        "over100": 3
+      },
+      "gaps": {
+        "n": 128,
+        "median": 17,
+        "p95": 100,
+        "max": 283,
+        "over100": 5
+      },
+      "act": {
+        "n": 4,
+        "median": 685,
+        "p95": 2296,
+        "max": 2296,
+        "over100": 4
+      },
+      "open": {
+        "n": 3,
+        "median": 662,
+        "p95": 975,
+        "max": 975,
+        "over100": 3
+      },
+      "ready": {
+        "n": 3,
+        "median": 747,
+        "p95": 1014,
+        "max": 1014,
+        "over100": 3
+      },
+      "cold": {
+        "n": 1,
+        "median": 3216,
+        "p95": 3216,
+        "max": 3216,
+        "over100": 1
+      },
+      "longTasks": [
+        141
+      ],
+      "polls": [
+        192
+      ],
+      "tickets": [
+        1
+      ],
+      "errors": []
+    },
+    "r2-tt": {
+      "mode": "tt",
+      "tag": "r2",
+      "rate": "4",
+      "loops": 3,
+      "bots": [],
+      "pass": false,
+      "turns": 10,
+      "models": 268,
+      "zero": 1,
+      "stall": {
+        "n": 10,
+        "median": 193,
+        "p95": 1078,
+        "max": 1078,
+        "over100": 9
+      },
+      "gaps": {
+        "n": 412,
+        "median": 17,
+        "p95": 84,
+        "max": 867,
+        "over100": 17
+      },
+      "act": {
+        "n": 7,
+        "median": 455,
+        "p95": 947,
+        "max": 947,
+        "over100": 7
+      },
+      "open": {
+        "n": 6,
+        "median": 41,
+        "p95": 406,
+        "max": 406,
+        "over100": 3
+      },
+      "ready": {
+        "n": 6,
+        "median": 41,
+        "p95": 406,
+        "max": 406,
+        "over100": 3
+      },
+      "cold": {
+        "n": 4,
+        "median": 2308,
+        "p95": 9332,
+        "max": 9332,
+        "over100": 4
+      },
+      "longTasks": [
+        42,
+        58,
+        23,
+        51
+      ],
+      "polls": [
+        103,
+        81,
+        15,
+        70
+      ],
+      "tickets": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "errors": [
+        [
+          1,
+          "move",
+          409
+        ],
+        [
+          1,
+          "poll",
+          409
+        ],
+        [
+          1,
+          "move",
+          409
+        ],
+        [
+          1,
+          "leave",
+          409
+        ]
+      ]
+    },
+    "r2-web": {
+      "mode": "web",
+      "tag": "r2",
+      "rate": "4",
+      "loops": 4,
+      "bots": [],
+      "pass": false,
+      "turns": 6,
+      "models": 125,
+      "zero": 0,
+      "stall": {
+        "n": 6,
+        "median": 216,
+        "p95": 482,
+        "max": 482,
+        "over100": 6
+      },
+      "gaps": {
+        "n": 213,
+        "median": 17,
+        "p95": 83,
+        "max": 417,
+        "over100": 9
+      },
+      "act": {
+        "n": 4,
+        "median": 626,
+        "p95": 905,
+        "max": 905,
+        "over100": 4
+      },
+      "open": {
+        "n": 4,
+        "median": 761,
+        "p95": 1532,
+        "max": 1532,
+        "over100": 4
+      },
+      "ready": {
+        "n": 4,
+        "median": 794,
+        "p95": 1802,
+        "max": 1802,
+        "over100": 4
+      },
+      "cold": {
+        "n": 2,
+        "median": 4608,
+        "p95": 4624,
+        "max": 4624,
+        "over100": 2
+      },
+      "longTasks": [
+        61,
+        92,
+        66,
+        85
+      ],
+      "polls": [
+        147,
+        18,
+        155,
+        18
+      ],
+      "tickets": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "errors": [
+        [
+          1,
+          "poll",
+          409
+        ],
+        [
+          4,
+          "move",
+          409
+        ],
+        [
+          4,
+          "poll",
+          409
+        ],
+        [
+          4,
+          "move",
+          409
+        ],
+        [
+          4,
+          "leave",
+          409
+        ],
+        [
+          1,
+          "move",
+          409
+        ],
+        [
+          1,
+          "leave",
+          409
+        ]
+      ]
+    },
+    "r2-wxlow": {
+      "mode": "wxlow",
+      "tag": "r2",
+      "rate": "4",
+      "loops": 3,
+      "bots": [],
+      "pass": true,
+      "turns": 12,
+      "models": 0,
+      "zero": 12,
+      "stall": {
+        "n": 12,
+        "median": 1075,
+        "p95": 1443,
+        "max": 1443,
+        "over100": 12
+      },
+      "gaps": {
+        "n": 432,
+        "median": 17,
+        "p95": 100,
+        "max": 550,
+        "over100": 16
+      },
+      "act": {
+        "n": 12,
+        "median": 187,
+        "p95": 436,
+        "max": 436,
+        "over100": 12
+      },
+      "open": {
+        "n": 8,
+        "median": 72,
+        "p95": 518,
+        "max": 518,
+        "over100": 4
+      },
+      "ready": {
+        "n": 8,
+        "median": 72,
+        "p95": 518,
+        "max": 518,
+        "over100": 4
+      },
+      "cold": {
+        "n": 4,
+        "median": 131,
+        "p95": 3143,
+        "max": 3143,
+        "over100": 3
+      },
+      "longTasks": [
+        77,
+        91,
+        86,
+        14
+      ],
+      "polls": [
+        127,
+        90,
+        99,
+        168
+      ],
+      "tickets": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "errors": []
+    },
+    "verify-tt": {
+      "mode": "tt",
+      "tag": "verify",
+      "rate": "4",
+      "loops": 3,
+      "bots": [],
+      "pass": true,
+      "turns": 12,
+      "models": 396,
+      "zero": 0,
+      "stall": {
+        "n": 12,
+        "median": 101,
+        "p95": 213,
+        "max": 213,
+        "over100": 7
+      },
+      "gaps": {
+        "n": 559,
+        "median": 17,
+        "p95": 67,
+        "max": 200,
+        "over100": 7
+      },
+      "act": {
+        "n": 12,
+        "median": 196,
+        "p95": 697,
+        "max": 697,
+        "over100": 11
+      },
+      "open": {
+        "n": 8,
+        "median": 65,
+        "p95": 373,
+        "max": 373,
+        "over100": 4
+      },
+      "ready": {
+        "n": 8,
+        "median": 65,
+        "p95": 373,
+        "max": 373,
+        "over100": 4
+      },
+      "cold": {
+        "n": 4,
+        "median": 2062,
+        "p95": 3572,
+        "max": 3572,
+        "over100": 4
+      },
+      "longTasks": [
+        61,
+        58,
+        68,
+        44
+      ],
+      "polls": [
+        154,
+        171,
+        164,
+        122
+      ],
+      "tickets": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "errors": []
+    },
+    "verify-wx": {
+      "mode": "wx",
+      "tag": "verify",
+      "rate": "4",
+      "loops": 3,
+      "bots": [],
+      "pass": true,
+      "turns": 12,
+      "models": 263,
+      "zero": 0,
+      "stall": {
+        "n": 12,
+        "median": 199,
+        "p95": 421,
+        "max": 421,
+        "over100": 10
+      },
+      "gaps": {
+        "n": 363,
+        "median": 17,
+        "p95": 117,
+        "max": 400,
+        "over100": 24
+      },
+      "act": {
+        "n": 12,
+        "median": 184,
+        "p95": 576,
+        "max": 576,
+        "over100": 12
+      },
+      "open": {
+        "n": 8,
+        "median": 102,
+        "p95": 220,
+        "max": 220,
+        "over100": 5
+      },
+      "ready": {
+        "n": 8,
+        "median": 102,
+        "p95": 220,
+        "max": 220,
+        "over100": 5
+      },
+      "cold": {
+        "n": 4,
+        "median": 6149,
+        "p95": 6997,
+        "max": 6997,
+        "over100": 4
+      },
+      "longTasks": [
+        106,
+        79,
+        87,
+        73
+      ],
+      "polls": [
+        100,
+        162,
+        121,
+        95
+      ],
+      "tickets": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "errors": []
+    }
+  }
+}

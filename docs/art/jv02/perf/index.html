@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>JV02 · 四席战斗回放对照</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#091b23;color:#f7f4df;font:15px/1.7 "Microsoft YaHei",sans-serif}main{max-width:900px;padding:18px 16px 28px;margin:auto}header,nav,.grid{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between;border-bottom:1px solid #3a5559;padding-bottom:9px}small{color:#a1e8d0;letter-spacing:.04em}h1{font-size:clamp(20px,4vw,30px);line-height:1.3;margin:8px 0}p{margin:12px 0;color:#c1d3d5}button{font:inherit;cursor:pointer;color:#d4edeb;background:#15333e;border:1px solid #3e5e67;border-radius:11px;padding:5px 13px}button[aria-pressed=true]{background:#ffdd95;color:#25352e;border-color:#f9ce6e;font-weight:700}nav{margin:9px 0}figure{width:calc(50% - 5px);margin:0;max-width:390px}figcaption{padding:5px;text-align:center;font-weight:700;background:#1d3742;border-radius:12px 12px 0 0}figure+figure figcaption{background:#225053;color:#a9ffda}img{display:block;width:100%;height:auto;border-radius:0 0 12px 12px}a{color:#a1e8d0}.grid{justify-content:center}#note{color:#fff2c9}footer{border-top:1px solid #2f4951;margin-top:18px;padding:12px 0;color:#a8bec1;font-size:13px}nav span{color:#a9c6cb}@media(max-width:580px){main{padding:12px 9px}button{padding:4px 8px;font-size:14px}nav{gap:5px}}
+</style>
+<main>
+<header><div><small>无尽荒境　/　JV02 · PERF</small><h1>剑士与血怒战士　四人混战</h1></div><small>390 × 844　·　同一段战斗</small></header>
+<p>四个席位分别移动、出剑和释放技能。以同一份房间快照重放，两侧使用同一平台的角色、场景和装备贴图。点一张图可看原始尺寸。</p>
+<nav id="role"><span>视角</span><button data-id="dense">剑士 · 微信</button><button data-id="rage">血怒 · 抖音</button></nav>
+<nav id="frame"><span>时刻</span><button data-id="19">蓄力</button><button data-id="21">重击</button><button data-id="54">交错</button><button data-id="104">密集流血</button><button data-id="155">追击</button></nav>
+<p id="note" aria-live="polite"></p>
+<div class="grid">
+<figure><figcaption>原版　.29</figcaption><a id="before" href="base-dense-104.png"><img width="390" height="844" alt="原版战斗画面" src="base-dense-104.png"></a></figure>
+<figure><figcaption>优化后　独立候选</figcaption><a id="after" href="fixed-dense-104.png"><img width="390" height="844" alt="优化后的战斗画面" src="fixed-dense-104.png"></a></figure>
+</div>
+<footer>使用本地四席 HTTP 房间快照和小游戏绘制代码。画面包含战场、队伍和主要 HUD。上下黑边为联机战场外的画布。截图来自浏览器回放，不能用它推算真机帧率。角色与怪物的重叠、红色预警边沿均保留。<a href="../../../jv02_perf.md">查看测试方法与限制</a></footer>
+</main>
+<script>
+const el=id=>document.getElementById(id);
+let state={role:'dense',frame:'104'};
+const notes={'19':'看血怒第三斩举剑与脚下的预警红圈。','21':'看重击落地、命中位置与怪物的攻击边界。','54':'留意队友头顶的席位号、生命条与跑动方向。','104':'比较头肩周围的伤害字、流血数字牌和队友名牌。','155':'留意技能余光、装备挂点与地面投影。'};
+function show(){
+ for(const k of ['role','frame'])for(const b of el(k).querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.id===state[k]));
+ el('note').textContent='第 '+state.frame+' 帧　'+notes[state.frame];
+ for(const id of ['before','after']){
+   const path=(id==='before'?'base-':'fixed-')+state.role+'-'+state.frame+'.png';
+   el(id).href=path;el(id).firstElementChild.src=path;
+ }
+}
+for(const k of ['role','frame'])el(k).onclick=e=>{if(e.target.dataset.id){state[k]=e.target.dataset.id;show()}};
+show();
+</script></html>

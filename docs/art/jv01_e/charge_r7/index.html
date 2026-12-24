@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>御剑使 · 青玉白袍 | JV01-E02 R7</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f6f3e9;color:#153f38;font:15px/1.65 'Microsoft YaHei',sans-serif}
+main{width:min(1110px,100%);margin:auto;padding:24px 24px 70px}
+header,nav,.row{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+header{justify-content:space-between;border-bottom:1px solid #c9cfbd;padding:0 0 12px;letter-spacing:2px}
+h1,h2,h3{font-family:'Songti SC','SimSun',serif;margin:0;line-height:1.35}
+h1{font-size:clamp(30px,4vw,50px);margin:20px 0 6px}h2{font-size:26px}small,.index{color:#946224;font-size:13px;font-weight:600;letter-spacing:1px}
+p{color:#4a695f;margin:7px 0 14px}nav{margin:14px 0}a{color:#0d6258;text-underline-offset:4px}
+button,nav a{cursor:pointer;background:#fffcf4;color:#125349;border:1px solid #b5c7b9;border-radius:9px;padding:7px 13px;font:inherit;text-decoration:none;white-space:nowrap}
+button[aria-pressed=true],nav a:first-child{background:#0b6354;color:white;border-color:#0b6354}
+button:hover,nav a:hover{box-shadow:inset 0 0 0 2px #d1a861}
+section{padding:25px 0 11px;border-top:1px solid #c8cebd;margin-top:23px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(var(--cols,3),minmax(0,1fr));margin-top:14px}
+figure{margin:0;min-width:0;background:#fffcf4;border-radius:14px;overflow:hidden;box-shadow:0 1px 3px #274f3617}
+figure>a{display:block;overflow:hidden;position:relative}
+img{width:100%;height:auto;display:block}figcaption{font-weight:600;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:4px}
+figcaption span{font-size:12px;color:#756041;font-weight:400}
+.art figure>a{aspect-ratio:4/5}.art img{height:100%;object-fit:cover}
+#duel figure>a{aspect-ratio:.94}.art#duel img{object-position:center 39%}
+.battle figure>a{aspect-ratio:1.09}.battle img{position:absolute;width:245%;left:50%;top:50%;transform:translate(-50%,-51.5%)}
+.battle.full figure>a{aspect-ratio:390/844}.battle.full img{width:100%;transform:translate(-50%,-50%)}
+#pairs{--cols:2}#pairs figure>a{aspect-ratio:1.22}#pairs.full figure>a{aspect-ratio:390/844}
+#strip{--cols:5;gap:7px}#strip figcaption{padding:7px 10px;font-size:14px}#strip figure>a{aspect-ratio:.92}#strip img{width:306%}
+#steps{--cols:6;gap:7px}#steps figcaption{font-size:13px;padding:6px 9px}
+#steps figure>a{aspect-ratio:.83}#steps img{width:292%;top:50%}
+#phases{--cols:4}#phases figure>a{aspect-ratio:.76}
+#references{display:flex;gap:14px;flex-wrap:wrap;margin-top:18px}
+.sheet{padding:22px 25px;background:#f6f3e9}
+body.capture main{padding:0;width:100%}body.capture .sheet{margin:0;border:0}
+@media(max-width:760px){
+main{padding:14px 12px 42px}nav a,button{padding:6px 10px;font-size:14px}#phases{--cols:2}
+.sheet{padding:0}.grid{gap:7px;--cols:2}#strip{--cols:2}#steps{--cols:3}
+figcaption{font-size:13px;display:block;padding:7px 9px}figcaption span{display:block}
+h2{font-size:22px}.art>figure:first-child:nth-last-child(3){grid-column:1/-1}
+.art>figure:first-child:nth-last-child(3)>a{aspect-ratio:1.24}
+#pairs.full{--cols:1}#duel figure>a{aspect-ratio:.8}
+}
+</style>
+<main>
+<header><b>无尽荒境　/　御剑使</b><small>JV01-E02　R7　独立审稿</small></header>
+<h1>青玉白袍 · 持剑疾行</h1>
+<p>先看第 13 帧的眉眼与剑尖，再连看出剑、落地和收招。试玩使用 23 级样例，刷新重置。拖动左下摇杆跑动，靠近敌人会自动出剑。</p>
+<nav id="jump"></nav>
+<section class="sheet" id="blade">
+<div class="index">JV01-E02 R7-01　/　蓄力　13 帧</div>
+<h2>剑刃外移，露出眉眼</h2>
+<div class="grid art" style="--cols:2" id="duel"></div>
+</section>
+<section class="sheet" id="hero">
+<div class="index">JV01-E02 R7-02　/　出剑　17 帧</div><h2>原稿与两轮三维动作</h2>
+<div class="grid art" id="compare"></div>
+<p>左侧为冲刺概念图。两幅三维图使用相同的正交相机和动作帧。R6 以当时的 R5 骨架和 R6 材质复现，原试玩只保存了预渲染画面。</p>
+</section>
+<section>
+<div class="index">JV01-E02 R7-03　/　手机战斗</div><h2>原剑与换装剑</h2>
+<p>390 × 844，Edge 宿主模拟。点击图像可查看原尺寸。R6 使用原审稿记录，R7 使用 dev.16.0.17 隔离副本。四个移动状态按相同步相对照。</p>
+<nav id="versions"></nav><nav id="states"></nav>
+<div class="grid battle" id="pairs"></div>
+</section>
+<section class="sheet" id="mobile">
+<div class="index">JV01-E02 R7-03　/　双端关键状态</div><h2>持剑跑、走攻与收势</h2>
+<div class="grid battle" id="strip"></div>
+<p>上排为微信模拟的原剑，下排为抖音模拟的换装剑。画面来自独立试玩，已放大人物区域。</p>
+</section>
+<section class="sheet" id="locks">
+<div class="index">JV01-E02 R7-04　/　马尾与脚步</div><h2>侧面与背侧白模</h2>
+<div class="grid art" id="clay"></div>
+<p>白模关闭飞剑、草地与接触阴影，便于看发尾和衣领间隙。旋转页可切换白模、拖动时间条或以四分之一速度播放。</p>
+</section>
+<section class="sheet" id="support">
+<div class="index">JV01-E02 R7-05　/　三维侧跑</div><h2>从脚尖蹬离到脚跟着地</h2>
+<div class="grid art" id="phases"></div>
+<p>深色标记的间距为一整步，脚跟落地后膝关节继续弯曲。打开旋转页选择「侧跑标尺」，再点播放即可观察。</p>
+</section>
+<section class="sheet" id="walk">
+<div class="index">JV01-E02 R7-05　/　游戏中的连续位移</div><h2>12 个步相，跑动中接续攻击</h2>
+<div class="grid battle" id="steps"></div>
+<p>按单次实测从右行开始的 12 个步相排列。第 4 格进入蓄力，第 8 格出剑，第 12 格收招。每格均可打开完整战场。</p>
+</section>
+<section>
+<div class="index">JV01-E02 R7-06　/　反向与降级</div><h2>左向走攻与低画质</h2>
+<div class="grid battle" id="left"></div><p>右列为内存告警后的基础画面。基础人物沿用原游戏资源。</p>
+</section>
+<footer><div id="references"></div><p>本页仅供审图。试玩存档保存在当前页面内存中，未接入公共包。三维源动作与战斗预渲染采用不同的步相采样、光照和特效。</p></footer>
+</main>
+<script>
+const $=id=>document.getElementById(id)
+const dir='../../../../build/dev16/JV01-E02-R7/',fine=dir.replace('R7/','FINE/')
+function link(id,name,file){const a=document.createElement('a');a.textContent=name;a.href=file;$(id).append(a)}
+for(const [name,file] of [['原剑试玩','review.html#original'],['换装剑试玩','review_tt.html'],['旋转与逐帧','index.html'],['循环动图','charge.webp']])link('jump',name,dir+file)
+for(const [name,file] of [['原三视图','../../jade_turnaround.png'],['八视图','../../dev16/jv01/jade_eight_r1.png'],['三维工程',dir+'charge.blend'],['详细记录','../../../jade_battle.md'],['微信换装剑',dir+'review.html'],['抖音原剑',dir+'review_tt.html#original']])link('references',name,file)
+function tile(id,title,note,file){
+    const f=document.createElement('figure'),c=document.createElement('figcaption'),b=document.createElement('span'),a=document.createElement('a'),im=new Image()
+    b.textContent=note;c.append(title,b);im.alt=title+' '+note;a.href=im.src=file;a.append(im);f.append(a,c);$(id).append(f)
+}
+tile('duel','R6　蓄力','原机位复现','r6_ready.png')
+tile('duel','R7　蓄力','肩肘与剑柄一起外移','ready.png')
+tile('compare','原稿','R2 冲刺目标','../e02_r2.png')
+tile('compare','R6','三维复现','r6_strike.png')
+tile('compare','R7','三维实绘','strike.png')
+for(const [label,name,note] of [['侧面','side','出剑 · 17 帧'],['背侧','back','蓄力 · 14 帧'],['斜前方','front','蓄力 · 13 帧']])tile('clay',label,note,'clay_'+name+'.png')
+const frames={idle:'待机',run:'持剑跑',ready:'蓄力',hit:'出剑',recover:'收招'}
+const names={wx:'原剑',tt:'换装剑'}
+const image=(platform,key,r=dir)=>r+'mobile/'+platform+'_'+key+'.png'
+for(const p in names){
+    for(const k in frames)tile('strip',frames[k],names[p],image(p,k))
+    for(const [k,title] of [['left_ready','左向蓄力'],['left_hit','左向出剑'],['low','基础画质']])tile('left',title,names[p],image(p,k))
+}
+for(const [n,state] of [[14,'蹬离'],[17,'腾空'],[18,'脚跟着地'],[20,'屈膝缓冲']])tile('phases',state,n+' 帧','support_'+n+'.png')
+for(let i=0;i<12;i++)tile('steps','步相 '+(i+1),i<3?'跑动':i<7?'蓄力':i<11?'出剑':'收招',image('wx','walk_'+i))
+let platform='wx',action='ready',full=false
+function show(){
+    $('pairs').replaceChildren()
+    $('pairs').classList.toggle('full',full)
+    for(const [num,r] of [[6,fine],[7,dir]])tile('pairs','R'+num+'　'+frames[action],names[platform],image(platform,action,r))
+    document.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',[platform,action,full?'full':''].includes(b.dataset.id)))
+}
+function btn(id,k,label,fn){
+    const b=document.createElement('button');b.dataset.id=k;b.textContent=label;b.onclick=()=>{fn();show()};$(id).append(b)
+}
+for(const k in names)btn('versions',k,names[k],()=>platform=k)
+btn('versions','full','完整竖屏',()=>full=!full)
+for(const k in frames)btn('states',k,frames[k],()=>action=k)
+show()
+</script>
+</html>

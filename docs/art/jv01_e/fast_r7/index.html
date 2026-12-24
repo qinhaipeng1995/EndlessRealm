@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>御剑使 · 装备与转身复测</title>
+<style>
+:root{color-scheme:light;--ink:#183a37;--jade:#096555;--line:#d4e1d9}*{box-sizing:border-box}body{margin:0;color:var(--ink);background:#f4f5ec;font:16px/1.65 "Microsoft YaHei",system-ui,sans-serif}header{background:#153c38;color:#fffced;padding:38px 0}section,header>div{max-width:1070px;width:92%;margin:auto}header small{letter-spacing:.14em;color:#f4d08c}h1,h2{font-family:"Songti SC",SimSun,serif;line-height:1.3;margin:.45em 0}h1{font-size:clamp(28px,5vw,45px)}h2{font-size:27px;margin-top:1.5em}p{margin:.55em 0 1em}a{color:var(--jade);text-underline-offset:4px}header a{color:#ffe39e;margin-right:1.4em;display:inline-block}figure{margin:0;text-align:center}figcaption,small{font-size:14px}figure a,img{display:block;width:100%;border-radius:13px}img{height:auto}figcaption{padding:10px 0}.phones{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}table{width:100%;border-collapse:collapse;background:#fffcf3;border-radius:12px;overflow:hidden}th,td{padding:13px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}tr>*:first-child{text-align:left}th{color:#fffcf3;background:var(--jade)}td:last-child{color:var(--jade);font-weight:bold}.note{background:#e7eee2;border-left:4px solid var(--jade);padding:12px 16px;margin-top:16px}nav{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}button{border-radius:32px;border:1px solid var(--jade);background:transparent;color:var(--jade);font:inherit;padding:5px 17px;cursor:pointer}button[aria-pressed=true]{background:var(--jade);color:white}footer{border-top:1px solid var(--line);padding:22px 0 46px;margin-top:26px}footer a{margin-right:1em} @media(max-width:620px){body{font-size:15px}.phones{display:flex;gap:12px;overflow:auto;scroll-snap-type:x mandatory}.phones figure{min-width:79%;scroll-snap-align:start}th,td{padding:10px 6px;font-size:14px}header{padding:25px 0}h2{font-size:23px}}
+</style>
+<header><div><small>无尽荒境　/　御剑使 R7</small><h1>打开装备，横拖转身</h1>
+<p>四人房里的真实画面。向左滑动可看背面与更换武器，点图片可查看原尺寸。</p>
+<a href="../../../../index.html">网页试玩</a><a href="../../../../build/mini/mini-wx.html">微信预览</a><a href="../../../../build/mini/mini-tt.html">抖音预览</a></div></header>
+<section><h2>从星砂剑换到晨风剑</h2><div class="phones" id="states"></div>
+<h2>低配网页四人同房</h2><p>四个独立触控窗口，390 × 693 像素。四席到齐后把主线程调慢至 4 倍耗时，分别打开、转身、替换、返回 3 轮。每个窗口报告 2 个逻辑核心。</p>
+<table><thead><tr><th>操作</th><th>原包 .37</th><th>优化版 .38</th></tr></thead><tbody id="metrics"></tbody></table>
+<p class="note" id="explain"></p>
+<h2>五套穿搭，同机位比对</h2>
+<p>从上到下为晨风、星砂、青岚、混搭、混搭卸剑。分别以网页 384 和小游戏 288 的原始渲染尺寸输出到 444 像素画布。两档共 50 组 RGBA 像素对照，差异为 0。</p>
+<nav id="nav"><button aria-pressed="true" data-side="384">网页</button><button aria-pressed="false" data-side="288">小游戏</button></nav>
+<a id="plate" href="384.png"><img alt="御剑使五种穿搭五个角度" src="384.png" width="1110" height="1110"></a>
+<p>另做过 180 帧转身和 5 次资源释放后还原检查。画面一致只说明本次优化保留了原有表现，无法排除其他造型或角度已有的相交。</p>
+<footer><a href="../../../jade_fast.md">完整验收记录</a><a href="metrics.json">原始统计</a><a href="../low_r7/index.html">上轮试衣</a></footer></section>
+<script src="report.js"></script>
+<script>
+const el=id=>document.getElementById(id);
+for(const [file,alt] of [['open','正面 · 当前穿戴'],['turned','向右拖动 · 查看背面'],['changed','更换晨风剑 · 保留角度']]){
+ const fig=document.createElement('figure');fig.innerHTML='<a href="'+file+'.png"><img alt="'+alt+'" src="'+file+'.png" width="390" height="693"></a><figcaption>'+alt+'</figcaption>';el('states').append(fig);
+}
+for(const [label,get] of [['首次立体可用 · 中位',v=>v.cold.median],['重开立体 · 中位',v=>v.ready.median],['人物帧间隔 · P95',v=>v.steps.p95],['最长停帧',v=>v.stall.max],['完成换装',v=>v.turns]]){
+ const tr=document.createElement('tr');tr.innerHTML='<td>'+label+'</td>'+data.compare.map(v=>'<td>'+get(v).toLocaleString()+(label==='完成换装'?' 次':' ms')+'</td>').join('');el('metrics').append(tr);
+}
+el('explain').textContent=data.note;
+el('nav').onclick=e=>{const v=e.target.dataset.side;if(!v)return;for(const b of el('nav').children)b.setAttribute('aria-pressed',String(b===e.target));el('plate').href=el('plate').firstElementChild.src=v+'.png'};
+</script></html>

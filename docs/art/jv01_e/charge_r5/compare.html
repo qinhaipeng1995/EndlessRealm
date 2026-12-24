@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>御剑使 · 冲刺步态与衣料精修</title>
+<style>
+    *{box-sizing:border-box}body{background:#f5f1e8;color:#123f3c;font:16px/1.45 "Microsoft YaHei",sans-serif;margin:0}
+    main{max-width:1280px;padding:20px;margin:auto}
+    small{color:#946435;letter-spacing:2px}h1{margin:6px 0 15px;font:700 27px/1.35 serif}
+    section{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+    img{width:100%;display:block;border-radius:12px;aspect-ratio:5/7;object-fit:cover}
+    figure{margin:0}figcaption{font-weight:600;margin-bottom:8px}
+    nav{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 16px}
+    a,button{padding:6px 13px;border-radius:9px;font:inherit;font-size:14px;background:#fffdf9;border:1px solid #bacbc3;color:inherit;cursor:pointer;text-decoration:none}
+    button[aria-pressed=true],a{background:#12685e;color:white}
+    p{font-size:14px;color:#546964;margin:15px 0 0}
+    @media(max-width:760px){main{padding:12px}section{grid-template-columns:repeat(2,1fr);gap:9px}figure:last-child{grid-column:1/-1}h1{font-size:22px}button,a{padding:6px 9px}figcaption{font-size:13px}}
+</style>
+<main>
+    <small>无尽荒境　 /　 JV01-E02　 ·　 R5</small>
+    <h1>御剑使 · 跑攻精修对照</h1>
+    <nav>
+        <button data-src="strike.png" aria-pressed="true">出剑</button>
+        <button data-src="charge.webp">连续动作</button>
+        <button data-src="carry.png">持剑跑</button>
+        <button data-src="return.png">回防</button>
+        <button data-src="front.png">正面</button><button data-src="side.png">侧面</button>
+        <button data-src="clay.png">白模</button>
+        <button data-src="back.png">背面</button>
+        <a href="steps.png">步态分解</a><a href="../../../../build/dev16/JV01-E02-R5/index.html">旋转查看 R5</a>
+    </nav>
+    <section>
+        <figure><figcaption>R4 · 原模型</figcaption><img src="../charge_r4/strike.png" alt="原模型"></figure>
+        <figure><figcaption>R5 · 精修模型</figcaption><img src="strike.png" alt="精修模型"></figure>
+        <figure><figcaption>R2 · 动作参考图</figcaption><img src="../e02_r2.png" alt="概念稿"></figure>
+    </section>
+    <p>前两张取自独立 3D 预览，使用相同机位。最后一张为固定的概念参考图。切到侧面或白模可看前脚落地、后脚蹬伸、围巾与下摆。</p>
+</main>
+<script>
+    const images=document.querySelectorAll('img');
+    const buttons=document.querySelectorAll('button');
+    for(const button of buttons)button.onclick=()=>{
+        for(const b of buttons)b.setAttribute('aria-pressed',String(b===button));
+        images[0].src='../charge_r4/'+button.dataset.src;
+        images[1].src=button.dataset.src;
+    };
+</script>
+</html>
