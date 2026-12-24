@@ -1,0 +1,79 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>SC01 · 底部技能选择审稿分镜</title><style>*{box-sizing:border-box}body{margin:0;background:#e9eee9;font-family:"Microsoft YaHei UI","Microsoft YaHei",sans-serif;color:#133c44}
+.phone{position:relative;overflow:hidden;width:390px;height:693px;background:url(original.png) 50% 0/100% 100% no-repeat;isolation:isolate;-webkit-font-smoothing:antialiased;user-select:none}
+.phone.tracked,.phone.fold{background-image:url('../sk03/field.webp')}
+.bar{position:absolute;bottom:0;left:0;width:100%;height:88px;display:flex;gap:6px;padding:0 7px 7px;align-items:flex-end;justify-content:center;isolation:isolate}
+.bar:before{content:"";position:absolute;inset:-25px 0 0;z-index:-2;background:linear-gradient(180deg,transparent,#224b406e 18%,#173f3c 22.2%,#09292b 100%)}
+.bar:after{content:"";position:absolute;top:-1px;left:0;width:100%;height:2px;background:linear-gradient(180deg,#fee6a4,#aa7441);z-index:-1}
+.card{flex:1;position:relative;height:85px;border-radius:14px;display:flex;flex-direction:column;align-items:center;min-width:0;color:#173d3c;white-space:nowrap;text-align:center;font-weight:700;line-height:1;isolation:isolate;transition:transform .12s}
+.card:nth-of-type(1){--x:0%;--deep:#a33b16;--vivid:#ff8646;--light:#ffe6c5;--dark:#71250d;--hot:#ffbd77;--mid:#f6b370}
+.card:nth-of-type(2){--x:50%;--deep:#6439a4;--vivid:#b984ff;--light:#f0e4ff;--dark:#3b2176;--hot:#e1beff;--mid:#bf97e6}
+.card:nth-of-type(3){--x:100%;--deep:#026a61;--vivid:#41d4a5;--light:#ccf4e8;--dark:#004f48;--hot:#88ffe3;--mid:#5bcca3}
+.ico,.art{display:block;background:var(--sheet,url(badges_r1.png)) var(--x) center/300% 100% no-repeat}
+.art{--sheet:url(skills_r1.png)}
+h3{margin:0;font-size:16px;font-weight:850;letter-spacing:.2px;line-height:1.2}
+.type{font-size:11px;line-height:14px;font-weight:600}
+.stat{font-size:13px;line-height:21px;display:flex;align-items:center;justify-content:center;gap:5px;width:100%;position:relative}
+.stat b{font:900 20px/1 "Arial Rounded MT Bold","Arial",sans-serif;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+.link{font-size:11px;line-height:18px;letter-spacing:0;font-weight:600;white-space:nowrap}
+.switch{position:absolute;right:10px;top:525px;display:flex;gap:6px;justify-content:center;align-items:center;min-width:80px;padding:0 8px;height:36px;border-radius:20px;background:linear-gradient(#285855,#113a3e);border:1.5px solid #ffe29f;box-shadow:0 2px 0 #112b29b0,0 3px 7px #29471861,inset 0 1px 1px #c3fefb6e;color:#ffffe6;font-size:13px;font-weight:700}
+.switch i{width:8px;height:8px;transform:rotate(45deg) translate(-1px,-1px);border-bottom:2px solid #ffe29f;border-right:2px solid #ffe29f}
+.switch b{color:#ffda76;font:800 14px Arial}
+.fold .switch{background:linear-gradient(#fff7c9,#ffce56);color:#173e43;border-color:#fff4be;box-shadow:0 3px #a56721,0 5px 8px #6643115e}.fold .switch i{transform:rotate(225deg) translate(-1px,-1px);border-color:#745121}.fold .switch b{color:#704118}
+.a .card{border:1.5px solid #ffedb2;background:radial-gradient(ellipse 76% 60% at 6% 0,var(--light),transparent),linear-gradient(180deg,#fffef4,#fff8de);box-shadow:inset 0 0 0 1px #dec18d,inset 0 0 0 2px #fffef5,0 2px 0 #ae7737,0 4px 3px #041619aa}
+.a .card:before{content:"";position:absolute;inset:0;border-radius:13px;overflow:hidden;z-index:-1;background:radial-gradient(ellipse at 110% 135%,var(--light) 10%,transparent 70%)}
+.a .ico{position:absolute;width:47px;height:47px;left:-3px;top:-9px;filter:drop-shadow(0 2px 1px #50290b49)}
+.a h3{margin:4px 0 0 41px}
+.a .type{margin-left:41px;color:var(--deep);font-size:10.5px}
+.a .stat{color:#24434b;margin-top:3px;line-height:22px;width:calc(100% - 10px);border-radius:7px;background:linear-gradient(90deg,transparent,var(--light) 20%,var(--light) 80%,transparent)}
+.a .stat b{color:var(--deep)}
+.a .link{font-weight:600;color:#5a5542;font-size:11px}
+.link em{font-style:normal;font-weight:900;color:#9e6624;font-family:Arial}
+.ornament{display:flex;gap:4px;align-items:center;margin-top:6px;opacity:.8}
+.ornament:before,.ornament:after{content:"";height:1px;width:23px;background:linear-gradient(90deg,transparent,#cf9a4f)}.ornament:after{transform:rotate(180deg)}.ornament i{display:block;width:5px;height:5px;background:#d6a356;transform:rotate(45deg)}
+.b .bar:before{background:linear-gradient(180deg,transparent,#0c333293 15%,#082d33 22%,#061d29)}
+.b .bar:after{background:linear-gradient(#b8ffed,#1e736e)}
+.b .card{height:86px;border:1.5px solid var(--vivid);overflow:hidden;background:linear-gradient(130deg,var(--dark),#0b2e38 70%);box-shadow:inset 0 0 0 1px #fcffff42,0 3px 0 #061927,0 1px 4px #031e22;color:white}
+.b .art{position:absolute;z-index:-2;top:-8px;right:-10px;width:78px;height:78px;mask-image:radial-gradient(ellipse 64% 73% at 59% 36%,black 34%,#000e 60%,transparent 97%)}
+.b .card:before{position:absolute;content:"";inset:0;background:linear-gradient(0deg,#092c34 19%,#0d2c395e 46%,transparent 65%),linear-gradient(90deg,#08212c75,transparent 76%);z-index:-1}
+.b h3,.b .type,.b .stat{align-self:start;margin-left:8px;position:relative;text-shadow:0 1px 3px #041526}
+.b h3{margin-top:6px;font-size:16.5px}
+.b .type{color:#fff;font-size:10.5px;opacity:.94;margin-top:1px}
+.b .stat{justify-content:start;margin-top:2px;height:22px;color:#ffdf9d}
+.b .stat b{color:#ffdf77;font-size:21px;text-shadow:0 1px 3px #061624}
+.b .link{border-top:1px solid #fff2;width:calc(100% - 10px);margin-top:1px;padding-top:1px;font-weight:500;color:#e4fffa}
+.b em{color:#ffdb81}.b .ornament{margin-top:7px}
+.card.pressed{transform:translateY(2px);border-color:#fff3a4;box-shadow:0 0 0 2px #ffbc35,0 0 12px 2px #ffa313aa,inset 0 0 14px #ffd5698c}
+.card.pressed:after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px #ffb52f}
+.a .card.pressed{background:linear-gradient(#fffde3,#ffdb7c)}.b .card.pressed{border-color:#ffe593}
+.tracked .card:nth-of-type(1){--x:100%;--deep:#006857;--light:#c7f6e4;--dark:#00463d;--vivid:#42ddb8}
+.tracked .card:nth-of-type(2){--deep:#86521c;--light:#ffe9aa;--vivid:#ffc95c}
+.tracked .card:nth-of-type(3){--deep:#226e83;--light:#e2f3f5;--vivid:#72d5eb;--dark:#164657}
+.tracked .card:nth-of-type(2){border-color:#ffc441;box-shadow:0 0 0 1.5px #ffbb36,0 0 11px #ffe35d82,0 3px #8d5319}
+.tracked .a .stat,.tracked .stat{font-size:12px;gap:3px}.tracked .stat b{font-size:17px}.tracked .card:last-of-type .stat{font-size:11px}.tracked h3{font-size:15px}
+.tracked .card:nth-of-type(n+2) .ico,.tracked .card:nth-of-type(n+2) .art{background:var(--url) center/cover no-repeat;border:2px solid #ffd278;box-shadow:0 1px 2px #332210c4;border-radius:50%}
+.tracked .card:nth-of-type(2){--url:url('../../../client/assets/icons/moon.webp')}.tracked .card:nth-of-type(3){--url:url('../../../client/assets/icons/shield.svg')}
+.tracked .card:nth-of-type(n+2) .art{width:50px;height:50px;top:3px;right:2px;mask-image:none;border:none;box-shadow:none}
+.goal{position:absolute;bottom:109px;height:26px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:6px;justify-content:center;background:linear-gradient(#245758,#143741);color:#ffdf81;border:1px solid #ffd46d;box-shadow:0 2px 3px #112e29ad;border-radius:10px;font-size:13px;font-weight:bold;padding:0 12px;white-space:nowrap}
+.goal:after{content:"";position:absolute;width:7px;height:7px;background:#143741;transform:rotate(45deg);border:solid #ffce5c;border-width:0 1px 1px 0;bottom:-5px}
+.goal svg{width:14px;height:14px;stroke:#ffe7a1;fill:none;stroke-width:2}
+.stat b{font-weight:800;line-height:1;font-size:19px}
+.a .type{font-weight:600}.a .link{line-height:17px;font-weight:500}
+.a .card{border-radius:14px}
+.a .stat{margin-top:3px;line-height:21px}
+.b .card:before{background:linear-gradient(0deg,#092c34 19%,#0b2939a8 38%,transparent 65%),linear-gradient(90deg,#061a2766,#0a1f32a3 47%,transparent 75%)}
+.b .type{font-size:10.5px;font-weight:500;text-shadow:0 1px 3px #000c,0 0 3px #0008;line-height:13px}
+.b .art{width:73px;height:73px;right:-11px;top:-8px}
+.b .stat{width:calc(100% - 12px);height:21px;margin-top:1px}.b .stat b{font-size:19px}
+.b .link{margin-top:1px;line-height:16px;padding-top:1px}
+.b h3{margin-top:5px}
+.a.tracked .card:nth-of-type(2){background:linear-gradient(#fffeed,#ffe196);box-shadow:0 0 0 2px #ffb825,0 0 12px #fff399a8,0 3px #8b581a}
+.tracked .card:nth-of-type(2) .link{font-weight:700}
+.b.tracked .card:nth-of-type(2) .link{color:#ffdf72}
+.tracked .card:nth-of-type(3) .ico,.tracked .card:nth-of-type(3) .art{background-color:#0d4752;background-size:89%}
+.tracked .card:nth-of-type(1) .ico{background-position:100% 50%}
+.tracked .card:nth-of-type(3) .stat{gap:2px;font-size:11px}
+.b.tracked .card:nth-of-type(3) .stat b{font-size:15.5px}
+.b.tracked .card:nth-child(n+2) .art{width:44px;height:44px;right:2px}
+.b.tracked .card:nth-of-type(2) .art{box-shadow:0 0 0 1px #ffcc72}
+
+body{display:grid;width:1560px;grid-template-columns:repeat(4,390px)}</style><body><div class="phone a " id="adefault"><div class="switch"><i></i>收起<b>×1</b></div><div class="bar"><div class="card "><span class="ico"></span><h3>焰刃环</h3><div class="type">元素 · 新技能</div><div class="stat">伤害<b>44</b></div><div class="link">焰刃环<em>5</em> + 生命之泉<em>1</em></div></div><div class="card "><span class="ico"></span><h3>引雷剑</h3><div class="type">元素 · 新技能</div><div class="stat">伤害<b>34</b></div><div class="link">引雷剑<em>5</em> + 灵感<em>1</em></div></div><div class="card "><span class="ico"></span><h3>流风斩</h3><div class="type">物理 · 新技能</div><div class="stat">基础攻击<b>+6</b></div><div class="ornament"><i></i></div></div></div></div><div class="phone a press" id="apress"><div class="switch"><i></i>收起<b>×1</b></div><div class="bar"><div class="card "><span class="ico"></span><h3>焰刃环</h3><div class="type">元素 · 新技能</div><div class="stat">伤害<b>44</b></div><div class="link">焰刃环<em>5</em> + 生命之泉<em>1</em></div></div><div class="card pressed"><span class="ico"></span><h3>引雷剑</h3><div class="type">元素 · 新技能</div><div class="stat">伤害<b>34</b></div><div class="link">引雷剑<em>5</em> + 灵感<em>1</em></div></div><div class="card "><span class="ico"></span><h3>流风斩</h3><div class="type">物理 · 新技能</div><div class="stat">基础攻击<b>+6</b></div><div class="ornament"><i></i></div></div></div></div><div class="phone a tracked" id="atracked"><div class="switch"><i></i>收起<b>×1</b></div><div class="bar"><aside class="goal"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="7"/><path d="M1 10H6 M14 10H19 M10 1V6 M10 14V19"/><circle cx="10" cy="10" r="1"/></svg>焚月剑轮</aside><div class="card "><span class="ico"></span><h3>流风斩 2</h3><div class="type">物理 · 升级</div><div class="stat">基础攻击<b>+6</b></div><div class="link">5级进化</div></div><div class="card "><span class="ico"></span><h3>飞剑轮 2</h3><div class="type">物理 · 升级</div><div class="stat">贯穿伤害<b>62</b></div><div class="link">解锁 · 可换组</div></div><div class="card "><span class="ico"></span><h3>坚甲 1</h3><div class="type">防御 · 新技能</div><div class="stat">物防、元素防<b>+12</b></div><div class="link">冰剑阵5 + 坚甲</div></div></div></div><div class="phone a fold" id="afold"><div class="switch"><i></i>升级<b>×1</b></div></div><div class="phone b " id="bdefault"><div class="switch"><i></i>收起<b>×1</b></div><div class="bar"><div class="card "><span class="art"></span><h3>焰刃环</h3><div class="type">元素 · 新技能</div><div class="stat">伤害<b>44</b></div><div class="link">焰刃环<em>5</em> + 生命之泉<em>1</em></div></div><div class="card "><span class="art"></span><h3>引雷剑</h3><div class="type">元素 · 新技能</div><div class="stat">伤害<b>34</b></div><div class="link">引雷剑<em>5</em> + 灵感<em>1</em></div></div><div class="card "><span class="art"></span><h3>流风斩</h3><div class="type">物理 · 新技能</div><div class="stat">基础攻击<b>+6</b></div><div class="ornament"><i></i></div></div></div></div><div class="phone b press" id="bpress"><div class="switch"><i></i>收起<b>×1</b></div><div class="bar"><div class="card "><span class="art"></span><h3>焰刃环</h3><div class="type">元素 · 新技能</div><div class="stat">伤害<b>44</b></div><div class="link">焰刃环<em>5</em> + 生命之泉<em>1</em></div></div><div class="card pressed"><span class="art"></span><h3>引雷剑</h3><div class="type">元素 · 新技能</div><div class="stat">伤害<b>34</b></div><div class="link">引雷剑<em>5</em> + 灵感<em>1</em></div></div><div class="card "><span class="art"></span><h3>流风斩</h3><div class="type">物理 · 新技能</div><div class="stat">基础攻击<b>+6</b></div><div class="ornament"><i></i></div></div></div></div><div class="phone b tracked" id="btracked"><div class="switch"><i></i>收起<b>×1</b></div><div class="bar"><aside class="goal"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="7"/><path d="M1 10H6 M14 10H19 M10 1V6 M10 14V19"/><circle cx="10" cy="10" r="1"/></svg>焚月剑轮</aside><div class="card "><span class="art"></span><h3>流风斩 2</h3><div class="type">物理 · 升级</div><div class="stat">基础攻击<b>+6</b></div><div class="link">5级进化</div></div><div class="card "><span class="art"></span><h3>飞剑轮 2</h3><div class="type">物理 · 升级</div><div class="stat">贯穿伤害<b>62</b></div><div class="link">解锁 · 可换组</div></div><div class="card "><span class="art"></span><h3>坚甲 1</h3><div class="type">防御 · 新技能</div><div class="stat">物防、元素防<b>+12</b></div><div class="link">冰剑阵5 + 坚甲</div></div></div></div><div class="phone b fold" id="bfold"><div class="switch"><i></i>升级<b>×1</b></div></div></body></html>

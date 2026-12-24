@@ -1,0 +1,12 @@
+# AD01 R1 主题图集生成记录
+
+使用内置 image_gen，透明背景，生成一张三列两行图集 [crests_r1.png](crests_r1.png)。手机稿以项目现有界面、图标和本图集排版，文案和额度由审稿页独立呈现。以下为本轮生成提示词。
+
+Use case: illustration-story. Asset type: ONE transparent PNG sprite atlas for a polished original Chinese casual fantasy mobile RPG, landscape aspect ratio 3:2. Arrange exactly SIX isolated object vignettes, evenly sized, in a perfectly aligned grid of THREE columns and TWO rows of square cells, with generous transparent empty gutters. These are large decorative illustrations that will float on top of parchment UI panels. Each silhouette fully contained within the middle 78% of its own cell, each centered exactly. All 6 objects share the same high-end, charming chibi 3D collectible toy rendering with beveled rounded golden trims, hand-painted gradients, smooth enamel, saturated jade turquoise accents, warm sunlight from top left, tiny star sparkles close to each silhouette, delightful, readable at phone size. Strong clean edges, no dark cast shadows or fog. No borders, no boxes around the sprites, no background, no writing of any kind, no symbols that look like letters, no numerals or interface elements.
+TOP LEFT: a plump translucent scarlet heart-shaped ruby in ornate bright gold filigree with a PAIR of little ivory feather wings outstretched, tiny jade teardrop on the tip, floating revival charm.
+TOP CENTER: a squat chunky teal enamel and gold treasure chest very clearly OPEN with the lid up and many gold coins and two luminous blue crystals popping out.
+TOP RIGHT: one adorable small round mint-green leaf fairy with huge shiny dark eyes, two leaf sprouts and tiny translucent golden wings hovering above a red gift box tied with golden ribbon, the fairy smiling and embracing the gift.
+BOTTOM LEFT: an artisan's chunky golden smithing hammer with red handle leaning diagonally against three large glowing faceted violet essence crystals on a little dark metal anvil.
+BOTTOM CENTER: a fanned-out trio of colorful premium fantasy spell cards in cobalt, fiery orange and jade with embossed gold edges, a bright gold star on the middle card, curved turquoise magical refresh arrow sweeping around them.
+BOTTOM RIGHT: a cute weathered caramel brown leather adventurer's satchel with a brass buckle and a rolled parchment map on top, little white wings spreading on either side, a tiny teal compass dangling in front. Distinct from the chest.
+Uniform scale, orthographic three-quarter front view, no overlapping cells, transparent alpha background throughout.

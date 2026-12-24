@@ -1,0 +1,1320 @@
+{
+    "hz": 60,
+    "seconds": 60,
+    "summary": [
+        {
+            "rate": 2,
+            "cases": 12,
+            "sameSplit": 12,
+            "changedLarge": 12,
+            "changedKills": 8,
+            "changedHealth": 3
+        },
+        {
+            "rate": 3,
+            "cases": 12,
+            "sameSplit": 12,
+            "changedLarge": 12,
+            "changedKills": 9,
+            "changedHealth": 6
+        }
+    ],
+    "trials": [
+        {
+            "rate": 1,
+            "fightSeconds": 30,
+            "restSeconds": 2,
+            "slamMs": 1250,
+            "startBeforeMs": 794.304,
+            "bounceMs": 700,
+            "flameMs": 3000,
+            "shieldMs": 8000,
+            "steps": 60
+        },
+        {
+            "rate": 2,
+            "fightSeconds": 15,
+            "restSeconds": 1,
+            "slamMs": 625,
+            "startBeforeMs": 397.152,
+            "bounceMs": 350,
+            "flameMs": 1500,
+            "shieldMs": 4000,
+            "steps": 120
+        },
+        {
+            "rate": 3,
+            "fightSeconds": 10,
+            "restSeconds": 0.667,
+            "slamMs": 416.667,
+            "startBeforeMs": 264.768,
+            "bounceMs": 233.333,
+            "flameMs": 1000,
+            "shieldMs": 2666.667,
+            "steps": 180
+        }
+    ],
+    "limits": [
+        {
+            "fps": 60,
+            "oldMax": 5,
+            "proposedMax": 6
+        },
+        {
+            "fps": 45,
+            "oldMax": 3.75,
+            "proposedMax": 4.5
+        },
+        {
+            "fps": 36,
+            "oldMax": 3,
+            "proposedMax": 3.6
+        },
+        {
+            "fps": 30,
+            "oldMax": 2.5,
+            "proposedMax": 3
+        },
+        {
+            "fps": 24,
+            "oldMax": 2,
+            "proposedMax": 2.4
+        },
+        {
+            "fps": 20,
+            "oldMax": 1.667,
+            "proposedMax": 2
+        },
+        {
+            "fps": 15,
+            "oldMax": 1.25,
+            "proposedMax": 1.5
+        }
+    ],
+    "rows": [
+        {
+            "job": "剑士",
+            "seed": 0,
+            "rate": 2,
+            "changed": [
+                "wave",
+                "kills",
+                "level",
+                "xp",
+                "hp",
+                "items",
+                "enemies",
+                "x",
+                "y"
+            ],
+            "baseline": {
+                "wave": 2,
+                "kills": 52,
+                "level": 3,
+                "xp": 13,
+                "hp": 120,
+                "deaths": 0,
+                "items": 2,
+                "enemies": 14,
+                "x": 247.42,
+                "y": 346.14
+            },
+            "split": {
+                "wave": 2,
+                "kills": 52,
+                "level": 3,
+                "xp": 13,
+                "hp": 120,
+                "deaths": 0,
+                "items": 2,
+                "enemies": 14,
+                "x": 247.42,
+                "y": 346.14
+            },
+            "large": {
+                "wave": 2,
+                "kills": 60,
+                "level": 3,
+                "xp": 25,
+                "hp": 120,
+                "deaths": 0,
+                "items": 1,
+                "enemies": 6,
+                "x": 238.14,
+                "y": 347.4
+            }
+        },
+        {
+            "job": "剑士",
+            "seed": 0,
+            "rate": 3,
+            "changed": [
+                "kills",
+                "level",
+                "xp",
+                "hp",
+                "items",
+                "enemies",
+                "x",
+                "y"
+            ],
+            "baseline": {
+                "wave": 2,
+                "kills": 52,
+                "level": 3,
+                "xp": 13,
+                "hp": 120,
+                "deaths": 0,
+                "items": 2,
+                "enemies": 14,
+                "x": 247.42,
+                "y": 346.14
+            },
+            "split": {
+                "wave": 2,
+                "kills": 52,
+                "level": 3,
+                "xp": 13,
+                "hp": 120,
+                "deaths": 0,
+                "items": 2,
+                "enemies": 14,
+                "x": 247.42,
+                "y": 346.14
+            },
+            "large": {
+                "wave": 2,
+                "kills": 66,
+                "level": 3,
+                "xp": 30,
+                "hp": 138,
+                "deaths": 0,
+                "items": 2,
+                "enemies": 0,
+                "x": 110.63,
+                "y": 320.85
+            }
+        },
+        {
+            "job": "剑士",
+            "seed": 17,
+            "rate": 2,
+            "changed": [
+                "wave",
+                "kills",
+                "level",
+                "xp",
+                "items",
+                "enemies",
+                "x",
+                "y"
+            ],
+            "baseline": {
+                "wave": 2,
+                "kills": 63,
+                "level": 3,
+                "xp": 27,
+                "hp": 120,
+                "deaths": 0,
+                "items": 2,
+                "enemies": 3,
+                "x": 203.93,
+                "y": 389.46
+            },
+            "split": {
+                "wave": 2,
+                "kills": 63,
+                "level": 3,
+                "xp": 27,
+                "hp": 120,
+                "deaths": 0,
+                "items": 2,
+                "enemies": 3,
+                "x": 203.93,
+                "y": 389.46
+            },
+            "large": {
+                "wave": 2,
+                "kills": 62,
+                "level": 3,
+                "xp": 25,
+                "hp": 120,
+                "deaths": 0,
+                "items": 2,
+                "enemies": 4,
+                "x": 217,
+                "y": 371.95
+            }
+        },
+        {
+            "job": "剑士",
+            "seed": 17,
+            "rate": 3,
+            "changed": [
+                "kills",
+                "level",
+                "xp",
+                "hp",
+                "items",
+                "enemies",
+                "x",
+                "y"
+            ],
+            "baseline": {
+                "wave": 2,
+                "kills": 63,
+                "level": 3,
+                "xp": 27,
+                "hp": 120,
+                "deaths": 0,
+                "items": 2,
+                "enemies": 3,
+                "x": 203.93,
+                "y": 389.46
+            },
+            "split": {
+                "wave": 2,
+                "kills": 63,
+                "level": 3,
+                "xp": 27,
+                "hp": 120,
+                "deaths": 0,
+                "items": 2,
+                "enemies": 3,
+                "x": 203.93,
+                "y": 389.46
+            },
+            "large": {
+                "wave": 2,
+                "kills": 62,
+                "level": 3,
+                "xp": 27,
+                "hp": 120,
+                "deaths": 0,
+                "items": 2,
+                "enemies": 4,
+                "x": 177.59,
+                "y": 373.8
+            }
+        },
+        {
+            "job": "剑士",
+            "seed": 51,
+            "rate": 2,
+            "changed": [
+                "wave",
+                "kills",
+                "xp",
+                "hp",
+                "items",
+                "enemies",
+                "x",
+                "y"
+            ],
+            "baseline": {
+                "wave": 2,
+                "kills": 58,
+                "level": 3,
+                "xp": 23,
+                "hp": 120,
+                "deaths": 0,
+                "items": 1,
+                "enemies": 8,
+                "x": 195.96,
+                "y": 383.58
+            },
+            "split": {
+                "wave": 2,
+                "kills": 58,
+                "level": 3,
+                "xp": 23,
+                "hp": 120,
+                "deaths": 0,
+                "items": 1,
+                "enemies": 8,
+                "x": 195.96,
+                "y": 383.58
+            },
+            "large": {
+                "wave": 2,
+                "kills": 63,
+                "level": 3,
+                "xp": 26,
+                "hp": 139,
+                "deaths": 0,
+                "items": 2,
+                "enemies": 3,
+                "x": 194.39,
+                "y": 377.93
+            }
+        },
+        {
+            "job": "剑士",
+            "seed": 51,
+            "rate": 3,
+            "changed": [
+                "kills",
+                "level",
+                "xp",
+                "hp",
+                "items",
+                "enemies",
+                "x",
+                "y"
+            ],
+            "baseline": {
+                "wave": 2,
+                "kills": 58,
+                "level": 3,
+                "xp": 23,
+                "hp": 120,
+                "deaths": 0,
+                "items": 1,
+                "enemies": 8,
+                "x": 195.96,
+                "y": 383.58
+            },
+            "split": {
+                "wave": 2,
+                "kills": 58,
+                "level": 3,
+                "xp": 23,
+                "hp": 120,
+                "deaths": 0,
+                "items": 1,
+                "enemies": 8,
+                "x": 195.96,
+                "y": 383.58
+            },
+            "large": {
+                "wave": 2,
+                "kills": 62,
+                "level": 3,
+                "xp": 28,
+                "hp": 120,
+                "deaths": 0,
+                "items": 1,
+                "enemies": 4,
+                "x": 169.46,
+                "y": 403.94
+            }
+        },
+        {
+            "job": "剑士",
+            "seed": 206,
+            "rate": 2,
+            "changed": [
+                "wave",
+                "kills",
+                "xp",
+                "items",
+                "enemies",
+                "x",
+                "y"
+            ],
+            "baseline": {
+                "wave": 2,
+                "kills": 66,
+                "level": 3,
+                "xp": 29,
+                "hp": 120,
+                "deaths": 0,
+                "items": 2,
+                "enemies": 2,
+                "x": 191.42,
+                "y": 392.37
+            },
+            "split": {
+                "wave": 2,
+                "kills": 66,
+                "level": 3,
+                "xp": 29,
+                "hp": 120,
+                "deaths": 0,
+                "items": 2,
+                "enemies": 2,
+                "x": 191.42,
+                "y": 392.37
+            },
+            "large": {
+                "wave": 2,
+                "kills": 64,
+                "level": 3,
+                "xp": 29,
+                "hp": 120,
+                "deaths": 0,
+                "items": 2,
+                "enemies": 4,
+                "x": 198.11,
+                "y": 417.27
+            }
+        },
+        {
+            "job": "剑士",
+            "seed": 206,
+            "rate": 3,
+            "changed": [
+                "kills",
+                "level",
+                "xp",
+                "hp",
+                "items",
+                "enemies",
+                "x",
+                "y"
+            ],
+            "baseline": {
+                "wave": 2,
+                "kills": 66,
+                "level": 3,
+                "xp": 29,
+                "hp": 120,
+                "deaths": 0,
+                "items": 2,
+                "enemies": 2,
+                "x": 191.42,
+                "y": 392.37
+            },
+            "split": {
+                "wave": 2,
+                "kills": 66,
+                "level": 3,
+                "xp": 29,
+                "hp": 120,
+                "deaths": 0,
+                "items": 2,
+                "enemies": 2,
+                "x": 191.42,
+                "y": 392.37
+            },
+            "large": {
+                "wave": 2,
+                "kills": 62,
+                "level": 3,
+                "xp": 28,
+                "hp": 120,
+                "deaths": 0,
+                "items": 1,
+                "enemies": 4,
+                "x": 163.01,
+                "y": 352.25
+            }
+        },
+        {
+            "job": "剑士",
+            "seed": 2026,
+            "rate": 2,
+            "changed": [
+                "wave",
+                "kills",
+                "xp",
+                "items",
+                "enemies",
+                "x",
+                "y"
+            ],
+            "baseline": {
+                "wave": 2,
+                "kills": 64,
+                "level": 3,
+                "xp": 25,
+                "hp": 120,
+                "deaths": 0,
+                "items": 2,
+                "enemies": 4,
+                "x": 240.3,
+                "y": 413.9
+            },
+            "split": {
+                "wave": 2,
+                "kills": 64,
+                "level": 3,
+                "xp": 25,
+                "hp": 120,
+                "deaths": 0,
+                "items": 2,
+                "enemies": 4,
+                "x": 240.3,
+                "y": 413.9
+            },
+            "large": {
+                "wave": 2,
+                "kills": 64,
+                "level": 3,
+                "xp": 24,
+                "hp": 120,
+                "deaths": 0,
+                "items": 2,
+                "enemies": 4,
+                "x": 228.1,
+                "y": 437.79
+            }
+        },
+        {
+            "job": "剑士",
+            "seed": 2026,
+            "rate": 3,
+            "changed": [
+                "kills",
+                "level",
+                "xp",
+                "hp",
+                "items",
+                "enemies",
+                "x",
+                "y"
+            ],
+            "baseline": {
+                "wave": 2,
+                "kills": 64,
+                "level": 3,
+                "xp": 25,
+                "hp": 120,
+                "deaths": 0,
+                "items": 2,
+                "enemies": 4,
+                "x": 240.3,
+                "y": 413.9
+            },
+            "split": {
+                "wave": 2,
+                "kills": 64,
+                "level": 3,
+                "xp": 25,
+                "hp": 120,
+                "deaths": 0,
+                "items": 2,
+                "enemies": 4,
+                "x": 240.3,
+                "y": 413.9
+            },
+            "large": {
+                "wave": 2,
+                "kills": 64,
+                "level": 3,
+                "xp": 28,
+                "hp": 113,
+                "deaths": 0,
+                "items": 2,
+                "enemies": 4,
+                "x": 218.57,
+                "y": 372.23
+            }
+        },
+        {
+            "job": "剑士",
+            "seed": 4294967295,
+            "rate": 2,
+            "changed": [
+                "wave",
+                "kills",
+                "level",
+                "xp",
+                "hp",
+                "items",
+                "enemies",
+                "x",
+                "y"
+            ],
+            "baseline": {
+                "wave": 2,
+                "kills": 63,
+                "level": 3,
+                "xp": 28,
+                "hp": 144,
+                "deaths": 0,
+                "items": 2,
+                "enemies": 3,
+                "x": 113.82,
+                "y": 410.13
+            },
+            "split": {
+                "wave": 2,
+                "kills": 63,
+                "level": 3,
+                "xp": 28,
+                "hp": 144,
+                "deaths": 0,
+                "items": 2,
+                "enemies": 3,
+                "x": 113.82,
+                "y": 410.13
+            },
+            "large": {
+                "wave": 2,
+                "kills": 59,
+                "level": 3,
+                "xp": 25,
+                "hp": 120,
+                "deaths": 0,
+                "items": 1,
+                "enemies": 7,
+                "x": 117.97,
+                "y": 423.99
+            }
+        },
+        {
+            "job": "剑士",
+            "seed": 4294967295,
+            "rate": 3,
+            "changed": [
+                "kills",
+                "xp",
+                "hp",
+                "items",
+                "enemies",
+                "x",
+                "y"
+            ],
+            "baseline": {
+                "wave": 2,
+                "kills": 63,
+                "level": 3,
+                "xp": 28,
+                "hp": 144,
+                "deaths": 0,
+                "items": 2,
+                "enemies": 3,
+                "x": 113.82,
+                "y": 410.13
+            },
+            "split": {
+                "wave": 2,
+                "kills": 63,
+                "level": 3,
+                "xp": 28,
+                "hp": 144,
+                "deaths": 0,
+                "items": 2,
+                "enemies": 3,
+                "x": 113.82,
+                "y": 410.13
+            },
+            "large": {
+                "wave": 2,
+                "kills": 61,
+                "level": 3,
+                "xp": 25,
+                "hp": 120,
+                "deaths": 0,
+                "items": 1,
+                "enemies": 5,
+                "x": 169.25,
+                "y": 432.67
+            }
+        },
+        {
+            "job": "法师",
+            "seed": 0,
+            "rate": 2,
+            "changed": [
+                "wave",
+                "kills",
+                "level",
+                "xp",
+                "hp",
+                "items",
+                "enemies",
+                "x",
+                "y"
+            ],
+            "baseline": {
+                "wave": 2,
+                "kills": 62,
+                "level": 3,
+                "xp": 24,
+                "hp": 138,
+                "deaths": 0,
+                "items": 2,
+                "enemies": 4,
+                "x": 229.26,
+                "y": 331.8
+            },
+            "split": {
+                "wave": 2,
+                "kills": 62,
+                "level": 3,
+                "xp": 24,
+                "hp": 138,
+                "deaths": 0,
+                "items": 2,
+                "enemies": 4,
+                "x": 229.26,
+                "y": 331.8
+            },
+            "large": {
+                "wave": 2,
+                "kills": 60,
+                "level": 3,
+                "xp": 21,
+                "hp": 138,
+                "deaths": 0,
+                "items": 2,
+                "enemies": 6,
+                "x": 195.54,
+                "y": 317.73
+            }
+        },
+        {
+            "job": "法师",
+            "seed": 0,
+            "rate": 3,
+            "changed": [
+                "kills",
+                "level",
+                "xp",
+                "hp",
+                "items",
+                "enemies",
+                "x",
+                "y"
+            ],
+            "baseline": {
+                "wave": 2,
+                "kills": 62,
+                "level": 3,
+                "xp": 24,
+                "hp": 138,
+                "deaths": 0,
+                "items": 2,
+                "enemies": 4,
+                "x": 229.26,
+                "y": 331.8
+            },
+            "split": {
+                "wave": 2,
+                "kills": 62,
+                "level": 3,
+                "xp": 24,
+                "hp": 138,
+                "deaths": 0,
+                "items": 2,
+                "enemies": 4,
+                "x": 229.26,
+                "y": 331.8
+            },
+            "large": {
+                "wave": 2,
+                "kills": 57,
+                "level": 3,
+                "xp": 18,
+                "hp": 138,
+                "deaths": 0,
+                "items": 2,
+                "enemies": 9,
+                "x": 244.73,
+                "y": 319.16
+            }
+        },
+        {
+            "job": "法师",
+            "seed": 17,
+            "rate": 2,
+            "changed": [
+                "wave",
+                "kills",
+                "level",
+                "xp",
+                "hp",
+                "items",
+                "enemies",
+                "x",
+                "y"
+            ],
+            "baseline": {
+                "wave": 2,
+                "kills": 65,
+                "level": 3,
+                "xp": 20,
+                "hp": 125,
+                "deaths": 0,
+                "items": 3,
+                "enemies": 1,
+                "x": 177.45,
+                "y": 432.49
+            },
+            "split": {
+                "wave": 2,
+                "kills": 65,
+                "level": 3,
+                "xp": 20,
+                "hp": 125,
+                "deaths": 0,
+                "items": 3,
+                "enemies": 1,
+                "x": 177.45,
+                "y": 432.49
+            },
+            "large": {
+                "wave": 2,
+                "kills": 62,
+                "level": 3,
+                "xp": 23,
+                "hp": 120,
+                "deaths": 0,
+                "items": 2,
+                "enemies": 4,
+                "x": 179.29,
+                "y": 432.72
+            }
+        },
+        {
+            "job": "法师",
+            "seed": 17,
+            "rate": 3,
+            "changed": [
+                "kills",
+                "level",
+                "xp",
+                "hp",
+                "items",
+                "enemies",
+                "x",
+                "y"
+            ],
+            "baseline": {
+                "wave": 2,
+                "kills": 65,
+                "level": 3,
+                "xp": 20,
+                "hp": 125,
+                "deaths": 0,
+                "items": 3,
+                "enemies": 1,
+                "x": 177.45,
+                "y": 432.49
+            },
+            "split": {
+                "wave": 2,
+                "kills": 65,
+                "level": 3,
+                "xp": 20,
+                "hp": 125,
+                "deaths": 0,
+                "items": 3,
+                "enemies": 1,
+                "x": 177.45,
+                "y": 432.49
+            },
+            "large": {
+                "wave": 2,
+                "kills": 62,
+                "level": 3,
+                "xp": 20,
+                "hp": 120,
+                "deaths": 0,
+                "items": 1,
+                "enemies": 4,
+                "x": 211.36,
+                "y": 432.34
+            }
+        },
+        {
+            "job": "法师",
+            "seed": 51,
+            "rate": 2,
+            "changed": [
+                "wave",
+                "kills",
+                "level",
+                "xp",
+                "hp",
+                "items",
+                "enemies",
+                "x",
+                "y"
+            ],
+            "baseline": {
+                "wave": 2,
+                "kills": 61,
+                "level": 3,
+                "xp": 23,
+                "hp": 139,
+                "deaths": 0,
+                "items": 2,
+                "enemies": 5,
+                "x": 189.64,
+                "y": 391.15
+            },
+            "split": {
+                "wave": 2,
+                "kills": 61,
+                "level": 3,
+                "xp": 23,
+                "hp": 139,
+                "deaths": 0,
+                "items": 2,
+                "enemies": 5,
+                "x": 189.64,
+                "y": 391.15
+            },
+            "large": {
+                "wave": 2,
+                "kills": 60,
+                "level": 3,
+                "xp": 24,
+                "hp": 139,
+                "deaths": 0,
+                "items": 2,
+                "enemies": 6,
+                "x": 215.64,
+                "y": 421.83
+            }
+        },
+        {
+            "job": "法师",
+            "seed": 51,
+            "rate": 3,
+            "changed": [
+                "kills",
+                "level",
+                "xp",
+                "hp",
+                "items",
+                "enemies",
+                "x",
+                "y"
+            ],
+            "baseline": {
+                "wave": 2,
+                "kills": 61,
+                "level": 3,
+                "xp": 23,
+                "hp": 139,
+                "deaths": 0,
+                "items": 2,
+                "enemies": 5,
+                "x": 189.64,
+                "y": 391.15
+            },
+            "split": {
+                "wave": 2,
+                "kills": 61,
+                "level": 3,
+                "xp": 23,
+                "hp": 139,
+                "deaths": 0,
+                "items": 2,
+                "enemies": 5,
+                "x": 189.64,
+                "y": 391.15
+            },
+            "large": {
+                "wave": 2,
+                "kills": 64,
+                "level": 3,
+                "xp": 25,
+                "hp": 120,
+                "deaths": 0,
+                "items": 1,
+                "enemies": 4,
+                "x": 171.63,
+                "y": 354.88
+            }
+        },
+        {
+            "job": "法师",
+            "seed": 206,
+            "rate": 2,
+            "changed": [
+                "wave",
+                "kills",
+                "level",
+                "xp",
+                "items",
+                "enemies",
+                "x",
+                "y"
+            ],
+            "baseline": {
+                "wave": 2,
+                "kills": 60,
+                "level": 3,
+                "xp": 21,
+                "hp": 120,
+                "deaths": 0,
+                "items": 1,
+                "enemies": 6,
+                "x": 187.47,
+                "y": 381.1
+            },
+            "split": {
+                "wave": 2,
+                "kills": 60,
+                "level": 3,
+                "xp": 21,
+                "hp": 120,
+                "deaths": 0,
+                "items": 1,
+                "enemies": 6,
+                "x": 187.47,
+                "y": 381.1
+            },
+            "large": {
+                "wave": 2,
+                "kills": 60,
+                "level": 3,
+                "xp": 22,
+                "hp": 120,
+                "deaths": 0,
+                "items": 1,
+                "enemies": 6,
+                "x": 190.11,
+                "y": 386.11
+            }
+        },
+        {
+            "job": "法师",
+            "seed": 206,
+            "rate": 3,
+            "changed": [
+                "kills",
+                "xp",
+                "hp",
+                "items",
+                "enemies",
+                "x",
+                "y"
+            ],
+            "baseline": {
+                "wave": 2,
+                "kills": 60,
+                "level": 3,
+                "xp": 21,
+                "hp": 120,
+                "deaths": 0,
+                "items": 1,
+                "enemies": 6,
+                "x": 187.47,
+                "y": 381.1
+            },
+            "split": {
+                "wave": 2,
+                "kills": 60,
+                "level": 3,
+                "xp": 21,
+                "hp": 120,
+                "deaths": 0,
+                "items": 1,
+                "enemies": 6,
+                "x": 187.47,
+                "y": 381.1
+            },
+            "large": {
+                "wave": 2,
+                "kills": 60,
+                "level": 3,
+                "xp": 21,
+                "hp": 120,
+                "deaths": 0,
+                "items": 1,
+                "enemies": 6,
+                "x": 207.43,
+                "y": 374.18
+            }
+        },
+        {
+            "job": "法师",
+            "seed": 2026,
+            "rate": 2,
+            "changed": [
+                "wave",
+                "kills",
+                "level",
+                "xp",
+                "items",
+                "enemies",
+                "x",
+                "y"
+            ],
+            "baseline": {
+                "wave": 2,
+                "kills": 64,
+                "level": 3,
+                "xp": 30,
+                "hp": 120,
+                "deaths": 0,
+                "items": 1,
+                "enemies": 4,
+                "x": 189.85,
+                "y": 353.17
+            },
+            "split": {
+                "wave": 2,
+                "kills": 64,
+                "level": 3,
+                "xp": 30,
+                "hp": 120,
+                "deaths": 0,
+                "items": 1,
+                "enemies": 4,
+                "x": 189.85,
+                "y": 353.17
+            },
+            "large": {
+                "wave": 2,
+                "kills": 64,
+                "level": 3,
+                "xp": 25,
+                "hp": 120,
+                "deaths": 0,
+                "items": 1,
+                "enemies": 4,
+                "x": 185.22,
+                "y": 337.77
+            }
+        },
+        {
+            "job": "法师",
+            "seed": 2026,
+            "rate": 3,
+            "changed": [
+                "kills",
+                "xp",
+                "hp",
+                "enemies",
+                "x",
+                "y"
+            ],
+            "baseline": {
+                "wave": 2,
+                "kills": 64,
+                "level": 3,
+                "xp": 30,
+                "hp": 120,
+                "deaths": 0,
+                "items": 1,
+                "enemies": 4,
+                "x": 189.85,
+                "y": 353.17
+            },
+            "split": {
+                "wave": 2,
+                "kills": 64,
+                "level": 3,
+                "xp": 30,
+                "hp": 120,
+                "deaths": 0,
+                "items": 1,
+                "enemies": 4,
+                "x": 189.85,
+                "y": 353.17
+            },
+            "large": {
+                "wave": 2,
+                "kills": 64,
+                "level": 3,
+                "xp": 32,
+                "hp": 120,
+                "deaths": 0,
+                "items": 1,
+                "enemies": 4,
+                "x": 231.41,
+                "y": 432.44
+            }
+        },
+        {
+            "job": "法师",
+            "seed": 4294967295,
+            "rate": 2,
+            "changed": [
+                "wave",
+                "kills",
+                "level",
+                "xp",
+                "hp",
+                "items",
+                "enemies",
+                "x",
+                "y"
+            ],
+            "baseline": {
+                "wave": 2,
+                "kills": 66,
+                "level": 3,
+                "xp": 31,
+                "hp": 144,
+                "deaths": 0,
+                "items": 2,
+                "enemies": 2,
+                "x": 166.23,
+                "y": 418.18
+            },
+            "split": {
+                "wave": 2,
+                "kills": 66,
+                "level": 3,
+                "xp": 31,
+                "hp": 144,
+                "deaths": 0,
+                "items": 2,
+                "enemies": 2,
+                "x": 166.23,
+                "y": 418.18
+            },
+            "large": {
+                "wave": 2,
+                "kills": 66,
+                "level": 3,
+                "xp": 25,
+                "hp": 144,
+                "deaths": 0,
+                "items": 2,
+                "enemies": 2,
+                "x": 160.14,
+                "y": 429.22
+            }
+        },
+        {
+            "job": "法师",
+            "seed": 4294967295,
+            "rate": 3,
+            "changed": [
+                "kills",
+                "level",
+                "xp",
+                "hp",
+                "items",
+                "enemies",
+                "x",
+                "y"
+            ],
+            "baseline": {
+                "wave": 2,
+                "kills": 66,
+                "level": 3,
+                "xp": 31,
+                "hp": 144,
+                "deaths": 0,
+                "items": 2,
+                "enemies": 2,
+                "x": 166.23,
+                "y": 418.18
+            },
+            "split": {
+                "wave": 2,
+                "kills": 66,
+                "level": 3,
+                "xp": 31,
+                "hp": 144,
+                "deaths": 0,
+                "items": 2,
+                "enemies": 2,
+                "x": 166.23,
+                "y": 418.18
+            },
+            "large": {
+                "wave": 2,
+                "kills": 62,
+                "level": 3,
+                "xp": 23,
+                "hp": 120,
+                "deaths": 0,
+                "items": 1,
+                "enemies": 4,
+                "x": 184.91,
+                "y": 432.92
+            }
+        }
+    ]
+}

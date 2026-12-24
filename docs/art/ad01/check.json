@@ -1,0 +1,250 @@
+{
+  "frames": 34,
+  "paths": 14,
+  "viewports": [
+    320,
+    390,
+    1024
+  ],
+  "errors": [],
+  "sizes": [
+    {
+      "frame": "1/offer",
+      "top": 79.953125,
+      "bottom": 46.96875,
+      "over": [],
+      "invalid": false
+    },
+    {
+      "frame": "1/done",
+      "top": 130.75,
+      "bottom": 97.75,
+      "over": [],
+      "invalid": false
+    },
+    {
+      "frame": "1/free",
+      "top": 161.25,
+      "bottom": 128.25,
+      "over": [],
+      "invalid": false
+    },
+    {
+      "frame": "1/stop",
+      "top": 65.15625,
+      "bottom": 32.171875,
+      "over": [],
+      "invalid": false
+    },
+    {
+      "frame": "1/cap",
+      "top": 79.953125,
+      "bottom": 46.96875,
+      "over": [],
+      "invalid": false
+    },
+    {
+      "frame": "2/entry",
+      "top": 0,
+      "bottom": 0,
+      "over": [],
+      "invalid": false
+    },
+    {
+      "frame": "2/offer",
+      "top": 57.453125,
+      "bottom": 58.46875,
+      "over": [],
+      "invalid": false
+    },
+    {
+      "frame": "2/done",
+      "top": 113.75,
+      "bottom": 114.75,
+      "over": [],
+      "invalid": false
+    },
+    {
+      "frame": "2/free",
+      "top": 144.25,
+      "bottom": 145.25,
+      "over": [],
+      "invalid": false
+    },
+    {
+      "frame": "2/stop",
+      "top": 42.65625,
+      "bottom": 43.671875,
+      "over": [],
+      "invalid": false
+    },
+    {
+      "frame": "2/cap",
+      "top": 57.453125,
+      "bottom": 58.46875,
+      "over": [],
+      "invalid": false
+    },
+    {
+      "frame": "3/offer",
+      "top": 70.203125,
+      "bottom": 71.21875,
+      "over": [],
+      "invalid": false
+    },
+    {
+      "frame": "3/got1",
+      "top": 70.203125,
+      "bottom": 71.21875,
+      "over": [],
+      "invalid": false
+    },
+    {
+      "frame": "3/got0",
+      "top": 70.203125,
+      "bottom": 71.21875,
+      "over": [],
+      "invalid": false
+    },
+    {
+      "frame": "3/stop",
+      "top": 55.40625,
+      "bottom": 56.421875,
+      "over": [],
+      "invalid": false
+    },
+    {
+      "frame": "3/cap",
+      "top": 70.203125,
+      "bottom": 71.21875,
+      "over": [],
+      "invalid": false
+    },
+    {
+      "frame": "4/offer",
+      "top": 68.546875,
+      "bottom": 38.5625,
+      "over": [],
+      "invalid": false
+    },
+    {
+      "frame": "4/done",
+      "top": 143.25,
+      "bottom": 113.25,
+      "over": [],
+      "invalid": false
+    },
+    {
+      "frame": "4/free",
+      "top": 160,
+      "bottom": 130,
+      "over": [],
+      "invalid": false
+    },
+    {
+      "frame": "4/stop",
+      "top": 53.75,
+      "bottom": 23.765625,
+      "over": [],
+      "invalid": false
+    },
+    {
+      "frame": "4/cap",
+      "top": 68.546875,
+      "bottom": 38.5625,
+      "over": [],
+      "invalid": false
+    },
+    {
+      "frame": "5/first",
+      "top": 73.921875,
+      "bottom": 68.921875,
+      "over": [],
+      "invalid": false
+    },
+    {
+      "frame": "5/offer",
+      "top": 73.921875,
+      "bottom": 68.921875,
+      "over": [],
+      "invalid": false
+    },
+    {
+      "frame": "5/twice",
+      "top": 73.921875,
+      "bottom": 68.921875,
+      "over": [],
+      "invalid": false
+    },
+    {
+      "frame": "5/done",
+      "top": 73.921875,
+      "bottom": 68.921875,
+      "over": [],
+      "invalid": false
+    },
+    {
+      "frame": "5/free",
+      "top": 147.25,
+      "bottom": 142.25,
+      "over": [],
+      "invalid": false
+    },
+    {
+      "frame": "5/stop",
+      "top": 59.125,
+      "bottom": 54.125,
+      "over": [],
+      "invalid": false
+    },
+    {
+      "frame": "5/cap",
+      "top": 73.921875,
+      "bottom": 68.921875,
+      "over": [],
+      "invalid": false
+    },
+    {
+      "frame": "6/offer",
+      "top": 73.5625,
+      "bottom": 43.5625,
+      "over": [],
+      "invalid": false
+    },
+    {
+      "frame": "6/done",
+      "top": 129.25,
+      "bottom": 99.25,
+      "over": [],
+      "invalid": false
+    },
+    {
+      "frame": "6/free",
+      "top": 159.75,
+      "bottom": 129.75,
+      "over": [],
+      "invalid": false
+    },
+    {
+      "frame": "6/stop",
+      "top": 58.765625,
+      "bottom": 28.765625,
+      "over": [],
+      "invalid": false
+    },
+    {
+      "frame": "6/cap",
+      "top": 73.5625,
+      "bottom": 43.5625,
+      "over": [],
+      "invalid": false
+    },
+    {
+      "frame": "6/full",
+      "top": 73.5625,
+      "bottom": 43.5625,
+      "over": [],
+      "invalid": false
+    }
+  ]
+}

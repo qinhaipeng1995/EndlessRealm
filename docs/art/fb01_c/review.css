@@ -1,0 +1,40 @@
+.board .playback,.board .reviewbar,.board .hint{display:none}
+.grid{gap:30px 14px}
+article{min-width:0}
+.screen{transform-origin:top left}
+.screen .at,.screen .btn,.screen .pill{white-space:nowrap}
+.screen .facts{font-variant-numeric:tabular-nums}
+.screen .facts>div{display:flex;align-items:center;justify-content:space-between;line-height:33px;padding:0 11px}
+.screen .facts>div+div{border-top:1px solid #c0b28755}
+.screen .facts em{font-size:16px;font-style:normal}
+.screen .notice{color:#fff1ca;background:linear-gradient(#623125f7,#432833f5);border-color:#ffd986}
+.screen .guard{font-size:14px;line-height:24px;color:#076457}
+.screen .critical{background:linear-gradient(140deg,#4f2935fd,#8c4729ed)}
+.screen .caution{background:linear-gradient(140deg,#422f32fa,#885319ed)}
+.screen .slotbg.dormant .sprite{filter:saturate(.35) brightness(.75)}
+.screen .joy.drive:before{transform:translate(var(--dx),var(--dy))}
+.screen canvas{inset:0;width:100%;height:100%}
+.screen .maplayer{position:absolute;inset:0;width:87px;height:87px}
+.screen .msg{font-size:15px}
+.screen .msg svg{flex:none}
+.screen .go{font-size:15px;color:#ffedb2}
+.screen .barline{height:5px;border-radius:8px;background:#2c232b8f;overflow:hidden}
+.barline i{display:block;height:100%;width:0;background:#ffcf54;border-radius:8px}
+.playback,.reviewbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.playback{margin:11px 0 0;font-size:14px}
+.playback button,.reviewbar button{border:1px solid #8eb4a8;background:#fffdf6;border-radius:12px;padding:9px 12px;min-height:44px;font-weight:bold}
+.playback button:first-child,.reviewbar button:first-child{background:#086d5f;color:white;border-color:#086d5f}
+.playback button:first-child{width:82px}
+.playback span{margin-left:auto;font-weight:bold;min-width:100px;text-align:right;font-variant-numeric:tabular-nums}
+.playback input{width:100%;cursor:ew-resize;accent-color:var(--green);margin:0;height:28px}
+.reviewbar{margin-bottom:18px;gap:10px}
+.reviewbar p{font-size:14px}
+.motion .controls{margin-top:2px}
+.motion .controls button:nth-child(n){flex:1 1 20%;font-size:14px}
+.controls button:hover,.playback button:hover,.reviewbar button:hover{box-shadow:inset 0 0 0 2px #e5aa49}
+.holder:focus-visible{outline:3px solid #07624e;outline-offset:4px}
+.holder{touch-action:manipulation}
+.screen .area small,.screen .bagicon,.screen .loc{font-size:13px}
+.solo .screen:after{font-size:11px;bottom:2px}
+@media(max-width:570px){body:not(.board) section{padding:16px 8px}.cap{gap:5px}.cap b,.cap a{font-size:12px}.controls button{padding-inline:1px}.reviewbar p{width:100%}.holder{border-radius:16px}.motion .controls button:nth-child(n){font-size:13px}}
+@media(max-width:365px){.cap{font-size:15px}.motion .controls button:nth-child(n){flex-basis:42%}}
