@@ -3,7 +3,7 @@ import { SKILLS } from '../configs/skills.ts';
 import { GEAR } from '../configs/equipment.ts';
 import { AD } from '../configs/incentives.ts';
 import { nearbyCamp } from './camps.ts';
-import { linkedFront, frontKey } from './fronts.ts';
+import { linkedFront, playerFront } from './fronts.ts';
 import { bagSize } from './equipment.ts';
 import { counter, verifyShop } from './workshop.ts';
 
@@ -131,7 +131,7 @@ export function deposit(b: Battle, box: Box, day = dayKey()) {
     return true;
 }
 export function bossGift(b: Battle, e: Enemy) {
-    const id = [b.world.seed, b.front || frontKey(b.player), b.wave, e.id].join('/');
+    const id = [b.world.seed, b.front || playerFront(b.player), b.wave, e.id].join('/');
     deposit(b, { key: id, wave: b.wave, kind: e.kind || 'king' });
 }
 export const livingBoss = (b: Battle) =>

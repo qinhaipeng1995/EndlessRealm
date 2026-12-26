@@ -150,7 +150,7 @@ type Context = { team: Battle[]; all: readonly Battle[]; traps: Hazard[]; cycle:
 function random(ctx: Context) {
     const { cycle, team } = ctx;
     const p = team[0].player;
-    const key = hash(team[0].world.seed, zoneX(p.x), zoneY(p.y), N.version * 1709);
+    const key = hash(team[0].world.seed, zoneX(p.x), zoneY(foot(p).y), N.version * 1709);
     const serial = cycle.serial++;
     let i = 0;
     return () => terrainHash(key, serial, i++) / 4294967296;
@@ -217,8 +217,8 @@ function propose(ctx: Context, b: Battle, replace?: Hazard) {
             migrateGround(w).skip[cell.cx + ',' + cell.cy] ||
             zoneX(q.x - 96) !== zoneX(b.player.x) ||
             zoneX(q.x + 96) !== zoneX(b.player.x) ||
-            zoneY(q.y - 112) !== zoneY(b.player.y) ||
-            zoneY(q.y + 96) !== zoneY(b.player.y)
+            zoneY(q.y - 112) !== zoneY(foot(b.player).y) ||
+            zoneY(q.y + 96) !== zoneY(foot(b.player).y)
         )
             continue;
         if (

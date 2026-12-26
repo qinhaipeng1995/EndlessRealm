@@ -6,7 +6,7 @@ import {body} from './contact.ts';
 import type { Enemy, Waves } from './waves.ts';
 import { VENOM as V } from '../configs/ranged.ts';
 
-export type Pool = Point & { id:number; left:number; from:Point };
+export type Pool = Point & { id:number; left:number; from:Point; target?:number; seat?:number };
 export type Victim = {
     shield?:number; hp?:number; toxin?:Toxin|null;
     combatSeat?:number; level?:number;
@@ -74,7 +74,7 @@ export function lockBottle(e:Enemy, s:Waves, enemies:Enemy[], world:WorldState|u
     let best=Infinity,index=-1;
     for(const [i,p] of players.entries()){
         const v=team[i],d=dist(p,e);
-        if(!v||!v.toxin||v.toxin.lock||(v.shield??0)>0||v.hp===0||
+        if((e.pursuit && e.pursuit.seat!==(v?.combatSeat??i)) || !v||!v.toxin||v.toxin.lock||(v.shield??0)>0||v.hp===0||
            d<95||d>215||!visible(p,e,-14))continue;
         const score=d-(v.toxin.still>=V.still?300:0);
         if(score>=best||s.pools?.some(q=>Math.hypot(p.x-q.x,p.y+FOOT-q.y)<V.radius*2)||
@@ -86,7 +86,7 @@ export function lockBottle(e:Enemy, s:Waves, enemies:Enemy[], world:WorldState|u
     team[index].toxin!.lock=V.interval;
     e.cooldown=V.interval;
     s.bottleDelay=3000;
-    e.bottle={id:s.bottleId=(s.bottleId??0)+1,x:p.x,y:p.y+FOOT,left:V.wind,from:{x:e.x,y:e.y}};
+    e.bottle={target:team[index].combatSeat??index,...(e.pursuit?{seat:e.pursuit.seat}:{}),id:s.bottleId=(s.bottleId??0)+1,x:p.x,y:p.y+FOOT,left:V.wind,from:{x:e.x,y:e.y}};
     return true;
 }
 
@@ -98,11 +98,11 @@ export function agePools(s:Waves,ms:number){
         for(const q of s.pools)q.left-=ms;
     }
 }
-export function dose(a:Toxin, p:Point, pools:Pool[]|undefined,ms:number,hp:number,def:number){
+export function dose(a:Toxin, p:Point, pools:Pool[]|undefined,ms:number,hp:number,def:number,seat=0){
     if(a.flash)a.flash=Math.max(0,a.flash-ms);
     let exposure=0;
     for(const q of pools??[]){
-        if(Math.hypot(q.x-p.x,q.y-p.y-FOOT)>V.radius)continue;
+        if((q.seat!==undefined&&q.seat!==seat)||Math.hypot(q.x-p.x,q.y-p.y-FOOT)>V.radius)continue;
         exposure=Math.max(exposure,Math.min(q.left+ms,V.duration)-Math.max(0,q.left));
     }
     if(!exposure){

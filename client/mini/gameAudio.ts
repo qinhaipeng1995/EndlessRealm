@@ -283,7 +283,7 @@ export class GameAudio {
                 try { track.gain = value; track.voice.volume = value * this.factor(next); } catch { /* 宿主不支持播放中调音量 */ }
             }
         }
-        if (next !== 'bgboss' && !this.slots.has('air')) this.play('air', 'breeze', .08, 1200, 1, true);
+        if (next !== 'bgboss' && !this.slots.has('air') && (!this.resources || this.resources.track('breeze')==='breeze')) this.play('air', 'breeze', .08, 1200, 1, true);
     }
     observe(b: Battle, since: number, audible: boolean, quality: number | undefined, level: boolean, kills: number) {
         const alive = b.hp > 0, boss = b.waves.phase === 'boss', warning = !!b.warning;

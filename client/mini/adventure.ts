@@ -4,7 +4,7 @@ import { JournalPaper, type Chapter } from './journal.ts';
 import { casterIcon } from '../casters.ts';
 import { drawDressed } from './wear.ts';
 import { retreatTo } from '../../shared/retry.ts';
-import { frontKey } from '../../shared/fronts.ts';
+import { frontKey, playerFront } from '../../shared/fronts.ts';
 import {dangerMessage} from '../hazardArt.ts';
 import {disabled,maintenance} from '../../shared/upkeep.ts';
 import {
@@ -28,9 +28,10 @@ import { load,limit, lighter } from '../../shared/weight.ts';
 import { gearPreview, type Command } from '../../shared/partyActions.ts';
 import type { Battle } from '../../shared/battle.ts';
 import type { Peer } from '../partyView.ts';
-import { nearbyCamp, discoveredCamps, reviveCamp, patrolInfo } from '../../shared/camps.ts';
+import { nearbyCamp, discoveredCamps, reviveCamp, boundCamp, patrolInfo } from '../../shared/camps.ts';
 import { station, spiritHere, foot } from '../../shared/boundaries.ts';
-import { regionAt, centerOf } from '../../shared/world.ts';
+import { mapTier, rewardRate } from '../../configs/mapProgress.ts';
+import { BIOMES, regionAt, centerOf } from '../../shared/world.ts';
 import { WAVES } from '../../configs/waves.ts';
 import { CONTACT } from '../../configs/contact.ts';
 import { GEAR } from '../../configs/equipment.ts';
@@ -116,6 +117,21 @@ export class Adventure extends JournalPaper {
     private polish = false;
     private blank = false;
     private useHome = false;
+    private manualCamp = false;
+    private switchCamp() {
+        if (this.useHome) this.useHome=this.manualCamp=false;
+        else if (!this.manualCamp && this.canBind()) this.manualCamp=true;
+        else {this.manualCamp=false;this.useHome=true;}
+    }
+    private canBind() {
+        const c=boundCamp(this.b);
+        return c && c.key!=='0,0' && c.key!==reviveCamp(this.b).key;
+    }
+    private campSwitchText() {
+        if(this.useHome) return '返回同级营地 ›';
+        if(!this.manualCamp && this.canBind()) return '改去已绑定的营地 ›';
+        return '改回出生营地 ›';
+    }
     private retreatConfirm = false;
     online = false;
     private key = 3;
@@ -174,7 +190,7 @@ export class Adventure extends JournalPaper {
         this.taps = [];
         this.message = '';
         this.via = '';
-        this.useHome = this.retreatConfirm = false;
+        this.manualCamp = this.useHome = this.retreatConfirm = false;
         this.busy = false;
         this.lastBoost = -Infinity;
         this.id = 0;
@@ -217,7 +233,7 @@ export class Adventure extends JournalPaper {
         }
         if (page === 'buy')
             this.qty = Math.max(1, this.plan.count - this.m.supply[this.plan.index]);
-        if (page === 'port') this.dest = reviveCamp(this.b).key;
+        if (page === 'port') this.dest = boundCamp(this.b)?.key??'0,0';
     }
     private back = () => this.open(this.spirit ? 'fairy' : nearbyCamp(this.b) ? 'town' : 'bag');
     private leave = () => this.open('');
@@ -356,12 +372,14 @@ export class Adventure extends JournalPaper {
             return;
         }
         const msg=dangerMessage(this.g,b);
+        const rate=rewardRate(b.level,area.index);
+        const shift=!this.online && !strip && !c && !leader && b.route?.left!==undefined;
         const warning=!!msg||b.enemies.some(e=>e.warning)||this.quiet;
         const u=this.spoils;
         if(warning)u.show(false);
         const prize=u.visible&&u.receipt;
         this.suggestion(()=>this.openChapter('guide'),()=>this.ext('auto',0),
-            !!prize||!!leader||!!c||!!(s&&!s.away)||next&&left<=10||!!msg||b.shield>0);
+            shift||!!prize||!!leader||!!c||!!(s&&!s.away)||next&&left<=10||!!msg||b.shield>0);
         if(!leader?.warning){
             if(msg)this.badge(79,464,232,36,msg,'gold',15);
             else if(b.noteMs>0&&!s&&!c)this.badge(57,464,276,36,b.wearNote,'gold',15);
@@ -394,7 +412,7 @@ export class Adventure extends JournalPaper {
                     ? '下一波　' + label
                     : s && time > 54
                       ? '首领已击败'
-                      : '狩猎区　·　危险 ' + area.danger,
+                      : rate<100?'低区掉落 '+rate+'% · 危险 '+area.danger:'狩猎区　·　危险 ' + area.danger,
             !c && (!!leader || next),
         );
         if (c) {
@@ -538,7 +556,7 @@ export class Adventure extends JournalPaper {
             this.text(170, 121, 70, '第 ' + (b.wave + 1) + ' 波', 14, cream);
             this.text(240, 115, 68, left + ' 秒', 21, '#ffe97c');
             this.meter(128, 146, 166, left / 10, 4);
-            if (!strip) this.badge(151, 585, 208, 34, '♛  本区每 5 波出现首领', 'gold', 14);
+            if (!strip && !shift) this.badge(151, 585, 208, 34, '♛  本区每 5 波出现首领', 'gold', 14);
         } else if (b.world.waypoint && !leader) {
             const q = b.world.waypoint,
                 way = discoveredCamps(b.world).find((c) => Math.hypot(c.x - q.x, c.y - q.y) < 32);
@@ -555,6 +573,15 @@ export class Adventure extends JournalPaper {
         }
         this.journey.field(leader,warning||!!prize||!!b.waves.ground?.some(t=>t.phase==='warn'||t.phase==='active')||!!b.waves.pools?.length,
             !b.world.waypoint&&!strip&&!c&&!s&&!(next&&left<=10)&&!b.shield);
+        if(shift && !prize){
+            const r=b.route!, name=BIOMES[mapTier(b.level)].name;
+            const y=r.delayed?532:490;
+            this.box(143,y,230,r.delayed?68:119,18,'#114c4df7','#0e333efe','#ffdf92',2);
+            this.cut('camp',0,2,150,y+5,54);
+            this.text(206,y+9,159,name+'营地',17,'#ffe7a1');
+            this.text(206,y+35,159,Math.ceil(r.left!/1000)+' 秒后自动前往',14,white);
+            if(!r.delayed)this.btn(154,y+64,208,43,'再留一波',()=>this.run({type:'postpone'},()=>{b.noteMs=1800;b.wearNote='已延迟一波'}),'sun',15);
+        }
         if(c)this.journey.camp();
         if(prize){
             const set=prize.set??s?.set??0;
@@ -571,9 +598,9 @@ export class Adventure extends JournalPaper {
         }
     }
     private soloRevive() {
-        const b = this.b, w = b.wave, c = reviveCamp(b, this.useHome);
+        const b = this.b, w = b.wave, c = reviveCamp(b, this.useHome, this.manualCamp);
         const back = retreatTo(b), confirm = back !== undefined && this.retreatConfirm;
-        const dest = frontKey(c), away = dest !== (b.front || frontKey(b.player));
+        const dest = frontKey(c), away = dest !== (b.front || playerFront(b.player));
         const boss = b.waves.phase === 'boss' ? b.enemies.find(e=>e.boss && e.hp>0) : undefined;
         const done = !boss && (b.waves.phase !== 'fight' || w % WAVES.bossEvery === 0);
         const top = confirm ? 124 : boss ? 106 : 145;
@@ -588,11 +615,11 @@ export class Adventure extends JournalPaper {
             this.card(44,y,302,85,mint,'#8cbd94');
             this.cut('camp',0,2,52,y+6,72);
             this.text(133,y+15,140,c.name,17,teal,'left');
-            this.tag(279,y+12,59,c.key===b.world.boundCamp&&!this.useHome?'已绑定':'出生地');
+            this.tag(279,y+12,59,c.key===b.world.boundCamp&&!this.useHome?'已绑定':c.key==='0,0'?'出生地':'按等级');
             this.text(133,y+46,204,'满血复活　·　出营后保护 8 秒',13,blue,'left');
         };
-        const submit = (target?:number) => this.run({type:'revive',home:this.useHome,retreat:target},()=>{
-            this.retreatConfirm = this.useHome = false;this.journey.afterRevive();
+        const submit = (target?:number) => this.run({type:'revive',home:this.useHome,bound:this.manualCamp,retreat:target},()=>{
+            this.manualCamp=this.retreatConfirm = this.useHome = false;this.journey.afterRevive();
             this.leave();
         });
         const cause=b.defeat;
@@ -648,18 +675,18 @@ export class Adventure extends JournalPaper {
             this.text(44,top+255,302,heading,17);
             this.text(40,top+281,310,note,14,ink);
         }
-        this.btn(44,action,302,50,done?'满血复活 · 返回营地':'复活 · '+(boss?'续战':'重打')+'第 '+w+' 波',()=>submit(),'',17);
+        this.btn(44,action,302,50,away?'复活 · 前往'+c.name:done?'满血复活 · 返回营地':'复活 · '+(boss?'续战':'重打')+'第 '+w+' 波',()=>submit(),'',17);
         if (back) this.btn(44,action+62,302,50,'退回第 '+back+' 波练级　›',()=>{this.retreatConfirm=true},'sun');
-        const canChange=b.world.boundCamp && reviveCamp(b).key!==reviveCamp(b,true).key;
-        this.text(44,yLink+10,302,!canChange?'出生营地 · 满血复活':this.useHome?'返回绑定营地 ›':'改回出生营地 ›',14,teal);
-        if (canChange) this.hit(44,yLink,302,45,()=>{this.useHome=!this.useHome});
+        const canChange=this.canBind() || reviveCamp(b).key!=='0,0';
+        this.text(44,yLink+10,302,!canChange?'出生营地 · 满血复活':this.campSwitchText(),14,teal);
+        if (canChange) this.hit(44,yLink,302,45,()=>{this.switchCamp()});
         loss();
     }
     private revive() {
         const b = this.b,
             g = this.g,
             waiting = b.downMs > 0,
-            c = reviveCamp(b, this.useHome),
+            c = reviveCamp(b, this.useHome, this.manualCamp),
             lost = b.lost.chests.at(-1);
         const bound = c.key === b.world.boundCamp && !this.useHome;
         g.fillStyle = '#0d333b92';
@@ -711,7 +738,7 @@ export class Adventure extends JournalPaper {
         this.card(47, 281, 294, 91, mint, '#8cbd94');
         this.cut('camp', 0, 2, 51, 286, 81);
         this.text(139, 294, 130, c.name, 17, teal, 'left');
-        this.tag(264, 294, 67, bound ? '已绑定' : '出生地');
+        this.tag(264, 294, 67, bound ? '已绑定' : c.key==='0,0'?'出生地':'按等级');
         this.sub(139, 324, 187, '安全区　·　危险 ' + regionAt(b.world, c).danger, 14, teal);
         this.text(
             52,
@@ -744,8 +771,8 @@ export class Adventure extends JournalPaper {
             waiting ? '救援结束后可复活' : '满血复活　·　保护 8 秒',
             () => {
                 if (!waiting)
-                    this.run({ type: 'revive', home: this.useHome }, () => {
-                        this.useHome = false;
+                    this.run({ type: 'revive', home: this.useHome, bound:this.manualCamp }, () => {
+                        this.manualCamp=this.useHome = false;
                         this.leave();
                     });
             },
@@ -755,11 +782,11 @@ export class Adventure extends JournalPaper {
             49,
             527,
             290,
-            waiting ? '获救可避免本次遗失' : this.useHome ? '返回绑定营地 ›' : '改回出生营地 ›',
+            waiting ? '获救可避免本次遗失' : this.canBind()||reviveCamp(b).key!=='0,0'?this.campSwitchText():'出生营地 · 满血复活',
             15,
             teal,
         );
-        if (!waiting) this.hit(48, 512, 290, 50, () => (this.useHome = !this.useHome));
+        if (!waiting && (this.canBind()||reviveCamp(b).key!=='0,0')) this.hit(48, 512, 290, 50, () => this.switchCamp());
     }
 
     private lobby() {

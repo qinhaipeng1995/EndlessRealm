@@ -14,7 +14,7 @@ import {
 } from '../../shared/equipment.ts';
 import { GEAR } from '../../configs/equipment.ts';
 import type { Battle } from '../../shared/battle.ts';
-import { frontKey, reportFronts } from '../../shared/fronts.ts';
+import { frontKey, playerFront, reportFronts } from '../../shared/fronts.ts';
 import {
     riverIndex,
     riverX,
@@ -320,7 +320,7 @@ export class WorldMap {
             report ??
             reportFronts({
                 ...b.resting,
-                [b.front || frontKey(b.player)]: b,
+                [b.front || playerFront(b.player)]: b,
             });
         this.explored = Object.keys(b.world.explored).length;
     }

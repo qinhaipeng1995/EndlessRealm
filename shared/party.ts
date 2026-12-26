@@ -4,7 +4,7 @@ import {safety,spiritHere,confine,baseAt,foot} from './boundaries.ts';
 import { mergeBossRecords } from './bossRecords.ts';
 import {
     linkFronts,
-    frontKey,
+    playerFront,
     frontGroups,
     handoff,
     attach,
@@ -58,6 +58,7 @@ export function addMember(p: Party, seat: number, job: BaseJob) {
     if (p.members[seat]) return p.members[seat];
     if (job !== '法师' && job !== '剑士') throw Error('职业无效');
     const b = new Battle(job);
+    b.combatSeat=seat;
     b.world = createWorld(p.seed);
     const host = Object.values(p.members)[0];
     if (host) {
@@ -208,7 +209,7 @@ function assist(members: Battle[], online: Online[], ms: number) {
 function simulate(p: Party, members: Battle[], online: Online[], ms: number, allowToxin:boolean) {
     const first = members[0];
     if (!first.front) {
-        first.front = frontKey(first.player);
+        first.front = playerFront(first.player);
         p.fronts[first.front] ??= capture(first);
     }
     const live: Battle[] = [];
@@ -232,7 +233,7 @@ function simulate(p: Party, members: Battle[], online: Online[], ms: number, all
         const fighters=group.filter(b=>!safety(b));
         const rings=group.flatMap(b=>{const p=spiritHere(b);return p?[p]:[];});
         if(!fighters.length){
-            for(const e of state.enemies)confine(group[0].world,e,group[0].player,undefined,rings);
+            for(const e of state.enemies)confine(group[0].world,e,foot(group[0].player),undefined,rings);
             continue;
         }
         const arena = fighters[state.waves.batch % fighters.length];
@@ -284,7 +285,7 @@ function simulate(p: Party, members: Battle[], online: Online[], ms: number, all
         }
     }
     for (const b of members) {
-        const key = b.front || frontKey(b.player);
+        const key = b.front || playerFront(b.player);
         if (p.fronts[key]) attach(b, key, p.fronts[key]);
     }
 }

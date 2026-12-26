@@ -2,7 +2,7 @@
 
 2026-12-24　JV07-RAGE-PUB 接续 dev.16.0.42，已切换网页、微信、抖音的本地公共测试构建。
 
-[公共版运行截图](art/jv07/pub_43/index.html) · [触控试玩](../build/mini/晨曦谷-触控试玩.html)
+[公共版运行截图](art/jv07/pub_43/index.html) · [触控试玩](../build/mini/晨曦谷-触控试玩.html) · [独立原型和制作说明](jv07_rage.md)
 
 ![微信宿主模拟的三套重甲](art/jv07/pub_43/sets.png)
 

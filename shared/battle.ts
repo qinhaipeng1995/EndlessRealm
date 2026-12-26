@@ -2,16 +2,19 @@ import { newBenefits, bossGift, checkBenefits, livingBoss } from './incentives.t
 import { AD } from '../configs/incentives.ts';
 import { LOST } from '../configs/lost.ts';
 import {starCount} from './expedition.ts';
+import { progress } from './progress.ts';
+import { MAP_PROGRESS, rewardRate } from '../configs/mapProgress.ts';
+import { regionAt } from './world.ts';
 import { journal, deal, victory, defeatEnemy } from './journal.ts';
 import {advanceGround} from './hazards.ts';
 import {upkeep} from './upkeep.ts';
-import {foot,inside,safety,confine,registerVictory,updateShelter,blockedLine,spiritHere} from './boundaries.ts';
+import {foot,reachable,safety,confine,registerVictory,updateShelter,blockedLine,spiritHere} from './boundaries.ts';
 import { dose, validToxin, type Toxin } from './poison.ts';
 import { heading } from './waves.ts';
 import {CAP,cost} from '../configs/growth.ts';
 import { mergeBossRecords, recordBoss } from './bossRecords.ts';
 import * as V from './skillValues.ts';
-import { enemiesAt, relocated, frontKey, soloFront, type Fronts } from './fronts.ts';
+import { enemiesAt, relocated, playerFront, soloFront, type Fronts } from './fronts.ts';
 import { advancePatrol, reviveSpot, nearbyCamp } from './camps.ts';
 import { linkedFront } from './fronts.ts';
 import { retryFront } from './retry.ts';
@@ -100,7 +103,7 @@ export class Battle {
     groundName='';
     noteMs=0;
     wearNote='';
-    wornTarget(){return this.inventory.worn[0]>1&&this.enemies.some(e=>e.hp>0&&inside(e,this.player)&&Math.hypot(e.x-this.player.x,e.y-this.player.y)<=this.range&&!blockedLine(this.world,foot(this.player),e));}
+    wornTarget(){return this.inventory.worn[0]>1&&this.enemies.some(e=>e.hp>0&&reachable(e,this.player)&&Math.hypot(e.x-this.player.x,e.y-this.player.y)<=this.range&&!blockedLine(this.world,foot(this.player),e));}
     combatSeat=0;
     toxin:Toxin|null=null;
     stuckMs=0;
@@ -116,7 +119,8 @@ export class Battle {
     journal = journal();
     milestones?: number;
     fastest?: Partial<Record<'king'|'elder'|'queen',number>>;
-    rally?: Point & {until:number};
+    rally?: Point & {until:number;camp?:string};
+    route?: import('./progress.ts').Route;
     observeBoss(previous:boolean){
         if(previous||this.waves.phase!=='boss')return;
         const e=this.enemies.find(t=>t.boss&&t.hp===t.max);
@@ -437,7 +441,7 @@ export class Battle {
     }
     #focus?: Enemy;
     private skillHit(e: Enemy, power: number, skill: number, direct=false) {
-        if (e.hp <= 0||safety(this)||!inside(this.player,e)) return;
+        if (e.hp <= 0||safety(this)||!reachable(e,this.player)) return;
         if (this.job === '元素术士' && !e.boss) {
             if (skill === 1 && (e.slowMs || e.freezeMs))
                 power *= 1 + C.stormBonus / 10000;
@@ -485,16 +489,18 @@ export class Battle {
             if(Math.hypot(c.x-this.player.x,c.y-this.player.y)<=LOST.recoverRadius)c.leaveFirst=true;
         return true;
     }
-    revive(home=false, retreat?: number) {
+    revive(home=false, retreat?: number, bound=false) {
         if (this.hp > 0 || this.downMs > 0 || !retryFront(this, retreat)) return false;
         // 复活中断连斩，同一首领保留血量和已造成的有效伤害。
         this.journal.clean='';
         this.journal.chain = 0;
         const previous = this.player;
         delete this.world.spirit;
-        this.player = reviveSpot(this,home);
+        this.player = reviveSpot(this,home,bound);
+        explore(this.world,foot(this.player));
+        this.route=undefined;
         this.staggerMs=this.guardMs=0;
-        for(const enemy of enemiesAt(this,this.player))confine(this.world,enemy,this.player);
+        for(const enemy of enemiesAt(this,this.player))confine(this.world,enemy,foot(this.player));
         if(this.lost.chests.length)this.world.waypoint={x:this.lost.chests.at(-1)!.x,y:this.lost.chests.at(-1)!.y};
         relocated(this, previous);
         this.clearCast();
@@ -580,7 +586,7 @@ export class Battle {
                     Math.sin(angle) * 4,
                 );
                 constrain(e,ox,oy,this.#partners?.map(b=>b.player)??[this.player],this.world);
-                confine(this.world,e,this.player,{x:ox,y:oy});
+                confine(this.world,e,foot(this.player),{x:ox,y:oy});
             }
             return;
         }
@@ -592,7 +598,7 @@ export class Battle {
             for(const wound of e.wounds){
                 wound.left-=ms;
                 const owner=members.find(b=>b.combatSeat===wound.owner && b.front===this.front);
-                if(!owner||safety(owner)||!inside(e,owner.player)){wound.ticks=0;continue;}
+                if(!owner||safety(owner)||!reachable(e,owner.player)){wound.ticks=0;continue;}
                 while(wound.left<=0&&wound.ticks>0&&e.hp>0){
                     wound.left+=CONTACT.period;
                     wound.ticks--;
@@ -630,7 +636,7 @@ export class Battle {
             for (const other of this.#partners) {
                 if (
                     other !== this &&
-                    other.hp > 0 && !safety(other) && inside(e,other.player) &&
+                    other.hp > 0 && !safety(other) && reachable(e,other.player) &&
                     distance(other.player, e) <= 390
                 )
                     other.rewardAt(e, drop);
@@ -641,10 +647,13 @@ export class Battle {
             this.energy = Math.min(R.chargeMax, this.energy + R.killCharge);
         const gold=this.inventory.gold, stones=this.inventory.stones;
         const previous=this.inventory.workshop?.blanks.slice();
+        // 出生时锁定地图，旧档按原始出生点推断。每位合资格队友独立计算。
+        const tier=e.lootTier ?? e.variant ?? regionAt(this.world,e.home??e).index;
+        const cap=MAP_PROGRESS.levels[tier+1];
         const receipt = spawnDrops(
             this.drops,
             this.inventory,
-            this.level,
+            cap ? Math.min(this.level,cap-1) : this.level,
             e.boss,
             drop.x,
             drop.y,
@@ -655,6 +664,7 @@ export class Battle {
                     ? e.kind
                     : 'king'
                 : undefined,
+            e.boss ? 100 : rewardRate(this.level,tier),
         );
         const blank=this.inventory.workshop?.blanks.findIndex((n,i)=>n>(previous?.[i]??0))??-1;
         this.journal.gold+=this.inventory.gold-gold;
@@ -1213,13 +1223,13 @@ export class Battle {
         const terrain=this.hurt<=0?this.groundHit:0;
         this.groundHit=0;
         if(safety(this)||this.shield>0||!this.hp){this.toxin=null;return}
-        if(source && !inside(source,this.player)) damage=0;
+        if(source && (!reachable(source,this.player) || (source.pursuit && source.pursuit.seat!==this.combatSeat))) damage=0;
         const t=this.toxin;
         const direct=damage>0&&this.hurt<=0;
         if(!terrain&&!direct && (!ms||!t||(!this.waves.pools?.length&&!t.stacks&&!t.inside&&!t.flash)))return;
         const def=this.armor;
         const hit=direct?Math.max(1,Math.round(damage*100/(100+def))):0;
-        const poison=t&&ms?dose(t,this.player,this.waves.pools,ms,this.maxHealth,def):0;
+        const poison=t&&ms?dose(t,this.player,this.waves.pools,ms,this.maxHealth,def,this.combatSeat):0;
         const before=this.hp;
         if(terrain>hit&&terrain>=poison){
             this.receive(terrain);
@@ -1244,14 +1254,15 @@ export class Battle {
             this.guardMs=this.staggerMs=0;
         }
     }
-    step(ms: number, input: Point, lootMs = ms) {
-        if (!this.front) this.front = frontKey(this.player);
+    step(ms: number, input: Point, lootMs = ms, rate = 1, commit?:()=>void) {
+        if (!this.front) this.front = playerFront(this.player);
         this.advanceActor(ms, input);
         soloFront(this);
         if (!this.hp || !this.started) return;
         if(safety(this)){
+            if(this.route)delete this.route.left;
             const s=spiritHere(this);
-            for(const e of this.enemies)confine(this.world,e,this.player,undefined,s?[s]:[]);
+            for(const e of this.enemies)confine(this.world,e,foot(this.player),undefined,s?[s]:[]);
             this.settle(ms, 0, lootMs);
             return;
         }
@@ -1259,6 +1270,7 @@ export class Battle {
         upkeep(this,ms);
         this.tickWounds(ms);
         const previous=this.waves.phase==='boss';
+        const fighting=this.waves.phase==='fight';
         const damage = stepWaves(this, ms, this.#sources);
         this.observeBoss(previous);
         advanceGround([this],ms);
@@ -1269,6 +1281,7 @@ export class Battle {
         }
         this.act();
         this.settle(ms, this.kills - before, lootMs);
+        progress(this,ms,rate,fighting && this.waves.phase==='rest',commit);
     }
     act(partners?: readonly Battle[]) {
         if (!this.hp) return;

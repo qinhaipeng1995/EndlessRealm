@@ -54,7 +54,7 @@ test('A01,A03 营地按脚底，敌人、飞弹和伤害不穿入，出界不赠
     assert.ok(!station(b));
     assert.equal(b.shield, 0);
 });
-test('A03 跨战区丢失追击，返回仍有原波次', () => {
+test('A03 首领跨战区丢失追击，返回仍有原波次', () => {
     const b = scene('route'),
         key = b.front;
     const old = b.enemies[0];
@@ -69,17 +69,21 @@ test('A03 跨战区丢失追击，返回仍有原波次', () => {
     b.step(20, { x: 0, y: 0 });
     assert.equal(b.wave, 3);
 });
-test('A04 第四波预告按波间时间进入第五波', () => {
+test('A04 第四波预告选择再留一波，按波间时间进入第五波', () => {
     const b = scene('boss');
     b.enemies = [];
     b.shield = 1e5;
-    for (let i = 0; i < 199; i++) b.step(50, { x: 0, y: 0 });
+    for (let i = 0; i < 199; i++) {
+        b.step(50, { x: 0, y: 0 });
+        if(b.route?.left!==undefined) assert.equal(localAction(b,{type:'postpone'},()=>true),'');
+    }
+    assert.equal(b.route.delayed,true);
     assert.equal(b.wave, 4);
     b.step(50, { x: 0, y: 0 });
     assert.equal(b.wave, 5);
     assert.ok(b.enemies.some((e) => e.boss && e.kind === 'king'));
 });
-test('A05 绑定、出生回退、满血、遗失箱导航与保护', () => {
+test('A05 同级绑定、同级回退与手选出生地、满血、遗失箱导航与保护', () => {
     const b = scene('death');
     b.world.boundCamp = '2,0';
     b.revive();
@@ -90,6 +94,9 @@ test('A05 绑定、出生回退、满血、遗失箱导航与保护', () => {
     b.hp = 0;
     b.world.boundCamp = '3,9';
     b.revive();
+    assert.equal(station(b), '2,0');
+    b.hp = 0;
+    b.revive(true);
     assert.equal(station(b), '0,0');
 });
 test('A06 保留升级点可换装，写入失败无变化', () => {

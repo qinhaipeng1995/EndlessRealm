@@ -1,0 +1,227 @@
+{
+    "base": "dev.16.0.41",
+    "scope": "offline preview",
+    "source": "24eafeebaf112a1e577a34e3b559f80a065ce9128c6d7f0da133d5b0023da12c",
+    "poses": 1113,
+    "minBottom": -0.0000021083174459590737,
+    "records": {
+        "blade": {
+            "count": 0,
+            "cases": []
+        },
+        "lowerSleeve": {
+            "count": 0,
+            "cases": []
+        },
+        "fist": {
+            "count": 0,
+            "cases": []
+        },
+        "boots": {
+            "count": 0,
+            "cases": []
+        },
+        "floor": {
+            "count": 0,
+            "cases": []
+        },
+        "head": {
+            "count": 0,
+            "cases": []
+        },
+        "hilt": {
+            "count": 0,
+            "cases": []
+        },
+        "grip": {
+            "count": 0,
+            "cases": []
+        },
+        "handleCuff": {
+            "count": 0,
+            "cases": []
+        },
+        "pommelCuff": {
+            "count": 0,
+            "cases": []
+        },
+        "crossguardCuff": {
+            "count": 0,
+            "cases": []
+        },
+        "bladeArm": {
+            "count": 0,
+            "cases": []
+        }
+    },
+    "slots": {
+        "transactions": 128,
+        "states": 65536
+    },
+    "pixels": [
+        {
+            "slot": "weapon",
+            "pairs": [
+                12195,
+                11471,
+                12123,
+                11078,
+                11627,
+                10392
+            ],
+            "reset": 0
+        },
+        {
+            "slot": "head",
+            "pairs": [
+                2351,
+                1693,
+                2456,
+                2660,
+                3017,
+                2806
+            ],
+            "reset": 0
+        },
+        {
+            "slot": "chest",
+            "pairs": [
+                16458,
+                12212,
+                16830,
+                32994,
+                33446,
+                32994
+            ],
+            "reset": 0
+        },
+        {
+            "slot": "pants",
+            "pairs": [
+                23234,
+                16261,
+                24708,
+                26578,
+                27895,
+                28460
+            ],
+            "reset": 0
+        },
+        {
+            "slot": "shoes",
+            "pairs": [
+                10080,
+                771,
+                9988,
+                28636,
+                28640,
+                28636
+            ],
+            "reset": 0
+        },
+        {
+            "slot": "necklace",
+            "pairs": [
+                2832,
+                1366,
+                2638,
+                3998,
+                4065,
+                4093
+            ],
+            "reset": 0
+        },
+        {
+            "slot": "ring",
+            "pairs": [
+                3427,
+                1281,
+                3427,
+                2880,
+                3980,
+                2880
+            ],
+            "reset": 0
+        },
+        {
+            "slot": "cuff",
+            "pairs": [
+                41140,
+                39095,
+                41649,
+                54662,
+                55204,
+                54690
+            ],
+            "reset": 0
+        }
+    ],
+    "motion": {
+        "degreesPer10ms": 17.206184178211217,
+        "at": {
+            "mode": 3,
+            "ms": 2350
+        },
+        "tipPer10ms": 101.01308389764354,
+        "loop": [
+            1.214306433183765e-17,
+            2.2737367544323206e-13,
+            1.214306433183765e-17,
+            2.2737367544323206e-13
+        ]
+    },
+    "film": {
+        "count": 200,
+        "ms": 10000
+    },
+    "metadata": {
+        "base.png": {
+            "size": 172622,
+            "sha256": "51b6a8e0d1f676c05a4e0f0acfef06a9cd7bf38e2817beb5fa065a31bbe7461d"
+        },
+        "desktop.png": {
+            "size": 426218,
+            "sha256": "1eeb2a91a272b859b83eef0ae438e881decda5c5c55dd49e3c7a65feb56bc1d5"
+        },
+        "details.png": {
+            "size": 1875226,
+            "sha256": "f08edd2970a56932c0c4c0a04faa7d29e9106b5e8efee9faab1aaee837ae9d6c"
+        },
+        "index.html": {
+            "size": 8366353,
+            "sha256": "56e2e91d31a508d33c3b5f0c1121cfd3064dd5b4c05b4bb432f55d9f3fdd0474"
+        },
+        "lineup.png": {
+            "size": 1160450,
+            "sha256": "2c28bec2308249e6653bbb16690832d576297ceeb4bae018c9ecf54a9946de46"
+        },
+        "mixed.png": {
+            "size": 176109,
+            "sha256": "5a8b731d8c46906ebdb003193bc1263ad3cdf54d1111f70f00616e92bebd9b39"
+        },
+        "motion.webp": {
+            "size": 10378282,
+            "sha256": "6662232cc6901dc490cc76662eca159650a98e71cf46d883c1da9a487d2ba72c"
+        },
+        "movement.png": {
+            "size": 1784733,
+            "sha256": "0eeab482fc32b98bb2281b033a8546807a77a83bb9e80f62e822691342d73ea8"
+        },
+        "phone.png": {
+            "size": 178257,
+            "sha256": "2f001ab368f981ae5f5e03af7d057997cc896b6aaeef4f8b6ac86e5808fd2cde"
+        },
+        "rear.png": {
+            "size": 173069,
+            "sha256": "e29e87994ec6cf0b1929c160a04abf35839bb22ecca6000f85a309755a23941b"
+        },
+        "ring.png": {
+            "size": 175725,
+            "sha256": "64383e88d471c562579b26d47c73d956379db8ec6fff91f1ceb334c05f6f4395"
+        },
+        "wrist.png": {
+            "size": 192600,
+            "sha256": "a4eb34fac39ee8958a13083e42572a64456bca8b3d29bd4be0e84b318ee48c41"
+        }
+    }
+}

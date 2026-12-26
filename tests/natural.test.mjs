@@ -56,7 +56,7 @@ test('首屏六只，带安全区双视野的普通增援不落水、不入镜',
         }
     }
 });
-test('跨界四十次，预警和残血留在原区、待发攻击中断，卡住保留坐标连续性',()=>{
+test('跨界四十次，首次锁定后残血预警连续推进、待发攻击中断，卡住保留坐标连续性',()=>{
     const b=new Battle('剑士',91);
     b.front='0,0';
     const e=b.enemies[0];
@@ -66,11 +66,11 @@ test('跨界四十次，预警和残血留在原区、待发攻击中断，卡�
         b.player.x=i%2?1168:1172;
         soloFront(b);
         stepWaves(b,50);
-        assert.equal(e.warning.left,3000-Math.floor((i+1)/2)*50);
+        assert.equal(e.warning.left,3000-i*50);
         assert.equal(e.hp,1);
         assert.equal(b.pending,undefined);
-        assert.equal(b.enemies.includes(e),!!(i%2));
-        assert.equal(Object.values(b.resting).some(f=>f.enemies.includes(e)),!(i%2));
+        assert.equal(b.enemies.includes(e),i>0);
+        assert.equal(Object.values(b.resting).some(f=>f.enemies.includes(e)),i===0);
     }
     delete e.warning;
     e.stalled=1900;

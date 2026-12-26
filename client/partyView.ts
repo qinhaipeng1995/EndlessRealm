@@ -22,7 +22,7 @@ type Invite = {
     job: '剑士' | '法师';
 };
 export type Peer = {
-    rally?: Point;
+    rally?: Point & {invite?:number};
     look?: Appearance;
     seat: number;
     player: Point;

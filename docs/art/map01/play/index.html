@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>无尽荒境 · 换图与复活试玩</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#eef4ed;color:#163b40;font:16px/1.65 system-ui,"Microsoft YaHei",sans-serif}
+main{max-width:1110px;margin:0 auto;padding:36px 30px 50px}
+header{background:#103f44;color:#f4f6e9;border-radius:22px;padding:32px 34px}
+small{letter-spacing:.13em;color:#ffdb93;font-weight:700}
+h1,h2,h3,p,figure{margin:0}
+h1{font-size:clamp(27px,4.5vw,41px);margin:6px 0;letter-spacing:.03em}
+header p{color:#d1e9de;font-size:15px}
+nav,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+nav{margin-top:22px}
+nav a,button{border:none;border-radius:24px;padding:11px 19px;font:inherit;font-size:15px;font-weight:700;cursor:pointer;line-height:1.5}
+a{color:#086560}
+nav a{text-decoration:none;background:#e0f2e7;color:#083e3b}
+nav a:first-child{background:#ffd880}
+nav a:hover,button:hover{box-shadow:0 0 0 3px #43b992}
+.row{justify-content:space-between;margin:32px 0 16px}
+h2{font-size:22px}
+button{padding:8px 16px;color:#255358;background:transparent}
+button[aria-pressed=true]{background:#186a62;color:#fff}
+.pics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+figure{border-radius:20px;overflow:hidden;background:white;box-shadow:0 4px 20px #193e3610}
+img{display:block;width:100%;aspect-ratio:390/693}
+figcaption{padding:16px 18px 21px;font-size:14px}
+h3{font-size:18px;color:#155f58;margin-bottom:4px}
+section{background:white;margin-top:20px;border-radius:20px;padding:22px 24px}
+section p,footer{font-size:14px;color:#466063}
+table{border-collapse:collapse;width:100%;font-size:15px;text-align:right;margin:14px 0}
+td,th{padding:9px 6px;border-bottom:1px solid #d9e6df}
+th{color:#155b53;background:#f1f7f3}
+th:first-child,td:first-child{text-align:left}
+footer{margin-top:23px}
+@media(max-width:720px){main{padding:14px}header,section{padding:21px}.pics{grid-template-columns:1fr;max-width:390px;margin:auto}.row{margin:20px auto 14px;max-width:390px}table{font-size:13px}td,th{padding:8px 2px}nav a{padding:10px 13px}nav{gap:7px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<small>无尽荒境　/　MAP01　·　独立试玩</small>
+<h1>升级换图，倒地回营</h1>
+<p>选一个场景，再点「继续冒险」。试玩使用独立的内存存档，刷新即可重来。追击场景中，向左回头能打到越过虚线的怪物。</p>
+<nav>
+<a href="../../../../build/dev16/MAP01/map01-play.html" target="_blank">20 级自动换图</a>
+<a href="../../../../build/dev16/MAP01/map01-play.html?scene=revive" target="_blank">选择复活点</a>
+<a href="../../../../build/dev16/MAP01/map01-play.html?scene=edge" target="_blank">边界追击</a>
+</nav>
+</header>
+<div class="row"><h2>三端运行画面</h2><div role="group" aria-label="切换平台">
+<button data-p="wx" aria-pressed="true">微信</button><button data-p="tt" aria-pressed="false">抖音</button><button data-p="web" aria-pressed="false">网页</button>
+</div></div>
+<div class="pics">
+<figure><a href="wx-auto.png"><img src="wx-auto.png" data-id="auto" alt="低区收益提示与五秒倒计时"></a><figcaption><h3>01　普通波结束换图</h3>20 级留在晨曦谷，普通怪和精英收益降至 55%。波末提前 5 秒提醒，可点「再留一波」延迟一次。<br><a data-id="auto-arrived" href="wx-auto-arrived.png">查看到营画面</a></figcaption></figure>
+<figure><a href="wx-revive.png"><img src="wx-revive.png" data-id="revive" alt="倒地后推荐遗忘墓地营地"></a><figcaption><h3>02　复活点按本人等级</h3>本例推荐遗忘墓地。保留手动选择出生地或已绑定营地的入口，单人出营后有 8 秒保护。<br><a data-id="revive-arrived" href="wx-revive-arrived.png">查看复活画面</a></figcaption></figure>
+<figure><a href="wx-edge.png"><img src="wx-edge.png" data-id="edge" alt="虚线两侧追兵与剑士交手"></a><figcaption><h3>03　跨线仍能交手</h3>画面里的虚线是战区分界。近处已锁定的普通怪、远程怪和精英可以跟过来。每人最多 6 只，首领留在原区。</figcaption></figure>
+</div>
+<section>
+<h2>低区刷怪能拿到多少</h2>
+<p>以本人等级匹配的地图为基准。金币和强化石按 100 次普通击杀、起始余量为零计算。装备概率不含首件武器保底。</p>
+<table><thead><tr><th>怪物出生区</th><th>收益</th><th>金币</th><th>强化石</th><th>装备掉率</th></tr></thead><tbody>
+<tr><td>同级或越级</td><td>100%</td><td>1,200</td><td>20</td><td>5.5%</td></tr>
+<tr><td>低 1 档</td><td>80%</td><td>960</td><td>16</td><td>4.4%</td></tr>
+<tr><td>低 2 档</td><td>55%</td><td>660</td><td>11</td><td>3.025%</td></tr>
+<tr><td>低 3 档</td><td>35%</td><td>420</td><td>7</td><td>1.925%</td></tr>
+<tr><td>低 4 档以上</td><td>20%</td><td>240</td><td>4</td><td>1.1%</td></tr>
+</tbody></table>
+<p>同一只怪按每位队员的等级分别结算。掉落经验、卡片概率也随档差调整，低区装备等级有上限。传送、换图和复活不会冲掉已累计的零头。</p>
+</section>
+<footer>本地浏览器运行截图 · 使用受控测试角色和敌人，未测真机。<a href="../../../map01.html">查看原交互稿</a>　<a href="../../../map01_play.md">查看测试记录</a></footer>
+</main>
+<script>
+for(const button of document.querySelectorAll('button'))button.onclick=()=>{
+    for(const item of document.querySelectorAll('button'))item.setAttribute('aria-pressed',String(button===item));
+    for(const el of document.querySelectorAll('[data-id]')){
+        const url=button.dataset.p+'-'+el.dataset.id+'.png';
+        if(el.tagName==='IMG'){el.src=url;el.parentElement.href=url;}
+        else el.href=url;
+    }
+};
+</script>
+</body>
+</html>

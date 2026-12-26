@@ -1,3 +1,4 @@
+import { advanceMap, postpone, march } from './progress.ts';
 import {applyService,type Service} from './services.ts';
 import type { Battle, Point } from './battle.ts';
 import type { Career } from '../configs/skills.ts';
@@ -27,12 +28,14 @@ export type GearCommand =
     | { type: 'batch'; preview: string };
 export type Command =
     | {type:'rally'}
+    | {type:'march'; invite?:number}
+    | {type:'advanceMap'|'postpone'}
     | Service
     | GearCommand
     | { type: 'learn'; index: number; spent: number }
     | { type:'pair'; recipe:number; version:number; spent:number }
     | { type: 'promote'; job: Career }
-    | { type: 'revive'; home?:boolean; retreat?: number }
+    | { type: 'revive'; home?:boolean; bound?:boolean; retreat?: number }
     | { type: 'awaken' }
     | { type: 'accept' | 'turnIn'; origin: string }
     | { type: 'travel'; origin: string; target: string }
@@ -45,19 +48,19 @@ export function batchPreview(s: GearState) {
         .join(',');
 }
 
-export function applyPartyAction(b: Battle, raw: unknown, serverTime?:number): string {
+export function applyPartyAction(b: Battle, raw: unknown, serverTime?:number,leader?:Battle): string {
     const invalid = '操作不可用，请刷新后重试';
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return invalid;
-    const result=applyCommand(b,raw as Command,serverTime);
+    const result=applyCommand(b,raw as Command,serverTime,leader);
     if(!result)b.noticeSet();
     return result;
 }
-function applyCommand(b:Battle,a:Command,serverTime?:number){
+function applyCommand(b:Battle,a:Command,serverTime?:number,leader?:Battle){
     const invalid = '操作不可用，请刷新后重试';
     const s = b.inventory;
     if (a.type === 'revive') {
         if (b.hp > 0 || b.downMs > 0) return '当前无法复活';
-        if (!b.revive(a.home===true, a.retreat)) return invalid;
+        if (!b.revive(a.home===true, a.retreat,a.bound===true)) return invalid;
         return '';
     }
     if (!b.hp) return '请先等待救援或复活';
@@ -68,6 +71,9 @@ function applyCommand(b:Battle,a:Command,serverTime?:number){
     if(a.type==='gear'&&['enhance','salvage'].includes(a.verb)||a.type==='quick'&&a.mode==='recycle')
         return '请使用营地或首领精灵服务';
     switch (a.type) {
+        case 'advanceMap':return advanceMap(b)?'':'暂时无法换图，下一波重试';
+        case 'postpone':return postpone(b)?'':'已错过延迟时间';
+        case 'march':return march(b,serverTime,leader,a.invite);
         case 'rally': {
             const now=serverTime;
             if(now===undefined || (b.rally?.until??0)>now)return '暂时无法集合';

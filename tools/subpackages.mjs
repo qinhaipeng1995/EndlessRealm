@@ -18,7 +18,7 @@ const GROUPS = {
     wardrobe: ['wardrobe_garden', 'wardrobe_items','friends'],
     guide: ['guide_book'],
 };
-export const MUSIC = ['bgfieldb', 'bgfieldc', 'bgfieldd', 'bgcamp', 'bgboss'];
+export const MUSIC = ['bgfieldb', 'bgfieldc', 'bgfieldd', 'bgcamp', 'bgboss', 'breeze'];
 export const PACKAGES = [...Object.keys(GROUPS), 'music'].map((name) => ({
     name,
     root: 'packs/' + name + '/',

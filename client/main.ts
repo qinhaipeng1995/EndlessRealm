@@ -33,7 +33,7 @@ import { drawRuins, isRuinGoal } from './ruinView.ts';
 import { mix, sound, unlock, volumeControls, toggleSound } from './webAudio.ts';
 import { KillChain } from './feedback.ts';
 import { pickupTray } from './pickup.ts';
-import { frontKey, reportFronts } from '../shared/fronts.ts';
+import { playerFront, reportFronts } from '../shared/fronts.ts';
 import { openWorlds, openVault } from './worlds.ts';
 import { PartyLink, type Room } from './partyLink.ts';
 import { drawPeers, showLobby, updatePartyHud } from './partyView.ts';
@@ -899,7 +899,7 @@ el('map').onclick = () => {
             game.lost,
             reportFronts({
                 ...game.resting,
-                [game.front || frontKey(game.player)]: game,
+                [game.front || playerFront(game.player)]: game,
             }),
             game.level,
         );
@@ -1150,7 +1150,12 @@ if(localServer)void fetch('/party',{method:'POST',headers:{'Content-Type':'appli
 function advance(ms: number, lootMs: number) {
     const { level, wave, checkpoint } = game;
     const count = game.inventory.items.length;
-    game.step(ms, input, lootMs);
+    game.step(ms, input, lootMs, row.hidden?speed.rate:0, () => {
+        hub.desk.send({type:'advanceMap'}, err=>{
+            if(!err)reset();
+            notice(err||'已到达同级营地');
+        });
+    });
     const extra = ms - ms / speed.rate;
     if (stripUntil > 0) stripUntil += extra;
     goals.extendNotice(extra);

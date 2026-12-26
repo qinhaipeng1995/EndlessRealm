@@ -1,4 +1,4 @@
-import {foot,confine,blockedLine,inside} from './boundaries.ts';
+import {foot,confine,blockedLine,reachable,zoneY} from './boundaries.ts';
 import { CONTACT as K } from '../configs/contact.ts';
 import { body, constrain, type ContactState } from './contact.ts';
 import { type Pool, type Victim, observe, lockBottle, agePools } from './poison.ts';
@@ -29,6 +29,9 @@ export type Enemy = Point &
         arrival?: number;
         retire?: number; // 旧档撤退标记，首次推进时移除。
         bornWave?: number;
+        lootTier?: number;
+        chaseSeat?: number;
+        pursuit?: { origin: string; seat: number };
         unseenMs?: number;
         age?: number;
         kind: EnemyKind;
@@ -411,10 +414,11 @@ function spawn(a: Arena, first: boolean, allies: number, part: 0 | 1 | 2 = 0) {
             s.lastShooter = ranged;
         }
         const location = point ?? ring(p, offset + i, a.world);
-        if(a.world)confine(a.world,location,p);
+        if(a.world)confine(a.world,location,foot(p));
         const enemy: Enemy = {
             ...location,
             bornWave: w,
+            lootTier: biome,
             id: (s.zone ?? 0) + id,
             home: location,
             ...(ranged ? { ranged } : {}),
@@ -643,6 +647,11 @@ function bossPattern(e: Enemy, mark: NonNullable<Enemy['warning']>) {
 }
 
 /** 与 Battle.step 同步以 0～50 ms 小步长调用。返回本步最大单次命中，玩家减伤与无敌帧由 Battle 统一处理。 */
+// 脚已过线、角色中心仍在上一侧时，近战以角色中心到脚底间最近的部位判定。
+function contactPoint(e:Enemy,p:Point) {
+    if(e.pursuit || zoneY(p.y)===zoneY(p.y+FOOT))return p;
+    return {x:p.x,y:Math.max(p.y,Math.min(e.y,p.y+FOOT))};
+}
 export function stepWaves(a: Arena, ms: number, sources?: Enemy[]) {
     return stepTeamWaves(a, ms, [a.player], sources)[0];
 }
@@ -667,7 +676,8 @@ export function stepTeamWaves(
         if (Math.hypot(p.x - a.player.x, p.y - a.player.y) <= C.party.radius) allies++;
     observers.set(a.waves, watchers);
     schedule(a, ms, Math.max(0, allies));
-    if(a.world)for(const e of a.enemies)confine(a.world,e,a.player,undefined,rings);
+    const anchor=foot(a.player);
+    if(a.world)for(const e of a.enemies)confine(a.world,e,anchor,undefined,rings);
     if (ms === 0) return damage;
     const s=a.waves;
     const team=members??[a];
@@ -684,7 +694,7 @@ export function stepTeamWaves(
             if(v.toxin||a.wave>=VENOM.wave||s.pools?.length||a.enemies.some(e=>e.toxic))observe(v,players[i],ms);
     }
     const shots = (a.waves.shots ??= []);
-    if (shots.length) fly(shots, players, ms, damage, sources,a.world,rings);
+    if (shots.length) fly(shots, players, ms, damage, sources,a.world,rings,members);
     const goals =
         a.wave > 1
             ? planPursuit(a.waves, a.enemies, players, ms, a.world, members, a.level)
@@ -733,7 +743,7 @@ export function stepTeamWaves(
                 d = Infinity;
             for (let i = 0; i < players.length; i++) {
                 const candidate = players[i];
-                if(!inside(e,candidate))continue;
+                if(!reachable(e,candidate) || (e.pursuit && e.pursuit.seat!==(members?.[i]?.combatSeat??i)))continue;
                 const dist = Math.hypot(candidate.x - e.x, candidate.y - e.y);
                 if (dist < d) {
                     target = i;
@@ -742,6 +752,7 @@ export function stepTeamWaves(
             }
             if(!Number.isFinite(d))continue;
             const p = players[target];
+            if(!e.boss)e.chaseSeat=members?.[target]?.combatSeat??target;
             if (e.strike && (e.strike.left -= ms) <= 0) delete e.strike;
             const slowed = Math.min(ms, e.slowMs ?? 0);
             const frozen = Math.min(ms, e.freezeMs ?? 0);
@@ -846,8 +857,8 @@ export function stepTeamWaves(
                     const i = players.findIndex(
                         (_, j) => (members?.[j]?.combatSeat ?? j) === swing.target,
                     );
-                    if (i < 0||!inside(e,players[i])) continue;
-                    const q = players[i],
+                    if (i < 0||!reachable(e,players[i])) continue;
+                    const q = contactPoint(e,players[i]),
                         dx = q.x - e.x,
                         dy = q.y - e.y;
                     e.strike = {
@@ -959,7 +970,7 @@ export function stepTeamWaves(
                         powered: mark.powered,
                     };
                     for (let i = 0; i < players.length; i++) {
-                        if (attack > damage[i] && inside(e,players[i])&&(!a.world||!blockedLine(a.world,e,foot(players[i]),rings))&& inWarning(e, players[i], mark)) {
+                        if (attack > damage[i] && reachable(e,players[i])&&(!a.world||!blockedLine(a.world,e,foot(players[i]),rings))&& inWarning(e, players[i], mark)) {
                             damage[i] = attack;
                             if (sources) sources[i] = e;
                         }
@@ -1050,6 +1061,7 @@ export function stepTeamWaves(
                 a.world,aim===lane,
             );
             const id = members?.[target]?.combatSeat ?? target;
+            const hit = contactPoint(e,p);
             if (
                 !e.boss &&
                 !e.followUp &&
@@ -1058,11 +1070,11 @@ export function stepTeamWaves(
                 !frozen &&
                 !starts[id] &&
                 (active[id] ?? 0) < K.simultaneous &&
-                Math.hypot(e.x - p.x, e.y - p.y) <= reach
+                Math.hypot(e.x - hit.x, e.y - hit.y) <= reach
             ) {
                 e.swing = {
                     target: id,
-                    angle: Math.atan2(p.y - e.y, p.x - e.x),
+                    angle: Math.atan2(hit.y - e.y, hit.x - e.x),
                     left: basic.wind,
                     total: basic.wind,
                 };
@@ -1075,7 +1087,7 @@ export function stepTeamWaves(
             if(a.world){
                 const prev={x:oldX,y:oldY};
                 if(Math.hypot(e.x-oldX,e.y-oldY)>12&&blockedLine(a.world,prev,e,rings)){e.x=oldX;e.y=oldY;}
-                confine(a.world,e,a.player,prev,rings);
+                confine(a.world,e,anchor,prev,rings);
             }
         }
     }
@@ -1099,6 +1111,6 @@ export function stepTeamWaves(
         } else if (e.unseenMs) e.unseenMs = 0;
     }
     spreadSwarm(a.enemies, ms, a.world, players);
-    if(a.world)for(const e of a.enemies)confine(a.world,e,a.player,undefined,rings);
+    if(a.world)for(const e of a.enemies)confine(a.world,e,anchor,undefined,rings);
     return damage;
 }

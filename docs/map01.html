@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>无尽荒境 · 按等级换地图与跨区追击</title>
+    <link rel="stylesheet" href="art/wr01/review.css">
+    <link rel="stylesheet" href="art/map01/map.css">
+    <script src="art/map01/review.js" defer></script>
+</head>
+<body>
+<main>
+    <section id="board">
+        <header>
+            <div><small>无尽荒境　/　MAP01　·　R1　/　手机交互设计稿</small>
+                <h1>升级去哪儿，倒地回哪儿？</h1>
+            </div>
+            <div class="intro">切换等级，查看前两屏的目的地<br>第三屏可切换过线前后和进营状态</div>
+        </header>
+        <nav id="levels" aria-label="选择示例等级"></nav>
+        <div class="grid">
+            <article>
+                <h2><b>01</b> 升级后，本波结束再出发</h2>
+                <div class="box"><div class="phone" id="move" aria-live="polite"></div></div>
+                <div class="actions" id="moveActions"></div>
+                <p>倒计时只在最后 5 秒出现。首领战、选卡、拾取结算和救人期间顺延。高等级旧档也会检查。</p>
+            </article>
+            <article>
+                <h2><b>02</b> 普通复活，默认回同级营地</h2>
+                <div class="box"><div class="phone" id="revive" aria-live="polite"></div></div>
+                <div class="actions" id="reviveActions"></div>
+                <p>手动绑定仍可选。跨区时分开显示两区的进度，遗失箱保留在倒地处。队友救起仍在原地。</p>
+            </article>
+            <article>
+                <h2><b>03</b> 野外过线，追兵继续跟</h2>
+                <div class="box"><div class="phone" id="pursuit" aria-live="polite"></div></div>
+                <div class="actions" id="pursuitActions"></div>
+                <p>虚线仅供审稿。野外边界允许追击，角色与怪物都能还手。营地安全圈仍双向隔绝伤害。</p>
+            </article>
+        </div>
+        <div class="note">沿用项目角色、营地与地域图集　·　静态分步预览，时间和波次为示例　·　未接入战斗、存档或公共包</div>
+    </section>
+    <details open>
+        <summary>为什么只按地图名字判断会出错？</summary>
+        <p>实测同一个世界，走出晨曦谷进入幽暗森林时，果冻怪能跟过来。再往东走一段，地图名仍是幽暗森林，跨过战区线后，追兵却停在原区。每个战区有独立的波次和怪物列表。</p>
+        <p>另有一处横向边界，角色脚底先过线，身体还在原区。连续 28 个位置都出现剑士打不出伤害、怪物还能命中的现象。建议先统一双方的判定点，再开放邻区追击。</p>
+    </details>
+    <details open>
+        <summary>老玩家、混级队伍和未探索地图怎么处理？</summary>
+        <p><strong>单人</strong>　升级、旧档回归和持续在低级区打怪都检查真实等级。只往高一级或更高的适合区走，不把主动挑战高难度的玩家往回拉。路过、捡遗失箱和交委托时不传送。</p>
+        <p><strong>组队</strong>　按各自等级推荐，队长可发起集合，只有确认参加的人同行。普通复活默认去本人等级对应的营地，队友救起留在原地。</p>
+        <p><strong>地图</strong>　优先用同级营地，首次前往只点亮落点。2,048 个世界里有 13 个缺遗忘墓地营地、2 个缺冰封峡谷营地，建议给缺营地的区域补一个安全入口。</p>
+        <p><strong>追击</strong>　先让近处的普通怪和精英追到相邻战区，首领保留原战场。进营、传送和复活会结束追击。进入新区域不会重算残血和掉落。</p>
+        <p><a href="art/map01/play/index.html">打开独立试玩与三端实绘</a>　<a href="map01.md">查看原版实测与分级表</a></p>
+    </details>
+</main>
+</body>
+</html>

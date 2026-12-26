@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs';
 import { gameAudio } from './game-audio.mjs';
 import { createHash } from 'node:crypto';
 import { build, transform } from 'esbuild';
-import { copyFile, readFile, mkdir, writeFile, stat } from 'node:fs/promises';
+import { copyFile, readFile, mkdir, writeFile, stat, unlink } from 'node:fs/promises';
 import { MINI } from '../configs/mini.ts';
 import { compactShaders } from './compact-shaders.mjs';
 import { fitShaders } from './fit-shaders.mjs';
@@ -120,6 +120,10 @@ for (const platform of ['wx', 'tt']) {
     }
     for (const { path, bytes, nativeBytes = bytes } of sounds) {
         await writeFile(dir + '/' + (split ? split.soundPath(path) : path), nativeBytes);
+        // 沿用上版构建目录时只清理内容一致、已移到分包的旧风声副本。
+        const old = dir + '/' + path;
+        if (split && path === 'assets/breeze.mp3' && split.soundPath(path) !== path &&
+            existsSync(old) && (await readFile(old)).equals(nativeBytes)) await unlink(old);
         size += nativeBytes.length;
     }
     if(split) for(const name of ['courtyard','gate','friends','hazards'])await writeFile(dir+'/assets/'+name+'.webp',small[name]);

@@ -37,7 +37,8 @@ test('同步区按地形与波次开放成长，前十分钟常规等级不受�
 });
 
 test('剑气、元素与受击防御动态压缩，往返不会修改角色资产、生命上限和技能', () => {
-    const b = new Battle();
+    // 种子 11 的远区对照点穿过营地，另在 MAP01 覆盖安全圈。
+    const b = new Battle('剑士',1);
     b.level = 80;
     b.inventory = createGear(true, true);
     b.ranks = [22, 0, 22];

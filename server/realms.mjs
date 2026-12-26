@@ -1,7 +1,7 @@
 import { mergeBossRecords } from '../shared/bossRecords.ts';
 import {
     linkFronts,
-    frontKey,
+    playerFront,
     capture,
     attach,
     freshFront,
@@ -207,7 +207,7 @@ export function realms(sql, snapshot, now) {
             b.player = { ...spawn.player };
         }
         const fronts = { ...party.fronts };
-        const keyHere = frontKey(b.player);
+        const keyHere = playerFront(b.player);
         fronts[keyHere] ??= Object.keys(fronts).length
             ? freshFront(b)
             : capture(b);
@@ -363,9 +363,9 @@ export function realms(sql, snapshot, now) {
                 const v = isVault ? vault(owner) : null;
                 const message = isVault
                     ? applyVault(b, v, a)
-                    : applyPartyAction(b, a);
+                    : applyPartyAction(b, a, now(),room.sessions.has(1)?room.party.members[1]:undefined);
                 atomic(() => {
-                    if (a.type === 'travel' || a.type === 'revive')
+                    if (a.type === 'travel' || a.type === 'revive' || a.type==='march')
                         saveMap(room, b);
                     saveActor(b, person, key);
                     if (isVault && !message)

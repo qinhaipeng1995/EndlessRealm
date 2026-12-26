@@ -23,14 +23,15 @@ export function release(shots: Missile[], e: Enemy, angle: number, damage: numbe
 }
 
 // 检查整段轨迹，选沿射线最先相交的玩家。同一步沿用战区最大伤害规则。
-export function fly(shots: Missile[], players: Point[], ms: number, damage: number[], sources?: Enemy[],world?:WorldState,rings:readonly Point[]=[]) {
+export function fly(shots: Missile[], players: Point[], ms: number, damage: number[], sources?: Enemy[],world?:WorldState,rings:readonly Point[]=[],members?:readonly {combatSeat?:number}[]) {
     for (let i = shots.length - 1; i >= 0; --i) {
         const b = shots[i];
         const dt = Math.min(ms, b.left) / 1000;
         const dx = b.vx * dt, dy = b.vy * dt, len = dx * dx + dy * dy;
-        if(world&&blockedLine(world,b,{x:b.x+dx,y:b.y+dy},rings)){shots.splice(i,1);continue;}
+        if(world&&blockedLine(world,b,{x:b.x+dx,y:b.y+dy},rings,!!b.source?.pursuit)){shots.splice(i,1);continue;}
         let first = Infinity, index = -1;
         for (let j = 0; j < players.length; j++) {
+            if(b.source?.pursuit && b.source.pursuit.seat!==(members?.[j]?.combatSeat??j))continue;
             const x = players[j].x - b.x, y = players[j].y - b.y;
             const c = x*x + y*y - R.hit*R.hit;
             const dot = x*dx + y*dy;

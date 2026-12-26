@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Battle, distance } from '../shared/battle.ts';
 import { movePlayer, isWalkable } from '../shared/navigation.ts';
-import { createWorld, explore } from '../shared/world.ts';
+import { createWorld, explore, regionAt } from '../shared/world.ts';
 import { navigator } from '../shared/route.ts';
 import {
     nearbyCamp,
@@ -100,7 +100,7 @@ test('营地传送仅限已探索区域，首领封锁，快速往返不刷新�
     assert.ok(travel(b, '0,0'));
     assert.equal(b.shield, 350);
 });
-test('仅返回已探索的绑定营地，异常回出生点，倒地不清空委托', () => {
+test('优先已探索的同级绑定营地，异常回同级营地，倒地不清空委托', () => {
     const b = setup(),
         w = b.world;
     const c = campAt(w, 2, 0);
@@ -111,7 +111,8 @@ test('仅返回已探索的绑定营地，异常回出生点，倒地不清空�
     assert.equal(reviveSpot(b).x, c.x);
     assert.equal(reviveSpot(b,true).x, 94);
     w.boundCamp='200,300';
-    assert.equal(reviveSpot(b).x,94);
+    assert.equal(regionAt(w,reviveSpot(b)).index,1);
+    assert.equal(reviveSpot(b,true).x,94);
     b.hp = 0;
     b.revive();
     assert.ok(w.patrol);

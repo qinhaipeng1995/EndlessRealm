@@ -40,7 +40,7 @@ export function chart(
     const home = project(b.player);
     const color = (x: number, y: number, r: number, c: string) => dot(g, x, y, r, c);
     const x0 = zoneX(b.player.x) * span + 195,
-        y0 = zoneY(b.player.y) * span + 345;
+        y0 = zoneY(foot(b.player).y) * span + 345;
     const corner = project({ x: x0 - span / 2, y: y0 - span / 2 }),
         far = project({ x: x0 + span / 2, y: y0 + span / 2 });
     g.strokeStyle = '#864923';
@@ -192,7 +192,7 @@ export function miniMap(d: Paper, peers: readonly Peer[], open: () => void, loca
 export function zoneEdge(g: Pen, b: Battle) {
     const o = foot(b.player);
     const x = zoneX(b.player.x) * span + 195,
-        y = zoneY(b.player.y) * span + 345 + o.y - b.player.y;
+        y = zoneY(o.y) * span + 345;
     g.save();
     g.strokeStyle = '#67421b99';
     g.lineWidth = 5;

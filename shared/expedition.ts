@@ -1,6 +1,6 @@
 import type { Battle, Point } from './battle.ts';
 import { regionAt, centerOf, terrainHash } from './world.ts';
-import { frontKey } from './fronts.ts';
+import { playerFront } from './fronts.ts';
 import { disabled } from './upkeep.ts';
 import { gearStats, type GearState, type Piece } from './equipment.ts';
 import { load, moveSpeed } from './weight.ts';
@@ -50,7 +50,7 @@ export function district(b: Battle) {
         return { ...point, seen: !!b.world.explored[x + ',' + y], name: regionAt(b.world, point).name };
     });
     const near = (p: Point) => Math.hypot(p.x - b.player.x, p.y - b.player.y);
-    const fronts = { ...b.resting, [b.front || frontKey(b.player)]: b };
+    const fronts = { ...b.resting, [b.front || playerFront(b.player)]: b };
     const targets = Object.entries(fronts)
         .flatMap(([key, f]) => {
             const boss = f.enemies.find((e) => e.boss && e.hp > 0);

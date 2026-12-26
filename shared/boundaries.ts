@@ -51,7 +51,7 @@ export function spiritHere(b: Battle) {
         s.until > b.timer &&
         !s.away &&
         !s.fallback &&
-        inside(b.player, s) &&
+        inside(foot(b.player), s) &&
         dist(foot(b.player), s) <= ringRadius
         ? s
         : undefined;
@@ -65,7 +65,7 @@ export function registerVictory(b: Battle, p: Point, kind: string) {
     const set = earnFragments(b.inventory, regionAt(b.world, p).index, kind);
     const f = foot(b.player);
     const free = (q: Point) =>
-        inside(b.player, q) &&
+        inside(foot(b.player), q) &&
         surface(b.world, q.x, q.y) === 0 &&
         !baseAt(b.world, q) &&
         b.enemies.every(
@@ -105,18 +105,21 @@ export function updateShelter(b: Battle) {
         delete b.world.spirit;
         return;
     }
-    if (!inside(b.player, s) || dist(foot(b.player), s) > ringRadius) s.away = true;
+    if (!inside(foot(b.player), s) || dist(foot(b.player), s) > ringRadius) s.away = true;
 }
-// 保持实体属于其出生战区。被新安全圈覆盖时沿半径移到最近的可走点。
+// 交接时追兵还在另一侧，允许沿原路径走过接缝。安全圈始终生效。
+type Crossing=Point & {pursuit?:{origin:string;seat:number}};
+export const reachable=(e:Crossing,p:Point)=>!!e.pursuit ||
+    zoneX(e.x)===zoneX(p.x) && zoneY(e.y)===zoneY(p.y+FOOT);
 export function confine(
     w: WorldState,
-    p: Point,
+    p: Crossing,
     home: Point,
     prior?: Point,
     rings: readonly Point[] = [],
 ) {
     const barred = (q: Point) =>
-        !inside(home, q) || baseAt(w, q) || rings.some((c) => dist(c, q) <= ringRadius);
+        (!inside(home, q) && (!p.pursuit || Math.abs(zoneX(q.x)-zoneX(home.x))>1 || Math.abs(zoneY(q.y)-zoneY(home.y))>1)) || baseAt(w, q) || rings.some((c) => dist(c, q) <= ringRadius);
     if (!barred(p)) return;
     if (prior && !barred(prior)) {
         // 营地挡住通往桥头的直线时，沿外缘滑动，不跨入安全圈。
@@ -153,8 +156,8 @@ export function confine(
             }
         }
 }
-export function blockedLine(w: WorldState, p: Point, q: Point, rings: readonly Point[] = []) {
-    if (!inside(p, q)) return true;
+export function blockedLine(w: WorldState, p: Crossing, q: Crossing, rings: readonly Point[] = [], crossing=false) {
+    if (!crossing && !p.pursuit && !q.pursuit && !inside(p, q)) return true;
     const steps = Math.ceil(dist(p, q) / 12);
     for (let i = 0; i <= steps; i++) {
         const t = i / (steps || 1),

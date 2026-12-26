@@ -55,6 +55,8 @@ export type GearState = {
     stones: number;
     cards: Stats;
     kills: number;
+    // 百分之一金币、经验及普通击杀进度。只在首次跨档结算后写入。
+    mapCredit?: { gold: number; xp: number; stone: number };
     revision: number;
 };
 export type Action = keyof typeof C.unlock;
@@ -184,6 +186,14 @@ export function restoreGear(
             slots.add(pair.slot);
         }
     }
+    if (s.mapCredit !== undefined) {
+        if(!s.mapCredit || typeof s.mapCredit!=='object')throw Error('地图收益余量异常');
+        for (const k of ['gold','xp','stone'] as const) {
+            const v=s.mapCredit[k];
+            if (!Number.isSafeInteger(v)||v<0||v>=100*(k==='stone'?C.stoneEvery:1))
+                throw Error('地图收益余量异常');
+        }
+    }
     return structuredClone({ ...s, cards: s.cards ?? blank() });
 }
 export const bagSize = (s: GearState) =>
@@ -300,19 +310,30 @@ export function rollLoot(
     level: number,
     boss: boolean,
     random = Math.random,
+    rate = 100,
 ) {
-    s.gold += C.gold * (boss ? 10 : 1);
+    if (boss) rate = 100;
+    if(rate<100) s.mapCredit ??= {gold:0,xp:0,stone:s.kills%C.stoneEvery*100};
+    const balance=s.mapCredit;
+    const coins=(balance?.gold??0)+C.gold*rate*(boss?10:1);
+    s.gold+=Math.floor(coins/100);
+    if(balance) balance.gold=coins%100;
     s.kills++;
     s.revision++;
-    if (boss || s.kills % C.stoneEvery === 0) s.stones += boss ? 5 : 1;
+    if (balance) {
+        balance.stone+=rate;
+        if (boss) s.stones+=5;
+        else if (balance.stone>=C.stoneEvery*100) s.stones++;
+        balance.stone%=C.stoneEvery*100;
+    } else if (boss || s.kills % C.stoneEvery === 0) s.stones += boss ? 5 : 1;
     // 卡片作为永久材料单独堆叠，首领必掉，低等级可提前积累。
-    if (boss || random() * 10000 < C.cardDrop) {
+    if (boss || random() * 10000 < C.cardDrop * rate/100) {
         const key = C.affixes[Math.floor(random() * C.affixes.length)];
         s.cards[key]++;
     }
     if (level < C.firstLevel) return;
     if (s.next === 1 || s.starterPending) return reserveSword(s);
-    if (!boss && random() * 10000 >= C.drop) return;
+    if (!boss && random() * 10000 >= C.drop * rate/100) return;
     const pick = (n: number) => Math.floor(random() * n);
     const roll = pick(10000);
     const quality = Math.max(

@@ -11,7 +11,7 @@ const json = (path) => JSON.parse(readFileSync(root + path));
 const files = json('qiniu/manifest.json');
 const f = files.hero_states;
 const raw = readFileSync(root + 'qiniu/' + f.path);
-const music = ['bgcamp', 'bgfieldb', 'bgfieldc', 'bgfieldd', 'bgboss'];
+const music = ['breeze', 'bgcamp', 'bgfieldb', 'bgfieldc', 'bgfieldd', 'bgboss'];
 
 for (const platform of ['wx', 'tt']) {
     test(platform + ' 六个资源包、主包和资源一致性', () => {

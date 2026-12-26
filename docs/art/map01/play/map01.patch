@@ -1,0 +1,2671 @@
+diff --git a/client/main.ts b/client/main.ts
+index fe16528..59b9a9c 100644
+--- a/client/main.ts
++++ b/client/main.ts
+@@ -33,7 +33,7 @@ import { drawRuins, isRuinGoal } from './ruinView.ts';
+ import { mix, sound, unlock, volumeControls, toggleSound } from './webAudio.ts';
+ import { KillChain } from './feedback.ts';
+ import { pickupTray } from './pickup.ts';
+-import { frontKey, reportFronts } from '../shared/fronts.ts';
++import { playerFront, reportFronts } from '../shared/fronts.ts';
+ import { openWorlds, openVault } from './worlds.ts';
+ import { PartyLink, type Room } from './partyLink.ts';
+ import { drawPeers, showLobby, updatePartyHud } from './partyView.ts';
+@@ -899,7 +899,7 @@ el('map').onclick = () => {
+             game.lost,
+             reportFronts({
+                 ...game.resting,
+-                [game.front || frontKey(game.player)]: game,
++                [game.front || playerFront(game.player)]: game,
+             }),
+             game.level,
+         );
+@@ -1150,7 +1150,12 @@ if(localServer)void fetch('/party',{method:'POST',headers:{'Content-Type':'appli
+ function advance(ms: number, lootMs: number) {
+     const { level, wave, checkpoint } = game;
+     const count = game.inventory.items.length;
+-    game.step(ms, input, lootMs);
++    game.step(ms, input, lootMs, row.hidden?speed.rate:0, () => {
++        hub.desk.send({type:'advanceMap'}, err=>{
++            if(!err)reset();
++            notice(err||'已到达同级营地');
++        });
++    });
+     const extra = ms - ms / speed.rate;
+     if (stripUntil > 0) stripUntil += extra;
+     goals.extendNotice(extra);
+diff --git a/client/mini/adventure.ts b/client/mini/adventure.ts
+index be6b061..8da331f 100644
+--- a/client/mini/adventure.ts
++++ b/client/mini/adventure.ts
+@@ -4,7 +4,7 @@ import { JournalPaper, type Chapter } from './journal.ts';
+ import { casterIcon } from '../casters.ts';
+ import { drawDressed } from './wear.ts';
+ import { retreatTo } from '../../shared/retry.ts';
+-import { frontKey } from '../../shared/fronts.ts';
++import { frontKey, playerFront } from '../../shared/fronts.ts';
+ import {dangerMessage} from '../hazardArt.ts';
+ import {disabled,maintenance} from '../../shared/upkeep.ts';
+ import {
+@@ -28,9 +28,10 @@ import { load,limit, lighter } from '../../shared/weight.ts';
+ import { gearPreview, type Command } from '../../shared/partyActions.ts';
+ import type { Battle } from '../../shared/battle.ts';
+ import type { Peer } from '../partyView.ts';
+-import { nearbyCamp, discoveredCamps, reviveCamp, patrolInfo } from '../../shared/camps.ts';
++import { nearbyCamp, discoveredCamps, reviveCamp, boundCamp, patrolInfo } from '../../shared/camps.ts';
+ import { station, spiritHere, foot } from '../../shared/boundaries.ts';
+-import { regionAt, centerOf } from '../../shared/world.ts';
++import { mapTier, rewardRate } from '../../configs/mapProgress.ts';
++import { BIOMES, regionAt, centerOf } from '../../shared/world.ts';
+ import { WAVES } from '../../configs/waves.ts';
+ import { CONTACT } from '../../configs/contact.ts';
+ import { GEAR } from '../../configs/equipment.ts';
+@@ -116,6 +117,21 @@ export class Adventure extends JournalPaper {
+     private polish = false;
+     private blank = false;
+     private useHome = false;
++    private manualCamp = false;
++    private switchCamp() {
++        if (this.useHome) this.useHome=this.manualCamp=false;
++        else if (!this.manualCamp && this.canBind()) this.manualCamp=true;
++        else {this.manualCamp=false;this.useHome=true;}
++    }
++    private canBind() {
++        const c=boundCamp(this.b);
++        return c && c.key!=='0,0' && c.key!==reviveCamp(this.b).key;
++    }
++    private campSwitchText() {
++        if(this.useHome) return '返回同级营地 ›';
++        if(!this.manualCamp && this.canBind()) return '改去已绑定的营地 ›';
++        return '改回出生营地 ›';
++    }
+     private retreatConfirm = false;
+     online = false;
+     private key = 3;
+@@ -174,7 +190,7 @@ export class Adventure extends JournalPaper {
+         this.taps = [];
+         this.message = '';
+         this.via = '';
+-        this.useHome = this.retreatConfirm = false;
++        this.manualCamp = this.useHome = this.retreatConfirm = false;
+         this.busy = false;
+         this.lastBoost = -Infinity;
+         this.id = 0;
+@@ -217,7 +233,7 @@ export class Adventure extends JournalPaper {
+         }
+         if (page === 'buy')
+             this.qty = Math.max(1, this.plan.count - this.m.supply[this.plan.index]);
+-        if (page === 'port') this.dest = reviveCamp(this.b).key;
++        if (page === 'port') this.dest = boundCamp(this.b)?.key??'0,0';
+     }
+     private back = () => this.open(this.spirit ? 'fairy' : nearbyCamp(this.b) ? 'town' : 'bag');
+     private leave = () => this.open('');
+@@ -356,12 +372,14 @@ export class Adventure extends JournalPaper {
+             return;
+         }
+         const msg=dangerMessage(this.g,b);
++        const rate=rewardRate(b.level,area.index);
++        const shift=!this.online && !strip && !c && !leader && b.route?.left!==undefined;
+         const warning=!!msg||b.enemies.some(e=>e.warning)||this.quiet;
+         const u=this.spoils;
+         if(warning)u.show(false);
+         const prize=u.visible&&u.receipt;
+         this.suggestion(()=>this.openChapter('guide'),()=>this.ext('auto',0),
+-            !!prize||!!leader||!!c||!!(s&&!s.away)||next&&left<=10||!!msg||b.shield>0);
++            shift||!!prize||!!leader||!!c||!!(s&&!s.away)||next&&left<=10||!!msg||b.shield>0);
+         if(!leader?.warning){
+             if(msg)this.badge(79,464,232,36,msg,'gold',15);
+             else if(b.noteMs>0&&!s&&!c)this.badge(57,464,276,36,b.wearNote,'gold',15);
+@@ -394,7 +412,7 @@ export class Adventure extends JournalPaper {
+                     ? '下一波　' + label
+                     : s && time > 54
+                       ? '首领已击败'
+-                      : '狩猎区　·　危险 ' + area.danger,
++                      : rate<100?'低区掉落 '+rate+'% · 危险 '+area.danger:'狩猎区　·　危险 ' + area.danger,
+             !c && (!!leader || next),
+         );
+         if (c) {
+@@ -538,7 +556,7 @@ export class Adventure extends JournalPaper {
+             this.text(170, 121, 70, '第 ' + (b.wave + 1) + ' 波', 14, cream);
+             this.text(240, 115, 68, left + ' 秒', 21, '#ffe97c');
+             this.meter(128, 146, 166, left / 10, 4);
+-            if (!strip) this.badge(151, 585, 208, 34, '♛  本区每 5 波出现首领', 'gold', 14);
++            if (!strip && !shift) this.badge(151, 585, 208, 34, '♛  本区每 5 波出现首领', 'gold', 14);
+         } else if (b.world.waypoint && !leader) {
+             const q = b.world.waypoint,
+                 way = discoveredCamps(b.world).find((c) => Math.hypot(c.x - q.x, c.y - q.y) < 32);
+@@ -555,6 +573,15 @@ export class Adventure extends JournalPaper {
+         }
+         this.journey.field(leader,warning||!!prize||!!b.waves.ground?.some(t=>t.phase==='warn'||t.phase==='active')||!!b.waves.pools?.length,
+             !b.world.waypoint&&!strip&&!c&&!s&&!(next&&left<=10)&&!b.shield);
++        if(shift && !prize){
++            const r=b.route!, name=BIOMES[mapTier(b.level)].name;
++            const y=r.delayed?532:490;
++            this.box(143,y,230,r.delayed?68:119,18,'#114c4df7','#0e333efe','#ffdf92',2);
++            this.cut('camp',0,2,150,y+5,54);
++            this.text(206,y+9,159,name+'营地',17,'#ffe7a1');
++            this.text(206,y+35,159,Math.ceil(r.left!/1000)+' 秒后自动前往',14,white);
++            if(!r.delayed)this.btn(154,y+64,208,43,'再留一波',()=>this.run({type:'postpone'},()=>{b.noteMs=1800;b.wearNote='已延迟一波'}),'sun',15);
++        }
+         if(c)this.journey.camp();
+         if(prize){
+             const set=prize.set??s?.set??0;
+@@ -571,9 +598,9 @@ export class Adventure extends JournalPaper {
+         }
+     }
+     private soloRevive() {
+-        const b = this.b, w = b.wave, c = reviveCamp(b, this.useHome);
++        const b = this.b, w = b.wave, c = reviveCamp(b, this.useHome, this.manualCamp);
+         const back = retreatTo(b), confirm = back !== undefined && this.retreatConfirm;
+-        const dest = frontKey(c), away = dest !== (b.front || frontKey(b.player));
++        const dest = frontKey(c), away = dest !== (b.front || playerFront(b.player));
+         const boss = b.waves.phase === 'boss' ? b.enemies.find(e=>e.boss && e.hp>0) : undefined;
+         const done = !boss && (b.waves.phase !== 'fight' || w % WAVES.bossEvery === 0);
+         const top = confirm ? 124 : boss ? 106 : 145;
+@@ -588,11 +615,11 @@ export class Adventure extends JournalPaper {
+             this.card(44,y,302,85,mint,'#8cbd94');
+             this.cut('camp',0,2,52,y+6,72);
+             this.text(133,y+15,140,c.name,17,teal,'left');
+-            this.tag(279,y+12,59,c.key===b.world.boundCamp&&!this.useHome?'已绑定':'出生地');
++            this.tag(279,y+12,59,c.key===b.world.boundCamp&&!this.useHome?'已绑定':c.key==='0,0'?'出生地':'按等级');
+             this.text(133,y+46,204,'满血复活　·　出营后保护 8 秒',13,blue,'left');
+         };
+-        const submit = (target?:number) => this.run({type:'revive',home:this.useHome,retreat:target},()=>{
+-            this.retreatConfirm = this.useHome = false;this.journey.afterRevive();
++        const submit = (target?:number) => this.run({type:'revive',home:this.useHome,bound:this.manualCamp,retreat:target},()=>{
++            this.manualCamp=this.retreatConfirm = this.useHome = false;this.journey.afterRevive();
+             this.leave();
+         });
+         const cause=b.defeat;
+@@ -648,18 +675,18 @@ export class Adventure extends JournalPaper {
+             this.text(44,top+255,302,heading,17);
+             this.text(40,top+281,310,note,14,ink);
+         }
+-        this.btn(44,action,302,50,done?'满血复活 · 返回营地':'复活 · '+(boss?'续战':'重打')+'第 '+w+' 波',()=>submit(),'',17);
++        this.btn(44,action,302,50,away?'复活 · 前往'+c.name:done?'满血复活 · 返回营地':'复活 · '+(boss?'续战':'重打')+'第 '+w+' 波',()=>submit(),'',17);
+         if (back) this.btn(44,action+62,302,50,'退回第 '+back+' 波练级　›',()=>{this.retreatConfirm=true},'sun');
+-        const canChange=b.world.boundCamp && reviveCamp(b).key!==reviveCamp(b,true).key;
+-        this.text(44,yLink+10,302,!canChange?'出生营地 · 满血复活':this.useHome?'返回绑定营地 ›':'改回出生营地 ›',14,teal);
+-        if (canChange) this.hit(44,yLink,302,45,()=>{this.useHome=!this.useHome});
++        const canChange=this.canBind() || reviveCamp(b).key!=='0,0';
++        this.text(44,yLink+10,302,!canChange?'出生营地 · 满血复活':this.campSwitchText(),14,teal);
++        if (canChange) this.hit(44,yLink,302,45,()=>{this.switchCamp()});
+         loss();
+     }
+     private revive() {
+         const b = this.b,
+             g = this.g,
+             waiting = b.downMs > 0,
+-            c = reviveCamp(b, this.useHome),
++            c = reviveCamp(b, this.useHome, this.manualCamp),
+             lost = b.lost.chests.at(-1);
+         const bound = c.key === b.world.boundCamp && !this.useHome;
+         g.fillStyle = '#0d333b92';
+@@ -711,7 +738,7 @@ export class Adventure extends JournalPaper {
+         this.card(47, 281, 294, 91, mint, '#8cbd94');
+         this.cut('camp', 0, 2, 51, 286, 81);
+         this.text(139, 294, 130, c.name, 17, teal, 'left');
+-        this.tag(264, 294, 67, bound ? '已绑定' : '出生地');
++        this.tag(264, 294, 67, bound ? '已绑定' : c.key==='0,0'?'出生地':'按等级');
+         this.sub(139, 324, 187, '安全区　·　危险 ' + regionAt(b.world, c).danger, 14, teal);
+         this.text(
+             52,
+@@ -744,8 +771,8 @@ export class Adventure extends JournalPaper {
+             waiting ? '救援结束后可复活' : '满血复活　·　保护 8 秒',
+             () => {
+                 if (!waiting)
+-                    this.run({ type: 'revive', home: this.useHome }, () => {
+-                        this.useHome = false;
++                    this.run({ type: 'revive', home: this.useHome, bound:this.manualCamp }, () => {
++                        this.manualCamp=this.useHome = false;
+                         this.leave();
+                     });
+             },
+@@ -755,11 +782,11 @@ export class Adventure extends JournalPaper {
+             49,
+             527,
+             290,
+-            waiting ? '获救可避免本次遗失' : this.useHome ? '返回绑定营地 ›' : '改回出生营地 ›',
++            waiting ? '获救可避免本次遗失' : this.canBind()||reviveCamp(b).key!=='0,0'?this.campSwitchText():'出生营地 · 满血复活',
+             15,
+             teal,
+         );
+-        if (!waiting) this.hit(48, 512, 290, 50, () => (this.useHome = !this.useHome));
++        if (!waiting && (this.canBind()||reviveCamp(b).key!=='0,0')) this.hit(48, 512, 290, 50, () => this.switchCamp());
+     }
+ 
+     private lobby() {
+diff --git a/client/mini/adventureMap.ts b/client/mini/adventureMap.ts
+index 4c75088..7d33e6a 100644
+--- a/client/mini/adventureMap.ts
++++ b/client/mini/adventureMap.ts
+@@ -40,7 +40,7 @@ export function chart(
+     const home = project(b.player);
+     const color = (x: number, y: number, r: number, c: string) => dot(g, x, y, r, c);
+     const x0 = zoneX(b.player.x) * span + 195,
+-        y0 = zoneY(b.player.y) * span + 345;
++        y0 = zoneY(foot(b.player).y) * span + 345;
+     const corner = project({ x: x0 - span / 2, y: y0 - span / 2 }),
+         far = project({ x: x0 + span / 2, y: y0 + span / 2 });
+     g.strokeStyle = '#864923';
+@@ -192,7 +192,7 @@ export function miniMap(d: Paper, peers: readonly Peer[], open: () => void, loca
+ export function zoneEdge(g: Pen, b: Battle) {
+     const o = foot(b.player);
+     const x = zoneX(b.player.x) * span + 195,
+-        y = zoneY(b.player.y) * span + 345 + o.y - b.player.y;
++        y = zoneY(o.y) * span + 345;
+     g.save();
+     g.strokeStyle = '#67421b99';
+     g.lineWidth = 5;
+diff --git a/client/mini/expedition.ts b/client/mini/expedition.ts
+index 8e9fba7..762d51f 100644
+--- a/client/mini/expedition.ts
++++ b/client/mini/expedition.ts
+@@ -17,7 +17,7 @@ import { bossDrops, dropTime } from '../../shared/drops.ts';
+ import { requestService } from '../../shared/services.ts';
+ import { readShop } from '../../shared/workshop.ts';
+ import { FEEDBACK } from '../../configs/feedback.ts';
+-import { campAt } from '../../shared/camps.ts';
++import { campAt, nearbyCamp, reviveCamp } from '../../shared/camps.ts';
+ import { riverX, riverIndex, bridgeBand, bridgeY } from '../../shared/navigation.ts';
+ import { style } from '../skillQuality.ts';
+ import { view } from '../actionPolish.ts';
+@@ -906,11 +906,15 @@ export class Expedition {
+         a.friend(4, 140, 97, 110);
+         a.panel(16, 217, 358, 445);
+         a.seal(99, 194, 192, '林间信使');
++        const self=a.b;
++        const offer=a.peers.find(p=>p.seat===1)?.rally;
++        const march=a.online && !!nearbyCamp(self) && (self.combatSeat===1 || !!offer?.invite);
++        const target=self.combatSeat===1?reviveCamp(self).name:offer?regionAt(self.world,offer).name+'营地':'';
+         a.text(
+             34,
+             269,
+             322,
+-            a.online ? '邀请保留 15 秒，接受后再确认导航' : '进入好友房后可发送集合邀请',
++            march?'自愿同行 · 集合有效 15 秒':a.online ? '邀请保留 15 秒，接受后再确认导航' : '进入好友房后可发送集合邀请',
+             15,
+         );
+         for (let i = 0; i < 3; i++) {
+@@ -926,9 +930,11 @@ export class Expedition {
+             else a.text(227, y + 21, 116, p ? (p.hp ? '冒险中' : '等待救援') : '—', 14, ink);
+         }
+         const send = () => a.run({ type: 'rally' }, () => this.info('已邀请队友到当前位置集合'));
++        if(march) a.btn(35,541,320,45,(self.combatSeat===1?'带队前往':'确认前往')+target,()=>
++            a.run({type:'march',invite:self.combatSeat===1?undefined:offer?.invite},this.close),'sun');
+         a.btn(
+             35,
+-            581,
++            march?596:581,
+             320,
+             48,
+             a.online ? '邀请到这里集合' : '返回区域图册',
+diff --git a/client/mini/gameAudio.ts b/client/mini/gameAudio.ts
+index 2608b23..ccc7d36 100644
+--- a/client/mini/gameAudio.ts
++++ b/client/mini/gameAudio.ts
+@@ -283,7 +283,7 @@ export class GameAudio {
+                 try { track.gain = value; track.voice.volume = value * this.factor(next); } catch { /* 宿主不支持播放中调音量 */ }
+             }
+         }
+-        if (next !== 'bgboss' && !this.slots.has('air')) this.play('air', 'breeze', .08, 1200, 1, true);
++        if (next !== 'bgboss' && !this.slots.has('air') && (!this.resources || this.resources.track('breeze')==='breeze')) this.play('air', 'breeze', .08, 1200, 1, true);
+     }
+     observe(b: Battle, since: number, audible: boolean, quality: number | undefined, level: boolean, kills: number) {
+         const alive = b.hp > 0, boss = b.waves.phase === 'boss', warning = !!b.warning;
+diff --git a/client/mini/map.ts b/client/mini/map.ts
+index 6a34dce..5e69fa7 100644
+--- a/client/mini/map.ts
++++ b/client/mini/map.ts
+@@ -14,7 +14,7 @@ import {
+ } from '../../shared/equipment.ts';
+ import { GEAR } from '../../configs/equipment.ts';
+ import type { Battle } from '../../shared/battle.ts';
+-import { frontKey, reportFronts } from '../../shared/fronts.ts';
++import { frontKey, playerFront, reportFronts } from '../../shared/fronts.ts';
+ import {
+     riverIndex,
+     riverX,
+@@ -320,7 +320,7 @@ export class WorldMap {
+             report ??
+             reportFronts({
+                 ...b.resting,
+-                [b.front || frontKey(b.player)]: b,
++                [b.front || playerFront(b.player)]: b,
+             });
+         this.explored = Object.keys(b.world.explored).length;
+     }
+diff --git a/client/mini/start.ts b/client/mini/start.ts
+index 01834d7..2eb4102 100644
+--- a/client/mini/start.ts
++++ b/client/mini/start.ts
+@@ -678,7 +678,12 @@ function start(host: Host & Partial<RequestHost> & AudioHost) {
+     function advance(ms: number, lootMs: number) {
+         views.set(b.player,{left:195+view.x/view.scale,right:(view.w-view.x)/view.scale-195,
+             top:345+view.y/view.scale,bottom:(view.h-view.y)/view.scale-345});
+-        b.step(ms, input, lootMs);
++        b.step(ms, input, lootMs, state.strip?0:speed.rate, () => {
++            desk.send({type:'advanceMap'}, err=>{
++                if(!err)release();
++                notify(err||'已到达同级营地');
++            });
++        });
+         const extra = ms - ms / speed.rate;
+         if (state.notice) noticeUntil += extra;
+         goal.extendNotice(extra);
+diff --git a/client/mini/visit.ts b/client/mini/visit.ts
+index d82e5e7..1828289 100644
+--- a/client/mini/visit.ts
++++ b/client/mini/visit.ts
+@@ -3,9 +3,10 @@ import { applyPartyAction, type Command } from '../../shared/partyActions.ts';
+ import { updateShelter } from '../../shared/boundaries.ts';
+ // 本地事务先在旁本结算。联机统一由房间服务器提交与去重。
+ export function localAction(b: Battle, cmd: Command, write: (next: Battle) => boolean) {
+-    const move = cmd.type === 'revive' || (cmd.type === 'service' && cmd.verb === 'port');
++    const move = cmd.type === 'advanceMap' || cmd.type === 'revive' || (cmd.type === 'service' && cmd.verb === 'port');
+     const next = Object.assign(new Battle(), b);
+     next.world = structuredClone(b.world);
++    if(b.route) next.route={...b.route};
+     next.inventory = structuredClone(b.inventory);
+     if(cmd.type==='turnIn')next.journal={...b.journal};
+     if(cmd.type==='learn'){
+diff --git a/client/partyView.ts b/client/partyView.ts
+index 38a3508..bb6275b 100644
+--- a/client/partyView.ts
++++ b/client/partyView.ts
+@@ -22,7 +22,7 @@ type Invite = {
+     job: '剑士' | '法师';
+ };
+ export type Peer = {
+-    rally?: Point;
++    rally?: Point & {invite?:number};
+     look?: Appearance;
+     seat: number;
+     player: Point;
+diff --git a/configs/mapProgress.ts b/configs/mapProgress.ts
+new file mode 100644
+index 0000000..7228136
+--- /dev/null
++++ b/configs/mapProgress.ts
+@@ -0,0 +1,19 @@
++// MAP01 R1，等级段左闭右开。收益以百分数累计，随机掉率始终用万分比比较。
++export const MAP_PROGRESS = {
++    version: 1,
++    levels: [1, 10, 20, 30, 45, 60, 80],
++    returns: [100, 80, 55, 35, 20],
++    notice: 5000,
++    followRadius: 240,
++    followers: 6,
++} as const;
++
++export function mapTier(level: number) {
++    for (let i = MAP_PROGRESS.levels.length - 1; i > 0; --i)
++        if (level >= MAP_PROGRESS.levels[i]) return i;
++    return 0;
++}
++
++export function rewardRate(level: number, tier: number) {
++    return MAP_PROGRESS.returns[Math.min(4, Math.max(0, mapTier(level) - tier))] ?? 100;
++}
+diff --git a/server/party.mjs b/server/party.mjs
+index 72f8469..1ae7bcc 100644
+--- a/server/party.mjs
++++ b/server/party.mjs
+@@ -121,7 +121,7 @@ function snapshot(room, seat, time, error = '', compact = false) {
+         if (id === seat) continue;
+         const b = room.party.members[id];
+         peers.push({
+-            rally: b.hp>0 && b.rally?.until>time ? {x:b.rally.x,y:b.rally.y} : undefined,
++            rally: b.hp>0 && b.rally?.until>time ? {x:b.rally.x,y:b.rally.y,...(b.rally.camp?{invite:b.rally.until}:{})} : undefined,
+             seat: id,
+             player: { x: b.player.x, y: b.player.y },
+             hp: b.hp,
+@@ -278,7 +278,7 @@ export async function startPartyServer({
+                 }
+                 const result = applyPartyAction(
+                     room.party.members[seat],
+-                    m.action, time,
++                    m.action, time,room.sessions.has(1)?room.party.members[1]:undefined,
+                 );
+                 if (typeof result !== 'string')
+                     throw Error('操作未返回有效结果');
+diff --git a/server/realms.mjs b/server/realms.mjs
+index 2767907..e68d609 100644
+--- a/server/realms.mjs
++++ b/server/realms.mjs
+@@ -1,7 +1,7 @@
+ import { mergeBossRecords } from '../shared/bossRecords.ts';
+ import {
+     linkFronts,
+-    frontKey,
++    playerFront,
+     capture,
+     attach,
+     freshFront,
+@@ -207,7 +207,7 @@ export function realms(sql, snapshot, now) {
+             b.player = { ...spawn.player };
+         }
+         const fronts = { ...party.fronts };
+-        const keyHere = frontKey(b.player);
++        const keyHere = playerFront(b.player);
+         fronts[keyHere] ??= Object.keys(fronts).length
+             ? freshFront(b)
+             : capture(b);
+@@ -363,9 +363,9 @@ export function realms(sql, snapshot, now) {
+                 const v = isVault ? vault(owner) : null;
+                 const message = isVault
+                     ? applyVault(b, v, a)
+-                    : applyPartyAction(b, a);
++                    : applyPartyAction(b, a, now(),room.sessions.has(1)?room.party.members[1]:undefined);
+                 atomic(() => {
+-                    if (a.type === 'travel' || a.type === 'revive')
++                    if (a.type === 'travel' || a.type === 'revive' || a.type==='march')
+                         saveMap(room, b);
+                     saveActor(b, person, key);
+                     if (isVault && !message)
+diff --git a/shared/battle.ts b/shared/battle.ts
+index 1935851..a0c89ed 100644
+--- a/shared/battle.ts
++++ b/shared/battle.ts
+@@ -2,16 +2,19 @@ import { newBenefits, bossGift, checkBenefits, livingBoss } from './incentives.t
+ import { AD } from '../configs/incentives.ts';
+ import { LOST } from '../configs/lost.ts';
+ import {starCount} from './expedition.ts';
++import { progress } from './progress.ts';
++import { MAP_PROGRESS, rewardRate } from '../configs/mapProgress.ts';
++import { regionAt } from './world.ts';
+ import { journal, deal, victory, defeatEnemy } from './journal.ts';
+ import {advanceGround} from './hazards.ts';
+ import {upkeep} from './upkeep.ts';
+-import {foot,inside,safety,confine,registerVictory,updateShelter,blockedLine,spiritHere} from './boundaries.ts';
++import {foot,reachable,safety,confine,registerVictory,updateShelter,blockedLine,spiritHere} from './boundaries.ts';
+ import { dose, validToxin, type Toxin } from './poison.ts';
+ import { heading } from './waves.ts';
+ import {CAP,cost} from '../configs/growth.ts';
+ import { mergeBossRecords, recordBoss } from './bossRecords.ts';
+ import * as V from './skillValues.ts';
+-import { enemiesAt, relocated, frontKey, soloFront, type Fronts } from './fronts.ts';
++import { enemiesAt, relocated, playerFront, soloFront, type Fronts } from './fronts.ts';
+ import { advancePatrol, reviveSpot, nearbyCamp } from './camps.ts';
+ import { linkedFront } from './fronts.ts';
+ import { retryFront } from './retry.ts';
+@@ -100,7 +103,7 @@ export class Battle {
+     groundName='';
+     noteMs=0;
+     wearNote='';
+-    wornTarget(){return this.inventory.worn[0]>1&&this.enemies.some(e=>e.hp>0&&inside(e,this.player)&&Math.hypot(e.x-this.player.x,e.y-this.player.y)<=this.range&&!blockedLine(this.world,foot(this.player),e));}
++    wornTarget(){return this.inventory.worn[0]>1&&this.enemies.some(e=>e.hp>0&&reachable(e,this.player)&&Math.hypot(e.x-this.player.x,e.y-this.player.y)<=this.range&&!blockedLine(this.world,foot(this.player),e));}
+     combatSeat=0;
+     toxin:Toxin|null=null;
+     stuckMs=0;
+@@ -116,7 +119,8 @@ export class Battle {
+     journal = journal();
+     milestones?: number;
+     fastest?: Partial<Record<'king'|'elder'|'queen',number>>;
+-    rally?: Point & {until:number};
++    rally?: Point & {until:number;camp?:string};
++    route?: import('./progress.ts').Route;
+     observeBoss(previous:boolean){
+         if(previous||this.waves.phase!=='boss')return;
+         const e=this.enemies.find(t=>t.boss&&t.hp===t.max);
+@@ -437,7 +441,7 @@ export class Battle {
+     }
+     #focus?: Enemy;
+     private skillHit(e: Enemy, power: number, skill: number, direct=false) {
+-        if (e.hp <= 0||safety(this)||!inside(this.player,e)) return;
++        if (e.hp <= 0||safety(this)||!reachable(e,this.player)) return;
+         if (this.job === '元素术士' && !e.boss) {
+             if (skill === 1 && (e.slowMs || e.freezeMs))
+                 power *= 1 + C.stormBonus / 10000;
+@@ -485,16 +489,18 @@ export class Battle {
+             if(Math.hypot(c.x-this.player.x,c.y-this.player.y)<=LOST.recoverRadius)c.leaveFirst=true;
+         return true;
+     }
+-    revive(home=false, retreat?: number) {
++    revive(home=false, retreat?: number, bound=false) {
+         if (this.hp > 0 || this.downMs > 0 || !retryFront(this, retreat)) return false;
+         // 复活中断连斩，同一首领保留血量和已造成的有效伤害。
+         this.journal.clean='';
+         this.journal.chain = 0;
+         const previous = this.player;
+         delete this.world.spirit;
+-        this.player = reviveSpot(this,home);
++        this.player = reviveSpot(this,home,bound);
++        explore(this.world,foot(this.player));
++        this.route=undefined;
+         this.staggerMs=this.guardMs=0;
+-        for(const enemy of enemiesAt(this,this.player))confine(this.world,enemy,this.player);
++        for(const enemy of enemiesAt(this,this.player))confine(this.world,enemy,foot(this.player));
+         if(this.lost.chests.length)this.world.waypoint={x:this.lost.chests.at(-1)!.x,y:this.lost.chests.at(-1)!.y};
+         relocated(this, previous);
+         this.clearCast();
+@@ -580,7 +586,7 @@ export class Battle {
+                     Math.sin(angle) * 4,
+                 );
+                 constrain(e,ox,oy,this.#partners?.map(b=>b.player)??[this.player],this.world);
+-                confine(this.world,e,this.player,{x:ox,y:oy});
++                confine(this.world,e,foot(this.player),{x:ox,y:oy});
+             }
+             return;
+         }
+@@ -592,7 +598,7 @@ export class Battle {
+             for(const wound of e.wounds){
+                 wound.left-=ms;
+                 const owner=members.find(b=>b.combatSeat===wound.owner && b.front===this.front);
+-                if(!owner||safety(owner)||!inside(e,owner.player)){wound.ticks=0;continue;}
++                if(!owner||safety(owner)||!reachable(e,owner.player)){wound.ticks=0;continue;}
+                 while(wound.left<=0&&wound.ticks>0&&e.hp>0){
+                     wound.left+=CONTACT.period;
+                     wound.ticks--;
+@@ -630,7 +636,7 @@ export class Battle {
+             for (const other of this.#partners) {
+                 if (
+                     other !== this &&
+-                    other.hp > 0 && !safety(other) && inside(e,other.player) &&
++                    other.hp > 0 && !safety(other) && reachable(e,other.player) &&
+                     distance(other.player, e) <= 390
+                 )
+                     other.rewardAt(e, drop);
+@@ -641,10 +647,13 @@ export class Battle {
+             this.energy = Math.min(R.chargeMax, this.energy + R.killCharge);
+         const gold=this.inventory.gold, stones=this.inventory.stones;
+         const previous=this.inventory.workshop?.blanks.slice();
++        // 出生时锁定地图，旧档按原始出生点推断。每位合资格队友独立计算。
++        const tier=e.lootTier ?? e.variant ?? regionAt(this.world,e.home??e).index;
++        const cap=MAP_PROGRESS.levels[tier+1];
+         const receipt = spawnDrops(
+             this.drops,
+             this.inventory,
+-            this.level,
++            cap ? Math.min(this.level,cap-1) : this.level,
+             e.boss,
+             drop.x,
+             drop.y,
+@@ -655,6 +664,7 @@ export class Battle {
+                     ? e.kind
+                     : 'king'
+                 : undefined,
++            e.boss ? 100 : rewardRate(this.level,tier),
+         );
+         const blank=this.inventory.workshop?.blanks.findIndex((n,i)=>n>(previous?.[i]??0))??-1;
+         this.journal.gold+=this.inventory.gold-gold;
+@@ -1213,13 +1223,13 @@ export class Battle {
+         const terrain=this.hurt<=0?this.groundHit:0;
+         this.groundHit=0;
+         if(safety(this)||this.shield>0||!this.hp){this.toxin=null;return}
+-        if(source && !inside(source,this.player)) damage=0;
++        if(source && (!reachable(source,this.player) || (source.pursuit && source.pursuit.seat!==this.combatSeat))) damage=0;
+         const t=this.toxin;
+         const direct=damage>0&&this.hurt<=0;
+         if(!terrain&&!direct && (!ms||!t||(!this.waves.pools?.length&&!t.stacks&&!t.inside&&!t.flash)))return;
+         const def=this.armor;
+         const hit=direct?Math.max(1,Math.round(damage*100/(100+def))):0;
+-        const poison=t&&ms?dose(t,this.player,this.waves.pools,ms,this.maxHealth,def):0;
++        const poison=t&&ms?dose(t,this.player,this.waves.pools,ms,this.maxHealth,def,this.combatSeat):0;
+         const before=this.hp;
+         if(terrain>hit&&terrain>=poison){
+             this.receive(terrain);
+@@ -1244,14 +1254,15 @@ export class Battle {
+             this.guardMs=this.staggerMs=0;
+         }
+     }
+-    step(ms: number, input: Point, lootMs = ms) {
+-        if (!this.front) this.front = frontKey(this.player);
++    step(ms: number, input: Point, lootMs = ms, rate = 1, commit?:()=>void) {
++        if (!this.front) this.front = playerFront(this.player);
+         this.advanceActor(ms, input);
+         soloFront(this);
+         if (!this.hp || !this.started) return;
+         if(safety(this)){
++            if(this.route)delete this.route.left;
+             const s=spiritHere(this);
+-            for(const e of this.enemies)confine(this.world,e,this.player,undefined,s?[s]:[]);
++            for(const e of this.enemies)confine(this.world,e,foot(this.player),undefined,s?[s]:[]);
+             this.settle(ms, 0, lootMs);
+             return;
+         }
+@@ -1259,6 +1270,7 @@ export class Battle {
+         upkeep(this,ms);
+         this.tickWounds(ms);
+         const previous=this.waves.phase==='boss';
++        const fighting=this.waves.phase==='fight';
+         const damage = stepWaves(this, ms, this.#sources);
+         this.observeBoss(previous);
+         advanceGround([this],ms);
+@@ -1269,6 +1281,7 @@ export class Battle {
+         }
+         this.act();
+         this.settle(ms, this.kills - before, lootMs);
++        progress(this,ms,rate,fighting && this.waves.phase==='rest',commit);
+     }
+     act(partners?: readonly Battle[]) {
+         if (!this.hp) return;
+diff --git a/shared/boundaries.ts b/shared/boundaries.ts
+index dcae769..a02f02b 100644
+--- a/shared/boundaries.ts
++++ b/shared/boundaries.ts
+@@ -51,7 +51,7 @@ export function spiritHere(b: Battle) {
+         s.until > b.timer &&
+         !s.away &&
+         !s.fallback &&
+-        inside(b.player, s) &&
++        inside(foot(b.player), s) &&
+         dist(foot(b.player), s) <= ringRadius
+         ? s
+         : undefined;
+@@ -65,7 +65,7 @@ export function registerVictory(b: Battle, p: Point, kind: string) {
+     const set = earnFragments(b.inventory, regionAt(b.world, p).index, kind);
+     const f = foot(b.player);
+     const free = (q: Point) =>
+-        inside(b.player, q) &&
++        inside(foot(b.player), q) &&
+         surface(b.world, q.x, q.y) === 0 &&
+         !baseAt(b.world, q) &&
+         b.enemies.every(
+@@ -105,18 +105,21 @@ export function updateShelter(b: Battle) {
+         delete b.world.spirit;
+         return;
+     }
+-    if (!inside(b.player, s) || dist(foot(b.player), s) > ringRadius) s.away = true;
++    if (!inside(foot(b.player), s) || dist(foot(b.player), s) > ringRadius) s.away = true;
+ }
+-// 保持实体属于其出生战区。被新安全圈覆盖时沿半径移到最近的可走点。
++// 交接时追兵还在另一侧，允许沿原路径走过接缝。安全圈始终生效。
++type Crossing=Point & {pursuit?:{origin:string;seat:number}};
++export const reachable=(e:Crossing,p:Point)=>!!e.pursuit ||
++    zoneX(e.x)===zoneX(p.x) && zoneY(e.y)===zoneY(p.y+FOOT);
+ export function confine(
+     w: WorldState,
+-    p: Point,
++    p: Crossing,
+     home: Point,
+     prior?: Point,
+     rings: readonly Point[] = [],
+ ) {
+     const barred = (q: Point) =>
+-        !inside(home, q) || baseAt(w, q) || rings.some((c) => dist(c, q) <= ringRadius);
++        (!inside(home, q) && (!p.pursuit || Math.abs(zoneX(q.x)-zoneX(home.x))>1 || Math.abs(zoneY(q.y)-zoneY(home.y))>1)) || baseAt(w, q) || rings.some((c) => dist(c, q) <= ringRadius);
+     if (!barred(p)) return;
+     if (prior && !barred(prior)) {
+         // 营地挡住通往桥头的直线时，沿外缘滑动，不跨入安全圈。
+@@ -153,8 +156,8 @@ export function confine(
+             }
+         }
+ }
+-export function blockedLine(w: WorldState, p: Point, q: Point, rings: readonly Point[] = []) {
+-    if (!inside(p, q)) return true;
++export function blockedLine(w: WorldState, p: Crossing, q: Crossing, rings: readonly Point[] = [], crossing=false) {
++    if (!crossing && !p.pursuit && !q.pursuit && !inside(p, q)) return true;
+     const steps = Math.ceil(dist(p, q) / 12);
+     for (let i = 0; i <= steps; i++) {
+         const t = i / (steps || 1),
+diff --git a/shared/camps.ts b/shared/camps.ts
+index 3dd34f5..67e7af3 100644
+--- a/shared/camps.ts
++++ b/shared/camps.ts
+@@ -8,7 +8,9 @@ import {
+     type Position,
+     type WorldState,
+ } from './world.ts';
+-import { safePlayer, safePoint } from './navigation.ts';
++import { mapTier } from '../configs/mapProgress.ts';
++import { landmarkAt } from './landmarks.ts';
++import { playerOpen, surface, safePlayer, safePoint, FOOT } from './navigation.ts';
+ import type { Battle } from './battle.ts';
+ export type Camp = Position & {
+     name: string;
+@@ -19,7 +21,7 @@ export type Camp = Position & {
+ const key = (x: number, y: number) => x + ',' + y;
+ const near = (a: Position, b: Position, r: number) =>
+     Math.hypot(a.x - b.x, a.y - b.y) <= r;
+-export function campAt(world: WorldState, cx: number, cy: number): Camp | null {
++function nativeCamp(world: WorldState, cx: number, cy: number): Camp | null {
+     if (!Number.isSafeInteger(cx) || !Number.isSafeInteger(cy)) return null;
+     const d = Math.max(Math.abs(cx), Math.abs(cy));
+     if (d === 1 || (d === 2 && cx * cy !== 0)) return null;
+@@ -38,6 +40,43 @@ export function campAt(world: WorldState, cx: number, cy: number): Camp | null {
+     );
+     return { ...spot, cx, cy, key: key(cx, cy), name: d===0?'晨曦营地':name + '营地' };
+ }
++// 只在目标地域确实没有原生营地时补入口。按种子缓存，图鉴、寻路和安全圈共享同一坐标。
++const gateways = new Map<number, Map<number, Camp>>();
++function gate(w: WorldState, tier: number): Camp {
++    let table=gateways.get(w.seed);
++    if (!table) {
++        if(gateways.size>=64) gateways.clear();
++        gateways.set(w.seed,table=new Map());
++    }
++    const cached=table.get(tier);
++    if(cached) return cached;
++    const r=tier*2;
++    let first:Camp|undefined,score=Infinity;
++    for(let x=-r-1;x<=r+1;x++) for(let y=-r-1;y<=r+1;y++) {
++        const d=Math.max(Math.abs(x),Math.abs(y));
++        if(d<r-1 || d>12)continue;
++        const c=nativeCamp(w,x,y);
++        if(!c || regionAt(w,c).index!==tier)continue;
++        const dist=d*1000 + terrainHash(w.seed,x,y)%991;
++        if(dist<score) { first=c;score=dist; }
++    }
++    if(!first) {
++        const center=centerOf(r,0);
++        // 地标可能尚未拾取，不能因领取状态或重连而换址。
++        const marker=landmarkAt({seed:w.seed,explored:{}},r,0);
++        const y=center.y+(marker && marker.y<center.y?87:-87);
++        const pos=safePoint(w,{x:center.x,y});
++        first={...pos,cx:r,cy:0,key:key(r,0),name:regionAt(w,center).name+'营地'};
++    }
++    table.set(tier,first);
++    return first;
++}
++export function campAt(world:WorldState,cx:number,cy:number):Camp|null {
++    const c=nativeCamp(world,cx,cy);
++    if(c || cy!==0 || cx<4 || cx>12 || cx%2!==0 || !Number.isSafeInteger(cx))return c;
++    const alt=gate(world,cx/2);
++    return alt.cx===cx && alt.cy===cy ? alt : null;
++}
+ export function discoveredCamps(world: WorldState): Camp[] {
+     return Object.keys(world.explored).flatMap((id) => {
+         const [x, y] = id.split(',').map(Number);
+@@ -53,13 +92,38 @@ export function byKey(w: WorldState, id: string) {
+     const c = campAt(w, x, y);
+     return c?.key === id ? c : null;
+ }
+-export function reviveCamp(b:Battle,home=false){
+-    const c=!home&&b.world.boundCamp?byKey(b.world,b.world.boundCamp):null;
+-    return c??campAt(b.world,0,0)!;
++export function boundCamp(b:Battle){
++    return b.world.boundCamp ? byKey(b.world,b.world.boundCamp) : null;
++}
++export function reviveCamp(b:Battle,home=false,bound=false){
++    const w=b.world, tier=mapTier(b.level);
++    if(home) return campAt(w,0,0)!;
++    const pinned=boundCamp(b);
++    if(pinned && (bound || regionAt(w,pinned).index===tier))return pinned;
++    if(!tier)return campAt(w,0,0)!;
++    let best:Camp|undefined, score=Infinity;
++    for(const id in w.explored){
++        const [x,y]=id.split(',').map(Number);
++        if(regionAt(w,centerOf(x,y)).index!==tier)continue;
++        const c=byKey(w,id);
++        if(!c)continue;
++        const d=Math.hypot(c.x-b.player.x,c.y-b.player.y);
++        if(d<score){best=c;score=d;}
++    }
++    return best??gate(w,tier);
++}
++export function campLanding(b:Battle,c:Camp){
++    const w=b.world, mark=landmarkAt(w,c.cx,c.cy);
++    for(const r of [0,44,80]) for(let j=0;j<(r?12:1);j++){
++        const a=j*Math.PI/6, p={x:c.x+Math.cos(a)*r,y:c.y-FOOT+Math.sin(a)*r};
++        if(playerOpen(w,p) && surface(w,p.x,p.y+FOOT)===0 &&
++            (!mark||!near(mark,p,34)) && !b.lost.chests.some(t=>near(t,p,55)) &&
++            baseAt(w,foot(p))?.key===c.key) return p;
++    }
++    return safePlayer(w,{x:c.x,y:c.y-FOOT});
+ }
+-export function reviveSpot(b:Battle,home=false){
+-    const c=reviveCamp(b,home);
+-    return safePlayer(b.world,{x:c.x,y:c.y-28});
++export function reviveSpot(b:Battle,home=false,bound=false){
++    return campLanding(b,reviveCamp(b,home,bound));
+ }
+ import {landing} from './contact.ts';
+ export function travel(b: Battle, id: string) {
+diff --git a/shared/drops.ts b/shared/drops.ts
+index 7d1add1..9ad92d1 100644
+--- a/shared/drops.ts
++++ b/shared/drops.ts
+@@ -200,6 +200,7 @@ export function spawnDrops(
+     xp: number,
+     random = Math.random,
+     source?: BossKind,
++    rate = 100,
+ ): BossReceipt | undefined {
+     checkPoint(x, y);
+     if (!Number.isSafeInteger(xp) || xp < 0) throw Error('掉落经验无效');
+@@ -207,7 +208,12 @@ export function spawnDrops(
+         boss && source
+             ? { gold: s.gold, stones: s.stones, cards: { ...s.cards } }
+             : undefined;
+-    let piece = rollLoot(s, level, boss, random);
++    let piece = rollLoot(s, level, boss, random, rate);
++    if(!boss && rate<100 && s.mapCredit) {
++        const units=xp*rate+s.mapCredit.xp;
++        xp=Math.floor(units/100);
++        s.mapCredit.xp=units%100;
++    }
+     if(piece&&piece.quality>=3){
+         counter(s).blanks[piece.quality-3]++;
+         piece=undefined;
+diff --git a/shared/enemyProjectiles.ts b/shared/enemyProjectiles.ts
+index f37ccab..0da992c 100644
+--- a/shared/enemyProjectiles.ts
++++ b/shared/enemyProjectiles.ts
+@@ -23,14 +23,15 @@ export function release(shots: Missile[], e: Enemy, angle: number, damage: numbe
+ }
+ 
+ // 检查整段轨迹，选沿射线最先相交的玩家。同一步沿用战区最大伤害规则。
+-export function fly(shots: Missile[], players: Point[], ms: number, damage: number[], sources?: Enemy[],world?:WorldState,rings:readonly Point[]=[]) {
++export function fly(shots: Missile[], players: Point[], ms: number, damage: number[], sources?: Enemy[],world?:WorldState,rings:readonly Point[]=[],members?:readonly {combatSeat?:number}[]) {
+     for (let i = shots.length - 1; i >= 0; --i) {
+         const b = shots[i];
+         const dt = Math.min(ms, b.left) / 1000;
+         const dx = b.vx * dt, dy = b.vy * dt, len = dx * dx + dy * dy;
+-        if(world&&blockedLine(world,b,{x:b.x+dx,y:b.y+dy},rings)){shots.splice(i,1);continue;}
++        if(world&&blockedLine(world,b,{x:b.x+dx,y:b.y+dy},rings,!!b.source?.pursuit)){shots.splice(i,1);continue;}
+         let first = Infinity, index = -1;
+         for (let j = 0; j < players.length; j++) {
++            if(b.source?.pursuit && b.source.pursuit.seat!==(members?.[j]?.combatSeat??j))continue;
+             const x = players[j].x - b.x, y = players[j].y - b.y;
+             const c = x*x + y*y - R.hit*R.hit;
+             const dot = x*dx + y*dy;
+diff --git a/shared/equipment.ts b/shared/equipment.ts
+index 2ea0bc4..174c5d3 100644
+--- a/shared/equipment.ts
++++ b/shared/equipment.ts
+@@ -55,6 +55,8 @@ export type GearState = {
+     stones: number;
+     cards: Stats;
+     kills: number;
++    // 百分之一金币、经验及普通击杀进度。只在首次跨档结算后写入。
++    mapCredit?: { gold: number; xp: number; stone: number };
+     revision: number;
+ };
+ export type Action = keyof typeof C.unlock;
+@@ -184,6 +186,14 @@ export function restoreGear(
+             slots.add(pair.slot);
+         }
+     }
++    if (s.mapCredit !== undefined) {
++        if(!s.mapCredit || typeof s.mapCredit!=='object')throw Error('地图收益余量异常');
++        for (const k of ['gold','xp','stone'] as const) {
++            const v=s.mapCredit[k];
++            if (!Number.isSafeInteger(v)||v<0||v>=100*(k==='stone'?C.stoneEvery:1))
++                throw Error('地图收益余量异常');
++        }
++    }
+     return structuredClone({ ...s, cards: s.cards ?? blank() });
+ }
+ export const bagSize = (s: GearState) =>
+@@ -300,19 +310,30 @@ export function rollLoot(
+     level: number,
+     boss: boolean,
+     random = Math.random,
++    rate = 100,
+ ) {
+-    s.gold += C.gold * (boss ? 10 : 1);
++    if (boss) rate = 100;
++    if(rate<100) s.mapCredit ??= {gold:0,xp:0,stone:s.kills%C.stoneEvery*100};
++    const balance=s.mapCredit;
++    const coins=(balance?.gold??0)+C.gold*rate*(boss?10:1);
++    s.gold+=Math.floor(coins/100);
++    if(balance) balance.gold=coins%100;
+     s.kills++;
+     s.revision++;
+-    if (boss || s.kills % C.stoneEvery === 0) s.stones += boss ? 5 : 1;
++    if (balance) {
++        balance.stone+=rate;
++        if (boss) s.stones+=5;
++        else if (balance.stone>=C.stoneEvery*100) s.stones++;
++        balance.stone%=C.stoneEvery*100;
++    } else if (boss || s.kills % C.stoneEvery === 0) s.stones += boss ? 5 : 1;
+     // 卡片作为永久材料单独堆叠，首领必掉，低等级可提前积累。
+-    if (boss || random() * 10000 < C.cardDrop) {
++    if (boss || random() * 10000 < C.cardDrop * rate/100) {
+         const key = C.affixes[Math.floor(random() * C.affixes.length)];
+         s.cards[key]++;
+     }
+     if (level < C.firstLevel) return;
+     if (s.next === 1 || s.starterPending) return reserveSword(s);
+-    if (!boss && random() * 10000 >= C.drop) return;
++    if (!boss && random() * 10000 >= C.drop * rate/100) return;
+     const pick = (n: number) => Math.floor(random() * n);
+     const roll = pick(10000);
+     const quality = Math.max(
+diff --git a/shared/expedition.ts b/shared/expedition.ts
+index 9e5d3fb..517ae77 100644
+--- a/shared/expedition.ts
++++ b/shared/expedition.ts
+@@ -1,6 +1,6 @@
+ import type { Battle, Point } from './battle.ts';
+ import { regionAt, centerOf, terrainHash } from './world.ts';
+-import { frontKey } from './fronts.ts';
++import { playerFront } from './fronts.ts';
+ import { disabled } from './upkeep.ts';
+ import { gearStats, type GearState, type Piece } from './equipment.ts';
+ import { load, moveSpeed } from './weight.ts';
+@@ -50,7 +50,7 @@ export function district(b: Battle) {
+         return { ...point, seen: !!b.world.explored[x + ',' + y], name: regionAt(b.world, point).name };
+     });
+     const near = (p: Point) => Math.hypot(p.x - b.player.x, p.y - b.player.y);
+-    const fronts = { ...b.resting, [b.front || frontKey(b.player)]: b };
++    const fronts = { ...b.resting, [b.front || playerFront(b.player)]: b };
+     const targets = Object.entries(fronts)
+         .flatMap(([key, f]) => {
+             const boss = f.enemies.find((e) => e.boss && e.hp > 0);
+diff --git a/shared/fronts.ts b/shared/fronts.ts
+index 0023660..9b62462 100644
+--- a/shared/fronts.ts
++++ b/shared/fronts.ts
+@@ -1,6 +1,9 @@
+ import type { Battle } from './battle.ts';
+ import { CHUNK_SIZE, centerOf, type Position } from './world.ts';
+-import { visible, createWaves, stepTeamWaves } from './waves.ts';
++import { MAP_PROGRESS as C } from '../configs/mapProgress.ts';
++import { RANGED } from '../configs/ranged.ts';
++import { foot, safety } from './boundaries.ts';
++import { createWaves, stepTeamWaves } from './waves.ts';
+ import { FRONTS } from '../configs/fronts.ts';
+ import { WAVES } from '../configs/waves.ts';
+ 
+@@ -15,6 +18,7 @@ export function frontKey(p: Position) {
+         Math.floor((p.y - origin.y + FRONT_SIZE / 2) / FRONT_SIZE)
+     );
+ }
++export const playerFront=(p:Position)=>frontKey(foot(p));
+ export function capture(b: Front): Front {
+     return { wave: b.wave, waves: b.waves, enemies: b.enemies };
+ }
+@@ -30,7 +34,7 @@ export function attach(b: Battle, key: string, state: Front) {
+ }
+ export function freshFront(
+     b: Battle,
+-    key = frontKey(b.player),
++    key = playerFront(b.player),
+     group: Battle[] = [b],
+     watchers = group,
+ ): Front {
+@@ -84,28 +88,110 @@ export function handoff(
+ ) {
+     for (const [k,s] of Object.entries(states)){
+         upgrade(k,s,live);
+-        if(!groups.has(k)&&(s.waves.pools||s.waves.bottleDelay))sleepField(s);
++
+     }
+     for (const [key, g] of groups) {
+         states[key] ??= freshFront(g[0], key, g, live);
+     }
++    for(const [key,g] of groups) for(const b of g){
++        const old=states[b.front];
++        if(old && key!==b.front) follow(b,key,old,states[key]);
++    }
++    for (const [k,s] of Object.entries(states)) {
++        const g=groups.get(k);
++        if(g)releaseFollowers(s,k,g);
++        else {
++            if(s.waves.pools||s.waves.bottleDelay)sleepField(s);
++            // 远区保持休眠，只处理本帧刚离开的席位。
++            for(const b of live)if(b.front===k)releaseFollowers(s,k,[],b.combatSeat);
++        }
++    }
++}
++
++function adjacent(a:string,b:string) {
++    const [x,y]=a.split(',').map(Number), [i,j]=b.split(',').map(Number);
++    return Math.max(Math.abs(x-i),Math.abs(y-j))<=1;
++}
++
++// 回到出生区后恢复普通索敌。失去主人且仍在外区的追兵按脱离处理，不发击杀或掉落。
++function releaseFollowers(s:Front,key:string,group:Battle[],departed?:number) {
++    for(let i=s.enemies.length-1;i>=0;i--){
++        const e=s.enemies[i], p=e.pursuit;
++        if(!p) continue;
++        if(key===p.origin && frontKey(e)===key) delete e.pursuit;
++        else if(departed!==undefined ? p.seat===departed : !group.some(b=>b.combatSeat===p.seat && b.hp && !safety(b)))
++            s.enemies.splice(i,1);
++    }
++}
++// 只交接已锁定过线者的实体。先移出，再挂入，源区和目标区都尚未推进本帧。
++function follow(b:Battle,key:string,old:Front,next:Front) {
++    if(!b.hp || safety(b) || !adjacent(b.front,key))return;
++    const seat=b.combatSeat;
++    const distance=(q:Position)=>Math.hypot(q.x-b.player.x,q.y-b.player.y);
++    let budget=C.followers-next.enemies.filter(e=>e.pursuit?.seat===seat).length;
++    const targets=old.enemies.filter(e=>!e.boss && e.hp>0 && !e.arrival &&
++        (e.pursuit?.seat??e.chaseSeat)===seat && distance(e)<=C.followRadius &&
++        (!e.pursuit || adjacent(e.pursuit.origin,key)));
++    targets.sort((a,c)=>distance(a)-distance(c)||a.id-c.id);
++    const src=old.waves, dst=next.waves;
++    let used=(dst.pools?.length??0)+next.enemies.filter(e=>e.bottle).length;
++    for(const e of targets) {
++        if(budget<=0 || next.enemies.length>=WAVES.activeLimit)break;
++        if(e.bottle && used>=2 || next.enemies.some(v=>v.id===e.id)) continue;
++        const origin=e.pursuit?.origin??b.front;
++        old.enemies.splice(old.enemies.indexOf(e),1);
++        e.pursuit={origin,seat};
++        if(e.bottle) {
++            used++;
++            e.bottle.seat=seat;
++            dst.bottleId=Math.max(dst.bottleId??0,e.bottle.id);
++        }
++        next.enemies.push(e);
++        budget--;
++    }
++    // 贴边的飞弹、已投出的毒瓶在新战区继续倒计时，不重置前摇。
++    for(const q of [...(src.pools??[])]) {
++        if(used>=2 || distance(q)>C.followRadius || (q.seat??q.target??seat)!==seat)continue;
++        src.pools!.splice(src.pools!.indexOf(q),1);
++        q.seat=seat;
++        dst.bottleId=Math.max(dst.bottleId??0,q.id);
++        (dst.pools??=[]).push(q);
++        used++;
++    }
++    for(const q of [...(src.shots??[])]) {
++        if((dst.shots?.length??0)>=RANGED.cap || distance(q)>C.followRadius ||
++            !q.source || q.source.boss || q.source.chaseSeat!==seat)continue;
++        const origin=q.source.pursuit?.origin??b.front;
++        if(!adjacent(origin,key))continue;
++        src.shots!.splice(src.shots!.indexOf(q),1);
++        q.source.pursuit={origin,seat};
++        (dst.shots??=[]).push(q);
++    }
++    if(src.bottleDelay)dst.bottleDelay=Math.max(dst.bottleDelay??0,src.bottleDelay);
+ }
+ export function soloFront(b: Battle) {
+-    const key = frontKey(b.player);
++    const key = playerFront(b.player);
+     if (!b.front) b.front = key;
+     upgrade(b.front, b, [b]);
+-    if (b.front === key) return;
++    if (b.front === key) {
++        releaseFollowers(b,key,[b]);
++        return;
++    }
++    const state = b.resting[key] ?? freshFront(b);
++    upgrade(key,state,[]);
++    follow(b,key,b,state);
++    releaseFollowers(b,b.front,[]);
++    releaseFollowers(state,key,[b]);
+     sleepField(b);
+     b.resting[b.front] = capture(b);
+-    const state = b.resting[key] ?? freshFront(b);
+ 
+     delete b.resting[key];
+     attach(b, key, state);
+ }
+-// 战区独立推进，跨界不再携带追兵和已锁定的攻击。
++// 按脚底分组，交接后每个战区仅推进一次。
+ export function frontGroups(live:Battle[]){
+     const groups=new Map<string,Battle[]>();
+-    for(const b of live){const k=frontKey(b.player);const group=groups.get(k)??[];group.push(b);groups.set(k,group);}
++    for(const b of live){const k=playerFront(b.player);const group=groups.get(k)??[];group.push(b);groups.set(k,group);}
+     return groups;
+ }
+ const teams = new WeakMap<Battle, Fronts>();
+@@ -116,17 +202,18 @@ export function linkFronts(b: Battle, fronts: Fronts) {
+     teams.set(b, fronts);
+ }
+ export function enemiesAt(b: Battle, p: Position) {
+-    const key = frontKey(p);
+-    if (key === (b.front || frontKey(b.player))) return b.enemies;
++    const key = playerFront(p);
++    if (key === (b.front || playerFront(b.player))) return b.enemies;
+     return (teams.get(b) ?? b.resting)[key]?.enemies ?? [];
+ }
+ export function relocated(b: Battle, from: Position) {
+     b.chillMs=b.lavaMs=b.groundHit=0;b.stepFrom=undefined;b.inMud=false;b.exitAngle=undefined;delete b.world.danger;
+-    if (!b.front) b.front = frontKey(from);
++    if (!b.front) b.front = playerFront(from);
+     const team = teams.get(b);
++    releaseFollowers(b,b.front,[],b.combatSeat);
+     if (!team) {
+         // 营地传送和复活直接切换快照。保存成功前不改动原战区的实体或时钟。
+-        const key = frontKey(b.player);
++        const key = playerFront(b.player);
+         if (key === b.front) return;
+         sleepField(b);
+         b.resting[b.front] = capture(b);
+@@ -136,7 +223,7 @@ export function relocated(b: Battle, from: Position) {
+         return;
+     }
+     team[b.front] ??= capture(b);
+-    const key = frontKey(b.player);
++    const key = playerFront(b.player);
+     if (key !== b.front) attach(b, key, (team[key] ??= freshFront(b)));
+ }
+ export type FrontReport = Record<
+diff --git a/shared/hazards.ts b/shared/hazards.ts
+index 4fce477..9c18839 100644
+--- a/shared/hazards.ts
++++ b/shared/hazards.ts
+@@ -150,7 +150,7 @@ type Context = { team: Battle[]; all: readonly Battle[]; traps: Hazard[]; cycle:
+ function random(ctx: Context) {
+     const { cycle, team } = ctx;
+     const p = team[0].player;
+-    const key = hash(team[0].world.seed, zoneX(p.x), zoneY(p.y), N.version * 1709);
++    const key = hash(team[0].world.seed, zoneX(p.x), zoneY(foot(p).y), N.version * 1709);
+     const serial = cycle.serial++;
+     let i = 0;
+     return () => terrainHash(key, serial, i++) / 4294967296;
+@@ -217,8 +217,8 @@ function propose(ctx: Context, b: Battle, replace?: Hazard) {
+             migrateGround(w).skip[cell.cx + ',' + cell.cy] ||
+             zoneX(q.x - 96) !== zoneX(b.player.x) ||
+             zoneX(q.x + 96) !== zoneX(b.player.x) ||
+-            zoneY(q.y - 112) !== zoneY(b.player.y) ||
+-            zoneY(q.y + 96) !== zoneY(b.player.y)
++            zoneY(q.y - 112) !== zoneY(foot(b.player).y) ||
++            zoneY(q.y + 96) !== zoneY(foot(b.player).y)
+         )
+             continue;
+         if (
+diff --git a/shared/incentives.ts b/shared/incentives.ts
+index 375517c..9fb9866 100644
+--- a/shared/incentives.ts
++++ b/shared/incentives.ts
+@@ -3,7 +3,7 @@ import { SKILLS } from '../configs/skills.ts';
+ import { GEAR } from '../configs/equipment.ts';
+ import { AD } from '../configs/incentives.ts';
+ import { nearbyCamp } from './camps.ts';
+-import { linkedFront, frontKey } from './fronts.ts';
++import { linkedFront, playerFront } from './fronts.ts';
+ import { bagSize } from './equipment.ts';
+ import { counter, verifyShop } from './workshop.ts';
+ 
+@@ -131,7 +131,7 @@ export function deposit(b: Battle, box: Box, day = dayKey()) {
+     return true;
+ }
+ export function bossGift(b: Battle, e: Enemy) {
+-    const id = [b.world.seed, b.front || frontKey(b.player), b.wave, e.id].join('/');
++    const id = [b.world.seed, b.front || playerFront(b.player), b.wave, e.id].join('/');
+     deposit(b, { key: id, wave: b.wave, kind: e.kind || 'king' });
+ }
+ export const livingBoss = (b: Battle) =>
+diff --git a/shared/party.ts b/shared/party.ts
+index bbb57a8..2eda85d 100644
+--- a/shared/party.ts
++++ b/shared/party.ts
+@@ -4,7 +4,7 @@ import {safety,spiritHere,confine,baseAt,foot} from './boundaries.ts';
+ import { mergeBossRecords } from './bossRecords.ts';
+ import {
+     linkFronts,
+-    frontKey,
++    playerFront,
+     frontGroups,
+     handoff,
+     attach,
+@@ -58,6 +58,7 @@ export function addMember(p: Party, seat: number, job: BaseJob) {
+     if (p.members[seat]) return p.members[seat];
+     if (job !== '法师' && job !== '剑士') throw Error('职业无效');
+     const b = new Battle(job);
++    b.combatSeat=seat;
+     b.world = createWorld(p.seed);
+     const host = Object.values(p.members)[0];
+     if (host) {
+@@ -208,7 +209,7 @@ function assist(members: Battle[], online: Online[], ms: number) {
+ function simulate(p: Party, members: Battle[], online: Online[], ms: number, allowToxin:boolean) {
+     const first = members[0];
+     if (!first.front) {
+-        first.front = frontKey(first.player);
++        first.front = playerFront(first.player);
+         p.fronts[first.front] ??= capture(first);
+     }
+     const live: Battle[] = [];
+@@ -232,7 +233,7 @@ function simulate(p: Party, members: Battle[], online: Online[], ms: number, all
+         const fighters=group.filter(b=>!safety(b));
+         const rings=group.flatMap(b=>{const p=spiritHere(b);return p?[p]:[];});
+         if(!fighters.length){
+-            for(const e of state.enemies)confine(group[0].world,e,group[0].player,undefined,rings);
++            for(const e of state.enemies)confine(group[0].world,e,foot(group[0].player),undefined,rings);
+             continue;
+         }
+         const arena = fighters[state.waves.batch % fighters.length];
+@@ -284,7 +285,7 @@ function simulate(p: Party, members: Battle[], online: Online[], ms: number, all
+         }
+     }
+     for (const b of members) {
+-        const key = b.front || frontKey(b.player);
++        const key = b.front || playerFront(b.player);
+         if (p.fronts[key]) attach(b, key, p.fronts[key]);
+     }
+ }
+diff --git a/shared/partyActions.ts b/shared/partyActions.ts
+index 1917112..8642781 100644
+--- a/shared/partyActions.ts
++++ b/shared/partyActions.ts
+@@ -1,3 +1,4 @@
++import { advanceMap, postpone, march } from './progress.ts';
+ import {applyService,type Service} from './services.ts';
+ import type { Battle, Point } from './battle.ts';
+ import type { Career } from '../configs/skills.ts';
+@@ -27,12 +28,14 @@ export type GearCommand =
+     | { type: 'batch'; preview: string };
+ export type Command =
+     | {type:'rally'}
++    | {type:'march'; invite?:number}
++    | {type:'advanceMap'|'postpone'}
+     | Service
+     | GearCommand
+     | { type: 'learn'; index: number; spent: number }
+     | { type:'pair'; recipe:number; version:number; spent:number }
+     | { type: 'promote'; job: Career }
+-    | { type: 'revive'; home?:boolean; retreat?: number }
++    | { type: 'revive'; home?:boolean; bound?:boolean; retreat?: number }
+     | { type: 'awaken' }
+     | { type: 'accept' | 'turnIn'; origin: string }
+     | { type: 'travel'; origin: string; target: string }
+@@ -45,19 +48,19 @@ export function batchPreview(s: GearState) {
+         .join(',');
+ }
+ 
+-export function applyPartyAction(b: Battle, raw: unknown, serverTime?:number): string {
++export function applyPartyAction(b: Battle, raw: unknown, serverTime?:number,leader?:Battle): string {
+     const invalid = '操作不可用，请刷新后重试';
+     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return invalid;
+-    const result=applyCommand(b,raw as Command,serverTime);
++    const result=applyCommand(b,raw as Command,serverTime,leader);
+     if(!result)b.noticeSet();
+     return result;
+ }
+-function applyCommand(b:Battle,a:Command,serverTime?:number){
++function applyCommand(b:Battle,a:Command,serverTime?:number,leader?:Battle){
+     const invalid = '操作不可用，请刷新后重试';
+     const s = b.inventory;
+     if (a.type === 'revive') {
+         if (b.hp > 0 || b.downMs > 0) return '当前无法复活';
+-        if (!b.revive(a.home===true, a.retreat)) return invalid;
++        if (!b.revive(a.home===true, a.retreat,a.bound===true)) return invalid;
+         return '';
+     }
+     if (!b.hp) return '请先等待救援或复活';
+@@ -68,6 +71,9 @@ function applyCommand(b:Battle,a:Command,serverTime?:number){
+     if(a.type==='gear'&&['enhance','salvage'].includes(a.verb)||a.type==='quick'&&a.mode==='recycle')
+         return '请使用营地或首领精灵服务';
+     switch (a.type) {
++        case 'advanceMap':return advanceMap(b)?'':'暂时无法换图，下一波重试';
++        case 'postpone':return postpone(b)?'':'已错过延迟时间';
++        case 'march':return march(b,serverTime,leader,a.invite);
+         case 'rally': {
+             const now=serverTime;
+             if(now===undefined || (b.rally?.until??0)>now)return '暂时无法集合';
+diff --git a/shared/poison.ts b/shared/poison.ts
+index b4db4db..e143956 100644
+--- a/shared/poison.ts
++++ b/shared/poison.ts
+@@ -6,7 +6,7 @@ import {body} from './contact.ts';
+ import type { Enemy, Waves } from './waves.ts';
+ import { VENOM as V } from '../configs/ranged.ts';
+ 
+-export type Pool = Point & { id:number; left:number; from:Point };
++export type Pool = Point & { id:number; left:number; from:Point; target?:number; seat?:number };
+ export type Victim = {
+     shield?:number; hp?:number; toxin?:Toxin|null;
+     combatSeat?:number; level?:number;
+@@ -74,7 +74,7 @@ export function lockBottle(e:Enemy, s:Waves, enemies:Enemy[], world:WorldState|u
+     let best=Infinity,index=-1;
+     for(const [i,p] of players.entries()){
+         const v=team[i],d=dist(p,e);
+-        if(!v||!v.toxin||v.toxin.lock||(v.shield??0)>0||v.hp===0||
++        if((e.pursuit && e.pursuit.seat!==(v?.combatSeat??i)) || !v||!v.toxin||v.toxin.lock||(v.shield??0)>0||v.hp===0||
+            d<95||d>215||!visible(p,e,-14))continue;
+         const score=d-(v.toxin.still>=V.still?300:0);
+         if(score>=best||s.pools?.some(q=>Math.hypot(p.x-q.x,p.y+FOOT-q.y)<V.radius*2)||
+@@ -86,7 +86,7 @@ export function lockBottle(e:Enemy, s:Waves, enemies:Enemy[], world:WorldState|u
+     team[index].toxin!.lock=V.interval;
+     e.cooldown=V.interval;
+     s.bottleDelay=3000;
+-    e.bottle={id:s.bottleId=(s.bottleId??0)+1,x:p.x,y:p.y+FOOT,left:V.wind,from:{x:e.x,y:e.y}};
++    e.bottle={target:team[index].combatSeat??index,...(e.pursuit?{seat:e.pursuit.seat}:{}),id:s.bottleId=(s.bottleId??0)+1,x:p.x,y:p.y+FOOT,left:V.wind,from:{x:e.x,y:e.y}};
+     return true;
+ }
+ 
+@@ -98,11 +98,11 @@ export function agePools(s:Waves,ms:number){
+         for(const q of s.pools)q.left-=ms;
+     }
+ }
+-export function dose(a:Toxin, p:Point, pools:Pool[]|undefined,ms:number,hp:number,def:number){
++export function dose(a:Toxin, p:Point, pools:Pool[]|undefined,ms:number,hp:number,def:number,seat=0){
+     if(a.flash)a.flash=Math.max(0,a.flash-ms);
+     let exposure=0;
+     for(const q of pools??[]){
+-        if(Math.hypot(q.x-p.x,q.y-p.y-FOOT)>V.radius)continue;
++        if((q.seat!==undefined&&q.seat!==seat)||Math.hypot(q.x-p.x,q.y-p.y-FOOT)>V.radius)continue;
+         exposure=Math.max(exposure,Math.min(q.left+ms,V.duration)-Math.max(0,q.left));
+     }
+     if(!exposure){
+diff --git a/shared/progress.ts b/shared/progress.ts
+new file mode 100644
+index 0000000..60222df
+--- /dev/null
++++ b/shared/progress.ts
+@@ -0,0 +1,165 @@
++import type { Battle } from './battle.ts';
++import { byKey, campLanding, reviveCamp, nearbyCamp, type Camp } from './camps.ts';
++import { foot, baseAt, safety, confine } from './boundaries.ts';
++import { enemiesAt, relocated, linkedFront } from './fronts.ts';
++import { explore, regionAt } from './world.ts';
++import { MAP_PROGRESS as C, mapTier } from '../configs/mapProgress.ts';
++import { WAVES } from '../configs/waves.ts';
++
++export type Route = {
++    tier: number;
++    // 已抵达后主动折返才要求打满一波。延迟资格随本轮走，不随战区重置。
++    visited?: boolean;
++    delayed?: boolean;
++    skip?: string;
++    wave?: string;
++    left?: number;
++};
++function tracking(b: Battle) {
++    const q = b.world.waypoint;
++    return (
++        q &&
++        (q.dropId !== undefined ||
++            b.lost.chests.some((c) => Math.hypot(c.x - q.x, c.y - q.y) < 35) ||
++            (b.world.patrol && b.world.patrol.stage === 2 && b.world.patrol.kills > 0))
++    );
++}
++function eligible(b: Battle) {
++    return (
++        b.hp > 0 &&
++        !b.downMs &&
++        !linkedFront(b) &&
++        !safety(b) &&
++        !tracking(b) &&
++        regionAt(b.world, b.player).index < mapTier(b.level)
++    );
++}
++
++export function postpone(b: Battle) {
++    const r = b.route;
++    if (!r || r.left === undefined || r.delayed || !eligible(b)) return false;
++    r.delayed = true;
++    r.skip = r.wave;
++    delete r.left;
++    b.checkpoint++;
++    return true;
++}
++
++export function advanceMap(b: Battle) {
++    const r = b.route;
++    if (
++        !r ||
++        r.tier !== mapTier(b.level) ||
++        r.left !== 0 ||
++        r.wave !== b.front + '/' + b.wave ||
++        b.waves.phase !== 'rest' ||
++        !eligible(b)
++    )
++        return false;
++    const c = reviveCamp(b);
++    return regionAt(b.world, c).index === r.tier && enterCamp(b, c);
++}
++
++function enterCamp(b: Battle, c: Camp) {
++    const p = campLanding(b, c);
++    if (
++        baseAt(b.world, foot(p))?.key !== c.key ||
++        regionAt(b.world, p).index !== regionAt(b.world, c).index
++    )
++        return false;
++    const prior = b.player;
++    b.player = p;
++    delete b.world.spirit;
++    if (explore(b.world, foot(p))) b.journal.explored++;
++    for (const e of enemiesAt(b, p)) confine(b.world, e, foot(p));
++    relocated(b, prior);
++    b.clearCast();
++    b.toxin = null;
++    b.shieldCamp = undefined;
++    b.effects = [];
++    b.route = { tier: mapTier(b.level), visited: true };
++    b.checkpoint++;
++    return true;
++}
++
++// 联机不自动拉人。队长先到自己的同级营地，其他人必须在营地接受有效邀请。
++export function march(
++    b: Battle,
++    time: number | undefined,
++    leader: Battle | undefined,
++    invite?: number,
++) {
++    if (
++        !linkedFront(b) ||
++        time === undefined ||
++        !leader ||
++        !leader.hp ||
++        !b.hp ||
++        b.downMs ||
++        !nearbyCamp(b) ||
++        b.waves.phase === 'boss'
++    )
++        return '请在非首领波的营地集合';
++    if (b === leader) {
++        if (invite !== undefined || (b.rally?.until ?? 0) > time) return '邀请仍有效';
++        const dest = reviveCamp(b);
++        if (!enterCamp(b, dest)) return '目标营地不可用';
++        b.rally = { x: dest.x, y: dest.y, until: time + 15000, camp: dest.key };
++        return '';
++    }
++    const r = leader.rally;
++    if (!r?.camp || r.until !== invite || r.until <= time || nearbyCamp(leader)?.key !== r.camp)
++        return '集合邀请已结束';
++    const dest = byKey(b.world, r.camp);
++    if (!dest || nearbyCamp(b)?.key === r.camp || !enterCamp(b, dest)) return '无需重复传送';
++    return '';
++}
++
++// 战斗结算后只在普通波进入休整的那一步提交。rate 为零表示本帧有操作占用。
++export function progress(b: Battle, ms: number, rate: number, ended: boolean, commit?: () => void) {
++    const tier = mapTier(b.level);
++    if (!tier || !b.hp || ms <= 0) return;
++    if (b.route?.tier !== tier) b.route = { tier };
++    const r = b.route;
++    const key = b.front + '/' + b.wave;
++    if (!eligible(b)) {
++        delete r.left;
++        if (regionAt(b.world, b.player).index >= tier) r.visited = true;
++        return;
++    }
++    if (!rate || b.waves.phase === 'boss' || r.skip === key) {
++        delete r.left;
++        return;
++    }
++    if (r.wave !== key) {
++        r.wave = key;
++        delete r.left;
++        if (r.visited && b.waves.left < WAVES.fightMs - ms - 1) {
++            r.skip = key;
++            return;
++        }
++    }
++    if (!ended && b.waves.phase !== 'fight') return;
++    // 进入休整时 waves.left 已经改为休整时长。
++    const until = ended ? 0 : Math.max(0, b.waves.left) / rate;
++    if (until > C.notice) {
++        delete r.left;
++        return;
++    }
++    if (r.left === undefined) {
++        if (until + ms / rate < C.notice - 0.01) {
++            r.skip = key;
++            return;
++        }
++        r.left = C.notice;
++    }
++    r.left = Math.max(until, r.left - ms / rate, 0);
++    if (!ended) return;
++    if (r.left < 0.01) {
++        r.left = 0;
++        if (commit) commit();
++        else advanceMap(b);
++    }
++    // 存盘失败或临时提速不足五秒，留在原区，下一波重试。
++    if (b.route === r) delete r.left;
++}
+diff --git a/shared/waves.ts b/shared/waves.ts
+index beedfad..06c34a6 100644
+--- a/shared/waves.ts
++++ b/shared/waves.ts
+@@ -1,4 +1,4 @@
+-import {foot,confine,blockedLine,inside} from './boundaries.ts';
++import {foot,confine,blockedLine,reachable,zoneY} from './boundaries.ts';
+ import { CONTACT as K } from '../configs/contact.ts';
+ import { body, constrain, type ContactState } from './contact.ts';
+ import { type Pool, type Victim, observe, lockBottle, agePools } from './poison.ts';
+@@ -29,6 +29,9 @@ export type Enemy = Point &
+         arrival?: number;
+         retire?: number; // 旧档撤退标记，首次推进时移除。
+         bornWave?: number;
++        lootTier?: number;
++        chaseSeat?: number;
++        pursuit?: { origin: string; seat: number };
+         unseenMs?: number;
+         age?: number;
+         kind: EnemyKind;
+@@ -411,10 +414,11 @@ function spawn(a: Arena, first: boolean, allies: number, part: 0 | 1 | 2 = 0) {
+             s.lastShooter = ranged;
+         }
+         const location = point ?? ring(p, offset + i, a.world);
+-        if(a.world)confine(a.world,location,p);
++        if(a.world)confine(a.world,location,foot(p));
+         const enemy: Enemy = {
+             ...location,
+             bornWave: w,
++            lootTier: biome,
+             id: (s.zone ?? 0) + id,
+             home: location,
+             ...(ranged ? { ranged } : {}),
+@@ -643,6 +647,11 @@ function bossPattern(e: Enemy, mark: NonNullable<Enemy['warning']>) {
+ }
+ 
+ /** 与 Battle.step 同步以 0～50 ms 小步长调用。返回本步最大单次命中，玩家减伤与无敌帧由 Battle 统一处理。 */
++// 脚已过线、角色中心仍在上一侧时，近战以角色中心到脚底间最近的部位判定。
++function contactPoint(e:Enemy,p:Point) {
++    if(e.pursuit || zoneY(p.y)===zoneY(p.y+FOOT))return p;
++    return {x:p.x,y:Math.max(p.y,Math.min(e.y,p.y+FOOT))};
++}
+ export function stepWaves(a: Arena, ms: number, sources?: Enemy[]) {
+     return stepTeamWaves(a, ms, [a.player], sources)[0];
+ }
+@@ -667,7 +676,8 @@ export function stepTeamWaves(
+         if (Math.hypot(p.x - a.player.x, p.y - a.player.y) <= C.party.radius) allies++;
+     observers.set(a.waves, watchers);
+     schedule(a, ms, Math.max(0, allies));
+-    if(a.world)for(const e of a.enemies)confine(a.world,e,a.player,undefined,rings);
++    const anchor=foot(a.player);
++    if(a.world)for(const e of a.enemies)confine(a.world,e,anchor,undefined,rings);
+     if (ms === 0) return damage;
+     const s=a.waves;
+     const team=members??[a];
+@@ -684,7 +694,7 @@ export function stepTeamWaves(
+             if(v.toxin||a.wave>=VENOM.wave||s.pools?.length||a.enemies.some(e=>e.toxic))observe(v,players[i],ms);
+     }
+     const shots = (a.waves.shots ??= []);
+-    if (shots.length) fly(shots, players, ms, damage, sources,a.world,rings);
++    if (shots.length) fly(shots, players, ms, damage, sources,a.world,rings,members);
+     const goals =
+         a.wave > 1
+             ? planPursuit(a.waves, a.enemies, players, ms, a.world, members, a.level)
+@@ -733,7 +743,7 @@ export function stepTeamWaves(
+                 d = Infinity;
+             for (let i = 0; i < players.length; i++) {
+                 const candidate = players[i];
+-                if(!inside(e,candidate))continue;
++                if(!reachable(e,candidate) || (e.pursuit && e.pursuit.seat!==(members?.[i]?.combatSeat??i)))continue;
+                 const dist = Math.hypot(candidate.x - e.x, candidate.y - e.y);
+                 if (dist < d) {
+                     target = i;
+@@ -742,6 +752,7 @@ export function stepTeamWaves(
+             }
+             if(!Number.isFinite(d))continue;
+             const p = players[target];
++            if(!e.boss)e.chaseSeat=members?.[target]?.combatSeat??target;
+             if (e.strike && (e.strike.left -= ms) <= 0) delete e.strike;
+             const slowed = Math.min(ms, e.slowMs ?? 0);
+             const frozen = Math.min(ms, e.freezeMs ?? 0);
+@@ -846,8 +857,8 @@ export function stepTeamWaves(
+                     const i = players.findIndex(
+                         (_, j) => (members?.[j]?.combatSeat ?? j) === swing.target,
+                     );
+-                    if (i < 0||!inside(e,players[i])) continue;
+-                    const q = players[i],
++                    if (i < 0||!reachable(e,players[i])) continue;
++                    const q = contactPoint(e,players[i]),
+                         dx = q.x - e.x,
+                         dy = q.y - e.y;
+                     e.strike = {
+@@ -959,7 +970,7 @@ export function stepTeamWaves(
+                         powered: mark.powered,
+                     };
+                     for (let i = 0; i < players.length; i++) {
+-                        if (attack > damage[i] && inside(e,players[i])&&(!a.world||!blockedLine(a.world,e,foot(players[i]),rings))&& inWarning(e, players[i], mark)) {
++                        if (attack > damage[i] && reachable(e,players[i])&&(!a.world||!blockedLine(a.world,e,foot(players[i]),rings))&& inWarning(e, players[i], mark)) {
+                             damage[i] = attack;
+                             if (sources) sources[i] = e;
+                         }
+@@ -1050,6 +1061,7 @@ export function stepTeamWaves(
+                 a.world,aim===lane,
+             );
+             const id = members?.[target]?.combatSeat ?? target;
++            const hit = contactPoint(e,p);
+             if (
+                 !e.boss &&
+                 !e.followUp &&
+@@ -1058,11 +1070,11 @@ export function stepTeamWaves(
+                 !frozen &&
+                 !starts[id] &&
+                 (active[id] ?? 0) < K.simultaneous &&
+-                Math.hypot(e.x - p.x, e.y - p.y) <= reach
++                Math.hypot(e.x - hit.x, e.y - hit.y) <= reach
+             ) {
+                 e.swing = {
+                     target: id,
+-                    angle: Math.atan2(p.y - e.y, p.x - e.x),
++                    angle: Math.atan2(hit.y - e.y, hit.x - e.x),
+                     left: basic.wind,
+                     total: basic.wind,
+                 };
+@@ -1075,7 +1087,7 @@ export function stepTeamWaves(
+             if(a.world){
+                 const prev={x:oldX,y:oldY};
+                 if(Math.hypot(e.x-oldX,e.y-oldY)>12&&blockedLine(a.world,prev,e,rings)){e.x=oldX;e.y=oldY;}
+-                confine(a.world,e,a.player,prev,rings);
++                confine(a.world,e,anchor,prev,rings);
+             }
+         }
+     }
+@@ -1099,6 +1111,6 @@ export function stepTeamWaves(
+         } else if (e.unseenMs) e.unseenMs = 0;
+     }
+     spreadSwarm(a.enemies, ms, a.world, players);
+-    if(a.world)for(const e of a.enemies)confine(a.world,e,a.player,undefined,rings);
++    if(a.world)for(const e of a.enemies)confine(a.world,e,anchor,undefined,rings);
+     return damage;
+ }
+diff --git a/tests/camps.test.mjs b/tests/camps.test.mjs
+index 1487891..08bc4cd 100644
+--- a/tests/camps.test.mjs
++++ b/tests/camps.test.mjs
+@@ -2,7 +2,7 @@ import { test } from 'node:test';
+ import assert from 'node:assert/strict';
+ import { Battle, distance } from '../shared/battle.ts';
+ import { movePlayer, isWalkable } from '../shared/navigation.ts';
+-import { createWorld, explore } from '../shared/world.ts';
++import { createWorld, explore, regionAt } from '../shared/world.ts';
+ import { navigator } from '../shared/route.ts';
+ import {
+     nearbyCamp,
+@@ -100,7 +100,7 @@ test('营地传送仅限已探索区域，首领封锁，快速往返不刷新
+     assert.ok(travel(b, '0,0'));
+     assert.equal(b.shield, 350);
+ });
+-test('仅返回已探索的绑定营地，异常回出生点，倒地不清空委托', () => {
++test('优先已探索的同级绑定营地，异常回同级营地，倒地不清空委托', () => {
+     const b = setup(),
+         w = b.world;
+     const c = campAt(w, 2, 0);
+@@ -111,7 +111,8 @@ test('仅返回已探索的绑定营地，异常回出生点，倒地不清空
+     assert.equal(reviveSpot(b).x, c.x);
+     assert.equal(reviveSpot(b,true).x, 94);
+     w.boundCamp='200,300';
+-    assert.equal(reviveSpot(b).x,94);
++    assert.equal(regionAt(w,reviveSpot(b)).index,1);
++    assert.equal(reviveSpot(b,true).x,94);
+     b.hp = 0;
+     b.revive();
+     assert.ok(w.patrol);
+diff --git a/tests/fb01.test.mjs b/tests/fb01.test.mjs
+index 90eebb5..5bbdb71 100644
+--- a/tests/fb01.test.mjs
++++ b/tests/fb01.test.mjs
+@@ -54,7 +54,7 @@ test('A01,A03 营地按脚底，敌人、飞弹和伤害不穿入，出界不赠
+     assert.ok(!station(b));
+     assert.equal(b.shield, 0);
+ });
+-test('A03 跨战区丢失追击，返回仍有原波次', () => {
++test('A03 首领跨战区丢失追击，返回仍有原波次', () => {
+     const b = scene('route'),
+         key = b.front;
+     const old = b.enemies[0];
+@@ -69,17 +69,21 @@ test('A03 跨战区丢失追击，返回仍有原波次', () => {
+     b.step(20, { x: 0, y: 0 });
+     assert.equal(b.wave, 3);
+ });
+-test('A04 第四波预告按波间时间进入第五波', () => {
++test('A04 第四波预告选择再留一波，按波间时间进入第五波', () => {
+     const b = scene('boss');
+     b.enemies = [];
+     b.shield = 1e5;
+-    for (let i = 0; i < 199; i++) b.step(50, { x: 0, y: 0 });
++    for (let i = 0; i < 199; i++) {
++        b.step(50, { x: 0, y: 0 });
++        if(b.route?.left!==undefined) assert.equal(localAction(b,{type:'postpone'},()=>true),'');
++    }
++    assert.equal(b.route.delayed,true);
+     assert.equal(b.wave, 4);
+     b.step(50, { x: 0, y: 0 });
+     assert.equal(b.wave, 5);
+     assert.ok(b.enemies.some((e) => e.boss && e.kind === 'king'));
+ });
+-test('A05 绑定、出生回退、满血、遗失箱导航与保护', () => {
++test('A05 同级绑定、同级回退与手选出生地、满血、遗失箱导航与保护', () => {
+     const b = scene('death');
+     b.world.boundCamp = '2,0';
+     b.revive();
+@@ -90,6 +94,9 @@ test('A05 绑定、出生回退、满血、遗失箱导航与保护', () => {
+     b.hp = 0;
+     b.world.boundCamp = '3,9';
+     b.revive();
++    assert.equal(station(b), '2,0');
++    b.hp = 0;
++    b.revive(true);
+     assert.equal(station(b), '0,0');
+ });
+ test('A06 保留升级点可换装，写入失败无变化', () => {
+diff --git a/tests/level-sync.test.mjs b/tests/level-sync.test.mjs
+index 569a600..c18fe0a 100644
+--- a/tests/level-sync.test.mjs
++++ b/tests/level-sync.test.mjs
+@@ -37,7 +37,8 @@ test('同步区按地形与波次开放成长，前十分钟常规等级不受
+ });
+ 
+ test('剑气、元素与受击防御动态压缩，往返不会修改角色资产、生命上限和技能', () => {
+-    const b = new Battle();
++    // 种子 11 的远区对照点穿过营地，另在 MAP01 覆盖安全圈。
++    const b = new Battle('剑士',1);
+     b.level = 80;
+     b.inventory = createGear(true, true);
+     b.ranks = [22, 0, 22];
+diff --git a/tests/map01-edge.test.mjs b/tests/map01-edge.test.mjs
+new file mode 100644
+index 0000000..8d8b4ad
+--- /dev/null
++++ b/tests/map01-edge.test.mjs
+@@ -0,0 +1,211 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import { Battle } from '../shared/battle.ts';
++import { capture, playerFront, soloFront, frontKey } from '../shared/fronts.ts';
++import { createParty, addMember, tickParty, restoreParty } from '../shared/party.ts';
++import { baseAt, foot, safety, blockedLine } from '../shared/boundaries.ts';
++import { centerOf } from '../shared/world.ts';
++import { stepWaves } from '../shared/waves.ts';
++import { createGear } from '../shared/equipment.ts';
++
++const idle = { x: 0, y: 0 };
++function edge() {
++    const b = new Battle('剑士', 793);
++    const e = b.enemies[0];
++    Object.assign(b, { player: { x: 1165, y: 160 }, front: '0,0', started: true, enemies: [e] });
++    Object.assign(e, { x: 1120, y: 160, hp: 9999, max: 9999, age: 3000, arrival: 0 });
++    return { b, e };
++}
++test('MAP01 接缝 1291～1320 共 30 个整数位置，近战双方均能命中', () => {
++    const rows = [];
++    for (let y = 1291; y <= 1320; y++) {
++        const { b, e } = edge();
++        b.player = { x: 196, y };
++        b.front = '';
++        Object.assign(e, { x: 227, y });
++        const start = b.hp;
++        for (let i = 0; i < 30; i++) b.step(50, idle);
++        rows.push([y, 9999 - e.hp, start - b.hp]);
++        assert.equal(b.front, playerFront(b.player));
++    }
++    console.log('接缝 [y,造成,受到]', JSON.stringify(rows));
++    assert.deepEqual(
++        rows.filter(([, dealt, taken]) => !dealt || !taken),
++        [],
++    );
++});
++test('MAP01 过线不瞬移，飞弹毒池和前摇延续，回到出生区解锁，进营断追', () => {
++    const { b, e } = edge();
++    b.step(50, idle);
++    assert.equal(e.chaseSeat, 0);
++    e.warning = { x: 1165, y: 160, left: 3000, total: 3000, type: 'slam', radius: 60 };
++    const x = e.x,
++        hp = e.hp;
++    const q = { x: 1130, y: 170, id: 1, from: { x, y: 160 }, left: 1800 };
++    const shot = { x: 1120, y: 170, vx: 1, vy: 0, left: 1000, damage: 10, source: { ...e } };
++    b.waves.pools = [q];
++    b.waves.shots = [shot];
++    b.player.x = 1172;
++    soloFront(b);
++    assert.ok(b.enemies.includes(e));
++    assert.equal(e.hp, hp);
++    assert.equal(e.x, x);
++    assert.equal(e.pursuit.origin, '0,0');
++    assert.ok(!b.resting['0,0'].enemies.includes(e));
++    assert.ok(b.waves.pools.includes(q) && b.waves.shots.includes(shot));
++    stepWaves(b, 50);
++    assert.equal(q.left, 1750);
++    assert.equal(shot.left, 950);
++    assert.equal(e.warning.left, 2950);
++    b.player.x = 1167;
++    soloFront(b);
++    assert.equal(e.pursuit, undefined);
++    b.player.x = 1172;
++    soloFront(b);
++    assert.ok(e.pursuit);
++    b.hp = 0;
++    b.level = 45;
++    assert.ok(b.revive());
++    assert.ok(!Object.values(b.resting).some((f) => f.enemies.some((q) => q.pursuit)));
++    assert.equal(b.inventory.kills, 0);
++});
++test('MAP01 东西南北和四角，距离、相邻圈、首领和每人六只上限', () => {
++    for (const dx of [-1, 0, 1])
++        for (const dy of [-1, 0, 1]) {
++            if (!dx && !dy) continue;
++            const { b, e } = edge();
++            const x = !dx && dy === -1 ? 335 : 195;
++            b.player = { x: x + dx * 979, y: 317 + dy * 979 };
++            assert.ok(!safety(b));
++            const old = { x: x + dx * 940, y: 317 + dy * 940 };
++            b.enemies = Array.from({ length: 10 }, (_, i) => ({
++                ...e,
++                ...old,
++                id: i + 1,
++                chaseSeat: 0,
++                boss: i === 0,
++                elite: i === 2,
++                x: old.x + (i === 1 ? 450 : 0),
++            }));
++            const originals = b.enemies.slice();
++            soloFront(b);
++            assert.equal(b.front, dx + ',' + dy);
++            assert.equal(b.enemies.filter((q) => q.pursuit).length, 6);
++            for (const m of originals) {
++                assert.equal(+b.enemies.includes(m) + +b.resting['0,0'].enemies.includes(m), 1);
++            }
++            assert.ok(!b.enemies.includes(originals[0]) && !b.enemies.includes(originals[1]));
++            assert.ok(b.enemies.includes(originals[2]));
++            assert.equal(blockedLine(b.world, foot(b.player), originals[0]), true);
++            b.player = { x: 195 + dx * 2930, y: 317 + dy * 2930 };
++            Object.assign(originals[2], b.player);
++            soloFront(b);
++            assert.ok(!b.enemies.includes(originals[2]));
++        }
++});
++test('MAP01 自然行走过东线，同一只怪实际走过边线，击杀只结算一次', () => {
++    const { b, e } = edge();
++    b.shield = 10000;
++    b.step(50, idle);
++    for (let i = 0; i < 56; i++) {
++        b.step(50, i < 5 ? { x: 1, y: 0 } : i === 5 ? { x: -1, y: 0 } : idle);
++        // 其余新刷敌人会抢走自动索敌，单测追兵沿路行走及互砍。
++        b.enemies = b.enemies.filter((q) => q === e);
++        b.waves.batch = 20;
++    }
++    assert.equal(b.front, '1,0');
++    assert.ok(b.enemies.includes(e));
++    assert.equal(frontKey(e), '1,0');
++    assert.ok(e.hp < 9999);
++    b.enemies = [e];
++    const before = b.inventory.kills;
++    e.hp = 1;
++    b.strike(e, 10000);
++    b.strike(e, 10000);
++    assert.equal(b.inventory.kills, before + 1);
++    assert.ok(!b.resting['0,0'].enemies.includes(e));
++});
++test('MAP01 四人房一人出界，重连后追兵只有一份，旁人不受追兵伤害', () => {
++    const p = createParty(793);
++    const g = [1, 2, 3, 4].map((i) => addMember(p, i, '剑士'));
++    const [a, b, c, d] = g,
++        e = a.enemies[0];
++    a.enemies.splice(1);
++    Object.assign(e, { x: 1120, y: 160, hp: 9999, max: 9999, age: 3000, arrival: 0 });
++    for (const [i, m] of g.entries()) {
++        m.player = { x: 1165, y: 160 + i * 60 };
++        m.front = '0,0';
++    }
++    p.fronts[a.front] = capture(a);
++    const inputs = { 1: idle, 2: idle, 3: idle, 4: idle };
++    tickParty(p, 50, inputs);
++    assert.equal(e.chaseSeat, 1);
++    tickParty(p, 50, { ...inputs, 1: { x: 1, y: 0 } });
++    assert.ok(a.enemies.includes(e));
++    for (const m of [b, c, d]) assert.ok(!m.enemies.includes(e));
++    const copy = restoreParty(JSON.parse(JSON.stringify(p)));
++    const one = copy.members[1],
++        two = copy.members[2];
++    assert.equal(
++        Object.values(copy.fronts)
++            .flatMap((s) => s.enemies)
++            .filter((q) => q.id === e.id).length,
++        1,
++    );
++    const active = one.enemies.find((q) => q.id === e.id);
++    assert.equal(active.pursuit.seat, 1);
++    const hp = two.hp;
++    two.takeHit(60, active, 50);
++    assert.equal(two.hp, hp);
++    tickParty(copy, 50, inputs);
++    assert.equal(
++        Object.values(copy.fronts)
++            .flatMap((s) => s.enemies)
++            .filter((q) => q.id === e.id).length,
++        1,
++    );
++});
++test('MAP01 同一只怪按各人真实等级入账，未参战者无收益', () => {
++    const p = createParty(123);
++    const a = addMember(p, 1, '剑士'),
++        b = addMember(p, 2, '法师'),
++        c = addMember(p, 3, '剑士');
++    b.player = { x: 245, y: 345 };
++    c.player = { x: 1000, y: 300 };
++    a.level = 60;
++    b.level = 3;
++    c.level = 30;
++    a.inventory = createGear(true, true);
++    b.inventory = createGear(true, true);
++    a.enemies.length = 1;
++    const e = a.enemies[0];
++    Object.assign(e, { x: 275, y: 346, hp: 1, max: 999, kind: 'jelly', arrival: 0, lootTier: 0 });
++    a.pending = b.pending = { id: e.id, left: 0, angle: 0 };
++    tickParty(p, 20, { 1: idle, 2: idle, 3: idle });
++    assert.equal(a.kills + b.kills, 1);
++    assert.deepEqual(
++        [a, b, c].map((t) => t.inventory.gold),
++        [2, 12, 0],
++    );
++    assert.deepEqual(
++        [a, b, c].map((t) => t.inventory.kills),
++        [1, 1, 0],
++    );
++    const loaded = restoreParty(JSON.parse(JSON.stringify(p)));
++    assert.equal(loaded.members[1].inventory.mapCredit.gold, 40);
++});
++test('MAP01 种子 11 保留营地双向保护', () => {
++    const b = new Battle('剑士', 11);
++    b.player = centerOf(5, 0);
++    const e = b.enemies[0];
++    Object.assign(e, b.player, { x: b.player.x + 70, pursuit: { origin: '0,0', seat: 0 } });
++    assert.ok(baseAt(b.world, foot(b.player)) || blockedLine(b.world, foot(b.player), e));
++    const hp = e.hp;
++    b.strike(e, 200);
++    assert.equal(e.hp, hp);
++    if (safety(b)) {
++        const before = b.hp;
++        b.takeHit(100, e, 20);
++        assert.equal(b.hp, before);
++    }
++});
+diff --git a/tests/map01-pace.mjs b/tests/map01-pace.mjs
+new file mode 100644
+index 0000000..2f2d30a
+--- /dev/null
++++ b/tests/map01-pace.mjs
+@@ -0,0 +1,45 @@
++// 固定属性和波数进行杀怪吞吐对照，锁血免除死亡后的停表，禁止自动换装。
++import { Battle } from '../shared/battle.ts';
++import { BIOMES, centerOf, regionAt } from '../shared/world.ts';
++import { frontKey, freshFront, attach } from '../shared/fronts.ts';
++import { safePlayer } from '../shared/navigation.ts';
++import { baseAt, foot } from '../shared/boundaries.ts';
++import { createGear } from '../shared/equipment.ts';
++const rows = [];
++for (const [index, { name }] of BIOMES.entries()) {
++    let kills = 0,
++        gold = 0,
++        stones = 0,
++        runs = 0;
++    for (const job of ['剑士', '法师'])
++        for (const seed of [11, 793, 1986]) {
++            let seq = seed;
++            Math.random = () => (seq = (Math.imul(seq, 1664525) + 1013904223) >>> 0) / 4294967296;
++            const b = new Battle(job, seed);
++            const r = index * 2;
++            for (let k = -r; k <= r; k++) {
++                const p = safePlayer(b.world, centerOf(r, k));
++                if (!baseAt(b.world, foot(p))) {
++                    b.player = p;
++                    break;
++                }
++            }
++            if (regionAt(b.world, b.player).index !== index) throw Error(name);
++            const { cx, cy } = regionAt(b.world, b.player);
++            b.world.claimed = { [cx + ',' + cy]: true };
++            b.started = true;
++            b.level = 60;
++            b.ranks = [19, 20, 20];
++            b.inventory = createGear(true, true);
++            b.inventory.auto = { version: 1, wear: 0, salvage: 0 };
++            b.shield = 1e6;
++            attach(b, frontKey(b.player), freshFront(b));
++            for (let i = 0; i < 600; i++) b.step(50, { x: 0, y: 0 });
++            runs++;
++            kills += b.kills;
++            gold += b.inventory.gold;
++            stones += b.inventory.stones;
++        }
++    rows.push({ name, kills, gold, stones, runs });
++}
++console.log(JSON.stringify(rows));
+diff --git a/tests/map01-preview.mjs b/tests/map01-preview.mjs
+new file mode 100644
+index 0000000..8c2316f
+--- /dev/null
++++ b/tests/map01-preview.mjs
+@@ -0,0 +1,23 @@
++// 生成独立试玩。全部读写只在本页内存里，关闭或刷新即重置。
++import { readFile, writeFile } from 'node:fs/promises';
++import { scenario } from './map01-scenes.mjs';
++const saves = {};
++for (const mode of ['auto', 'revive', 'edge']) {
++    saves[mode] = JSON.stringify({ version: 1, platform: 'wx', battle: scenario(mode) });
++}
++const setup = `
++    const mode = new URLSearchParams(location.search).get('scene')||'auto';
++    const scenes = ${JSON.stringify(saves)};
++    const slots = new Map([['browser-only.endless-realm.mini.wx.v1',scenes[mode]||scenes.auto]]);
++    const demoSave = {getItem:k=>slots.get(k)??null,setItem:(k,v)=>slots.set(k,v)};
++`;
++const page = (await readFile('build/mini/mini-wx.html', 'utf8'))
++    .replaceAll('localStorage.', 'demoSave.')
++    .replace(
++        'const surface=document.querySelector',
++        () => setup + 'const surface=document.querySelector',
++    )
++    .replace(/<title>.*?<\/title>/, '<title>无尽荒境 · 地图与复活试玩</title>');
++if (!page.includes('const demoSave =') || !page.includes('demoSave.getItem'))
++    throw Error('预览宿主需要核对');
++await writeFile('../map01-play.html', page);
+diff --git a/tests/map01-room.test.mjs b/tests/map01-room.test.mjs
+new file mode 100644
+index 0000000..af3c62d
+--- /dev/null
++++ b/tests/map01-room.test.mjs
+@@ -0,0 +1,132 @@
++import { test } from 'node:test';
++import assert from 'node:assert/strict';
++import { mkdtemp, rm } from 'node:fs/promises';
++import { tmpdir } from 'node:os';
++import { join } from 'node:path';
++import { DatabaseSync } from 'node:sqlite';
++import { startPartyServer } from '../server/party.mjs';
++import { createParty, addMember } from '../shared/party.ts';
++import { regionAt } from '../shared/world.ts';
++import { Battle } from '../shared/battle.ts';
++import { MiniSave } from '../client/mini/save.ts';
++import { spawnDrops } from '../shared/drops.ts';
++import { localAction } from '../client/mini/visit.ts';
++import { mapTier } from '../configs/mapProgress.ts';
++
++for (const platform of ['wx', 'tt'])
++    test(
++        'MAP01 ' + platform + ' 四席 HTTP 集合只到已确认的席位，重试重启保持同一落点',
++        async (t) => {
++            const dir = await mkdtemp(join(tmpdir(), 'map01-'));
++            const db = join(dir, 'party.sqlite');
++            let now = 10000;
++            const start = () => startPartyServer({ db, now: () => now });
++            let s = await start();
++            t.after(async () => {
++                await s.close();
++                await rm(dir, { recursive: true, force: true });
++            });
++            await s.close();
++            const p = createParty(793);
++            for (const i of [1, 2, 3, 4]) {
++                const b = addMember(p, i, '剑士');
++                b.level = [0, 60, 10, 30, 3][i];
++                b.player = { x: 94, y: 213 };
++            }
++            const sqlite = new DatabaseSync(db);
++            sqlite
++                .prepare('INSERT INTO rooms VALUES(?,?)')
++                .run(platform + ':314159', JSON.stringify(p));
++            sqlite.close();
++            s = await start();
++            const tickets = {};
++            async function call(seat, op = 'poll', action, requestId) {
++                const r = await fetch(s.url + '/party', {
++                    method: 'POST',
++                    headers: { 'Content-Type': 'application/json' },
++                    body: JSON.stringify({
++                        platform,
++                        seat,
++                        room: '314159',
++                        op,
++                        eliteVersion: 2,
++                        ticket: tickets[seat],
++                        action,
++                        requestId,
++                    }),
++                });
++                const reply = await r.json();
++                assert.equal(r.status, 200, reply.error);
++                if (op === 'join') tickets[seat] = reply.ticket;
++                return reply;
++            }
++            const area = ({ battle: b }) => regionAt(b.world, b.player).index;
++            for (const i of [1, 2, 3, 4])
++                assert.equal((await call(i, 'join')).battle.combatSeat, i);
++            assert.ok((await call(2, 'act', { type: 'march' }, 'fake')).error);
++            const a = await call(1, 'act', { type: 'march' }, 'lead');
++            assert.equal(a.error, '');
++            assert.equal(area(a), 5);
++            const b = await call(2);
++            assert.equal(area(b), 0);
++            const offer = b.peers.find((p) => p.seat === 1).rally;
++            assert.equal(offer.invite, now + 15000);
++            const act = { type: 'march', invite: offer.invite };
++            const ack = await call(2, 'act', act, 'accept');
++            assert.equal(ack.error, '');
++            assert.equal(area(ack), 5);
++            assert.equal(area(await call(3)), 0);
++            assert.equal(area(await call(4)), 0);
++            assert.ok((await call(3, 'act', { type: 'advanceMap' }, 'force')).error);
++            const again = await call(2, 'act', act, 'accept');
++            assert.deepEqual(again.battle.player, ack.battle.player);
++            await s.close();
++            now += 20000;
++            s = await start();
++            for (const i of [1, 2, 3, 4]) await call(i, 'join');
++            assert.equal(area(await call(2, 'act', act, 'accept')), 5);
++            assert.equal(area(await call(3)), 0);
++            assert.ok((await call(3, 'act', act, 'late')).error);
++        },
++    );
++test('MAP01 真实经验吸附升级，六个跨档和满级按波尾迁移，重读延迟次数', () => {
++    for (const target of [10, 20, 30, 45, 60, 80, 100]) {
++        const b = new Battle('剑士', 793);
++        b.level = target - 1;
++        b.xp = b.goal - 1;
++        b.enemies = [];
++        b.waves.batch = 20;
++        b.waves.left = 7000;
++        b.shield = 15000;
++        spawnDrops(b.drops, b.inventory, b.level, false, b.player.x, b.player.y, 1, () => 0.9);
++        b.step(50, { x: 1, y: 0 });
++        assert.equal(b.level, target);
++        assert.equal(regionAt(b.world, b.player).index, 0);
++        for (let j = 1; j < 140; j++) b.step(50, { x: 0, y: 0 });
++        assert.equal(regionAt(b.world, b.player).index, mapTier(target));
++    }
++    let raw = '';
++    const store = () =>
++        new MiniSave(
++            {
++                getStorageSync: () => raw,
++                setStorageSync: (_, v) => {
++                    raw = v;
++                },
++            },
++            'wx',
++        );
++    const first = store(),
++        b = first.load();
++    b.started = true;
++    b.level = 60;
++    b.waves.left = 5050;
++    b.step(50, { x: 0, y: 0 });
++    assert.equal(
++        localAction(b, { type: 'postpone' }, (next) => first.save(next)),
++        '',
++    );
++    const again = store().load();
++    assert.equal(again.route.delayed, true);
++    assert.equal(again.route.skip, '0,0/1');
++});
+diff --git a/tests/map01-scenes.mjs b/tests/map01-scenes.mjs
+new file mode 100644
+index 0000000..11fca19
+--- /dev/null
++++ b/tests/map01-scenes.mjs
+@@ -0,0 +1,41 @@
++import { Battle } from '../shared/battle.ts';
++import { createGear } from '../shared/equipment.ts';
++
++export function scenario(scene = 'auto') {
++    const b = new Battle('剑士', 793);
++    b.started = true;
++    b.level = 20;
++    b.ranks = [7, 6, 6];
++    b.inventory = createGear(true, true);
++    b.points = 0;
++    b.front = '0,0';
++    b.waves.left = 6500;
++    b.waves.batch = 20;
++    if (scene === 'revive') {
++        b.shield = 0;
++        b.hp = 0;
++    } else if (scene === 'edge') {
++        b.level = 10;
++        b.ranks = [3, 3, 3];
++        b.waves.left = 26500;
++        b.player = { x: 1165, y: 160 };
++        b.enemies.length = 1;
++        const e = b.enemies[0];
++        Object.assign(e, {
++            x: 1102,
++            y: 160,
++            hp: 1500,
++            max: 1500,
++            age: 3000,
++            arrival: 0,
++            lootTier: 1,
++        });
++        b.step(50, { x: 0, y: 0 });
++        b.step(50, { x: 1, y: 0 });
++        b.enemies = b.enemies.filter((q) => q === e);
++        b.waves.batch = 20;
++        b.aim = Math.PI;
++        if (e.pursuit?.origin !== '0,0' || b.front !== '1,0') throw Error('未完成追击交接');
++    } else b.shield = 0;
++    return b;
++}
+diff --git a/tests/map01-ui.mjs b/tests/map01-ui.mjs
+new file mode 100644
+index 0000000..37d4ad2
+--- /dev/null
++++ b/tests/map01-ui.mjs
+@@ -0,0 +1,116 @@
++import { chromium } from 'playwright-core';
++import { scenario } from './map01-scenes.mjs';
++import { resolve } from 'node:path';
++import { pathToFileURL } from 'node:url';
++import { mkdir } from 'node:fs/promises';
++import assert from 'node:assert/strict';
++import { regionAt } from '../shared/world.ts';
++
++const output = process.env.MAP01_SHOTS || '../shots';
++await mkdir(output, { recursive: true });
++const browser = await chromium.launch({
++    executablePath: 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
++    headless: true,
++    timeout: 90000,
++    args: ['--disable-gpu', '--disable-background-networking', '--no-first-run'],
++});
++const errors = [];
++async function check(platform, scene) {
++    const web = platform === 'web',
++        page = await browser.newPage({ viewport: { width: 390, height: 693 } });
++    page.setDefaultTimeout(14000);
++    page.on('pageerror', (e) => errors.push(String(e.stack).slice(0, 250)));
++    const key = web
++        ? 'endless-realm.preview.1'
++        : 'browser-only.endless-realm.mini.' + platform + '.v1';
++    const url = pathToFileURL(
++        resolve(web ? 'index.html' : 'build/mini/mini-' + platform + '.html'),
++    ).href;
++    const b = scenario(scene);
++    await page.addInitScript(
++        ({ key, raw }) => {
++            localStorage.setItem(key, raw);
++            window.labels = [];
++            const proto = CanvasRenderingContext2D.prototype,
++                write = proto.fillText;
++            proto.fillText = function (t, x, y, ...args) {
++                window.labels.push([String(t), Math.round(x), Math.round(y)]);
++                if (window.labels.length > 600) window.labels.splice(0, 300);
++                return write.call(this, t, x, y, ...args);
++            };
++        },
++        { key, raw: JSON.stringify(web ? b : { version: 1, platform, battle: b }) },
++    );
++    const expect = (t) =>
++        page.waitForFunction((t) => window.labels.some(([l]) => l.includes(t)), t);
++    const shot = (tag) => page.screenshot({ path: output + '/' + platform + '-' + tag + '.png' });
++    const read = () =>
++        page.evaluate((k) => {
++            const s = JSON.parse(localStorage.getItem(k));
++            return s.battle || s;
++        }, key);
++    try {
++        await page.goto(url, { timeout: 90000 });
++        if (web) {
++            await page.waitForFunction(
++                () =>
++                    document.body.innerText.includes('继续冒险') ||
++                    window.labels.some(([t]) => /复活|再留一波|幽暗森林/.test(t)),
++            );
++            const button = page.getByText('继续冒险', { exact: true }).first();
++            if (await button.isVisible()) await button.click();
++        } else {
++            await expect('继续冒险');
++            await page.evaluate(() =>
++                document.querySelector('a')?.style.setProperty('visibility', 'hidden'),
++            );
++            await page.waitForTimeout(300);
++            await page.mouse.click(195, 412);
++        }
++        if (scene === 'edge') {
++            await expect('幽暗森林');
++            await page.waitForTimeout(360);
++            await shot('edge');
++            assert.equal((await read()).front, '1,0');
++            return;
++        }
++        if (scene === 'revive') {
++            await expect('满血复活');
++            await page.waitForTimeout(250);
++            await shot(scene);
++            await page.mouse.click(195, 483);
++        } else {
++            await expect('再留一波');
++            await shot(scene);
++            if (scene === 'delay') {
++                await page.mouse.click(252, 575);
++                await page.waitForTimeout(500);
++                assert.equal((await read()).route?.delayed, true);
++                return;
++            }
++        }
++        await expect('进入营地');
++        await page.waitForTimeout(350);
++        await shot(scene + '-arrived');
++        const saved = await read();
++        assert.equal(regionAt(saved.world, saved.player).index, 2);
++        assert.ok(saved.hp > 0);
++        if (scene === 'revive') assert.equal(saved.shield, 8000);
++        console.log(platform, scene, saved.front, saved.player);
++    } catch (e) {
++        await shot(scene + '-error');
++        const labels = await page.evaluate(() => window.labels.slice(-28));
++        console.error(platform, scene, JSON.stringify(labels).slice(-520), String(e).slice(0, 215));
++        errors.push(platform + scene);
++    } finally {
++        await page.close();
++    }
++}
++try {
++    for (const platform of process.argv.length > 2 ? process.argv.slice(2) : ['wx', 'tt', 'web'])
++        for (const scene of (process.env.MAP01_CASES || 'auto,revive,delay,edge').split(','))
++            await check(platform, scene);
++} finally {
++    await browser.close();
++}
++assert.deepEqual(errors, []);
+diff --git a/tests/map01.test.mjs b/tests/map01.test.mjs
+new file mode 100644
+index 0000000..e3fff27
+--- /dev/null
++++ b/tests/map01.test.mjs
+@@ -0,0 +1,253 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import { Battle } from '../shared/battle.ts';
++import { regionAt, explore, createWorld, centerOf } from '../shared/world.ts';
++import { reviveCamp, campLanding, campAt, nearbyCamp } from '../shared/camps.ts';
++import { landmarkAt } from '../shared/landmarks.ts';
++import { playerOpen, surface } from '../shared/navigation.ts';
++import { baseAt, foot } from '../shared/boundaries.ts';
++import { playerFront } from '../shared/fronts.ts';
++import { createParty, addMember, restoreParty } from '../shared/party.ts';
++import { applyPartyAction } from '../shared/partyActions.ts';
++import { localAction } from '../client/mini/visit.ts';
++import { createGear, rollLoot, restoreGear } from '../shared/equipment.ts';
++import { spawnDrops, nearbyDrops } from '../shared/drops.ts';
++import { MAP_PROGRESS as C, mapTier, rewardRate } from '../configs/mapProgress.ts';
++
++const idle = { x: 0, y: 0 };
++const area = (b) => regionAt(b.world, b.player).index;
++function low(level = 20, left = 5500) {
++    const b = new Battle('剑士', 793);
++    b.started = true;
++    b.level = level;
++    b.front = '0,0';
++    b.shield = 50000;
++    b.enemies = [];
++    b.waves.batch = 20;
++    b.waves.left = left;
++    return b;
++}
++function advance(b, n, rate = 1, commit) {
++    for (let i = 0; i < n; i++) b.step(50, idle, 50, rate, commit);
++}
++test('MAP01 六门槛前后、满级，手选出生点和绑定不被自动覆盖', () => {
++    for (const [i, level] of C.levels.entries()) {
++        assert.equal(mapTier(level), i);
++        if (i) assert.equal(mapTier(level - 1), i - 1);
++        const b = low(level),
++            c = campAt(b.world, 2, 0);
++        explore(b.world, c);
++        b.world.boundCamp = c.key;
++        b.hp = 0;
++        assert.ok(b.revive());
++        assert.equal(area(b), i);
++        assert.equal(b.shield, 8000);
++        assert.equal(b.world.boundCamp, c.key);
++        assert.ok(nearbyCamp(b));
++        b.hp = 0;
++        assert.ok(b.revive(false, undefined, true));
++        assert.equal(nearbyCamp(b).key, c.key);
++        b.hp = 0;
++        assert.ok(b.revive(true));
++        assert.equal(area(b), 0);
++    }
++    assert.equal(mapTier(100), 6);
++});
++test('MAP01 固定入口覆盖 2048 个种子 × 七档，预览不代开，安全且至少一条出营路线', () => {
++    const b = low();
++    for (let seed = 1; seed <= 2048; seed++) {
++        b.world = createWorld(seed);
++        const before = JSON.stringify(b.world);
++        for (const [tier, level] of C.levels.entries()) {
++            b.level = level;
++            const c = reviveCamp(b),
++                q = campLanding(b, c);
++            const at = seed + '/' + tier;
++            assert.equal(regionAt(b.world, q).index, tier, at);
++            assert.equal(regionAt(b.world, foot(q)).index, tier, at);
++            assert.equal(baseAt(b.world, foot(q))?.key, c.key, at);
++            assert.ok(playerOpen(b.world, q), at);
++            assert.equal(surface(b.world, q.x, foot(q).y), 0, at);
++            const mark = landmarkAt(b.world, c.cx, c.cy);
++            if (mark) assert.ok(Math.hypot(q.x - mark.x, q.y - mark.y) > 32, at);
++            let exit = false;
++            for (let j = 0; j < 12 && !exit; j++)
++                for (let d = 8; d <= 224; d += 8) {
++                    const p = {
++                        x: q.x + d * Math.cos((j * Math.PI) / 6),
++                        y: q.y + d * Math.sin((j * Math.PI) / 6),
++                    };
++                    if (!playerOpen(b.world, p)) break;
++                    if (!baseAt(b.world, foot(p))) {
++                        exit = true;
++                        break;
++                    }
++                }
++            assert.ok(exit, at);
++            assert.deepEqual(reviveCamp(b), c);
++        }
++        assert.equal(JSON.stringify(b.world), before);
++    }
++});
++test('MAP01 1/2/3 倍速波尾给足五秒，过档只迁移一次，保留旧区和未领物品', () => {
++    for (const rate of [1, 2, 3]) {
++        const b = low(100, 5500 * rate);
++        let writes = 0;
++        const commit = () =>
++            assert.equal(
++                localAction(b, { type: 'advanceMap' }, () => ++writes === 1),
++                '',
++            );
++        advance(b, 10 * rate, rate, commit);
++        assert.equal(b.route.left, 5000);
++        advance(b, 100 * rate - 1, rate, commit);
++        assert.equal(area(b), 0);
++        advance(b, 1, rate, commit);
++        assert.equal(area(b), 6);
++        assert.ok(nearbyCamp(b));
++        assert.equal(b.resting['0,0'].waves.phase, 'rest');
++        assert.equal(b.wave, 1);
++        assert.equal(Object.keys(b.world.explored).length, 2);
++        assert.equal(writes, 1);
++        assert.ok(applyPartyAction(b, { type: 'advanceMap' }));
++    }
++});
++test('MAP01 延迟只能用一次，写盘失败和延迟后重读均不误传送', () => {
++    const b = low();
++    advance(b, 15);
++    const cmd = { type: 'postpone' };
++    assert.match(
++        localAction(b, cmd, () => false),
++        /保存失败/,
++    );
++    assert.equal(b.route.delayed, undefined);
++    assert.equal(
++        localAction(b, cmd, () => true),
++        '',
++    );
++    const resumed = Object.assign(new Battle(), JSON.parse(JSON.stringify(b)));
++    advance(resumed, 95);
++    assert.equal(area(resumed), 0);
++    resumed.wave++;
++    Object.assign(resumed.waves, { wave: resumed.wave, phase: 'fight', left: 5500 });
++    advance(resumed, 14);
++    assert.ok(localAction(resumed, cmd, () => true));
++    advance(resumed, 96);
++    assert.equal(area(resumed), 2);
++    const fail = low();
++    advance(fail, 110, 1, () =>
++        assert.match(
++            localAction(fail, { type: 'advanceMap' }, () => false),
++            /保存失败/,
++        ),
++    );
++    assert.equal(area(fail), 0);
++    assert.deepEqual(fail.resting, {});
++    assert.equal(Object.keys(fail.world.explored).length, 1);
++});
++test('MAP01 过晚跨档、选卡、追踪遗失箱、首领战、营地、同区和越级不强拉', () => {
++    for (const mode of ['late', 'strip', 'lost', 'boss', 'camp', 'same', 'higher']) {
++        const b = low(20, mode === 'late' ? 3500 : 5500);
++        if (mode === 'lost') {
++            b.lost.chests.push({ x: 1550, y: 410 });
++            b.world.waypoint = { x: 1550, y: 410 };
++        }
++        if (mode === 'boss') {
++            b.waves.phase = 'boss';
++            const e = new Battle().enemies[0];
++            b.enemies = [{ ...e, boss: true, kind: 'king', hp: 100000, max: 100000 }];
++        }
++        if (mode === 'camp') b.player = { x: 94, y: 213 };
++        if (mode === 'same') b.level = 8;
++        if (mode === 'higher') {
++            b.level = 10;
++            b.player = centerOf(4, 0);
++            b.front = playerFront(b.player);
++        }
++        const before = area(b);
++        advance(b, 110, mode === 'strip' ? 0 : 1);
++        assert.equal(area(b), before, mode);
++        assert.equal(b.route?.left, undefined, mode);
++    }
++});
++test('MAP01 金币、经验、强化石按个人档差累计，存取余量，掉率边界及保底', () => {
++    for (const [gap, rate] of C.returns.entries()) {
++        assert.equal(rewardRate(80, 6 - gap), rate);
++        const b = low();
++        let s = createGear(true, true);
++        for (let k = 0; k < 100; k++) {
++            spawnDrops(b.drops, s, 20, false, 190, 345, 7, () => 0.9, undefined, rate);
++            if (k === 26) s = restoreGear(JSON.parse(JSON.stringify(s)));
++        }
++        assert.equal(s.gold, 12 * rate);
++        assert.equal(s.stones, rate / 5);
++        assert.equal(s.kills, 100);
++        assert.equal(
++            nearbyDrops(b.drops, b.player).reduce((n, p) => n + p.xp, 0),
++            7 * rate,
++        );
++        for (const sign of [-1, 1]) {
++            const p = createGear(true, true);
++            let i = 0;
++            const roll = () => (++i === 2 ? ((550 * rate) / 100 + sign * 0.01) / 10000 : 0.5);
++            assert.equal(!!rollLoot(p, 12, false, roll, rate), sign < 0);
++            const card = createGear(true, true);
++            rollLoot(card, 12, false, () => ((120 * rate) / 100 + sign * 0.01) / 10000, rate);
++            assert.equal(
++                Object.values(card.cards).reduce((a, c) => a + c, 0),
++                +(sign < 0),
++            );
++        }
++    }
++    assert.equal(rewardRate(100, 0), 20);
++    assert.equal(rewardRate(1, 6), 100);
++    assert.ok(rollLoot(createGear(), 5, false, () => 0.99, 20));
++    const s = createGear(true, true);
++    assert.ok(rollLoot(s, 8, true, () => 0.5, 20));
++    assert.equal(s.gold, 120);
++    assert.equal(s.stones, 5);
++    assert.throws(() => restoreGear({ ...s, mapCredit: { stone: 500, gold: 0, xp: 0 } }));
++});
++test('MAP01 出生区决定掉落，精英跨界仍封顶，当前等级不会被改写', () => {
++    const b = low(80);
++    b.inventory = createGear(true, true);
++    b.player = centerOf(12, 0);
++    const rng = Math.random;
++    try {
++        Math.random = () => 0;
++        b.rewardAt({ ...new Battle().enemies[0], elite: true, lootTier: 0 }, b.player);
++    } finally {
++        Math.random = rng;
++    }
++    assert.equal(b.inventory.gold, 2);
++    const piece = nearbyDrops(b.drops, b.player).find((p) => p.piece)?.piece;
++    assert.equal(piece?.level, 9);
++    assert.equal(b.level, 80);
++});
++test('MAP01 混级房不自动拉人，在营地确认后才同行，过期或重复请求无效', () => {
++    const p = createParty(793);
++    const a = addMember(p, 1, '剑士'),
++        b = addMember(p, 2, '法师');
++    a.level = 60;
++    b.level = 10;
++    const camp = { x: 94, y: 213 };
++    a.player = { ...camp };
++    b.player = { ...camp };
++    const cmd = { type: 'march' };
++    assert.ok(applyPartyAction(b, cmd, 1000, a));
++    assert.equal(applyPartyAction(a, cmd, 1000, a), '');
++    assert.equal(area(a), 5);
++    assert.equal(area(b), 0);
++    const yes = { ...cmd, invite: a.rally.until };
++    assert.ok(applyPartyAction(b, yes, a.rally.until, a));
++    assert.ok(applyPartyAction(b, { ...cmd, invite: 10 }, 1001, a));
++    assert.equal(applyPartyAction(b, yes, 1002, a), '');
++    assert.equal(area(b), 5);
++    assert.ok(applyPartyAction(b, yes, 1003, a));
++    b.hp = 0;
++    assert.equal(applyPartyAction(b, { type: 'revive' }), '');
++    assert.equal(area(b), 1);
++    const restored = restoreParty(JSON.parse(JSON.stringify(p)));
++    assert.equal(area(restored.members[1]), 5);
++    assert.equal(area(restored.members[2]), 1);
++});
+diff --git a/tests/natural.test.mjs b/tests/natural.test.mjs
+index d2df5ae..0a8230e 100644
+--- a/tests/natural.test.mjs
++++ b/tests/natural.test.mjs
+@@ -56,7 +56,7 @@ test('首屏六只，带安全区双视野的普通增援不落水、不入镜',
+         }
+     }
+ });
+-test('跨界四十次，预警和残血留在原区、待发攻击中断，卡住保留坐标连续性',()=>{
++test('跨界四十次，首次锁定后残血预警连续推进、待发攻击中断，卡住保留坐标连续性',()=>{
+     const b=new Battle('剑士',91);
+     b.front='0,0';
+     const e=b.enemies[0];
+@@ -66,11 +66,11 @@ test('跨界四十次，预警和残血留在原区、待发攻击中断，卡
+         b.player.x=i%2?1168:1172;
+         soloFront(b);
+         stepWaves(b,50);
+-        assert.equal(e.warning.left,3000-Math.floor((i+1)/2)*50);
++        assert.equal(e.warning.left,3000-i*50);
+         assert.equal(e.hp,1);
+         assert.equal(b.pending,undefined);
+-        assert.equal(b.enemies.includes(e),!!(i%2));
+-        assert.equal(Object.values(b.resting).some(f=>f.enemies.includes(e)),!(i%2));
++        assert.equal(b.enemies.includes(e),i>0);
++        assert.equal(Object.values(b.resting).some(f=>f.enemies.includes(e)),i===0);
+     }
+     delete e.warning;
+     e.stalled=1900;
+diff --git a/tests/subpackages.test.mjs b/tests/subpackages.test.mjs
+index 6b30266..4ee2321 100644
+--- a/tests/subpackages.test.mjs
++++ b/tests/subpackages.test.mjs
+@@ -11,7 +11,7 @@ const json = (path) => JSON.parse(readFileSync(root + path));
+ const files = json('qiniu/manifest.json');
+ const f = files.hero_states;
+ const raw = readFileSync(root + 'qiniu/' + f.path);
+-const music = ['bgcamp', 'bgfieldb', 'bgfieldc', 'bgfieldd', 'bgboss'];
++const music = ['breeze', 'bgcamp', 'bgfieldb', 'bgfieldc', 'bgfieldd', 'bgboss'];
+ 
+ for (const platform of ['wx', 'tt']) {
+     test(platform + ' 六个资源包、主包和资源一致性', () => {
+diff --git a/tools/build-mini.mjs b/tools/build-mini.mjs
+index 3e034c1..b74b0e9 100644
+--- a/tools/build-mini.mjs
++++ b/tools/build-mini.mjs
+@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs';
+ import { gameAudio } from './game-audio.mjs';
+ import { createHash } from 'node:crypto';
+ import { build, transform } from 'esbuild';
+-import { copyFile, readFile, mkdir, writeFile, stat } from 'node:fs/promises';
++import { copyFile, readFile, mkdir, writeFile, stat, unlink } from 'node:fs/promises';
+ import { MINI } from '../configs/mini.ts';
+ import { compactShaders } from './compact-shaders.mjs';
+ import { fitShaders } from './fit-shaders.mjs';
+@@ -120,6 +120,10 @@ for (const platform of ['wx', 'tt']) {
+     }
+     for (const { path, bytes, nativeBytes = bytes } of sounds) {
+         await writeFile(dir + '/' + (split ? split.soundPath(path) : path), nativeBytes);
++        // 沿用上版构建目录时只清理内容一致、已移到分包的旧风声副本。
++        const old = dir + '/' + path;
++        if (split && path === 'assets/breeze.mp3' && split.soundPath(path) !== path &&
++            existsSync(old) && (await readFile(old)).equals(nativeBytes)) await unlink(old);
+         size += nativeBytes.length;
+     }
+     if(split) for(const name of ['courtyard','gate','friends','hazards'])await writeFile(dir+'/assets/'+name+'.webp',small[name]);
+diff --git a/tools/subpackages.mjs b/tools/subpackages.mjs
+index 63f6d98..7085629 100644
+--- a/tools/subpackages.mjs
++++ b/tools/subpackages.mjs
+@@ -18,7 +18,7 @@ const GROUPS = {
+     wardrobe: ['wardrobe_garden', 'wardrobe_items','friends'],
+     guide: ['guide_book'],
+ };
+-export const MUSIC = ['bgfieldb', 'bgfieldc', 'bgfieldd', 'bgcamp', 'bgboss'];
++export const MUSIC = ['bgfieldb', 'bgfieldc', 'bgfieldd', 'bgcamp', 'bgboss', 'breeze'];
+ export const PACKAGES = [...Object.keys(GROUPS), 'music'].map((name) => ({
+     name,
+     root: 'packs/' + name + '/',

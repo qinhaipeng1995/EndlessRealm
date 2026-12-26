@@ -17,7 +17,7 @@ import { bossDrops, dropTime } from '../../shared/drops.ts';
 import { requestService } from '../../shared/services.ts';
 import { readShop } from '../../shared/workshop.ts';
 import { FEEDBACK } from '../../configs/feedback.ts';
-import { campAt } from '../../shared/camps.ts';
+import { campAt, nearbyCamp, reviveCamp } from '../../shared/camps.ts';
 import { riverX, riverIndex, bridgeBand, bridgeY } from '../../shared/navigation.ts';
 import { style } from '../skillQuality.ts';
 import { view } from '../actionPolish.ts';
@@ -906,11 +906,15 @@ export class Expedition {
         a.friend(4, 140, 97, 110);
         a.panel(16, 217, 358, 445);
         a.seal(99, 194, 192, '林间信使');
+        const self=a.b;
+        const offer=a.peers.find(p=>p.seat===1)?.rally;
+        const march=a.online && !!nearbyCamp(self) && (self.combatSeat===1 || !!offer?.invite);
+        const target=self.combatSeat===1?reviveCamp(self).name:offer?regionAt(self.world,offer).name+'营地':'';
         a.text(
             34,
             269,
             322,
-            a.online ? '邀请保留 15 秒，接受后再确认导航' : '进入好友房后可发送集合邀请',
+            march?'自愿同行 · 集合有效 15 秒':a.online ? '邀请保留 15 秒，接受后再确认导航' : '进入好友房后可发送集合邀请',
             15,
         );
         for (let i = 0; i < 3; i++) {
@@ -926,9 +930,11 @@ export class Expedition {
             else a.text(227, y + 21, 116, p ? (p.hp ? '冒险中' : '等待救援') : '—', 14, ink);
         }
         const send = () => a.run({ type: 'rally' }, () => this.info('已邀请队友到当前位置集合'));
+        if(march) a.btn(35,541,320,45,(self.combatSeat===1?'带队前往':'确认前往')+target,()=>
+            a.run({type:'march',invite:self.combatSeat===1?undefined:offer?.invite},this.close),'sun');
         a.btn(
             35,
-            581,
+            march?596:581,
             320,
             48,
             a.online ? '邀请到这里集合' : '返回区域图册',

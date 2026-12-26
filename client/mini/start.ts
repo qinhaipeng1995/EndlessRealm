@@ -678,7 +678,12 @@ function start(host: Host & Partial<RequestHost> & AudioHost) {
     function advance(ms: number, lootMs: number) {
         views.set(b.player,{left:195+view.x/view.scale,right:(view.w-view.x)/view.scale-195,
             top:345+view.y/view.scale,bottom:(view.h-view.y)/view.scale-345});
-        b.step(ms, input, lootMs);
+        b.step(ms, input, lootMs, state.strip?0:speed.rate, () => {
+            desk.send({type:'advanceMap'}, err=>{
+                if(!err)release();
+                notify(err||'已到达同级营地');
+            });
+        });
         const extra = ms - ms / speed.rate;
         if (state.notice) noticeUntil += extra;
         goal.extendNotice(extra);

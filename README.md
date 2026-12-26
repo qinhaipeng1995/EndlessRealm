@@ -2,9 +2,11 @@
 
 [下载御剑使 3D 人物素材](assets/characters/jv01/README.md) · 四套造型，每套含高清、轻量、战斗 GLB 和 Blender 源文件。
 
-当前公共测试版 [dev.16.0.43 血怒战士三套八槽](docs/release_16_0_43.md) · [三端实测画面](docs/art/jv07/pub_43/index.html) · [下载微信、抖音及小游戏联机包](releases/dev16.0.43/) · [网页四人包](build/integration_16_0_43/build/jv07-rage/endless-web-party-dev16.0.43.zip)
+当前公共测试版 [dev.16.0.44 等级换图、回营与低区收益](docs/release_16_0_44.md) · [公共触控试玩](build/mini/晨曦谷-触控试玩.html) · [下载微信、抖音及小游戏联机包](releases/dev16.0.44/) · [网页四人包](releases/dev16.0.44/endless-web-party-dev16.0.44.zip)
 
-上一版 [dev.16.0.42 毒池与远程齐射](docs/release_16_0_42.md) · [毒池动画与四人对照](docs/art/jv04/pool/r2_play/index.html) · [下载微信、抖音及小游戏联机包](releases/dev16.0.42/) · [网页四人包](build/integration_16_0_42/build/jv04-30/endless-web-party-dev16.0.42.zip)
+上一版 [dev.16.0.43 血怒战士三套八槽](docs/release_16_0_43.md) · [三端实测画面](docs/art/jv07/pub_43/index.html) · [下载微信、抖音及小游戏联机包](releases/dev16.0.43/) · [网页四人包](build/integration_16_0_43/build/jv07-rage/endless-web-party-dev16.0.43.zip)
+
+历史版本 [dev.16.0.42 毒池与远程齐射](docs/release_16_0_42.md) · [毒池动画与四人对照](docs/art/jv04/pool/r2_play/index.html) · [下载微信、抖音及小游戏联机包](releases/dev16.0.42/) · [网页四人包](build/integration_16_0_42/build/jv04-30/endless-web-party-dev16.0.42.zip)
 
 保留 [dev.16.0.41 无广告位时隐藏激励入口](docs/ad01_hide.md) 和各项免费操作。
 
@@ -12,7 +14,9 @@
 
 每件地面装备单独保留 90 秒，只有 3 级新手首剑永久保留。战斗最后 15 秒提醒，5 秒内变橙红。满包、走远不续时，压线拾取成功优先。到期只移除该件和对应导航，不自动分解。已入包和换下的旧装备、经验球及遗失箱不受影响。
 
-点小地图查路径，脚底进入营地后绑定复活点，找商人、分解师、强化师或锻造师办理。首领每五波出现，击败后精灵服务持续 60 秒。10 级起用分解精粹和金币强化，失败不累计，每次冲 +15 均为 5%。[看新旧成本对照](docs/fb01_ab_balance.md)。
+单人在低区打完普通波后自动前往同级营地，倒计时可选「再留一波」。普通复活默认回本人同级营地，也能手选原绑定或出生地。四人房由 1 号位发起集合，成员在营地确认同行。[查看七档地域与收益](docs/map01_play.md)。
+
+点小地图查路径，脚底进入营地后可绑定营地，找商人、分解师、强化师或锻造师办理。首领每五波出现，击败后精灵服务持续 60 秒。10 级起用分解精粹和金币强化，失败不累计，每次冲 +15 均为 5%。[看新旧成本对照](docs/fb01_ab_balance.md)。
 
 新精英会用弧光横扫和空心雷环。看见红扇就侧移，雷环可向内贴近或退出外沿。河道减少一半，原桥位可直接通行。联机请同步更新客户端和本机四人包。
 

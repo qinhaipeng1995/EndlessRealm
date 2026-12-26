@@ -121,7 +121,7 @@ function snapshot(room, seat, time, error = '', compact = false) {
         if (id === seat) continue;
         const b = room.party.members[id];
         peers.push({
-            rally: b.hp>0 && b.rally?.until>time ? {x:b.rally.x,y:b.rally.y} : undefined,
+            rally: b.hp>0 && b.rally?.until>time ? {x:b.rally.x,y:b.rally.y,...(b.rally.camp?{invite:b.rally.until}:{})} : undefined,
             seat: id,
             player: { x: b.player.x, y: b.player.y },
             hp: b.hp,
@@ -278,7 +278,7 @@ export async function startPartyServer({
                 }
                 const result = applyPartyAction(
                     room.party.members[seat],
-                    m.action, time,
+                    m.action, time,room.sessions.has(1)?room.party.members[1]:undefined,
                 );
                 if (typeof result !== 'string')
                     throw Error('操作未返回有效结果');

@@ -200,6 +200,7 @@ export function spawnDrops(
     xp: number,
     random = Math.random,
     source?: BossKind,
+    rate = 100,
 ): BossReceipt | undefined {
     checkPoint(x, y);
     if (!Number.isSafeInteger(xp) || xp < 0) throw Error('掉落经验无效');
@@ -207,7 +208,12 @@ export function spawnDrops(
         boss && source
             ? { gold: s.gold, stones: s.stones, cards: { ...s.cards } }
             : undefined;
-    let piece = rollLoot(s, level, boss, random);
+    let piece = rollLoot(s, level, boss, random, rate);
+    if(!boss && rate<100 && s.mapCredit) {
+        const units=xp*rate+s.mapCredit.xp;
+        xp=Math.floor(units/100);
+        s.mapCredit.xp=units%100;
+    }
     if(piece&&piece.quality>=3){
         counter(s).blanks[piece.quality-3]++;
         piece=undefined;
