@@ -1,5 +1,13 @@
 # 无尽荒境项目执行规范
 
+2026-12-26　JV08-CACHE-PUB 已接续 MAP01-PUB 发布 [dev.16.0.45 公共测试](docs/release_16_0_45.md)，发布占用解除。仅将 JV08-30/current35 的静态物件复用移入现行 CrowdFloor。保留原绘制节奏、画质、树冠遮挡、联机和存档逻辑。按 build/integration_16_0_45 的 input.json、source.json、touched.json 和 release.json 局部接续，previous 保留 .44 回滚副本。855 项串行、278 项专项、三端界面和双端模拟四席验证通过，未测手机真机。
+
+2026-12-24　MAP01-PUB 已接续 JV07-RAGE-PUB 发布 [dev.16.0.44 公共测试](docs/release_16_0_44.md)，发布占用解除。用户“你合并到公共测试包里面”授权合入按等级换图、回营、跨区追击与个人地图收益。按 build/integration_16_0_44 的 input.json、touched.json、source.json 和 release.json 局部接续。previous 独立回滚，retired 留存迁入 music 分包的旧风声文件。保留 configs/mapProgress、shared/progress、脚底分区、追击交接、队员确认集合、个人收益余量和原存档键，保留血怒换装、毒池、联机、无广告位隐藏与六分包。846 项串行、259 项公共专项、354 个公共文件、四份包、28 份模拟旧档及双端四人房复核通过，双端主包各余 30,822 字节，未测真机。MAP01-D 旧补丁已接收，勿重复套用。
+
+2026-12-24　MAP01-D 接用户“根据建议你来完成下，还有平衡下地图掉落收益”，确认低 1／2／3／4 档及以上按 80%／55%／35%／20% 结算。[等级换图、回营、追击与收益验收](docs/map01_play.md)及[三端实绘和试玩](docs/art/map01/play/index.html)已完成。基线 dev.16.0.43，隔离 build/dev16/MAP01/candidate，限副本 shared、configs、client、server、tools、tests、验证和构建、docs/art/map01、docs/map01*、docs/dev16.md、CHANGELOG.md 与本登记。846 项串行、双端四人房与三端预览通过，未测真机，未占公共发布。后续按 build/dev16/MAP01/delivery/manifest.json 和 docs/art/map01/play/map01.patch 局部核差。保留原档、队友自愿集合、脚底分区、六分包及风声迁移。双端主包各余 30,822 字节。
+
+2026-12-24　MAP01 本会话负责用户提出的按等级切图、分级复活与边界卡怪分析。只读 dev.16.0.43，隔离 build/dev16/MAP01，限内存模拟、docs/art/map01、docs/map01*、docs/dev16.md、CHANGELOG.md 和本登记。[MAP01-01～03 R1 手机交互稿](docs/map01.html)与[复现和新旧规则](docs/map01.md)已由 MAP01-D 接续。保留横向边界 28 单位攻防错位和等级压缩测试受随机营地干扰的复现记录。
+
 2026-12-24　JV07-RAGE-PUB 已接续 JV04-30-PUB 发布 [dev.16.0.43 公共测试](docs/release_16_0_43.md)，发布占用解除。用户“你可以合并到公共包里面”批准血怒战士三套八槽试玩并授权合包。[三端实测和队友视角](docs/art/jv07/pub_43/index.html)。按 build/integration_16_0_43 的 input.json、touched.json、source.json、release.json 局部接续，previous 独立备份。保留 client/rage、rageAtlas、jadeFitting、webJadeFit、wardrobeScene、试衣线程、mini/field、peers、wear、hd、fitting、tools/build-mini.mjs 和 subpackages.mjs，动作图和索引在 monsters，试衣资源在 music。保留 .42 毒池与怪潮、其他职业、流畅档、无广告位隐藏、六分包、原存档和联机。828 项串行、206 项公共专项、354 个公共文件、四份包与双端四人房模拟已复核，主包各余 1,120 字节，未测真机。
 
 2026-12-24　GIT02 本会话负责从 47a23e3 同步至 dev.16.0.41 的游戏源码、资源、工具、测试、文档和 releases 下 39 个版本的三端发行件。用户指定宣发资料留在本地。验证目录 build/git-sync-47a23e3，不占公共发布，不纳入同步期间新增的 JV07-RAGE 预览和 JV04-30-PUB 候选。
@@ -8,7 +16,7 @@
 
 2026-12-24　AD01 归档迁回完成。用户“你放到D盘，C盘的清理掉”。15 个旧预览文件与 4 个独立验证包已按 SHA-256 校验后恢复至 D 盘原路径，见 build/dev16/AD01-HIDE/archived-*.json。C 盘对应归档和本次两处解包临时目录已清理。公共发行件和存档未改。
 
-2026-12-24　JV07-RAGE 用户“先把血怒战士的三套装备和八槽换装完整做出来，注意美术效果，完成后测试下跑动、攻击和换装有没有穿模，给我看下实际效果。”只读 dev.16.0.41 与已有 Meshy 晨风样模。隔离 build/dev16/JV07-RAGE，限副本角色、装备、动作、试玩与测试，docs/art/jv07/rage、docs/jv07_rage* 及本登记。保留其他职业、原存档与发布包，不额外计费、不对外上传。
+2026-12-24　JV07-RAGE 用户“先把血怒战士的三套装备和八槽换装完整做出来，注意美术效果，完成后测试下跑动、攻击和换装有没有穿模，给我看下实际效果。”只读 dev.16.0.41 与已有 Meshy 晨风样模。隔离 build/dev16/JV07-RAGE，限副本角色、装备、动作、试玩与测试，docs/art/jv07/rage、docs/jv07_rage* 及本登记。保留其他职业、原存档与发布包，不额外计费、不对外上传。[独立试玩](docs/art/jv07/rage/index.html)、[10 秒动作实绘](docs/art/jv07/rage/motion.webp)及[验证与变更](docs/jv07_rage.md)已完成。三套各八件，65,536 种附件状态、1,113 次动作采样、逐槽换回和手机尺寸交互已复核。骨架与附加件在独立页面加载时组装，未合入公共包。
 
 2026-12-24　JV05-30-PUB 已接续 JV06-R2-PUB 发布 [dev.16.0.37 公共测试](docs/release_16_0_37.md)，发布占用解除，交接 JV01-FAST-PUB dev.16.0.38。用户“你再针对熔岩和龙骨地域四人联机怪物多的时候掉帧的问题优化下，尽量稳定在30帧，注意不要影响美术效果，优化完再测试下，没问题就合并到公共测试包里面。”[实绘](docs/jv05_perf30.html)与[压测](docs/jv05_perf30.md)已完成。最终归档 build/integration_16_0_37_jv05，按 input.json、touched.json 和 release.json 局部接续，previous 留作回滚。跳过暂缓 .36，旧 build/integration_16_0_37 含未发布预演，禁止回写。保留 client/crowd、mini/crowdFloor、mini/start 流畅四人密集 30 帧、contact 三队友五牌小标、impact 飘字避让、预警和 leaderEdge。后续 JV02、JV08 等请勿重复绘制流血牌或叠加帧率限制。保留各组增量、原存档、联机协议和六分包。783 项串行、142 项公共专项、344 个公共文件和四包通过。双端主包各余 106,316 字节。
 

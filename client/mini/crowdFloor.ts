@@ -1,11 +1,40 @@
 import type { Battle } from '../../shared/battle.ts';
 import type { Host } from './host.ts';
+import { propAt, riverIndex, riverX } from '../../shared/navigation.ts';
+import { biomeSprite } from '../biomeArt.ts';
+
 type Atlas = Record<string, HTMLImageElement>;
 type Pen = CanvasRenderingContext2D;
 const LAYERS = ['turf','land','waymarks','flora','headwater','brook','meadow','bridge'];
 
 // 共用一张底图。四席流畅档剑士可把固定河岸和桥面一起绘入，树冠与机关仍按帧更新。
 export class CrowdFloor {
+    // 只记住当前视口覆盖的格子，坐标变化时仍逐帧计算遮挡透明度。
+    private col = Infinity;
+    private row = Infinity;
+    private range = 0;
+    private scenerySeed?: number;
+    private items: { prop: NonNullable<ReturnType<typeof propAt>>; art: ReturnType<typeof biomeSprite> }[] = [];
+
+    props(w: Battle['world'], col: number, row: number, range: number) {
+        if (this.col === col && this.row === row && this.range === range && this.scenerySeed === w.seed)
+            return this.items;
+        this.col = col;
+        this.row = row;
+        this.range = range;
+        this.scenerySeed = w.seed;
+        this.items.length = 0;
+        for (let j = row - range; j <= row + range; j++) {
+            for (let k = col - 3; k <= col + 3; k++) {
+                const prop = propAt(w, k, j);
+                if (!prop || (!prop.radius && Math.abs(prop.x - riverX(w.seed, riverIndex(prop.x), prop.y)) < 58))
+                    continue;
+                this.items.push({ prop, art: biomeSprite(w, prop) });
+            }
+        }
+        return this.items;
+    }
+
     private tile?: HTMLCanvasElement;
     private x = Infinity;
     private y = Infinity;
@@ -42,6 +71,8 @@ export class CrowdFloor {
     }
 
     drop() {
+        this.items.length = 0;
+        this.scenerySeed = undefined;
         this.tile = this.atlas = undefined;
         this.sources.length = 0;
         this.seed = undefined;

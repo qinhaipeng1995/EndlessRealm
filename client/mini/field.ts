@@ -169,125 +169,124 @@ function ground(
     else g.lineCap = g.lineJoin = 'round';
     const col = Math.floor(p.x / GRID),
         row = Math.floor(p.y / GRID);
-    for (let j = row - range; j <= row + range; j++)
-        for (let k = col - 3; k <= col + 3; k++) {
-            const prop = propAt(w, k, j);
-            if (!prop) continue;
-            const { x, y, size, id, flip } = prop;
-            if (
-                !prop.radius &&
-                Math.abs(x - riverX(w.seed, riverIndex(x), y)) < 58
-            )
-                continue;
-            const art = biomeSprite(w, prop);
-            const width = art?.width ?? size;
-            if (floor && quiet && (Math.abs(x - p.x) > 211 + width * .65 ||
-                y < p.y - half - width * .35 || y > p.y + half + (art?.height ?? size) + 22)) continue;
-            g.save();
-            g.translate(x, y + (prop.radius && !art ? size * 0.12 : 0));
-            // 玩家在树后时平滑淡化树冠，实体障碍的树根与接触阴影仍可见。
-            const overlap = Math.min(
-                width * 0.5 + 12 - Math.abs(x - p.x),
-                y - p.y + 5,
-                (art?.height ?? size) + 40 - (y - p.y),
+    // 仅密集联机视口传入 floor。树冠透明度、裁剪和贴图始终使用当前帧。
+    const cells = floor?.props(w, col, row, range);
+    const count = cells?.length ?? (2 * range + 1) * 7;
+    for (let n = 0; n < count; n++) {
+        const item = cells?.[n];
+        const prop = item ? item.prop : propAt(w, col - 3 + n % 7, row - range + Math.floor(n / 7));
+        if (!prop) continue;
+        const { x, y, size, id, flip } = prop;
+        if (!item && !prop.radius && Math.abs(x - riverX(w.seed, riverIndex(x), y)) < 58) continue;
+        const art = item ? item.art : biomeSprite(w, prop);
+        const width = art?.width ?? size;
+        if (floor && quiet && (Math.abs(x - p.x) > 211 + width * .65 ||
+            y < p.y - half - width * .35 || y > p.y + half + (art?.height ?? size) + 22)) continue;
+        g.save();
+        g.translate(x, y + (prop.radius && !art ? size * 0.12 : 0));
+        // 玩家在树后时平滑淡化树冠，实体障碍的树根与接触阴影仍可见。
+        const overlap = Math.min(
+            width * 0.5 + 12 - Math.abs(x - p.x),
+            y - p.y + 5,
+            (art?.height ?? size) + 40 - (y - p.y),
+        );
+        let cover = Math.max(0, Math.min(1, overlap / 22));
+        if (prop.radius && !quiet)
+            for (const e of b.enemies) {
+                const d = Math.min(
+                    width * 0.55 + 15 - Math.abs(e.x - x),
+                    y - e.y + 12,
+                    (art?.height ?? size) + 32 - y + e.y,
+                );
+                cover = Math.max(cover, Math.min(1, d / 22));
+            }
+        const fade = 1 - 0.74 * cover * cover * (3 - 2 * cover);
+        if (!quiet && (id === 0 || id === 1)) {
+            const touch = Math.max(
+                0,
+                1 - Math.hypot(x - p.x, y - p.y - FOOT) / 50,
             );
-            let cover = Math.max(0, Math.min(1, overlap / 22));
-            if (prop.radius && !quiet)
-                for (const e of b.enemies) {
-                    const d = Math.min(
-                        width * 0.55 + 15 - Math.abs(e.x - x),
-                        y - e.y + 12,
-                        (art?.height ?? size) + 32 - y + e.y,
-                    );
-                    cover = Math.max(cover, Math.min(1, d / 22));
-                }
-            const fade = 1 - 0.74 * cover * cover * (3 - 2 * cover);
-            if (!quiet && (id === 0 || id === 1)) {
-                const touch = Math.max(
-                    0,
-                    1 - Math.hypot(x - p.x, y - p.y - FOOT) / 50,
-                );
-                g.rotate(
-                    0.035 * Math.sin(b.timer * 0.003 + x) +
-                        0.22 * touch * Math.tanh((x - p.x) / 9),
-                );
-            }
-            if (!prop.radius) g.globalAlpha *= fade;
-            if (quiet && typeof g.ellipse === 'function') {
-                g.fillStyle = 'rgba(35,63,37,.13)';
-                g.beginPath();
-                g.ellipse(-width * .08, art ? width * .025 : -width * .085,
-                    width * .43, width * .115, 0, 0, Math.PI * 2);
-                g.fill();
-            } else {
-                g.save();
-                g.translate(-width * 0.08, art ? width * 0.025 : -width * 0.085);
-                g.scale(width * 0.43, width * 0.115);
-                dot(g, 0, 0, 1, 'rgba(35,63,37,.13)');
-                g.restore();
-            }
-            if (flip) g.scale(-1, 1);
-            if (prop.radius) g.globalAlpha *= fade;
-            if (art) {
-                const atlas = images.biomes,
-                    sx = atlas.width / 1536,
-                    sy = atlas.height / 1024;
-                if (prop.radius && fade < 1) {
-                    g.globalAlpha = 1;
-                    g.drawImage(
-                        atlas,
-                        art.x * sx,
-                        (art.y + art.h * 0.78) * sy,
-                        art.w * sx,
-                        art.h * 0.22 * sy,
-                        -art.width / 2,
-                        -art.height * 0.08,
-                        art.width,
-                        art.height * 0.22,
-                    );
-                    g.globalAlpha = fade;
-                }
+            g.rotate(
+                0.035 * Math.sin(b.timer * 0.003 + x) +
+                    0.22 * touch * Math.tanh((x - p.x) / 9),
+            );
+        }
+        if (!prop.radius) g.globalAlpha *= fade;
+        if (quiet && typeof g.ellipse === 'function') {
+            g.fillStyle = 'rgba(35,63,37,.13)';
+            g.beginPath();
+            g.ellipse(-width * .08, art ? width * .025 : -width * .085,
+                width * .43, width * .115, 0, 0, Math.PI * 2);
+            g.fill();
+        } else {
+            g.save();
+            g.translate(-width * 0.08, art ? width * 0.025 : -width * 0.085);
+            g.scale(width * 0.43, width * 0.115);
+            dot(g, 0, 0, 1, 'rgba(35,63,37,.13)');
+            g.restore();
+        }
+        if (flip) g.scale(-1, 1);
+        if (prop.radius) g.globalAlpha *= fade;
+        if (art) {
+            const atlas = images.biomes,
+                sx = atlas.width / 1536,
+                sy = atlas.height / 1024;
+            if (prop.radius && fade < 1) {
+                g.globalAlpha = 1;
                 g.drawImage(
                     atlas,
                     art.x * sx,
-                    art.y * sy,
+                    (art.y + art.h * 0.78) * sy,
                     art.w * sx,
-                    art.h * sy,
+                    art.h * 0.22 * sy,
                     -art.width / 2,
-                    -art.height * 0.86,
+                    -art.height * 0.08,
                     art.width,
-                    art.height,
+                    art.height * 0.22,
                 );
-            } else {
-                if (prop.radius && fade < 1) {
-                    g.globalAlpha = 1;
-                    g.drawImage(
-                        images.flora,
-                        (id % 3) * (images.flora.width / 3),
-                        Math.floor(id / 3) * (images.flora.width / 3) + (images.flora.width * 4) / 15,
-                        (images.flora.width / 3),
-                        images.flora.width / 15,
-                        -size / 2,
-                        -size * 0.2,
-                        size,
-                        size * 0.2,
-                    );
-                    g.globalAlpha = fade;
-                }
+                g.globalAlpha = fade;
+            }
+            g.drawImage(
+                atlas,
+                art.x * sx,
+                art.y * sy,
+                art.w * sx,
+                art.h * sy,
+                -art.width / 2,
+                -art.height * 0.86,
+                art.width,
+                art.height,
+            );
+        } else {
+            if (prop.radius && fade < 1) {
+                g.globalAlpha = 1;
                 g.drawImage(
                     images.flora,
                     (id % 3) * (images.flora.width / 3),
-                    Math.floor(id / 3) * (images.flora.width / 3),
+                    Math.floor(id / 3) * (images.flora.width / 3) + (images.flora.width * 4) / 15,
                     (images.flora.width / 3),
-                    (images.flora.width / 3),
+                    images.flora.width / 15,
                     -size / 2,
-                    -size,
+                    -size * 0.2,
                     size,
-                    size,
+                    size * 0.2,
                 );
+                g.globalAlpha = fade;
             }
-            g.restore();
+            g.drawImage(
+                images.flora,
+                (id % 3) * (images.flora.width / 3),
+                Math.floor(id / 3) * (images.flora.width / 3),
+                (images.flora.width / 3),
+                (images.flora.width / 3),
+                -size / 2,
+                -size,
+                size,
+                size,
+            );
         }
+        g.restore();
+    }
 }
 // 接触阴影跟随脚底，方向投影在起跳时向左下延展。
 function shadow(

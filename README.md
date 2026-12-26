@@ -2,9 +2,11 @@
 
 [下载御剑使 3D 人物素材](assets/characters/jv01/README.md) · 四套造型，每套含高清、轻量、战斗 GLB 和 Blender 源文件。
 
-当前公共测试版 [dev.16.0.44 等级换图、回营与低区收益](docs/release_16_0_44.md) · [公共触控试玩](build/mini/晨曦谷-触控试玩.html) · [下载微信、抖音及小游戏联机包](releases/dev16.0.44/) · [网页四人包](releases/dev16.0.44/endless-web-party-dev16.0.44.zip)
+当前公共测试版 [dev.16.0.45 四人联机场景优化](docs/release_16_0_45.md) · [微信](releases/dev16.0.45/endless-wx-v0.9.0-dev16.0.45.zip) · [抖音](releases/dev16.0.45/endless-tt-v0.9.0-dev16.0.45.zip) · [小游戏联机包](releases/dev16.0.45/endless-mini-party-v0.9.0-dev16.0.45.zip) · [网页四人包](releases/dev16.0.45/endless-web-party-dev16.0.45.zip) · [校验值](releases/dev16.0.45/SHA256SUMS)
 
-上一版 [dev.16.0.43 血怒战士三套八槽](docs/release_16_0_43.md) · [三端实测画面](docs/art/jv07/pub_43/index.html) · [下载微信、抖音及小游戏联机包](releases/dev16.0.43/) · [网页四人包](build/integration_16_0_43/build/jv07-rage/endless-web-party-dev16.0.43.zip)
+上一版 [dev.16.0.44 等级换图、回营与低区收益](docs/release_16_0_44.md) · [下载微信、抖音及小游戏联机包](releases/dev16.0.44/) · [网页四人包](releases/dev16.0.44/endless-web-party-dev16.0.44.zip)
+
+历史版 [dev.16.0.43 血怒战士三套八槽](docs/release_16_0_43.md) · [三端实测画面](docs/art/jv07/pub_43/index.html) · [下载微信、抖音及小游戏联机包](releases/dev16.0.43/) · [网页四人包](build/integration_16_0_43/build/jv07-rage/endless-web-party-dev16.0.43.zip)
 
 历史版本 [dev.16.0.42 毒池与远程齐射](docs/release_16_0_42.md) · [毒池动画与四人对照](docs/art/jv04/pool/r2_play/index.html) · [下载微信、抖音及小游戏联机包](releases/dev16.0.42/) · [网页四人包](build/integration_16_0_42/build/jv04-30/endless-web-party-dev16.0.42.zip)
 
