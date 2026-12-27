@@ -1,0 +1,30 @@
+{
+    "deviceOrientation": "portrait",
+    "showStatusBar": false,
+    "subPackages": [
+        {
+            "name": "heroes",
+            "root": "packs/heroes/"
+        },
+        {
+            "name": "monsters",
+            "root": "packs/monsters/"
+        },
+        {
+            "name": "terrain",
+            "root": "packs/terrain/"
+        },
+        {
+            "name": "wardrobe",
+            "root": "packs/wardrobe/"
+        },
+        {
+            "name": "guide",
+            "root": "packs/guide/"
+        },
+        {
+            "name": "music",
+            "root": "packs/music/"
+        }
+    ]
+}

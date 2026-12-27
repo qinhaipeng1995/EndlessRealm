@@ -1,0 +1,10 @@
+{
+    "description": "无尽荒境 · 晨曦谷联机技术预览",
+    "projectname": "endless-realm-trial",
+    "compileType": "game",
+    "setting": {
+        "es6": false,
+        "minified": false,
+        "urlCheck": true
+    }
+}
