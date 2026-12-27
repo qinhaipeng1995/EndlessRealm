@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96" stroke-linejoin="round" stroke-linecap="round" role="img">
+    <title>青岚手镯</title>
+    <defs>
+        <linearGradient id="main" x1="22%" x2="76%" y1="3%" y2="97%">
+            <stop stop-color="#ccff9d"/><stop offset=".5" stop-color="#49d689"/><stop offset="1" stop-color="#128a76"/>
+        </linearGradient>
+        <linearGradient id="trim" x1="22%" x2="76%" y1="3%" y2="97%">
+            <stop stop-color="#fffaca"/><stop offset=".5" stop-color="#ffca4d"/><stop offset="1" stop-color="#e08026"/>
+        </linearGradient>
+        <linearGradient id="gem" x1="22%" x2="76%" y1="3%" y2="97%">
+            <stop stop-color="#ffffe6"/><stop offset=".5" stop-color="#ffa870"/><stop offset="1" stop-color="#f24445"/>
+        </linearGradient>
+        <linearGradient id="light" x1="22%" x2="76%" y1="3%" y2="97%">
+            <stop stop-color="#fffff0"/><stop offset=".5" stop-color="#edffcc"/><stop offset="1" stop-color="#8cd6b8"/>
+        </linearGradient>
+    </defs>
+    <path fill="url(#main)" d="M8 45C8 6 88 6 88 45C88 87 8 87 8 45ZM21 45C21 63 75 63 75 45C75 28 21 28 21 45Z" stroke="#154c54" stroke-width="2.8"/>
+    <path fill="url(#light)" d="M40 74Q8 71 6 39L37 56Z" stroke="#154c54" stroke-width="2.8"/>
+    <path fill="none" d="M17 51L30 64" stroke="#95cf9d" stroke-width="3"/>
+    <circle cx="32" cy="66" r="7" fill="url(#trim)" stroke="#154c54" stroke-width="2.5"/>
+    <g transform="translate(96 0) scale(-1 1)">
+        <path fill="url(#light)" d="M40 74Q8 71 6 39L37 56Z" stroke="#154c54" stroke-width="2.8"/>
+        <path fill="none" d="M17 51L30 64" stroke="#95cf9d" stroke-width="3"/>
+        <circle cx="32" cy="66" r="7" fill="url(#trim)" stroke="#154c54" stroke-width="2.5"/>
+    </g>
+    <g transform="translate(48 66) scale(1.15)">
+        <path fill="url(#trim)" d="M0 -21 Q26 -1 0 19 Q-26 -1 0 -21Z" stroke="#154c54" stroke-width="3.5"/>
+        <circle cx="0" cy="1" r="7" fill="url(#gem)" stroke="#ffefa5" stroke-width="2"/>
+        <circle cx="-2" cy="-2" r="2.7" fill="white" stroke="none" stroke-width="0"/>
+    </g>
+    <path fill="none" d="M20 32Q26 25 39 24" stroke="#fff" stroke-width="3"/>
+</svg>

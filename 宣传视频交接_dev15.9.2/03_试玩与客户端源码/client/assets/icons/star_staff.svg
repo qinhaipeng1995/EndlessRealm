@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96" stroke-linejoin="round" stroke-linecap="round" role="img">
+    <title>星砂星杖</title>
+    <defs>
+        <linearGradient id="main" x1="22%" x2="76%" y1="3%" y2="97%">
+            <stop stop-color="#f3caff"/><stop offset=".5" stop-color="#a775f7"/><stop offset="1" stop-color="#5f36b9"/>
+        </linearGradient>
+        <linearGradient id="trim" x1="22%" x2="76%" y1="3%" y2="97%">
+            <stop stop-color="#fffaca"/><stop offset=".5" stop-color="#ffca4d"/><stop offset="1" stop-color="#e08026"/>
+        </linearGradient>
+        <linearGradient id="gem" x1="22%" x2="76%" y1="3%" y2="97%">
+            <stop stop-color="#fff8cc"/><stop offset=".5" stop-color="#ff8ed0"/><stop offset="1" stop-color="#cd308c"/>
+        </linearGradient>
+    </defs>
+    <path fill="none" d="M15 80L58 36" stroke="#522a75" stroke-width="14"/>
+    <path fill="none" d="M15 80L58 36" stroke="url(#main)" stroke-width="9"/>
+    <path fill="none" d="M22 67L28 73M29 60L35 66" stroke="url(#trim)" stroke-width="3.5"/>
+    <circle cx="14" cy="81" r="7" fill="url(#gem)" stroke="#522a75" stroke-width="2.5"/>
+    <path fill="url(#trim)" d="M65 8A28 28 0 1 0 89 33Q46 56 65 8Z" stroke="#522a75" stroke-width="2.8"/>
+    <path fill="url(#main)" d="M50 14Q30 35 58 52Q32 50 36 27Z" stroke="#522a75" stroke-width="2"/>
+    <g transform="translate(70 24) scale(0.86)">
+        <path fill="url(#trim)" d="M0 -20 L7 -7 L20 -4 L10 6 L12 19 L0 13 L-12 19 L-10 6 L-20 -4 L-7 -7 Z" stroke="#522a75" stroke-width="3.5"/>
+        <circle cx="0" cy="1" r="7" fill="url(#gem)" stroke="#ffefa5" stroke-width="2"/>
+        <circle cx="-2" cy="-2" r="2.7" fill="white" stroke="none" stroke-width="0"/>
+    </g>
+    <circle cx="43" cy="51" r="7" fill="url(#gem)" stroke="#522a75" stroke-width="2.5"/>
+    <g transform="translate(23 28) scale(0.8)">
+        <path fill="#fffacc" d="M0 -11L3 -3L11 0L3 3L0 11L-3 3L-11 0L-3 -3Z" stroke="#fbb33c" stroke-width="1.8"/>
+    </g>
+    <g transform="translate(68 64) scale(0.72)">
+        <path fill="#fffacc" d="M0 -11L3 -3L11 0L3 3L0 11L-3 3L-11 0L-3 -3Z" stroke="#fbb33c" stroke-width="1.8"/>
+    </g>
+</svg>

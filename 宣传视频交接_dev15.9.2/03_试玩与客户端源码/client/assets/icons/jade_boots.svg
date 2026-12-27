@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96" stroke-linejoin="round" stroke-linecap="round" role="img">
+    <title>青岚靴</title>
+    <defs>
+        <linearGradient id="main" x1="22%" x2="76%" y1="3%" y2="97%">
+            <stop stop-color="#ccff9d"/><stop offset=".5" stop-color="#49d689"/><stop offset="1" stop-color="#128a76"/>
+        </linearGradient>
+        <linearGradient id="deep" x1="22%" x2="76%" y1="3%" y2="97%">
+            <stop stop-color="#4bc6af"/><stop offset=".5" stop-color="#1c827c"/><stop offset="1" stop-color="#123961"/>
+        </linearGradient>
+        <linearGradient id="trim" x1="22%" x2="76%" y1="3%" y2="97%">
+            <stop stop-color="#fffaca"/><stop offset=".5" stop-color="#ffca4d"/><stop offset="1" stop-color="#e08026"/>
+        </linearGradient>
+        <linearGradient id="gem" x1="22%" x2="76%" y1="3%" y2="97%">
+            <stop stop-color="#ffffe6"/><stop offset=".5" stop-color="#ffa870"/><stop offset="1" stop-color="#f24445"/>
+        </linearGradient>
+        <linearGradient id="light" x1="22%" x2="76%" y1="3%" y2="97%">
+            <stop stop-color="#fffff0"/><stop offset=".5" stop-color="#edffcc"/><stop offset="1" stop-color="#8cd6b8"/>
+        </linearGradient>
+    </defs>
+    <path fill="url(#deep)" d="M14 24L43 19L37 54Q52 51 57 65L16 73L19 40Z" stroke="#154c54" stroke-width="2.8"/>
+    <path fill="url(#main)" d="M29 48Q3 32 9 8L40 25Z" stroke="#154c54" stroke-width="2.8"/>
+    <path fill="none" d="M17 60L39 55" stroke="url(#trim)" stroke-width="6"/>
+    <path fill="none" d="M16 24L23 35" stroke="#eaffe0" stroke-width="3"/>
+    <path fill="url(#main)" d="M47 32L80 26L73 58Q91 58 90 79L48 86L45 77L54 51Z" stroke="#154c54" stroke-width="2.8"/>
+    <path fill="url(#light)" d="M72 54Q37 50 36 16Q49 27 65 23Z" stroke="#154c54" stroke-width="2.8"/>
+    <path fill="none" d="M45 30L60 43" stroke="#9aceac" stroke-width="3"/>
+    <path fill="none" d="M48 77L87 71" stroke="url(#trim)" stroke-width="5"/>
+    <g transform="translate(62 52) scale(0.75)">
+        <path fill="url(#trim)" d="M0 -21 Q26 -1 0 19 Q-26 -1 0 -21Z" stroke="#154c54" stroke-width="3.5"/>
+        <circle cx="0" cy="1" r="7" fill="url(#gem)" stroke="#ffefa5" stroke-width="2"/>
+        <circle cx="-2" cy="-2" r="2.7" fill="white" stroke="none" stroke-width="0"/>
+    </g>
+    <path fill="none" d="M77 62L82 65" stroke="#fff" stroke-width="3"/>
+</svg>

@@ -1,0 +1,98 @@
+import { GEAR } from '../configs/equipment.ts';
+import { RULES } from '../configs/battle.ts';
+import { SURVIVAL } from '../configs/survival.ts';
+import type { Battle } from './battle.ts';
+import { gearStats, type GearState, type Piece } from './equipment.ts';
+
+// 仅比较穿戴前后的真实整套属性。保留攻击和现有防御，不替玩家取舍套装。
+export function protectionOption(s: GearState, level: number) {
+    if (level < GEAR.firstLevel) return;
+    const base = gearStats(s);
+    let best:
+        | { piece: Piece; hp: number; defense: number; score: number }
+        | undefined;
+    const worn = s.worn.slice();
+    for (const piece of s.items) {
+        const slot = piece.slot;
+        if (worn[slot] === piece.id) continue;
+        worn[slot] = piece.id;
+        const next = gearStats({ ...s, worn });
+        worn[slot] = s.worn[slot];
+        const hp = next.hp - base.hp;
+        const defense = next.defense - base.defense;
+        if (
+            hp < 0 ||
+            defense < 0 ||
+            next.attack < base.attack ||
+            !(hp || defense)
+        )
+            continue;
+        // 优先补空位，同类提升按有效生命排序。分数仅用于推荐顺序。
+        const score = (RULES.introHP + next.hp) * (100 + next.defense);
+        const empty = !worn[slot];
+        if (
+            !best ||
+            (empty !== !worn[best.piece.slot] ? empty : score > best.score)
+        )
+            best = { piece, hp, defense, score };
+    }
+    return best;
+}
+
+const cache = new WeakMap<
+    GearState,
+    {
+        revision: number;
+        pick: ReturnType<typeof protectionOption>;
+    }
+>();
+
+export function protectionHint(b: Battle) {
+    if (
+        b.level < GEAR.firstLevel ||
+        b.hp <= 0 ||
+        
+        ((b.shield <= 0 || b.hp !== b.maxHealth) &&
+            b.hp * 10000 > b.maxHealth * SURVIVAL.lowHealth)
+    )
+        return;
+    const inv = b.inventory;
+    let entry = cache.get(inv);
+    if (!entry || entry.revision !== inv.revision) {
+        entry = {
+            revision: inv.revision,
+            pick: protectionOption(inv, b.level),
+        };
+        cache.set(inv, entry);
+    }
+    return entry.pick;
+}
+
+const MOVES = {
+    touch: ['近身', '绕开怪群，别贴着敌人走'],
+    dash: ['冲锋', '朝冲锋路线的侧面移动'],
+    slam: ['震地', '在落地前走出红圈'],
+    fault: ['裂地', '横向离开整排落点'],
+    star: ['星落', '穿过落点间的空隙'],
+    shot: ['远射', '离开落点，留意相邻红圈'],
+} as const;
+
+export function defeatInfo(b: Battle) {
+    const f = b.defeat;
+    if (
+        b.hp > 0 ||
+        !f ||
+        typeof f.enemy !== 'string' ||
+        !f.enemy ||
+        f.enemy.length > 12 ||
+        !Object.prototype.hasOwnProperty.call(MOVES, f.move) ||
+        !Number.isSafeInteger(f.amount) ||
+        f.amount <= 0
+    )
+        return;
+    const [move, tip] = MOVES[f.move];
+    return {
+        title: f.enemy + ' · ' + move + '  剩余 ' + f.amount + ' 点生命耗尽',
+        tip,
+    };
+}

@@ -1,0 +1,390 @@
+import { GEAR as C } from '../configs/equipment.ts';
+export type Stat = keyof typeof C.units;
+type Stats = Record<Stat, number>;
+export type Piece = {
+    id: number;
+    uid?: string;
+    slot: number;
+    set: number;
+    quality: number;
+    level: number;
+    plus: number;
+    fail: number;
+    affix: Stat;
+    amount: number;
+    enchant: Stat | null;
+    locked?: boolean;
+};
+export type GearState = {
+    version: 1;
+    items: Piece[];
+    worn: number[];
+    next: number;
+    starterPending?: boolean;
+    gold: number;
+    stones: number;
+    cards: Stats;
+    kills: number;
+    revision: number;
+};
+export type Action = keyof typeof C.unlock;
+const first = (): Piece => ({
+    id: 1,
+    slot: 0,
+    set: 0,
+    quality: 2,
+    level: 3,
+    plus: 0,
+    fail: 0,
+    affix: 'attack',
+    amount: 0,
+    enchant: null,
+});
+export function createGear(
+    legacyGear = false,
+    legacyEquipped = false,
+): GearState {
+    const state: GearState = {
+        version: C.version,
+        items: [],
+        worn: Array(8).fill(0),
+        next: 1,
+        gold: 0,
+        stones: 0,
+        cards: blank(),
+        kills: 0,
+        revision: 0,
+    };
+    if (legacyGear || legacyEquipped) {
+        state.items.push(first());
+        state.next = 2;
+        if (legacyEquipped) state.worn[0] = 1;
+    }
+    return state;
+}
+function valid(n: unknown, max = Number.MAX_SAFE_INTEGER): n is number {
+    return (
+        typeof n === 'number' && Number.isSafeInteger(n) && n >= 0 && n <= max
+    );
+}
+export function restoreGear(
+    raw: unknown,
+    legacyGear = false,
+    legacyEquipped = false,
+): GearState {
+    if (raw === undefined) return createGear(legacyGear, legacyEquipped);
+    const s = raw as GearState;
+    if (
+        !s ||
+        s.version !== C.version ||
+        !Array.isArray(s.items) ||
+        !Array.isArray(s.worn) ||
+        s.worn.length !== 8 ||
+        ![s.gold, s.stones, s.kills, s.revision, s.next].every((n) =>
+            valid(n),
+        ) ||
+        s.next === 0
+    )
+        throw Error('装备存档格式异常');
+    const ids = new Set<number>();
+    const uids = new Set<string>();
+    if (s.starterPending !== undefined && typeof s.starterPending !== 'boolean')
+        throw Error('初始装备标记异常');
+    if (
+        s.cards !== undefined &&
+        (!s.cards || !C.affixes.every((key) => valid(s.cards[key])))
+    )
+        throw Error('附魔卡存档异常');
+    for (const p of s.items) {
+        if (
+            !p ||
+            !valid(p.id, s.next - 1) ||
+            p.id === 0 ||
+            (p.id === 1 && s.starterPending) ||
+            (p.uid !== undefined &&
+                (typeof p.uid !== 'string' ||
+                    !p.uid.trim() ||
+                    uids.has(p.uid))) ||
+            ids.has(p.id) ||
+            !valid(p.slot, 7) ||
+            !valid(p.quality, 5) ||
+            !valid(p.level) ||
+            !valid(p.set, 2) ||
+            !valid(p.plus, C.enhanceOdds.length) ||
+            !valid(p.fail, C.pity) ||
+            !valid(p.amount) ||
+            (p.locked !== undefined && typeof p.locked !== 'boolean') ||
+            !C.affixes.includes(p.affix) ||
+            (p.enchant !== null && !C.affixes.includes(p.enchant))
+        )
+            throw Error('装备属性异常');
+        ids.add(p.id);
+        if (p.uid !== undefined) uids.add(p.uid);
+    }
+    if (
+        s.worn.some(
+            (id, slot) =>
+                id !== 0 &&
+                !s.items.some((p) => p.id === id && p.slot === slot),
+        ) ||
+        bagSize(s) > C.capacity
+    )
+        throw Error('穿戴记录异常');
+    return structuredClone({ ...s, cards: s.cards ?? blank() });
+}
+export const bagSize = (s: GearState) =>
+    s.items.length - s.worn.filter(Boolean).length;
+export const pieceName = (p: Piece) =>
+    C.sets[p.set] + C.pieces[p.slot] + (p.plus ? ' +' + p.plus : '');
+export const isMage = (job: string) =>
+    ['法师', '元素术士', '星界召唤师'].includes(job);
+// 职业只改变客户端名称和外观，掉落、仓库和战斗沿用同一装备 ID。
+export function jobName(name: string, job: string) {
+    if (!isMage(job)) return name;
+    for (const set of C.sets)
+        name = name.replaceAll(set + C.pieces[0], set + '星杖');
+    return name;
+}
+export const jobIcon = (slot: number, job: string) =>
+    slot === 0 && isMage(job) ? 'staff' : C.icons[slot];
+const blank = (): Stats => ({ attack: 0, defense: 0, hp: 0 });
+export function pieceStats(p: Piece) {
+    const stats = blank();
+    stats[C.main[p.slot]] = Math.round(
+        ((C.values[p.slot] + Math.floor(p.level / 5)) *
+            C.multiplier[p.quality] *
+            (100 + 10 * p.plus)) /
+            10000,
+    );
+    stats[p.affix] += C.units[p.affix] * p.amount;
+    if (p.enchant) stats[p.enchant] += C.cardPower * C.units[p.enchant];
+    return stats;
+}
+export function gearStats(s: GearState) {
+    const stats = blank(),
+        counts = [0, 0, 0];
+    for (const p of s.items) {
+        if (s.worn[p.slot] !== p.id) continue;
+        counts[p.set]++;
+        const part = pieceStats(p);
+        for (const k of C.affixes) stats[k] += part[k];
+    }
+    for (const n of counts) {
+        if (n >= C.setBonus[0]) stats.attack += 4;
+        if (n >= C.setBonus[1]) stats.hp += 30;
+        if (n >= C.setBonus[2]) stats.defense += 15;
+    }
+    return stats;
+}
+export function reserveSword(s: GearState) {
+    if (s.next !== 1 && !s.starterPending) return;
+    if (s.next === 1) s.next++;
+    delete s.starterPending;
+    s.revision++;
+    return first();
+}
+export function rollLoot(
+    s: GearState,
+    level: number,
+    boss: boolean,
+    random = Math.random,
+) {
+    s.gold += C.gold * (boss ? 10 : 1);
+    s.kills++;
+    s.revision++;
+    if (boss || s.kills % C.stoneEvery === 0) s.stones += boss ? 5 : 1;
+    // 卡片作为永久材料单独堆叠，首领必掉，低等级可提前积累。
+    if (boss || random() * 10000 < C.cardDrop) {
+        const key = C.affixes[Math.floor(random() * C.affixes.length)];
+        s.cards[key]++;
+    }
+    if (level < C.firstLevel) return;
+    if (s.next === 1 || s.starterPending) return reserveSword(s);
+    if (!boss && random() * 10000 >= C.drop) return;
+    const pick = (n: number) => Math.floor(random() * n);
+    const roll = pick(10000);
+    const quality = Math.max(
+        boss ? C.bossFloor : 0,
+        C.thresholds.findIndex((value) => value > roll),
+    );
+    const p: Piece = {
+        ...first(),
+        id: s.next++,
+        level,
+        quality,
+        slot: pick(8),
+        set: pick(3),
+        affix: C.affixes[pick(3)],
+        amount: 1 + pick(quality + 1),
+    };
+    return p;
+}
+// 历史一次性发奖接口，只供旧版兼容测试；战斗一律改用 spawnDrops。
+export function awardGear(
+    s: GearState,
+    level: number,
+    boss: boolean,
+    random = Math.random,
+) {
+    if (bagSize(s) >= C.capacity) return '背包已满，请分解装备';
+    const p = rollLoot(s, level, boss, random);
+    if (!p) return '';
+    s.items.push(p);
+    return pieceName(p);
+}
+export function comparePiece(s: GearState, p: Piece) {
+    const before = gearStats(s);
+    const worn = s.worn.slice();
+    worn[p.slot] = worn[p.slot] === p.id ? 0 : p.id;
+    const items = s.items.some((i) => i.id === p.id)
+        ? s.items
+        : [...s.items, p];
+    const after = gearStats({ ...s, worn, items });
+    return (
+        C.affixes
+            .filter((k) => before[k] !== after[k])
+            .map((k) => {
+                const diff = after[k] - before[k];
+                return C.labels[k] + ' ' + (diff > 0 ? '+' : '') + diff;
+            })
+            .join(' · ') || '属性不变'
+    );
+}
+export function quote(p: Piece, action: Action) {
+    const cost =
+        action === 'enhance'
+            ? C.goldStep * (p.plus + 1)
+            : action === 'enchant'
+              ? C.enchantCost
+              : action === 'reroll'
+                ? C.rerollCost
+                : 0;
+    const stones =
+        action === 'enhance'
+            ? 1 + Math.floor(p.plus / 3)
+            : action === 'enchant'
+              ? 3
+              : 0;
+    const odds = p.fail >= C.pity ? 10000 : (C.enhanceOdds[p.plus] ?? 0);
+    return { cost, stones, odds };
+}
+export function transact(
+    s: GearState,
+    level: number,
+    revision: number,
+    id: number,
+    action: Action,
+    random = Math.random,
+    card?: Stat,
+) {
+    const reject = (message: string) => ({ ok: false, message });
+    if (revision !== s.revision) return reject('物品已更新，请重新选择');
+    if (!valid(level) || level < C.unlock[action]) return reject('等级不足');
+    const p = s.items.find((i) => i.id === id);
+    if (!p) return reject('装备不存在');
+    const worn = s.worn[p.slot] === id;
+    const source = s.items.find((i) => i.id === s.worn[p.slot]);
+    const { cost, stones, odds } = quote(p, action);
+    if (s.gold < cost || s.stones < stones) return reject('金币或强化石不足');
+    let message = '已更新';
+    switch (action) {
+        case 'lock':
+            p.locked = !p.locked;
+            message = p.locked ? '已锁定，禁止分解' : '已解锁，可分解';
+            break;
+        case 'toggle':
+            if (worn && bagSize(s) >= C.capacity) return reject('背包已满');
+            s.worn[p.slot] = worn ? 0 : id;
+            break;
+        case 'enhance':
+            if (p.plus >= C.enhanceOdds.length) return reject('已满级');
+            if (random() * 10000 < odds) {
+                p.plus++;
+                p.fail = 0;
+                message = '强化成功';
+            } else {
+                p.fail++;
+                message = '强化未成功，装备保留';
+            }
+            break;
+        case 'inherit':
+            if (
+                !source ||
+                worn ||
+                (!source.plus && !source.enchant && !source.fail)
+            )
+                return reject('请先穿戴有强化或附魔的同部位装备');
+            if (p.plus || p.enchant || p.fail)
+                return reject('仅可继承到无强化及附魔的装备');
+            p.plus = source.plus;
+            p.fail = source.fail;
+            p.enchant = source.enchant;
+            source.plus = source.fail = 0;
+            source.enchant = null;
+            message = '已转移强化与附魔';
+            break;
+        case 'salvage':
+            if (p.locked) return reject('请先解锁装备');
+            if (worn) return reject('请先卸下装备');
+            if (p.id === 1) return reject('初始晨风剑不可分解');
+            s.items.splice(s.items.indexOf(p), 1);
+            s.stones += p.quality + 1;
+            message = '获得强化石 × ' + (p.quality + 1);
+            break;
+        case 'enchant': {
+            // 旧版调用方未指定卡时，只允许使用唯一可选种类。
+            const choices = C.affixes.filter(
+                (k) => k !== p.enchant && s.cards[k] > 0,
+            );
+            const key = card ?? (choices.length === 1 ? choices[0] : undefined);
+            if (!key || !C.affixes.includes(key))
+                return reject('请选择一张附魔卡');
+            if (key === p.enchant) return reject('已附魔相同效果');
+            if (!s.cards[key]) return reject('附魔卡不足');
+            s.cards[key]--;
+            p.enchant = key;
+            message = C.cards[key].name + '附魔成功';
+            break;
+        }
+        case 'reroll': {
+            const candidates = C.affixes.filter((k) => k !== p.affix);
+            const key = candidates[Math.floor(random() * candidates.length)];
+            const amount = 1 + Math.floor(random() * (p.quality + 1));
+            p.affix = key;
+            p.amount = amount;
+            message = '获得' + C.labels[key] + '加成';
+            break;
+        }
+        default:
+            return reject('操作无效');
+    }
+    s.gold -= cost;
+    s.stones -= stones;
+    s.revision++;
+    return { ok: true, message };
+}
+export function toggleWeapon(s: GearState) {
+    const id = s.worn[0] || s.items.find((p) => p.slot === 0)?.id;
+    if (id) transact(s, 1, s.revision, id, 'toggle');
+}
+export function salvagePreview(s: GearState) {
+    return s.items.filter(
+        (p) =>
+            p.id !== 1 &&
+            p.quality < 2 &&
+            !p.locked &&
+            !s.worn.includes(p.id) &&
+            !p.plus &&
+            !p.fail &&
+            !p.enchant,
+    );
+}
+export function salvageBatch(s: GearState, level: number, revision: number) {
+    if (level < C.unlock.salvage || revision !== s.revision) return 0;
+    const eligible = new Set(salvagePreview(s));
+    if (!eligible.size) return 0;
+    for (const p of eligible) s.stones += p.quality + 1;
+    s.items = s.items.filter((p) => !eligible.has(p));
+    s.revision++;
+    return eligible.size;
+}

@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96" stroke-linejoin="round" stroke-linecap="round" role="img">
+    <title>下装</title>
+    <defs>
+        <linearGradient id="pants-amber" x1="22%" y1="0%" x2="78%" y2="100%">
+            <stop stop-color="#fffcca"/>
+            <stop offset=".52" stop-color="#ffc137"/>
+            <stop offset="1" stop-color="#cd640e"/>
+        </linearGradient>
+        <linearGradient id="pants-sea" x1="22%" y1="0%" x2="78%" y2="100%">
+            <stop stop-color="#9bffee"/>
+            <stop offset=".52" stop-color="#12cfbd"/>
+            <stop offset="1" stop-color="#038090"/>
+        </linearGradient>
+        <linearGradient id="pants-sky" x1="22%" y1="0%" x2="78%" y2="100%">
+            <stop stop-color="#ffffff"/>
+            <stop offset=".52" stop-color="#d4f7ff"/>
+            <stop offset="1" stop-color="#7199d6"/>
+        </linearGradient>
+        <linearGradient id="pants-night" x1="22%" y1="0%" x2="78%" y2="100%">
+            <stop stop-color="#6787bf"/>
+            <stop offset=".52" stop-color="#365288"/>
+            <stop offset="1" stop-color="#23284e"/>
+        </linearGradient>
+        <linearGradient id="pants-leather" x1="22%" y1="0%" x2="78%" y2="100%">
+            <stop stop-color="#ffa250"/>
+            <stop offset=".52" stop-color="#b6572c"/>
+            <stop offset="1" stop-color="#703026"/>
+        </linearGradient>
+    </defs>
+    <path fill="url(#pants-night)" stroke="#283456" stroke-width="3" d="M24 15H72L81 71L75 86L54 82L48 46L42 82L21 86L15 71Z"/>
+    <path fill="url(#pants-sea)" d="M23 20L35 25L21 65L17 59ZM73 20L61 25L75 65L79 59Z"/>
+    <path fill="url(#pants-sky)" d="M21 31L35 33L31 43L18 46ZM75 31L61 33L65 43L78 46Z"/>
+    <path fill="url(#pants-sky)" stroke="#476999" stroke-width="2" d="M14 56L40 60L33 73L14 69ZM82 56L56 60L63 73L82 69Z"/>
+    <path fill="url(#pants-amber)" d="M16 76L42 72L43 80L18 85ZM80 76L54 72L53 80L78 85Z"/>
+    <rect x="21" y="11" width="54" height="15" rx="5" fill="url(#pants-leather)" stroke="#77301b" stroke-width="2"/>
+    <rect x="36" y="8" width="24" height="21" rx="6" fill="url(#pants-amber)" stroke="#bc6814" stroke-width="2"/>
+    <path fill="url(#pants-sea)" d="M41 14H55V23H41Z"/>
+</svg>

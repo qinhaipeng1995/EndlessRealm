@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96" stroke-linejoin="round" stroke-linecap="round" role="img">
+    <title>青岚戒指</title>
+    <defs>
+        <linearGradient id="main" x1="22%" x2="76%" y1="3%" y2="97%">
+            <stop stop-color="#ccff9d"/><stop offset=".5" stop-color="#49d689"/><stop offset="1" stop-color="#128a76"/>
+        </linearGradient>
+        <linearGradient id="trim" x1="22%" x2="76%" y1="3%" y2="97%">
+            <stop stop-color="#fffaca"/><stop offset=".5" stop-color="#ffca4d"/><stop offset="1" stop-color="#e08026"/>
+        </linearGradient>
+        <linearGradient id="gem" x1="22%" x2="76%" y1="3%" y2="97%">
+            <stop stop-color="#ffffe6"/><stop offset=".5" stop-color="#ffa870"/><stop offset="1" stop-color="#f24445"/>
+        </linearGradient>
+    </defs>
+    <path fill="none" d="M70 46A26 26 0 1 1 37 33" stroke="#154c54" stroke-width="15"/>
+    <path fill="none" d="M70 46A26 26 0 1 1 37 33" stroke="url(#trim)" stroke-width="10"/>
+    <path fill="url(#main)" d="M54 39Q27 40 25 12Q51 10 54 39ZM56 39Q77 23 88 28Q84 57 56 39Z" stroke="#154c54" stroke-width="2.8"/>
+    <path fill="none" d="M35 19L45 30M69 38L80 33" stroke="#dbffdc" stroke-width="3"/>
+    <g transform="rotate(32 55 32)">
+        <g transform="translate(55 32) scale(1.29)">
+        <path fill="url(#trim)" d="M0 -21 Q26 -1 0 19 Q-26 -1 0 -21Z" stroke="#154c54" stroke-width="3.5"/>
+        <circle cx="0" cy="1" r="7" fill="url(#gem)" stroke="#ffefa5" stroke-width="2"/>
+        <circle cx="-2" cy="-2" r="2.7" fill="white" stroke="none" stroke-width="0"/>
+    </g>
+    </g>
+    <path fill="none" d="M19 51Q17 64 25 70" stroke="#fff" stroke-width="3"/>
+</svg>

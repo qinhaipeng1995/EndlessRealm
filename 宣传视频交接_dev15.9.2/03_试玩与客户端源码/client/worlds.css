@@ -1,0 +1,115 @@
+#party-lobby .account-row {
+    margin-top: 2.6cqw;
+}
+#party-account,
+#destination {
+    user-select: text;
+    min-width: 0;
+    width: 48%;
+    text-align: center;
+    letter-spacing: 0.8cqw;
+    color: #155964;
+    font-size: 4.8cqw;
+    font-weight: bold;
+    border-radius: 3cqw;
+    background: white;
+    border: 0.45cqw solid #bfdfdf;
+}
+#party-lobby .party-fields {
+    padding: 3cqw 4cqw 4cqw;
+}
+#party-lobby label {
+    margin-top: 2.2cqw;
+}
+#party-lobby small {
+    margin-top: 2.5cqw;
+}
+#worlds label,
+#worlds .seats,
+.world-buttons {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2cqw;
+}
+#worlds label {
+    font-size: 4cqw;
+    margin-top: 3cqw;
+}
+#destination {
+    width: 63%;
+    padding: 2.3cqw;
+}
+#worlds .seats button,
+.world-buttons button {
+    flex: 1;
+    padding: 2.6cqw 0;
+    font-size: 4cqw;
+}
+#worlds button[aria-pressed='true'] {
+    background: #94eee0;
+    color: #085761;
+    box-shadow: 0 0.8cqw #3fb6a3;
+}
+#worlds small {
+    margin-top: 3cqw;
+    line-height: 1.5;
+}
+#worlds .routes {
+    max-height: 31cqw;
+    overflow: auto;
+    touch-action: pan-y;
+    padding-bottom: 1.5cqw;
+}
+#worlds .routes button {
+    text-align: left;
+    font-size: 3.9cqw;
+    padding: 2.5cqw 4cqw;
+}
+#worlds .routes b {
+    float: right;
+    color: #a05d19;
+}
+#travel-error {
+    font-size: 3.7cqw;
+    color: #ac2940;
+}
+#travel:disabled {
+    opacity: 0.6;
+}
+#worlds {
+    background: linear-gradient(150deg, #fcfffb, #d3f6f2);
+    border-radius: 6cqw;
+    padding: 4cqw;
+    border: 2px solid white;
+    box-shadow: 0 1cqw #579c9d;
+}
+#worlds,
+#worlds h1,
+#worlds p,
+#worlds small {
+    color: #18535a;
+    text-shadow: none;
+}
+#worlds h1 {
+    font-size: 6.5cqw;
+    margin: 0;
+}
+#worlds p {
+    font-size: 3.8cqw;
+    margin: 1.6cqw 0;
+}
+#worlds .routes b {
+    background: none;
+    box-shadow: none;
+}
+#worlds .routes button {
+    background: #fff;
+    box-shadow: 0 0.65cqw #bededf;
+}
+#worlds button {
+    margin-top: 2cqw;
+}
+#worlds small {
+    font-size: 3.4cqw;
+}

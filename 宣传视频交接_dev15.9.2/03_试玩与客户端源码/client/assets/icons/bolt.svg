@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96" stroke-linejoin="round" stroke-linecap="round" role="img">
+    <title>连锁雷电</title>
+    <defs>
+        <linearGradient id="bolt-sky" x1="22%" y1="0%" x2="78%" y2="100%">
+            <stop stop-color="#ffffff"/>
+            <stop offset=".52" stop-color="#d4f7ff"/>
+            <stop offset="1" stop-color="#7199d6"/>
+        </linearGradient>
+        <linearGradient id="bolt-blue" x1="22%" y1="0%" x2="78%" y2="100%">
+            <stop stop-color="#9ffaff"/>
+            <stop offset=".52" stop-color="#249cf9"/>
+            <stop offset="1" stop-color="#2946bd"/>
+        </linearGradient>
+        <linearGradient id="bolt-violet" x1="22%" y1="0%" x2="78%" y2="100%">
+            <stop stop-color="#eaa8ff"/>
+            <stop offset=".52" stop-color="#9870ff"/>
+            <stop offset="1" stop-color="#4926c7"/>
+        </linearGradient>
+    </defs>
+    <path fill="url(#bolt-violet)" d="M7 62L17 39L25 37L33 20L31 41L23 44ZM72 30L91 23L78 43L82 52L60 76L71 52L66 46L79 35Z"/>
+    <path d="M62 7L21 53Q19 58 24 58L40 57L27 86Q27 92 33 88L75 42Q78 37 73 37L57 38L69 11Q70 5 62 7" fill="url(#bolt-blue)" stroke="#4354e7" stroke-width="3"/>
+    <path fill="url(#bolt-sky)" d="M65 8L45 45L70 40L31 86L52 50L25 54Z"/>
+    <path fill="#fff" d="M63 11L36 48L26 53ZM53 50L70 41L31 86Z"/>
+    <path fill="#79cfff" d="M14 20L18 10L21 20L29 23L21 26L18 35L15 26L6 23ZM71 78L75 68L78 78L85 81L78 84L75 92L72 84L64 81Z"/>
+</svg>

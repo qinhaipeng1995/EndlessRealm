@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96" stroke-linejoin="round" stroke-linecap="round" role="img">
+    <title>背包</title>
+    <defs>
+        <linearGradient id="bag-amber" x1="22%" y1="0%" x2="78%" y2="100%">
+            <stop stop-color="#fffcca"/>
+            <stop offset=".52" stop-color="#ffc137"/>
+            <stop offset="1" stop-color="#cd640e"/>
+        </linearGradient>
+        <linearGradient id="bag-sea" x1="22%" y1="0%" x2="78%" y2="100%">
+            <stop stop-color="#9bffee"/>
+            <stop offset=".52" stop-color="#12cfbd"/>
+            <stop offset="1" stop-color="#038090"/>
+        </linearGradient>
+        <linearGradient id="bag-leather" x1="22%" y1="0%" x2="78%" y2="100%">
+            <stop stop-color="#ffa250"/>
+            <stop offset=".52" stop-color="#b6572c"/>
+            <stop offset="1" stop-color="#703026"/>
+        </linearGradient>
+        <linearGradient id="bag-sand" x1="22%" y1="0%" x2="78%" y2="100%">
+            <stop stop-color="#fff3b9"/>
+            <stop offset=".52" stop-color="#f9bc74"/>
+            <stop offset="1" stop-color="#bf704a"/>
+        </linearGradient>
+    </defs>
+    <rect x="31" y="7" width="34" height="31" rx="14" fill="none" stroke="#803e2c" stroke-width="8"/>
+    <rect x="6" y="45" width="84" height="34" rx="10" fill="url(#bag-sand)" stroke="#7e482a" stroke-width="3"/>
+    <rect x="16" y="18" width="64" height="69" rx="15" fill="url(#bag-leather)" stroke="#763526" stroke-width="3"/>
+    <rect x="23" y="49" width="50" height="31" rx="9" fill="url(#bag-sand)" stroke="#8c4225" stroke-width="2"/>
+    <path fill="url(#bag-sea)" stroke="#046d7c" stroke-width="2" d="M14 37Q14 17 33 17H63Q82 17 82 37Q80 47 48 54Q16 48 14 37Z"/>
+    <path fill="none" stroke="#abfff5" stroke-width="4" d="M20 32Q22 22 35 22H58"/>
+    <rect x="39" y="33" width="18" height="36" rx="6" fill="url(#bag-leather)"/>
+    <rect x="36" y="43" width="24" height="19" rx="5" fill="url(#bag-amber)" stroke="#9f4d18" stroke-width="2"/>
+    <rect x="42" y="49" width="12" height="7" rx="2" fill="#714329"/>
+    <path stroke="#fff2bd" stroke-width="3" d="M31 74H63"/>
+</svg>

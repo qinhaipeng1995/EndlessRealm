@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96" stroke-linejoin="round" stroke-linecap="round" role="img">
+    <title>流风斩</title>
+    <defs>
+        <linearGradient id="wind-sea" x1="22%" y1="0%" x2="78%" y2="100%">
+            <stop stop-color="#9bffee"/>
+            <stop offset=".52" stop-color="#12cfbd"/>
+            <stop offset="1" stop-color="#038090"/>
+        </linearGradient>
+        <linearGradient id="wind-blue" x1="22%" y1="0%" x2="78%" y2="100%">
+            <stop stop-color="#9ffaff"/>
+            <stop offset=".52" stop-color="#249cf9"/>
+            <stop offset="1" stop-color="#2946bd"/>
+        </linearGradient>
+    </defs>
+    <path fill="url(#wind-blue)" d="M9 68C70 54 89 29 35 8C133 20 72 69 9 68Z"/>
+    <path fill="url(#wind-sea)" stroke="#119dab" stroke-width="2" d="M9 76C75 48 67 27 19 11C123 18 86 77 9 76Z"/>
+    <path fill="#affff9" d="M16 73Q91 44 42 21Q101 42 16 73Z"/>
+    <path fill="#fff" d="M35 16Q87 30 49 55Q77 31 35 16Z"/>
+    <path fill="url(#wind-sea)" d="M6 57Q53 46 23 24Q14 18 10 29Q32 21 31 39Q22 34 12 42Q30 39 6 57M27 85Q69 77 87 54Q71 85 27 85"/>
+    <path fill="#77fbee" d="M68 18L72 5L75 18L86 21L75 24L72 37L68 24L58 21Z"/>
+</svg>

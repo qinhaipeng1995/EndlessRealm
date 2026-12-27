@@ -1,0 +1,204 @@
+#party-lobby {
+    background: linear-gradient(150deg, #fcfffb, #d3f6f2);
+    color: #18535a;
+    border: 2px solid #fff;
+    border-radius: 7cqw;
+    overflow: hidden;
+    box-shadow:
+        0 1.4cqw #579c9d,
+        0 4cqw 10cqw #18494577;
+}
+#party-lobby header {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    text-align: right;
+    color: white;
+    font-size: 3.3cqw;
+    padding: 3cqw 4cqw;
+    text-shadow: 0 0.4cqw 1cqw #133b47;
+    background:
+        linear-gradient(120deg, #155765b8, #40a6a352),
+        url(assets/meadow.webp) center 9% / cover #5accc1;
+}
+#party-lobby strong {
+    grid-column: 1/-1;
+    text-align: left;
+    font-size: 7.7cqw;
+    margin: 2cqw 0;
+}
+#party-back {
+    background: #14484d9e;
+    color: white;
+    border: none;
+    box-shadow: none;
+    font-size: 4cqw;
+    margin: 0;
+    padding: 2.5cqw 4cqw;
+}
+.party-fields {
+    padding: 4cqw 5cqw 5cqw;
+}
+#party-lobby label {
+    display: block;
+    text-align: left;
+    font-size: 3.7cqw;
+    margin: 3cqw 0 1.4cqw;
+}
+#party-lobby .party-row {
+    display: flex;
+    gap: 2cqw;
+}
+#party-lobby .party-row button,
+#party-room {
+    margin: 0;
+    padding: 2cqw 0;
+    min-height: 11cqw;
+    font-size: 4cqw;
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 2cqw;
+    color: #426a71;
+    background: #ffffffd9;
+    border: 0.45cqw solid #bfdfdf;
+    border-radius: 3.6cqw;
+    box-shadow: 0 0.6cqw #bededf;
+}
+#party-lobby button[aria-pressed='true'] {
+    background: linear-gradient(#cdfff4, #80e9dc);
+    border-color: #14b7ac;
+    color: #005656;
+    box-shadow: 0 0.7cqw #2ba9a1;
+}
+#party-lobby .portrait {
+    width: 10cqw;
+    height: 10cqw;
+}
+#party-lobby #party-room {
+    flex: 2;
+    min-width: 0;
+    letter-spacing: 1cqw;
+    font-size: 5.6cqw;
+    font-weight: 800;
+    text-align: center;
+    user-select: text;
+    box-shadow: inset 0 0.7cqw #35727312;
+}
+#party-room:focus {
+    outline: 2px solid #16aca3;
+}
+#party-lobby small {
+    line-height: 1.55;
+    margin-top: 4cqw;
+    color: #41636b;
+}
+#party-error {
+    color: #a82b45;
+    margin: 2cqw 0;
+    font-size: 3.6cqw;
+    overflow-wrap: anywhere;
+}
+#party-join {
+    margin: 3cqw 0 0;
+    font-size: 5cqw;
+    padding: 3cqw;
+    text-shadow: 0 1px 3px #086e78;
+}
+#party-join:disabled {
+    opacity: 0.7;
+}
+#party-hud {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    font-size: 3.15cqw;
+    color: white;
+    text-shadow: 0 1px 2px #102f39;
+}
+.party-team {
+    position: absolute;
+    left: 2.6%;
+    top: 17%;
+    display: grid;
+    gap: 0.9cqw;
+}
+.party-code,
+.party-member,
+.party-wait,
+.party-connection {
+    padding: 0.9cqw 2cqw;
+    border-radius: 2cqw;
+    background: #153c49b8;
+}
+.party-member {
+    border-left: 1cqw solid;
+}
+.party-member div,
+.party-wait div {
+    height: 1cqw;
+    background: #06263294;
+    border-radius: 1cqw;
+    overflow: hidden;
+    margin-top: 0.6cqw;
+}
+#party-hud em {
+    display: block;
+    height: 100%;
+    transform-origin: left;
+    background: #ffdd70;
+}
+.party-help,
+.party-wait,
+.party-connection {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    white-space: nowrap;
+    text-align: center;
+}
+.party-connection,
+.party-wait {
+    padding: 2cqw 4cqw;
+    font-size: 3.9cqw;
+    border-radius: 4cqw;
+    background: #153c49e8;
+}
+.party-connection {
+    top: 32%;
+}
+.party-wait {
+    bottom: 26%;
+    background: #99364de3;
+}
+.party-help {
+    bottom: max(5%, env(safe-area-inset-bottom));
+}
+#party-rescue {
+    pointer-events: auto;
+    touch-action: none;
+    border: 2px solid white;
+    border-radius: 9cqw;
+    padding: 3.5cqw 5cqw;
+    box-shadow:
+        0 1cqw #1a7574,
+        0 2cqw 6cqw #133d44ad;
+    font-size: 4.3cqw;
+    color: white;
+    text-shadow: 0 0.4cqw 0.6cqw #144b54;
+    background:
+        linear-gradient(
+            90deg,
+            #ffc540 var(--progress),
+            transparent var(--progress)
+        ),
+        linear-gradient(#37d7c4, #00938c);
+}
+#party-rescue.held {
+    transform: translateY(0.7cqw);
+    box-shadow: 0 0.3cqw #1a7574;
+}
+main:has(.party-help:not([hidden])) #hint {
+    visibility: hidden;
+}

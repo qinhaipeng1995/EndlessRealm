@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96" role="img">
+    <title>寒冰阵</title>
+    <defs>
+        <linearGradient id="ice" x1="20%" y1="5%" x2="65%" y2="96%">
+            <stop stop-color="#f4ffff"/><stop offset=".4" stop-color="#5aedff"/><stop offset="1" stop-color="#366de4"/>
+        </linearGradient>
+        <radialGradient id="aura">
+            <stop stop-color="#237bcc"/><stop offset="1" stop-color="#77dfff" stop-opacity="0"/>
+        </radialGradient>
+        <path id="branch" d="M44 47V29L30 19 32 13 44 19 44 8 48 3 52 8 52 19 64 13 66 19 52 29 52 47Z" fill="url(#ice)" stroke="#197bad" stroke-width="2" stroke-linejoin="round"/>
+    </defs>
+    <circle cx="48" cy="48" r="48" fill="url(#aura)"/>
+    <circle cx="48" cy="48" r="34" stroke="#91ebff" stroke-width="4" fill="none"/>
+    <use href="#branch"/><use href="#branch" transform="rotate(60 48 48)"/><use href="#branch" transform="rotate(120 48 48)"/><use href="#branch" transform="rotate(180 48 48)"/><use href="#branch" transform="rotate(240 48 48)"/><use href="#branch" transform="rotate(300 48 48)"/>
+    <path d="M48 31 63 39 63 57 48 65 33 57 33 39Z" fill="url(#ice)" stroke="#efffff" stroke-width="3"/>
+    <path d="M48 32 48 49 62 56 62 40Z" fill="#9bf7ff"/><path d="M48 32 48 49 34 56 34 40Z" fill="#e5feff"/>
+    <path d="M17 7 19 14 25 16 19 18 17 25 15 18 9 16 15 14ZM80 67 82 75 90 77 82 79 80 87 78 79 70 77 78 75Z" fill="white" stroke="#81cefc" stroke-width="1"/>
+</svg>

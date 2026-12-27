@@ -1,0 +1,268 @@
+import type { FrontReport } from '../shared/fronts.ts';
+import type { Vault, VaultCommand } from '../shared/vault.ts';
+export type Travel = { type: 'switch'; room: string; seat: number };
+export type Place = { room: string; seat: number; lost: number };
+type Action = Command | VaultCommand | Travel;
+import { Battle, type Point } from '../shared/battle.ts';
+import type { Peer } from './partyView.ts';
+import type { Command } from '../shared/partyActions.ts';
+export type Room = {
+    account?: string;
+    platform: 'wx' | 'tt';
+    room: string;
+    seat: number;
+    job: '剑士' | '法师';
+};
+type Snapshot = {
+    ticket: string;
+    tick: number;
+    battle: Battle;
+    vault?: Vault;
+    report?: FrontReport;
+    places?: Place[];
+    room?: string;
+    seat?: number;
+    peers: Peer[];
+    error: string;
+};
+type ActionRequest = { op: 'act'; action: Action; requestId: string };
+class Rejected extends Error {}
+export interface PartyTransport {
+    now(): number;
+    requestId(): string;
+    request(
+        data: object,
+        leaving?: boolean,
+    ): Promise<{ statusCode: number; data: unknown }>;
+}
+const browserTransport: PartyTransport = {
+    now: () => performance.now(),
+    requestId: () => crypto.randomUUID(),
+    async request(data, leaving = false) {
+        const r = await fetch('/party', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data),
+            keepalive: leaving,
+            signal: AbortSignal.timeout(2500),
+        });
+        return { statusCode: r.status, data: await r.text() };
+    },
+};
+function blend(a: Point, b: Point, p: number) {
+    if (Math.hypot(a.x - b.x, a.y - b.y) > 64) return { ...b };
+    return { x: a.x + (b.x - a.x) * p, y: a.y + (b.y - a.y) * p };
+}
+export class PartyLink {
+    ticket = '';
+    seq = 0;
+    active = true;
+    rescue = false;
+    status = '';
+    tick = 0;
+    vault?: Vault;
+    report: FrontReport = {};
+    places: Place[] = [];
+    peers: Peer[] = [];
+    #from: Point = { x: 0, y: 0 };
+    #to: Point = { x: 0, y: 0 };
+    #other = new Map<number, { from: Point; to: Point }>();
+    #last = 0;
+    #next?: ActionRequest;
+    #done?: (message: string) => void;
+    #battle = new Battle();
+    readonly opts: Room;
+    readonly input: () => Point;
+    readonly notify: (b: Battle, first: boolean) => void;
+    readonly failed: (message: string) => void;
+    private readonly transport: PartyTransport;
+    private joining = false;
+    private timer?: ReturnType<typeof setTimeout>;
+    constructor(
+        opts: Room,
+        input: () => Point,
+        notify: (b: Battle, first: boolean) => void,
+        failed: (message: string) => void,
+        transport: PartyTransport = browserTransport,
+    ) {
+        this.opts = opts;
+        this.input = input;
+        this.notify = notify;
+        this.failed = failed;
+        this.transport = transport;
+    }
+    private async post(data: object): Promise<Snapshot> {
+        const r = await this.transport.request(data);
+        if (
+            !Number.isInteger(r.statusCode) ||
+            r.statusCode < 200 ||
+            r.statusCode >= 500
+        )
+            throw Error('服务暂不可用');
+        let body: Snapshot;
+        try {
+            body =
+                typeof r.data === 'string'
+                    ? JSON.parse(r.data)
+                    : (r.data as Snapshot);
+        } catch {
+            throw new Rejected('联机响应格式异常');
+        }
+        if (r.statusCode >= 300)
+            throw new Rejected(
+                (typeof body?.error === 'string' && body.error) || '连接失败',
+            );
+        if (
+            !body?.ticket ||
+            !body.battle?.player ||
+            !body.battle.world ||
+            !Array.isArray(body.peers)
+        )
+            throw new Rejected('联机数据不完整');
+        return body;
+    }
+    async join() {
+        if (!this.active || this.joining || this.ticket) return;
+        this.joining = true;
+        try {
+            const snap = await this.post({ ...this.opts, op: 'join' });
+            this.ticket = snap.ticket;
+            if (!this.active) {
+                this.leave();
+                return;
+            }
+            this.process(snap, true);
+            void this.poll();
+        } catch (e) {
+            this.disconnect(
+                e instanceof Rejected
+                    ? e.message
+                    : '连接失败，请确认本机联机服务已启动',
+            );
+        }
+    }
+    private process(s: Snapshot, first = false) {
+        this.tick = s.tick;
+        if (s.vault) this.vault = s.vault;
+        if (s.report) this.report = s.report;
+        if (s.places) this.places = s.places;
+        if (s.room && s.seat && s.room !== this.opts.room) {
+            this.opts.room = s.room;
+            this.opts.seat = s.seat;
+            this.#battle = new Battle(this.opts.job);
+            this.peers = [];
+            first = true;
+        }
+        const b = this.#battle;
+        this.#to = { ...s.battle.player };
+        this.#from = first ? this.#to : b.player;
+        this.#last = this.transport.now();
+        // JSON 会省略施法间隙的可选字段，必须先丢弃上一个快照的读条。
+        b.clearCast();
+        const prior = b.world.waypoint,
+            next = s.battle.world.waypoint;
+        if (prior && next && prior.x === next.x && prior.y === next.y)
+            s.battle.world.waypoint = prior;
+        Object.assign(b, s.battle);
+        this.#other.clear();
+        for (const peer of s.peers) {
+            const prev = this.peers.find((p) => p.seat === peer.seat);
+            this.#other.set(peer.seat, {
+                from: prev?.player ?? peer.player,
+                to: peer.player,
+            });
+        }
+        this.peers = s.peers;
+        this.notify(b, first);
+    }
+    interpolate(now = this.transport.now()) {
+        const p = Math.max(0, Math.min(1, (now - this.#last) / 50));
+        this.#battle.player = blend(this.#from, this.#to, p);
+        for (const peer of this.peers) {
+            const c = this.#other.get(peer.seat)!;
+            peer.player = blend(c.from, c.to, p);
+        }
+    }
+    get battle() {
+        return this.#battle;
+    }
+    get busy() {
+        return !!this.#next;
+    }
+    send(action: Action, done: (message: string) => void) {
+        if (!this.active || this.busy) return;
+        this.#next = {
+            op: 'act',
+            action,
+            requestId: this.transport.requestId(),
+        };
+        this.#done = done;
+    }
+    private async poll() {
+        if (!this.active) return;
+        const act = this.#next;
+        const data = act ?? {
+            op: 'move',
+            ...this.input(),
+            rescue: this.rescue,
+            seq: ++this.seq,
+            compact: this.seq % 20 !== 0,
+        };
+        const start = this.transport.now();
+        let snap: Snapshot;
+        try {
+            snap = await this.post({
+                ...this.opts,
+                ticket: this.ticket,
+                ...data,
+            });
+        } catch (e) {
+            if (!this.active) return;
+            if (e instanceof Rejected) {
+                this.disconnect(e.message);
+                return;
+            }
+            this.status = '网络中断 · 正在重试';
+            this.rescue = false;
+            this.timer = setTimeout(() => void this.poll(), 600);
+            return;
+        }
+        if (!this.active) return;
+        this.status = '';
+        this.process(snap);
+        if (act) {
+            const done = this.#done;
+            this.#done = undefined;
+            this.#next = undefined;
+            done?.(snap.error);
+        }
+        if (!this.active) return;
+        this.timer = setTimeout(
+            () => void this.poll(),
+            this.#next
+                ? 0
+                : Math.max(5, 50 - Math.max(0, this.transport.now() - start)),
+        );
+    }
+    private disconnect(message: string) {
+        if (!this.active) return;
+        this.leave();
+        this.failed(message);
+    }
+    leave() {
+        this.active = false;
+        clearTimeout(this.timer);
+        this.rescue = false;
+        this.#next = undefined;
+        this.#done = undefined;
+        if (this.ticket) {
+            const body = {
+                ...this.opts,
+                ticket: this.ticket,
+                op: 'leave',
+            };
+            void this.transport.request(body, true).catch(() => {});
+            this.ticket = '';
+        }
+    }
+}

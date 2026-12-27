@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96" stroke-linejoin="round" stroke-linecap="round" role="img">
+    <title>项链</title>
+    <defs>
+        <linearGradient id="necklace-amber" x1="22%" y1="0%" x2="78%" y2="100%">
+            <stop stop-color="#fffcca"/>
+            <stop offset=".52" stop-color="#ffc137"/>
+            <stop offset="1" stop-color="#cd640e"/>
+        </linearGradient>
+        <linearGradient id="necklace-blue" x1="22%" y1="0%" x2="78%" y2="100%">
+            <stop stop-color="#9ffaff"/>
+            <stop offset=".52" stop-color="#249cf9"/>
+            <stop offset="1" stop-color="#2946bd"/>
+        </linearGradient>
+    </defs>
+    <path fill="none" stroke="#b86214" stroke-width="9" d="M11 15Q16 46 48 52Q80 46 85 15"/>
+    <path fill="none" stroke="url(#necklace-amber)" stroke-width="7" d="M11 13Q16 44 48 50Q80 44 85 13"/>
+    <path fill="none" stroke="#fff7b1" stroke-width="5" stroke-dasharray="1 10" d="M11 13Q16 44 48 50Q80 44 85 13"/>
+    <circle cx="48" cy="46" r="9" fill="url(#necklace-amber)" stroke="#bd721b" stroke-width="2"/>
+    <path fill="url(#necklace-amber)" stroke="#b86214" stroke-width="2" d="M48 42L74 61L48 91L22 61Z"/>
+    <path fill="url(#necklace-blue)" stroke="#fff5a7" stroke-width="3" d="M48 49L66 62L48 83L30 62Z"/>
+    <path fill="#8ff9fb" d="M48 50V67L31 62Z"/>
+    <path fill="#3074ec" d="M48 67L65 62L48 82Z"/>
+    <path fill="white" d="M36 57L39 48L42 57L50 60L42 63L39 72L36 63L28 60Z"/>
+</svg>
