@@ -1,0 +1,3464 @@
+[
+  {
+    "id": "basalt-01",
+    "region": "basalt",
+    "index": 1,
+    "source": "single.png",
+    "cell": 4,
+    "rect": [
+      44,
+      517,
+      442,
+      434
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": false,
+    "alpha": [
+      0,
+      255
+    ],
+    "hash": "FDB48FEF7989D3DC6BADBD20DF18D08F28308F688FDF1143D2AAEB05A208AC9B",
+    "file": "basalt/basalt-01.png",
+    "placement": {
+      "map": "13",
+      "name": "三折火脊",
+      "dir": "西南",
+      "role": "障碍",
+      "slot": 5,
+      "x": 2105,
+      "y": 766.4523076923076,
+      "w": 299.88,
+      "h": 294.45230769230767,
+      "tilt": 0
+    }
+  },
+  {
+    "id": "basalt-02",
+    "region": "basalt",
+    "index": 2,
+    "source": "edge.png",
+    "cell": 4,
+    "rect": [
+      29,
+      639,
+      449,
+      290
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": false,
+    "alpha": [
+      0,
+      255
+    ],
+    "hash": "A2A18C05F7BF48C2AC244C8A39470D9D9F0E356CE65BDA2DFAFEB889B3CB8BF0",
+    "file": "basalt/basalt-02.png",
+    "placement": {
+      "map": "14",
+      "name": "柱林环岛",
+      "dir": "东北",
+      "role": "障碍",
+      "slot": 2,
+      "x": 608,
+      "y": 908.4244988864143,
+      "w": 420.24,
+      "h": 271.42449888641426,
+      "tilt": 0
+    }
+  },
+  {
+    "id": "basalt-03",
+    "region": "basalt",
+    "index": 3,
+    "source": "relief_basalt.png",
+    "cell": 1,
+    "rect": [
+      18,
+      121,
+      570,
+      330
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": false,
+    "alpha": [
+      0,
+      255
+    ],
+    "hash": "4BD9738046396DAFDD4879DEA0E368A2363D804D76DCFE00948F7363AD410A90",
+    "file": "basalt/basalt-03.png",
+    "placement": {
+      "map": "13",
+      "name": "三折火脊",
+      "dir": "西南",
+      "role": "障碍",
+      "slot": 1,
+      "x": 677.5,
+      "y": 372,
+      "w": 570,
+      "h": 330,
+      "tilt": 0
+    }
+  },
+  {
+    "id": "basalt-04",
+    "region": "basalt",
+    "index": 4,
+    "source": "relief_basalt.png",
+    "cell": 2,
+    "rect": [
+      616,
+      134,
+      544,
+      315
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": false,
+    "alpha": [
+      0,
+      255
+    ],
+    "hash": "A11D1862E34D9364DA8FD2C5A62EB8685147FB8E56536502149418ACBBFCF631",
+    "file": "basalt/basalt-04.png",
+    "placement": {
+      "map": "14",
+      "name": "柱林环岛",
+      "dir": "东北",
+      "role": "障碍",
+      "slot": 1,
+      "x": 584,
+      "y": 427,
+      "w": 436.56,
+      "h": 252.7875,
+      "tilt": 0
+    }
+  },
+  {
+    "id": "basalt-05",
+    "region": "basalt",
+    "index": 5,
+    "source": "relief_basalt.png",
+    "cell": 3,
+    "rect": [
+      1190,
+      142,
+      566,
+      314
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": false,
+    "alpha": [
+      0,
+      255
+    ],
+    "hash": "D41768D00F019E982CA540A586390609F43F7A05512B7EB761899D42E3323A1A",
+    "file": "basalt/basalt-05.png",
+    "placement": {
+      "map": "15",
+      "name": "冷岩双湾",
+      "dir": "西北",
+      "role": "障碍",
+      "slot": 3,
+      "x": 1246.5,
+      "y": 935.5045229681979,
+      "w": 588.54,
+      "h": 326.5045229681979,
+      "tilt": 0
+    }
+  },
+  {
+    "id": "basalt-06",
+    "region": "basalt",
+    "index": 6,
+    "source": "relief_basalt.png",
+    "cell": 4,
+    "rect": [
+      28,
+      616,
+      553,
+      126
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": false,
+    "alpha": [
+      0,
+      255
+    ],
+    "hash": "1CF9B96207C63DE36D57829D3071106FF269D710321C431E50A26259093A9032",
+    "file": "basalt/basalt-06.png",
+    "placement": {
+      "map": "14",
+      "name": "柱林环岛",
+      "dir": "东北",
+      "role": "障碍",
+      "slot": 5,
+      "x": 2015,
+      "y": 867.7670886075949,
+      "w": 622.2,
+      "h": 141.76708860759496,
+      "tilt": 0
+    }
+  },
+  {
+    "id": "basalt-07",
+    "region": "basalt",
+    "index": 7,
+    "source": "relief_basalt.png",
+    "cell": 5,
+    "rect": [
+      618,
+      615,
+      529,
+      123
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": false,
+    "alpha": [
+      0,
+      255
+    ],
+    "hash": "6BB70FC086D37457D3C65CCD13D733021559D7738B504BA3ABC77F9A73B1A5EA",
+    "file": "basalt/basalt-07.png",
+    "placement": {
+      "map": "15",
+      "name": "冷岩双湾",
+      "dir": "西北",
+      "role": "障碍",
+      "slot": 2,
+      "x": 663.5,
+      "y": 845.6531190926275,
+      "w": 484.5,
+      "h": 112.65311909262759,
+      "tilt": 0
+    }
+  },
+  {
+    "id": "basalt-12",
+    "region": "basalt",
+    "index": 12,
+    "source": "set_magma.png",
+    "cell": 4,
+    "rect": [
+      56,
+      648,
+      409,
+      268
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": false,
+    "alpha": [
+      0,
+      255
+    ],
+    "hash": "D5DAF470A60FF1219196C977AFF9D41A33D3D7F2F8DDBD4C2BCAFF74567C8C11",
+    "file": "basalt/basalt-12.png",
+    "placement": {
+      "map": "13",
+      "name": "三折火脊",
+      "dir": "西南",
+      "role": "前景"
+    }
+  },
+  {
+    "id": "basalt-13",
+    "region": "basalt",
+    "index": 13,
+    "source": "set_magma.png",
+    "cell": 5,
+    "rect": [
+      541,
+      661,
+      450,
+      243
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": false,
+    "alpha": [
+      0,
+      255
+    ],
+    "hash": "3BB9C30FE13F1A69893477F3670DFCA3F6D703FABC9110A5202706150253D9A8",
+    "file": "basalt/basalt-13.png",
+    "placement": {
+      "map": "14",
+      "name": "柱林环岛",
+      "dir": "东北",
+      "role": "前景"
+    }
+  },
+  {
+    "id": "basalt-14",
+    "region": "basalt",
+    "index": 14,
+    "source": "set_magma.png",
+    "cell": 6,
+    "rect": [
+      1072,
+      671,
+      397,
+      223
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": false,
+    "alpha": [
+      0,
+      255
+    ],
+    "hash": "621E18A2E25D5FFEF98F83DE48E91EBD1808D479168818D70A2FAE6544A72B43",
+    "file": "basalt/basalt-14.png",
+    "placement": {
+      "map": "15",
+      "name": "冷岩双湾",
+      "dir": "西北",
+      "role": "前景"
+    }
+  },
+  {
+    "id": "basalt-19",
+    "region": "basalt",
+    "index": 19,
+    "source": "forms_ice_basalt.png",
+    "cell": 9,
+    "rect": [
+      86,
+      641,
+      155,
+      295
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": true,
+    "alpha": [
+      0,
+      255
+    ],
+    "hash": "93215ACEC4CED09FAF2F778A51A6CBD73C821E2E938CDAE77239678FB5A57BEE",
+    "file": "basalt/basalt-19.png",
+    "placement": {
+      "map": "13",
+      "name": "三折火脊",
+      "dir": "西南",
+      "role": "障碍",
+      "slot": 3,
+      "x": 1146,
+      "y": 974,
+      "w": 275.3220338983051,
+      "h": 524,
+      "tilt": 0
+    }
+  },
+  {
+    "id": "basalt-20",
+    "region": "basalt",
+    "index": 20,
+    "source": "forms_ice_basalt.png",
+    "cell": 10,
+    "rect": [
+      356,
+      637,
+      208,
+      296
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": true,
+    "alpha": [
+      0,
+      255
+    ],
+    "hash": "807A9BCAA9E5F6923B2C948AC5D86F74D8022C35E2B3B314C65E061DBC523E3D",
+    "file": "basalt/basalt-20.png",
+    "placement": {
+      "map": "13",
+      "name": "三折火脊",
+      "dir": "西南",
+      "role": "障碍",
+      "slot": 4,
+      "x": 1614.5,
+      "y": 611,
+      "w": 346.08000000000004,
+      "h": 492.4984615384616,
+      "tilt": 0
+    }
+  },
+  {
+    "id": "basalt-21",
+    "region": "basalt",
+    "index": 21,
+    "source": "forms_ice_basalt.png",
+    "cell": 11,
+    "rect": [
+      653,
+      647,
+      237,
+      281
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": true,
+    "alpha": [
+      0,
+      255
+    ],
+    "hash": "1CA9F1EDB6F791172A3829E516FD1CE3428DB9A213C3B4A252B3D55C0B0C5F61",
+    "file": "basalt/basalt-21.png",
+    "placement": {
+      "map": "15",
+      "name": "冷岩双湾",
+      "dir": "西北",
+      "role": "障碍",
+      "slot": 4,
+      "x": 1850,
+      "y": 673,
+      "w": 532.1957295373666,
+      "h": 631.0000000000001,
+      "tilt": 0
+    }
+  },
+  {
+    "id": "basalt-22",
+    "region": "basalt",
+    "index": 22,
+    "source": "forms_ice_basalt.png",
+    "cell": 12,
+    "rect": [
+      946,
+      667,
+      287,
+      261
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": true,
+    "alpha": [
+      0,
+      255
+    ],
+    "hash": "0A51C153381D63CD75F75AA6E11CA446626E41B2CD76F5BB5008BE615E8AF589",
+    "file": "basalt/basalt-22.png",
+    "placement": {
+      "map": "15",
+      "name": "冷岩双湾",
+      "dir": "西北",
+      "role": "障碍",
+      "slot": 1,
+      "x": 715,
+      "y": 569,
+      "w": 491.64,
+      "h": 447.10118466898956,
+      "tilt": 0
+    }
+  },
+  {
+    "id": "basalt-23",
+    "region": "basalt",
+    "index": 23,
+    "source": "forms_ice_basalt.png",
+    "cell": 13,
+    "rect": [
+      9,
+      1000,
+      303,
+      208
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": true,
+    "alpha": [
+      0,
+      255
+    ],
+    "hash": "01AAC35A68B6C379DD7332BD69B708DA17375D73E92C69F8CF9E2002B49AE399",
+    "file": "basalt/basalt-23.png",
+    "placement": {
+      "map": "15",
+      "name": "冷岩双湾",
+      "dir": "西北",
+      "role": "障碍",
+      "slot": 5,
+      "x": 2139,
+      "y": 535,
+      "w": 324.36,
+      "h": 222.66297029702972,
+      "tilt": 0
+    }
+  },
+  {
+    "id": "basalt-24",
+    "region": "basalt",
+    "index": 24,
+    "source": "forms_ice_basalt.png",
+    "cell": 14,
+    "rect": [
+      319,
+      1055,
+      289,
+      135
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": true,
+    "alpha": [
+      0,
+      255
+    ],
+    "hash": "C1F80AB5E4EC37C7B8195267D642F903012935AF3D7F3C03B6208359160D3E5B",
+    "file": "basalt/basalt-24.png",
+    "placement": {
+      "map": "14",
+      "name": "柱林环岛",
+      "dir": "东北",
+      "role": "障碍",
+      "slot": 3,
+      "x": 1313.7207777777778,
+      "y": 623,
+      "w": 430.2888888888889,
+      "h": 201,
+      "tilt": 0
+    }
+  },
+  {
+    "id": "basalt-25",
+    "region": "basalt",
+    "index": 25,
+    "source": "forms_ice_basalt.png",
+    "cell": 15,
+    "rect": [
+      625,
+      1038,
+      301,
+      172
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": true,
+    "alpha": [
+      0,
+      255
+    ],
+    "hash": "9D2EACFBB690B862E30908BAF75D00ED126279F8879D40ADD0AEBEC6172D385B",
+    "file": "basalt/basalt-25.png",
+    "placement": {
+      "map": "13",
+      "name": "三折火脊",
+      "dir": "西南",
+      "role": "障碍",
+      "slot": 2,
+      "x": 700,
+      "y": 974,
+      "w": 491.75,
+      "h": 281,
+      "tilt": 0
+    }
+  },
+  {
+    "id": "basalt-26",
+    "region": "basalt",
+    "index": 26,
+    "source": "forms_ice_basalt.png",
+    "cell": 16,
+    "rect": [
+      936,
+      1016,
+      308,
+      186
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": true,
+    "alpha": [
+      0,
+      255
+    ],
+    "hash": "8DB3CED195301C9123739E841A4DD46862E9EAA16A8851AAE629F5C437C356BA",
+    "file": "basalt/basalt-26.png",
+    "placement": {
+      "map": "14",
+      "name": "柱林环岛",
+      "dir": "东北",
+      "role": "障碍",
+      "slot": 4,
+      "x": 1990,
+      "y": 410,
+      "w": 609.3763440860215,
+      "h": 368,
+      "tilt": 0
+    }
+  },
+  {
+    "id": "dune-01",
+    "region": "dune",
+    "index": 1,
+    "source": "single.png",
+    "cell": 5,
+    "rect": [
+      542,
+      526,
+      443,
+      419
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": false,
+    "alpha": [
+      0,
+      255
+    ],
+    "hash": "2930CF6AD2FC14400EAC40B2C02D1A374BEB64EB81A422F87168EFA5C2C941B6",
+    "file": "dune/dune-01.png",
+    "placement": {
+      "map": "17",
+      "name": "长肋栈道",
+      "dir": "东北",
+      "role": "障碍",
+      "slot": 6,
+      "x": 2102.5,
+      "y": 368,
+      "w": 321.3,
+      "h": 303.8932279909707,
+      "tilt": 0
+    }
+  },
+  {
+    "id": "dune-02",
+    "region": "dune",
+    "index": 2,
+    "source": "edge.png",
+    "cell": 5,
+    "rect": [
+      532,
+      643,
+      460,
+      282
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": false,
+    "alpha": [
+      0,
+      255
+    ],
+    "hash": "4D02136BE359B5DF882E23AE6ADEC2DEF400F58DB30CB2DAFE53E1FA033F9C40",
+    "file": "dune/dune-02.png",
+    "placement": {
+      "map": "16",
+      "name": "断角风口",
+      "dir": "西南",
+      "role": "障碍",
+      "slot": 2,
+      "x": 1334.9119503546099,
+      "y": 605,
+      "w": 316.45390070921985,
+      "h": 194,
+      "tilt": 0
+    }
+  },
+  {
+    "id": "dune-03",
+    "region": "dune",
+    "index": 3,
+    "source": "relief_dune.png",
+    "cell": 1,
+    "rect": [
+      23,
+      106,
+      548,
+      317
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": false,
+    "alpha": [
+      0,
+      255
+    ],
+    "hash": "83F6F58525EC7AD199EEB9F1F659AB18FE7BFBCB50D5D9E9224E0B9A777420A3",
+    "file": "dune/dune-03.png",
+    "placement": {
+      "map": "18",
+      "name": "盘脊沙谷",
+      "dir": "西北",
+      "role": "障碍",
+      "slot": 1,
+      "x": 604,
+      "y": 704.7540875912409,
+      "w": 393.72,
+      "h": 227.7540875912409,
+      "tilt": 0
+    }
+  },
+  {
+    "id": "dune-04",
+    "region": "dune",
+    "index": 4,
+    "source": "relief_dune.png",
+    "cell": 2,
+    "rect": [
+      593,
+      141,
+      589,
+      282
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": false,
+    "alpha": [
+      0,
+      255
+    ],
+    "hash": "A2D1962A42912153EC9383DEF968EABE40488593FAFDABD4C07224C941EE01E9",
+    "file": "dune/dune-04.png",
+    "placement": {
+      "map": "17",
+      "name": "长肋栈道",
+      "dir": "东北",
+      "role": "障碍",
+      "slot": 1,
+      "x": 690.5,
+      "y": 381,
+      "w": 643.62,
+      "h": 308.15083191850596,
+      "tilt": 0
+    }
+  },
+  {
+    "id": "dune-05",
+    "region": "dune",
+    "index": 5,
+    "source": "relief_dune.png",
+    "cell": 3,
+    "rect": [
+      1200,
+      125,
+      559,
+      311
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": false,
+    "alpha": [
+      0,
+      255
+    ],
+    "hash": "C9B297C4FF0A9344EE1A23F2D4F46A0630BDE81BB4D64CC37D22EBE8F9059282",
+    "file": "dune/dune-05.png",
+    "placement": {
+      "map": "18",
+      "name": "盘脊沙谷",
+      "dir": "西北",
+      "role": "障碍",
+      "slot": 5,
+      "x": 1935,
+      "y": 974,
+      "w": 557.2025723472669,
+      "h": 310,
+      "tilt": 0
+    }
+  },
+  {
+    "id": "dune-06",
+    "region": "dune",
+    "index": 6,
+    "source": "relief_dune.png",
+    "cell": 4,
+    "rect": [
+      19,
+      619,
+      547,
+      125
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": false,
+    "alpha": [
+      0,
+      255
+    ],
+    "hash": "56988DCA79D08E8B4BD7405CA0002EBAC75F1217636B31162C17B6E8D978B40D",
+    "file": "dune/dune-06.png",
+    "placement": {
+      "map": "17",
+      "name": "长肋栈道",
+      "dir": "东北",
+      "role": "障碍",
+      "slot": 4,
+      "x": 1395,
+      "y": 872.5374771480805,
+      "w": 540.6,
+      "h": 123.53747714808044,
+      "tilt": 0
+    }
+  },
+  {
+    "id": "dune-07",
+    "region": "dune",
+    "index": 7,
+    "source": "relief_dune.png",
+    "cell": 5,
+    "rect": [
+      606,
+      609,
+      562,
+      130
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": false,
+    "alpha": [
+      0,
+      255
+    ],
+    "hash": "F4CBA182A16753073947E206220A5C574132536B8385FF108ABB085614A0A78E",
+    "file": "dune/dune-07.png",
+    "placement": {
+      "map": "17",
+      "name": "长肋栈道",
+      "dir": "东北",
+      "role": "障碍",
+      "slot": 2,
+      "x": 735,
+      "y": 853.9252669039146,
+      "w": 622.2,
+      "h": 143.9252669039146,
+      "tilt": 0
+    }
+  },
+  {
+    "id": "dune-08",
+    "region": "dune",
+    "index": 8,
+    "source": "relief_dune.png",
+    "cell": 6,
+    "rect": [
+      1206,
+      613,
+      552,
+      119
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": false,
+    "alpha": [
+      0,
+      255
+    ],
+    "hash": "E4D07881E5C360E2A49E4A58EEC9BFCA005C88EBDF065FAB3D33FA1849429A02",
+    "file": "dune/dune-08.png",
+    "placement": {
+      "map": "16",
+      "name": "断角风口",
+      "dir": "西南",
+      "role": "障碍",
+      "slot": 4,
+      "x": 1970,
+      "y": 873.9347826086956,
+      "w": 612,
+      "h": 131.93478260869566,
+      "tilt": 0
+    }
+  },
+  {
+    "id": "dune-12",
+    "region": "dune",
+    "index": 12,
+    "source": "set_bone.png",
+    "cell": 4,
+    "rect": [
+      44,
+      655,
+      456,
+      243
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": false,
+    "alpha": [
+      0,
+      255
+    ],
+    "hash": "DFC75A17C4F8050CA5A31A36B3A5AD81EDED18395A24FE85A90B5986BCDA8F03",
+    "file": "dune/dune-12.png",
+    "placement": {
+      "map": "16",
+      "name": "断角风口",
+      "dir": "西南",
+      "role": "前景"
+    }
+  },
+  {
+    "id": "dune-13",
+    "region": "dune",
+    "index": 13,
+    "source": "set_bone.png",
+    "cell": 5,
+    "rect": [
+      548,
+      643,
+      444,
+      256
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": false,
+    "alpha": [
+      0,
+      255
+    ],
+    "hash": "3F51C7DC201943480C421E24ED560BCEBAB5856F504F0D0B1810914307F84BAC",
+    "file": "dune/dune-13.png",
+    "placement": {
+      "map": "17",
+      "name": "长肋栈道",
+      "dir": "东北",
+      "role": "前景"
+    }
+  },
+  {
+    "id": "dune-14",
+    "region": "dune",
+    "index": 14,
+    "source": "set_bone.png",
+    "cell": 6,
+    "rect": [
+      1075,
+      590,
+      379,
+      325
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": false,
+    "alpha": [
+      0,
+      255
+    ],
+    "hash": "82EF93DBC77D25CF4E25EA04B17E17A6E9D17978ADACE3A003B1C400B61FCE3B",
+    "file": "dune/dune-14.png",
+    "placement": {
+      "map": "18",
+      "name": "盘脊沙谷",
+      "dir": "西北",
+      "role": "前景"
+    }
+  },
+  {
+    "id": "dune-19",
+    "region": "dune",
+    "index": 19,
+    "source": "forms_dune_rift.png",
+    "cell": 1,
+    "rect": [
+      55,
+      38,
+      199,
+      273
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": true,
+    "alpha": [
+      0,
+      255
+    ],
+    "hash": "9F866EC9091EFC9CEB4F29D406395FEB4350EAE9AD05398FF2F387C44FC9A7FE",
+    "file": "dune/dune-19.png",
+    "placement": {
+      "map": "16",
+      "name": "断角风口",
+      "dir": "西南",
+      "role": "障碍",
+      "slot": 1,
+      "x": 613.5,
+      "y": 974,
+      "w": 372.4871794871795,
+      "h": 511,
+      "tilt": 0
+    }
+  },
+  {
+    "id": "dune-20",
+    "region": "dune",
+    "index": 20,
+    "source": "forms_dune_rift.png",
+    "cell": 2,
+    "rect": [
+      391,
+      10,
+      161,
+      305
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": true,
+    "alpha": [
+      0,
+      255
+    ],
+    "hash": "464F1B8AB0EDFFD25F95770BCB41BC39205D68C519FB5ACEF8DB8825632F1D27",
+    "file": "dune/dune-20.png",
+    "placement": {
+      "map": "18",
+      "name": "盘脊沙谷",
+      "dir": "西北",
+      "role": "障碍",
+      "slot": 2,
+      "x": 1035,
+      "y": 590,
+      "w": 179.2,
+      "h": 339.47826086956525,
+      "tilt": 0
+    }
+  },
+  {
+    "id": "dune-21",
+    "region": "dune",
+    "index": 21,
+    "source": "forms_dune_rift.png",
+    "cell": 3,
+    "rect": [
+      662,
+      59,
+      217,
+      253
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": true,
+    "alpha": [
+      0,
+      255
+    ],
+    "hash": "E45FC39B5D67F4074A3EF00D5CF05C5D1E744DAFCF3F1447B275D4A9B72B2B64",
+    "file": "dune/dune-21.png",
+    "placement": {
+      "map": "17",
+      "name": "长肋栈道",
+      "dir": "东北",
+      "role": "障碍",
+      "slot": 5,
+      "x": 2121,
+      "y": 974,
+      "w": 418.5612648221344,
+      "h": 488,
+      "tilt": 0
+    }
+  },
+  {
+    "id": "dune-22",
+    "region": "dune",
+    "index": 22,
+    "source": "forms_dune_rift.png",
+    "cell": 4,
+    "rect": [
+      945,
+      79,
+      294,
+      221
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": true,
+    "alpha": [
+      0,
+      255
+    ],
+    "hash": "1D2BB3419C54902F074D285B4E941B255246231D5A8BAE27B9C366C1F2376ECF",
+    "file": "dune/dune-22.png",
+    "placement": {
+      "map": "17",
+      "name": "长肋栈道",
+      "dir": "东北",
+      "role": "障碍",
+      "slot": 3,
+      "x": 1410,
+      "y": 616,
+      "w": 744.6,
+      "h": 559.7163265306123,
+      "tilt": 0
+    }
+  },
+  {
+    "id": "dune-24",
+    "region": "dune",
+    "index": 24,
+    "source": "forms_dune_rift.png",
+    "cell": 6,
+    "rect": [
+      323,
+      384,
+      298,
+      191
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": true,
+    "alpha": [
+      0,
+      255
+    ],
+    "hash": "5CBACE7BE05BFCFA1D78A9E56879E6C4F118BD4E067965CFDA166F8A5F0252C6",
+    "file": "dune/dune-24.png",
+    "placement": {
+      "map": "18",
+      "name": "盘脊沙谷",
+      "dir": "西北",
+      "role": "障碍",
+      "slot": 3,
+      "x": 1011.5,
+      "y": 974,
+      "w": 363.5287958115183,
+      "h": 232.99999999999997,
+      "tilt": 0
+    }
+  },
+  {
+    "id": "dune-25",
+    "region": "dune",
+    "index": 25,
+    "source": "forms_dune_rift.png",
+    "cell": 7,
+    "rect": [
+      630,
+      412,
+      306,
+      166
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": true,
+    "alpha": [
+      0,
+      255
+    ],
+    "hash": "445DC93A2D67A8D07884C9BB29DBF136118A94AAF7E5A05B1E5E91B92CEA1D26",
+    "file": "dune/dune-25.png",
+    "placement": {
+      "map": "16",
+      "name": "断角风口",
+      "dir": "西南",
+      "role": "障碍",
+      "slot": 3,
+      "x": 1974.5,
+      "y": 399,
+      "w": 658.0843373493976,
+      "h": 357,
+      "tilt": 0
+    }
+  },
+  {
+    "id": "dune-26",
+    "region": "dune",
+    "index": 26,
+    "source": "forms_dune_rift.png",
+    "cell": 8,
+    "rect": [
+      944,
+      373,
+      304,
+      212
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": true,
+    "alpha": [
+      0,
+      255
+    ],
+    "hash": "CFCFFAD98C6EBBF92FDF6C1BA05FBAFB10F4000C43C76206D2F79E7076213475",
+    "file": "dune/dune-26.png",
+    "placement": {
+      "map": "18",
+      "name": "盘脊沙谷",
+      "dir": "西北",
+      "role": "障碍",
+      "slot": 4,
+      "x": 1458,
+      "y": 720.032105263158,
+      "w": 381.4800000000001,
+      "h": 266.0321052631579,
+      "tilt": 0
+    }
+  },
+  {
+    "id": "grove-01",
+    "region": "grove",
+    "index": 1,
+    "source": "single.png",
+    "cell": 1,
+    "rect": [
+      49,
+      38,
+      432,
+      420
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": false,
+    "alpha": [
+      0,
+      255
+    ],
+    "hash": "76423C8E29ED4C8D482645B284ABF7F60E6731415894EF8FDCBA9358B8C79E33",
+    "file": "grove/grove-01.png",
+    "placement": {
+      "map": "04",
+      "name": "密林隘口",
+      "dir": "西北",
+      "role": "障碍",
+      "slot": 6,
+      "x": 1987.5,
+      "y": 672,
+      "w": 351.90000000000003,
+      "h": 342.12500000000006,
+      "tilt": 0
+    }
+  },
+  {
+    "id": "grove-02",
+    "region": "grove",
+    "index": 2,
+    "source": "edge.png",
+    "cell": 1,
+    "rect": [
+      31,
+      133,
+      451,
+      282
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": false,
+    "alpha": [
+      0,
+      255
+    ],
+    "hash": "85FC6EBE3A87AD7457D11D44E5D98E3CA7AE1FAB4DC5CE031A21067E1B04C39F",
+    "file": "grove/grove-02.png",
+    "placement": {
+      "map": "03",
+      "name": "折角岩台",
+      "dir": "东北",
+      "role": "障碍",
+      "slot": 1,
+      "x": 469,
+      "y": 804.4682926829269,
+      "w": 336.6,
+      "h": 210.46829268292683,
+      "tilt": 0
+    }
+  },
+  {
+    "id": "grove-04",
+    "region": "grove",
+    "index": 4,
+    "source": "relief_grove.png",
+    "cell": 2,
+    "rect": [
+      610,
+      110,
+      551,
+      324
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": false,
+    "alpha": [
+      0,
+      255
+    ],
+    "hash": "27F8F06BC20864D58252D3A36642DD385537C001583D338A1436A192D3491AA1",
+    "file": "grove/grove-04.png",
+    "placement": {
+      "map": "04",
+      "name": "密林隘口",
+      "dir": "西北",
+      "role": "障碍",
+      "slot": 1,
+      "x": 678.5,
+      "y": 404,
+      "w": 615.0600000000001,
+      "h": 361.6686751361162,
+      "tilt": 0
+    }
+  },
+  {
+    "id": "grove-06",
+    "region": "grove",
+    "index": 6,
+    "source": "relief_grove.png",
+    "cell": 4,
+    "rect": [
+      19,
+      589,
+      554,
+      159
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": false,
+    "alpha": [
+      0,
+      255
+    ],
+    "hash": "40F76919699C4D10B18634D4F91370CFFC259DD1AE5871412D9E34A70A27637C",
+    "file": "grove/grove-06.png",
+    "placement": {
+      "map": "04",
+      "name": "密林隘口",
+      "dir": "西北",
+      "role": "障碍",
+      "slot": 5,
+      "x": 1703,
+      "y": 302,
+      "w": 842.52,
+      "h": 241.80628158844763,
+      "tilt": 0
+    }
+  },
+  {
+    "id": "grove-07",
+    "region": "grove",
+    "index": 7,
+    "source": "relief_grove.png",
+    "cell": 5,
+    "rect": [
+      607,
+      585,
+      538,
+      161
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": false,
+    "alpha": [
+      0,
+      255
+    ],
+    "hash": "6CBC38C2C3E49B2BE5390A0F41548DC00FBFD86614266287485BD2D79BF52430",
+    "file": "grove/grove-07.png",
+    "placement": {
+      "map": "02",
+      "name": "倒木分岔",
+      "dir": "西南",
+      "role": "障碍",
+      "slot": 2,
+      "x": 1325,
+      "y": 293,
+      "w": 581.4,
+      "h": 173.9877323420074,
+      "tilt": 0
+    }
+  },
+  {
+    "id": "grove-11",
+    "region": "grove",
+    "index": 11,
+    "source": "set_forest.png",
+    "cell": 3,
+    "rect": [
+      1040,
+      112,
+      448,
+      392
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": false,
+    "alpha": [
+      0,
+      255
+    ],
+    "hash": "88E6933A1D7C5D22FF61CC02C4ADABFE04DE05A2487938D1C79BD40E0BC1B713",
+    "file": "grove/grove-11.png",
+    "placement": {
+      "map": "03",
+      "name": "折角岩台",
+      "dir": "东北",
+      "role": "障碍",
+      "slot": 2,
+      "x": 973,
+      "y": 663,
+      "w": 299.88,
+      "h": 262.395,
+      "tilt": 0
+    }
+  },
+  {
+    "id": "grove-12",
+    "region": "grove",
+    "index": 12,
+    "source": "set_forest.png",
+    "cell": 4,
+    "rect": [
+      53,
+      669,
+      415,
+      241
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": false,
+    "alpha": [
+      0,
+      255
+    ],
+    "hash": "B2F432A145D4A904A7C3CE1A4B7261591190A277B5DDBE27630286277A6A5B35",
+    "file": "grove/grove-12.png",
+    "placement": {
+      "map": "02",
+      "name": "倒木分岔",
+      "dir": "西南",
+      "role": "前景"
+    }
+  },
+  {
+    "id": "grove-13",
+    "region": "grove",
+    "index": 13,
+    "source": "set_forest.png",
+    "cell": 5,
+    "rect": [
+      552,
+      650,
+      395,
+      268
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": false,
+    "alpha": [
+      0,
+      255
+    ],
+    "hash": "DD425CD5889402EA3B1EC48A40F2BC73B4D2B6587755B9108B1487CA30FFD129",
+    "file": "grove/grove-13.png",
+    "placement": {
+      "map": "03",
+      "name": "折角岩台",
+      "dir": "东北",
+      "role": "前景"
+    }
+  },
+  {
+    "id": "grove-14",
+    "region": "grove",
+    "index": 14,
+    "source": "set_forest.png",
+    "cell": 6,
+    "rect": [
+      1034,
+      636,
+      448,
+      287
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": false,
+    "alpha": [
+      0,
+      255
+    ],
+    "hash": "1622C7BC5AB7E9DF7128E981FEA82BDF08B46845159869C64F9B7A6E450209CE",
+    "file": "grove/grove-14.png",
+    "placement": {
+      "map": "04",
+      "name": "密林隘口",
+      "dir": "西北",
+      "role": "前景"
+    }
+  },
+  {
+    "id": "grove-19",
+    "region": "grove",
+    "index": 19,
+    "source": "forms_grove_tomb.png",
+    "cell": 1,
+    "rect": [
+      45,
+      15,
+      218,
+      291
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": true,
+    "alpha": [
+      165,
+      242
+    ],
+    "hash": "70534DC4B5F88323D8E8396E3ABB046A3497C1431761F6A6A685C036D2FC9BC5",
+    "file": "grove/grove-19.png",
+    "placement": {
+      "map": "03",
+      "name": "折角岩台",
+      "dir": "东北",
+      "role": "障碍",
+      "slot": 4,
+      "x": 1868,
+      "y": 661.1875229357798,
+      "w": 183.68,
+      "h": 245.18752293577984,
+      "tilt": 0
+    }
+  },
+  {
+    "id": "grove-20",
+    "region": "grove",
+    "index": 20,
+    "source": "forms_grove_tomb.png",
+    "cell": 2,
+    "rect": [
+      338,
+      10,
+      239,
+      293
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": true,
+    "alpha": [
+      165,
+      242
+    ],
+    "hash": "5A50604E42B5E72A71672F73ACDFA21165360A236B86F2BD27D792A0635F8FD1",
+    "file": "grove/grove-20.png",
+    "placement": {
+      "map": "02",
+      "name": "倒木分岔",
+      "dir": "西南",
+      "role": "障碍",
+      "slot": 3,
+      "x": 1526.5,
+      "y": 666,
+      "w": 339.36,
+      "h": 416.03548117154816,
+      "tilt": 0
+    }
+  },
+  {
+    "id": "grove-21",
+    "region": "grove",
+    "index": 21,
+    "source": "forms_grove_tomb.png",
+    "cell": 3,
+    "rect": [
+      635,
+      34,
+      289,
+      265
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": true,
+    "alpha": [
+      165,
+      242
+    ],
+    "hash": "955D1612A925F3D853DEF293259EB990CECBCDA81DD13DA09B7CB32714A8926D",
+    "file": "grove/grove-21.png",
+    "placement": {
+      "map": "04",
+      "name": "密林隘口",
+      "dir": "西北",
+      "role": "障碍",
+      "slot": 4,
+      "x": 1490,
+      "y": 913.7058823529412,
+      "w": 367.2,
+      "h": 336.70588235294116,
+      "tilt": 0
+    }
+  },
+  {
+    "id": "grove-22",
+    "region": "grove",
+    "index": 22,
+    "source": "forms_grove_tomb.png",
+    "cell": 4,
+    "rect": [
+      954,
+      58,
+      285,
+      234
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": true,
+    "alpha": [
+      165,
+      242
+    ],
+    "hash": "5A17F5D9639D113DC70172F684EB0ED003E4B2CBBB2108EF14D6511D087756F7",
+    "file": "grove/grove-22.png",
+    "placement": {
+      "map": "04",
+      "name": "密林隘口",
+      "dir": "西北",
+      "role": "障碍",
+      "slot": 3,
+      "x": 885.5,
+      "y": 836.5288421052632,
+      "w": 335.58,
+      "h": 275.52884210526315,
+      "tilt": 0
+    }
+  },
+  {
+    "id": "grove-23",
+    "region": "grove",
+    "index": 23,
+    "source": "forms_grove_tomb.png",
+    "cell": 5,
+    "rect": [
+      7,
+      372,
+      302,
+      199
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": true,
+    "alpha": [
+      165,
+      242
+    ],
+    "hash": "2CC5F825E216DE2E40C6A543E23E5EE003C4200508895361FD7A0AB330D314DA",
+    "file": "grove/grove-23.png",
+    "placement": {
+      "map": "02",
+      "name": "倒木分岔",
+      "dir": "西南",
+      "role": "障碍",
+      "slot": 1,
+      "x": 876.9404271356784,
+      "y": 632,
+      "w": 336.9045226130653,
+      "h": 222,
+      "tilt": 0
+    }
+  },
+  {
+    "id": "grove-24",
+    "region": "grove",
+    "index": 24,
+    "source": "forms_grove_tomb.png",
+    "cell": 6,
+    "rect": [
+      322,
+      373,
+      292,
+      200
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": true,
+    "alpha": [
+      165,
+      242
+    ],
+    "hash": "30349B7DCD224C3F71D83A7B9E4D503C3979782E1B873A260167FA089844D3D1",
+    "file": "grove/grove-24.png",
+    "placement": {
+      "map": "03",
+      "name": "折角岩台",
+      "dir": "东北",
+      "role": "障碍",
+      "slot": 3,
+      "x": 1286.5,
+      "y": 433,
+      "w": 455.94,
+      "h": 312.28767123287673,
+      "tilt": 0
+    }
+  },
+  {
+    "id": "grove-25",
+    "region": "grove",
+    "index": 25,
+    "source": "forms_grove_tomb.png",
+    "cell": 7,
+    "rect": [
+      635,
+      371,
+      294,
+      205
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": true,
+    "alpha": [
+      165,
+      242
+    ],
+    "hash": "0EB533293E5C3EFFC15AFCB92749D8CE19579EAE06D43CDC70207BF56F436F92",
+    "file": "grove/grove-25.png",
+    "placement": {
+      "map": "02",
+      "name": "倒木分岔",
+      "dir": "西南",
+      "role": "障碍",
+      "slot": 4,
+      "x": 1976.5,
+      "y": 501,
+      "w": 658.2731707317074,
+      "h": 459.00000000000006,
+      "tilt": 0
+    }
+  },
+  {
+    "id": "grove-26",
+    "region": "grove",
+    "index": 26,
+    "source": "forms_grove_tomb.png",
+    "cell": 8,
+    "rect": [
+      945,
+      394,
+      302,
+      177
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": true,
+    "alpha": [
+      165,
+      242
+    ],
+    "hash": "5B4B695858A703A6FA9F76707348C9AE2BE91E4DFCA161EC1B72DF9FB02CFA20",
+    "file": "grove/grove-26.png",
+    "placement": {
+      "map": "04",
+      "name": "密林隘口",
+      "dir": "西北",
+      "role": "障碍",
+      "slot": 2,
+      "x": 557.5,
+      "y": 828.5706622516557,
+      "w": 480.42,
+      "h": 281.5706622516556,
+      "tilt": 0
+    }
+  },
+  {
+    "id": "ice-01",
+    "region": "ice",
+    "index": 1,
+    "source": "single.png",
+    "cell": 3,
+    "rect": [
+      1058,
+      45,
+      430,
+      411
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": false,
+    "alpha": [
+      0,
+      255
+    ],
+    "hash": "01AF15BF2C5797871A4906D224578A22A93540C265634B48FFDA1B019D272754",
+    "file": "ice/ice-01.png",
+    "placement": {
+      "map": "12",
+      "name": "冰洲环线",
+      "dir": "西北",
+      "role": "障碍",
+      "slot": 1,
+      "x": 616,
+      "y": 949.6656744186048,
+      "w": 501.8400000000001,
+      "h": 479.66567441860474,
+      "tilt": 0
+    }
+  },
+  {
+    "id": "ice-02",
+    "region": "ice",
+    "index": 2,
+    "source": "edge.png",
+    "cell": 3,
+    "rect": [
+      1054,
+      132,
+      452,
+      282
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": false,
+    "alpha": [
+      0,
+      255
+    ],
+    "hash": "606215F0EFA3784A4520A5064D6603378E92DAA8DF8CF3FD79C65EDB3A3CAE14",
+    "file": "ice/ice-02.png",
+    "placement": {
+      "map": "11",
+      "name": "层冰双门",
+      "dir": "东北",
+      "role": "障碍",
+      "slot": 4,
+      "x": 1350,
+      "y": 961.0938053097345,
+      "w": 367.2,
+      "h": 229.0938053097345,
+      "tilt": 0
+    }
+  },
+  {
+    "id": "ice-03",
+    "region": "ice",
+    "index": 3,
+    "source": "relief_ice.png",
+    "cell": 1,
+    "rect": [
+      25,
+      126,
+      548,
+      320
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": false,
+    "alpha": [
+      0,
+      255
+    ],
+    "hash": "B1BC9417A19975B7CFE0AD8D8C6DC1C7BD800B8105B3A676144D10764E26378A",
+    "file": "ice/ice-03.png",
+    "placement": {
+      "map": "11",
+      "name": "层冰双门",
+      "dir": "东北",
+      "role": "障碍",
+      "slot": 1,
+      "x": 635,
+      "y": 399,
+      "w": 520.2,
+      "h": 303.7664233576643,
+      "tilt": 0
+    }
+  },
+  {
+    "id": "ice-04",
+    "region": "ice",
+    "index": 4,
+    "source": "relief_ice.png",
+    "cell": 2,
+    "rect": [
+      615,
+      111,
+      550,
+      341
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": false,
+    "alpha": [
+      0,
+      255
+    ],
+    "hash": "83579A92B5811C4BCF362B9683655225238329B6FBC65B62A239C9CA967FEDA1",
+    "file": "ice/ice-04.png",
+    "placement": {
+      "map": "12",
+      "name": "冰洲环线",
+      "dir": "西北",
+      "role": "障碍",
+      "slot": 2,
+      "x": 1147.5,
+      "y": 337,
+      "w": 475.80645161290323,
+      "h": 295,
+      "tilt": 0
+    }
+  },
+  {
+    "id": "ice-05",
+    "region": "ice",
+    "index": 5,
+    "source": "relief_ice.png",
+    "cell": 3,
+    "rect": [
+      1191,
+      104,
+      562,
+      336
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": false,
+    "alpha": [
+      0,
+      255
+    ],
+    "hash": "3921F23C38E50532537942DF480361A97449BED2A4F050771AC922DA827AFE87",
+    "file": "ice/ice-05.png",
+    "placement": {
+      "map": "10",
+      "name": "深切冰舌",
+      "dir": "西南",
+      "role": "障碍",
+      "slot": 5,
+      "x": 2135,
+      "y": 905.4377224199288,
+      "w": 357,
+      "h": 213.43772241992883,
+      "tilt": 0
+    }
+  },
+  {
+    "id": "ice-06",
+    "region": "ice",
+    "index": 6,
+    "source": "relief_ice.png",
+    "cell": 4,
+    "rect": [
+      20,
+      646,
+      553,
+      118
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": false,
+    "alpha": [
+      0,
+      255
+    ],
+    "hash": "3357FF1C0C62BD8C5B2837DC04BEEF63A19D791792643C7F8206896A32B315C9",
+    "file": "ice/ice-06.png",
+    "placement": {
+      "map": "10",
+      "name": "深切冰舌",
+      "dir": "西南",
+      "role": "障碍",
+      "slot": 1,
+      "x": 729,
+      "y": 803.142712477396,
+      "w": 736.44,
+      "h": 157.14271247739603,
+      "tilt": 0
+    }
+  },
+  {
+    "id": "ice-07",
+    "region": "ice",
+    "index": 7,
+    "source": "relief_ice.png",
+    "cell": 5,
+    "rect": [
+      609,
+      636,
+      556,
+      127
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": false,
+    "alpha": [
+      0,
+      255
+    ],
+    "hash": "1950BF577D139966A0ED783322FFE03C8B30D371E56E2759FC42A1F976CE1E80",
+    "file": "ice/ice-07.png",
+    "placement": {
+      "map": "11",
+      "name": "层冰双门",
+      "dir": "东北",
+      "role": "障碍",
+      "slot": 5,
+      "x": 1955,
+      "y": 842.0794964028777,
+      "w": 744.5999999999999,
+      "h": 170.07949640287768,
+      "tilt": 0
+    }
+  },
+  {
+    "id": "ice-08",
+    "region": "ice",
+    "index": 8,
+    "source": "relief_ice.png",
+    "cell": 6,
+    "rect": [
+      1194,
+      642,
+      560,
+      123
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": false,
+    "alpha": [
+      0,
+      255
+    ],
+    "hash": "9A54FE77937DBF83E33EA46B202522BDBA00F92A8026EC68CD070F748C80221C",
+    "file": "ice/ice-08.png",
+    "placement": {
+      "map": "12",
+      "name": "冰洲环线",
+      "dir": "西北",
+      "role": "障碍",
+      "slot": 3,
+      "x": 1173.5,
+      "y": 825.2181785714286,
+      "w": 747.66,
+      "h": 164.21817857142858,
+      "tilt": 0
+    }
+  },
+  {
+    "id": "ice-12",
+    "region": "ice",
+    "index": 12,
+    "source": "set_frost.png",
+    "cell": 4,
+    "rect": [
+      38,
+      559,
+      418,
+      386
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": false,
+    "alpha": [
+      0,
+      255
+    ],
+    "hash": "176C8D10C19B63EA5183D96CAE32DFE6B5C9342D77182F437238C4E89A2AE49C",
+    "file": "ice/ice-12.png",
+    "placement": {
+      "map": "10",
+      "name": "深切冰舌",
+      "dir": "西南",
+      "role": "前景"
+    }
+  },
+  {
+    "id": "ice-13",
+    "region": "ice",
+    "index": 13,
+    "source": "set_frost.png",
+    "cell": 5,
+    "rect": [
+      532,
+      623,
+      456,
+      297
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": false,
+    "alpha": [
+      0,
+      255
+    ],
+    "hash": "26282743C8585D0A71708698EEB85229ABB68FB769FAB8FF31F1A082E8F71F2B",
+    "file": "ice/ice-13.png",
+    "placement": {
+      "map": "11",
+      "name": "层冰双门",
+      "dir": "东北",
+      "role": "前景"
+    }
+  },
+  {
+    "id": "ice-14",
+    "region": "ice",
+    "index": 14,
+    "source": "set_frost.png",
+    "cell": 6,
+    "rect": [
+      1065,
+      604,
+      422,
+      306
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": false,
+    "alpha": [
+      0,
+      255
+    ],
+    "hash": "43920CCA3493BBB0DD2E7D55503415F105FBBDA4BA128525BCC9BD5BFE9B5BD9",
+    "file": "ice/ice-14.png",
+    "placement": {
+      "map": "12",
+      "name": "冰洲环线",
+      "dir": "西北",
+      "role": "前景"
+    }
+  },
+  {
+    "id": "ice-19",
+    "region": "ice",
+    "index": 19,
+    "source": "forms_ice_basalt.png",
+    "cell": 1,
+    "rect": [
+      61,
+      54,
+      207,
+      256
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": true,
+    "alpha": [
+      0,
+      255
+    ],
+    "hash": "DE95D7DF9B8C0646FDB18A1458EB21A1C12720028FFA90CA0E6D3B531DD250A0",
+    "file": "ice/ice-19.png",
+    "placement": {
+      "map": "11",
+      "name": "层冰双门",
+      "dir": "东北",
+      "role": "障碍",
+      "slot": 3,
+      "x": 1381,
+      "y": 604,
+      "w": 445.76,
+      "h": 551.2780676328503,
+      "tilt": 0
+    }
+  },
+  {
+    "id": "ice-20",
+    "region": "ice",
+    "index": 20,
+    "source": "forms_ice_basalt.png",
+    "cell": 2,
+    "rect": [
+      368,
+      31,
+      206,
+      281
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": true,
+    "alpha": [
+      0,
+      255
+    ],
+    "hash": "7F4834047FA11A8970924213656959DF9721DDC30844C1ED50535CC9D3A9A89B",
+    "file": "ice/ice-20.png",
+    "placement": {
+      "map": "10",
+      "name": "深切冰舌",
+      "dir": "西南",
+      "role": "障碍",
+      "slot": 3,
+      "x": 1835,
+      "y": 549,
+      "w": 371.6797153024911,
+      "h": 507,
+      "tilt": 0
+    }
+  },
+  {
+    "id": "ice-21",
+    "region": "ice",
+    "index": 21,
+    "source": "forms_ice_basalt.png",
+    "cell": 3,
+    "rect": [
+      636,
+      65,
+      268,
+      238
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": true,
+    "alpha": [
+      0,
+      255
+    ],
+    "hash": "4471E48B72D578EF0A33171B51186D533FC9E4BB057AB97EAF20AEB01E1BC376",
+    "file": "ice/ice-21.png",
+    "placement": {
+      "map": "10",
+      "name": "深切冰舌",
+      "dir": "西南",
+      "role": "障碍",
+      "slot": 4,
+      "x": 2099,
+      "y": 430,
+      "w": 369.24,
+      "h": 327.9071641791045,
+      "tilt": 0
+    }
+  },
+  {
+    "id": "ice-22",
+    "region": "ice",
+    "index": 22,
+    "source": "forms_ice_basalt.png",
+    "cell": 4,
+    "rect": [
+      955,
+      53,
+      265,
+      258
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": true,
+    "alpha": [
+      0,
+      255
+    ],
+    "hash": "0488E03F67CD136E9F839452C956CC20A4D49873EAD97097E1DA86CD87ACE8DC",
+    "file": "ice/ice-22.png",
+    "placement": {
+      "map": "10",
+      "name": "深切冰舌",
+      "dir": "西南",
+      "role": "障碍",
+      "slot": 2,
+      "x": 1439,
+      "y": 643,
+      "w": 609.96,
+      "h": 593.8478490566039,
+      "tilt": 0
+    }
+  },
+  {
+    "id": "ice-24",
+    "region": "ice",
+    "index": 24,
+    "source": "forms_ice_basalt.png",
+    "cell": 6,
+    "rect": [
+      322,
+      447,
+      290,
+      128
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": true,
+    "alpha": [
+      0,
+      255
+    ],
+    "hash": "9D9406BE5F76B2F76CE19E9F35FA00E71C8D7EF8405A35BFC04022BA21E86628",
+    "file": "ice/ice-24.png",
+    "placement": {
+      "map": "12",
+      "name": "冰洲环线",
+      "dir": "西北",
+      "role": "障碍",
+      "slot": 4,
+      "x": 1892.810390625,
+      "y": 632,
+      "w": 478.046875,
+      "h": 211,
+      "tilt": 0
+    }
+  },
+  {
+    "id": "ice-25",
+    "region": "ice",
+    "index": 25,
+    "source": "forms_ice_basalt.png",
+    "cell": 7,
+    "rect": [
+      629,
+      422,
+      301,
+      157
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": true,
+    "alpha": [
+      0,
+      255
+    ],
+    "hash": "1A24AC4F362EF0627C0A26383A7115BC65C3A4B3D21BBF60CD66FF8847ED8566",
+    "file": "ice/ice-25.png",
+    "placement": {
+      "map": "11",
+      "name": "层冰双门",
+      "dir": "东北",
+      "role": "障碍",
+      "slot": 6,
+      "x": 1850,
+      "y": 318,
+      "w": 529.1464968152867,
+      "h": 276,
+      "tilt": 0
+    }
+  },
+  {
+    "id": "ice-26",
+    "region": "ice",
+    "index": 26,
+    "source": "forms_ice_basalt.png",
+    "cell": 8,
+    "rect": [
+      937,
+      354,
+      306,
+      235
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": true,
+    "alpha": [
+      0,
+      255
+    ],
+    "hash": "BE1A3113A1F31E3CE002ACDA7D72DA64102450FC78A79AE20E039268E2C0E5FE",
+    "file": "ice/ice-26.png",
+    "placement": {
+      "map": "11",
+      "name": "层冰双门",
+      "dir": "东北",
+      "role": "障碍",
+      "slot": 2,
+      "x": 674.5,
+      "y": 974,
+      "w": 572.936170212766,
+      "h": 440,
+      "tilt": 0
+    }
+  },
+  {
+    "id": "rift-01",
+    "region": "rift",
+    "index": 1,
+    "source": "single.png",
+    "cell": 6,
+    "rect": [
+      1050,
+      518,
+      447,
+      425
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": false,
+    "alpha": [
+      0,
+      255
+    ],
+    "hash": "2B83845665E37406407CDC6E1A5E2EFD0C74B2C5E2AE5FCEFA0DF5853DE9EF3B",
+    "file": "rift/rift-01.png",
+    "placement": {
+      "map": "05",
+      "name": "锁链回环",
+      "dir": "西北",
+      "role": "障碍",
+      "slot": 1,
+      "x": 635.5,
+      "y": 635,
+      "w": 353.94,
+      "h": 336.52013422818794,
+      "tilt": 0
+    }
+  },
+  {
+    "id": "rift-02",
+    "region": "rift",
+    "index": 2,
+    "source": "edge.png",
+    "cell": 6,
+    "rect": [
+      1048,
+      641,
+      458,
+      286
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": false,
+    "alpha": [
+      0,
+      255
+    ],
+    "hash": "45437FF8C09FB3314335B74A5BB513DADF3823E39E56DCDA2AD9203A921CEF47",
+    "file": "rift/rift-02.png",
+    "placement": {
+      "map": "20",
+      "name": "悬塔外环",
+      "dir": "东北",
+      "role": "障碍",
+      "slot": 1,
+      "x": 774.6126573426574,
+      "y": 645,
+      "w": 320.27972027972027,
+      "h": 200,
+      "tilt": 0
+    }
+  },
+  {
+    "id": "rift-04",
+    "region": "rift",
+    "index": 4,
+    "source": "relief_rift.png",
+    "cell": 2,
+    "rect": [
+      613,
+      151,
+      550,
+      315
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": false,
+    "alpha": [
+      0,
+      255
+    ],
+    "hash": "FCB2B1C21FB0E412BB43EF4A4BEA519B02743960DFA44DB4CC59656C057BBE55",
+    "file": "rift/rift-04.png",
+    "placement": {
+      "map": "19",
+      "name": "错断石阶",
+      "dir": "西南",
+      "role": "障碍",
+      "slot": 5,
+      "x": 1887,
+      "y": 974,
+      "w": 625.0793650793651,
+      "h": 358,
+      "tilt": 0
+    }
+  },
+  {
+    "id": "rift-05",
+    "region": "rift",
+    "index": 5,
+    "source": "relief_rift.png",
+    "cell": 3,
+    "rect": [
+      1209,
+      157,
+      546,
+      309
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": false,
+    "alpha": [
+      0,
+      255
+    ],
+    "hash": "BA3221F95F5F1D64BF026A7D1A1B1DA422203D61468A1335FF16D6544DA2B9FC",
+    "file": "rift/rift-05.png",
+    "placement": {
+      "map": "05",
+      "name": "锁链回环",
+      "dir": "西北",
+      "role": "障碍",
+      "slot": 2,
+      "x": 1226,
+      "y": 974,
+      "w": 609.6116504854368,
+      "h": 345,
+      "tilt": 0
+    }
+  },
+  {
+    "id": "rift-06",
+    "region": "rift",
+    "index": 6,
+    "source": "relief_rift.png",
+    "cell": 4,
+    "rect": [
+      31,
+      616,
+      530,
+      118
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": false,
+    "alpha": [
+      0,
+      255
+    ],
+    "hash": "7F80A211E148F8540C71F2C14A9FC5373C122844D2C87CBC7B4D3EAE77E7E323",
+    "file": "rift/rift-06.png",
+    "placement": {
+      "map": "19",
+      "name": "错断石阶",
+      "dir": "西南",
+      "role": "障碍",
+      "slot": 2,
+      "x": 1116.5,
+      "y": 824.2206037735849,
+      "w": 557.94,
+      "h": 124.22060377358491,
+      "tilt": 0
+    }
+  },
+  {
+    "id": "rift-07",
+    "region": "rift",
+    "index": 7,
+    "source": "relief_rift.png",
+    "cell": 5,
+    "rect": [
+      613,
+      625,
+      545,
+      109
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": false,
+    "alpha": [
+      0,
+      255
+    ],
+    "hash": "103A1B27E62B6B13A022256549AAAC9A115645B00CCE47700C0ACD156B0B8C2F",
+    "file": "rift/rift-07.png",
+    "placement": {
+      "map": "20",
+      "name": "悬塔外环",
+      "dir": "东北",
+      "role": "障碍",
+      "slot": 4,
+      "x": 1855,
+      "y": 295,
+      "w": 479.40000000000003,
+      "h": 95.88000000000001,
+      "tilt": 0
+    }
+  },
+  {
+    "id": "rift-08",
+    "region": "rift",
+    "index": 8,
+    "source": "relief_rift.png",
+    "cell": 6,
+    "rect": [
+      1210,
+      621,
+      535,
+      115
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": false,
+    "alpha": [
+      0,
+      255
+    ],
+    "hash": "91C3D998633D95BF5D0E91E2625FFEBBC136E633C53A565862A199D7A1C6DA92",
+    "file": "rift/rift-08.png",
+    "placement": {
+      "map": "19",
+      "name": "错断石阶",
+      "dir": "西南",
+      "role": "障碍",
+      "slot": 3,
+      "x": 1102.5,
+      "y": 350,
+      "w": 504.90000000000003,
+      "h": 108.52990654205608,
+      "tilt": 0
+    }
+  },
+  {
+    "id": "rift-12",
+    "region": "rift",
+    "index": 12,
+    "source": "set_void.png",
+    "cell": 4,
+    "rect": [
+      130,
+      649,
+      254,
+      268
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": false,
+    "alpha": [
+      0,
+      255
+    ],
+    "hash": "BFE55238130E5AD8504C21D52AC38F395F9DB22AF3EACCB63F9BC8A195C5EDC7",
+    "file": "rift/rift-12.png",
+    "placement": {
+      "map": "19",
+      "name": "错断石阶",
+      "dir": "西南",
+      "role": "前景"
+    }
+  },
+  {
+    "id": "rift-13",
+    "region": "rift",
+    "index": 13,
+    "source": "set_void.png",
+    "cell": 5,
+    "rect": [
+      547,
+      627,
+      402,
+      308
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": false,
+    "alpha": [
+      0,
+      255
+    ],
+    "hash": "CDA1D4CB0CDD0A2B730578C8D6008A42F7BC865EFE7D743BEFEBAC1A76152ED4",
+    "file": "rift/rift-13.png",
+    "placement": {
+      "map": "20",
+      "name": "悬塔外环",
+      "dir": "东北",
+      "role": "前景"
+    }
+  },
+  {
+    "id": "rift-14",
+    "region": "rift",
+    "index": 14,
+    "source": "set_void.png",
+    "cell": 6,
+    "rect": [
+      1117,
+      673,
+      292,
+      225
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": false,
+    "alpha": [
+      0,
+      255
+    ],
+    "hash": "7EB39E2F5DA07DC0E7FFBEE5E0E7C4A86A2515FDF117637C086A57C1791F0ED0",
+    "file": "rift/rift-14.png",
+    "placement": {
+      "map": "05",
+      "name": "锁链回环",
+      "dir": "西北",
+      "role": "前景"
+    }
+  },
+  {
+    "id": "rift-19",
+    "region": "rift",
+    "index": 19,
+    "source": "forms_dune_rift.png",
+    "cell": 9,
+    "rect": [
+      52,
+      627,
+      209,
+      312
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": true,
+    "alpha": [
+      0,
+      255
+    ],
+    "hash": "238921D245570BA95166C986C3C57B0045A33A75EBDBC1A3A1EF1BAECE2EC193",
+    "file": "rift/rift-19.png",
+    "placement": {
+      "map": "19",
+      "name": "错断石阶",
+      "dir": "西南",
+      "role": "障碍",
+      "slot": 1,
+      "x": 624,
+      "y": 620,
+      "w": 356.16,
+      "h": 531.6838277511962,
+      "tilt": 0
+    }
+  },
+  {
+    "id": "rift-20",
+    "region": "rift",
+    "index": 20,
+    "source": "forms_dune_rift.png",
+    "cell": 10,
+    "rect": [
+      404,
+      641,
+      134,
+      300
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": true,
+    "alpha": [
+      0,
+      255
+    ],
+    "hash": "9976AA7A866EBB1E6A23E8E7811AC0802CDBF92787A1D853C5163242850D2C2D",
+    "file": "rift/rift-20.png",
+    "placement": {
+      "map": "05",
+      "name": "锁链回环",
+      "dir": "西北",
+      "role": "障碍",
+      "slot": 5,
+      "x": 2280,
+      "y": 926.8955223880598,
+      "w": 134.4,
+      "h": 300.89552238805976,
+      "tilt": 0
+    }
+  },
+  {
+    "id": "rift-21",
+    "region": "rift",
+    "index": 21,
+    "source": "forms_dune_rift.png",
+    "cell": 11,
+    "rect": [
+      633,
+      685,
+      300,
+      246
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": true,
+    "alpha": [
+      0,
+      255
+    ],
+    "hash": "D686D9986EDC56EEF725775F67266EE893B7DFD0D32B5F07CAB469166D634A64",
+    "file": "rift/rift-21.png",
+    "placement": {
+      "map": "19",
+      "name": "错断石阶",
+      "dir": "西南",
+      "role": "障碍",
+      "slot": 4,
+      "x": 1715,
+      "y": 532,
+      "w": 597.5609756097562,
+      "h": 490,
+      "tilt": 0
+    }
+  },
+  {
+    "id": "rift-22",
+    "region": "rift",
+    "index": 22,
+    "source": "forms_dune_rift.png",
+    "cell": 12,
+    "rect": [
+      983,
+      664,
+      229,
+      271
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": true,
+    "alpha": [
+      0,
+      255
+    ],
+    "hash": "D362559D75E390DF0C8F9ADEB2CF41E39D2A9C078A4E2D08316439DD955FBB30",
+    "file": "rift/rift-22.png",
+    "placement": {
+      "map": "20",
+      "name": "悬塔外环",
+      "dir": "东北",
+      "role": "障碍",
+      "slot": 2,
+      "x": 1371.5,
+      "y": 631,
+      "w": 497.7158671586716,
+      "h": 589,
+      "tilt": 0
+    }
+  },
+  {
+    "id": "rift-23",
+    "region": "rift",
+    "index": 23,
+    "source": "forms_dune_rift.png",
+    "cell": 13,
+    "rect": [
+      7,
+      1035,
+      297,
+      165
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": true,
+    "alpha": [
+      0,
+      255
+    ],
+    "hash": "79C1371770B159FF9E5BB865CBE26A6FE6080E0194D36C4B1784D420B33A5B32",
+    "file": "rift/rift-23.png",
+    "placement": {
+      "map": "05",
+      "name": "锁链回环",
+      "dir": "西北",
+      "role": "障碍",
+      "slot": 4,
+      "x": 1864.205,
+      "y": 631,
+      "w": 351,
+      "h": 195,
+      "tilt": 0
+    }
+  },
+  {
+    "id": "rift-25",
+    "region": "rift",
+    "index": 25,
+    "source": "forms_dune_rift.png",
+    "cell": 15,
+    "rect": [
+      632,
+      1020,
+      296,
+      174
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": true,
+    "alpha": [
+      0,
+      255
+    ],
+    "hash": "ADD85F2133BF86BD2B38411A49C5B3E1E92B2B346B509EFDEA0DAF25CB08BB2D",
+    "file": "rift/rift-25.png",
+    "placement": {
+      "map": "05",
+      "name": "锁链回环",
+      "dir": "西北",
+      "role": "障碍",
+      "slot": 3,
+      "x": 1232,
+      "y": 322,
+      "w": 476.32183908045977,
+      "h": 280,
+      "tilt": 0
+    }
+  },
+  {
+    "id": "rift-26",
+    "region": "rift",
+    "index": 26,
+    "source": "forms_dune_rift.png",
+    "cell": 16,
+    "rect": [
+      944,
+      1019,
+      305,
+      184
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": true,
+    "alpha": [
+      0,
+      255
+    ],
+    "hash": "9132E022A143503A006421DC4ADFEAAE1C09C288444DF5FB9BF10DF91E6ECED4",
+    "file": "rift/rift-26.png",
+    "placement": {
+      "map": "20",
+      "name": "悬塔外环",
+      "dir": "东北",
+      "role": "障碍",
+      "slot": 3,
+      "x": 1978.5,
+      "y": 974,
+      "w": 608.3423913043479,
+      "h": 367,
+      "tilt": 0
+    }
+  },
+  {
+    "id": "tomb-01",
+    "region": "tomb",
+    "index": 1,
+    "source": "single.png",
+    "cell": 2,
+    "rect": [
+      549,
+      42,
+      437,
+      411
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": false,
+    "alpha": [
+      0,
+      255
+    ],
+    "hash": "FDEBD894D894B7892C4D840ED096E86CEBC0E2F5656A07D1775E8A514990D311",
+    "file": "tomb/tomb-01.png",
+    "placement": {
+      "map": "08",
+      "name": "双墙内庭",
+      "dir": "东北",
+      "role": "障碍",
+      "slot": 2,
+      "x": 1430,
+      "y": 607,
+      "w": 571.2,
+      "h": 537.2155606407323,
+      "tilt": 0
+    }
+  },
+  {
+    "id": "tomb-02",
+    "region": "tomb",
+    "index": 2,
+    "source": "edge.png",
+    "cell": 2,
+    "rect": [
+      534,
+      132,
+      457,
+      279
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": false,
+    "alpha": [
+      0,
+      255
+    ],
+    "hash": "6774B1E1C13BE8A2E529C32D278BC959E1A63E59A1F4CE5F5E0229935A9E1877",
+    "file": "tomb/tomb-02.png",
+    "placement": {
+      "map": "09",
+      "name": "双台岔口",
+      "dir": "西北",
+      "role": "障碍",
+      "slot": 1,
+      "x": 735.7888888888889,
+      "y": 637,
+      "w": 355.44444444444446,
+      "h": 217,
+      "tilt": 0
+    }
+  },
+  {
+    "id": "tomb-04",
+    "region": "tomb",
+    "index": 4,
+    "source": "relief_tomb.png",
+    "cell": 2,
+    "rect": [
+      600,
+      109,
+      567,
+      340
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": false,
+    "alpha": [
+      0,
+      255
+    ],
+    "hash": "D98D62D670B6F02B4EF79EB40927F30D54144D6981F564056473CB813ED59C34",
+    "file": "tomb/tomb-04.png",
+    "placement": {
+      "map": "09",
+      "name": "双台岔口",
+      "dir": "西北",
+      "role": "障碍",
+      "slot": 2,
+      "x": 1225,
+      "y": 363,
+      "w": 535.3147058823529,
+      "h": 321,
+      "tilt": 0
+    }
+  },
+  {
+    "id": "tomb-05",
+    "region": "tomb",
+    "index": 5,
+    "source": "relief_tomb.png",
+    "cell": 3,
+    "rect": [
+      1198,
+      146,
+      540,
+      296
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": false,
+    "alpha": [
+      0,
+      255
+    ],
+    "hash": "59369C98A0EF8D9E2EFBF46B3849254542F228DCD3B1135934368C559957DAED",
+    "file": "tomb/tomb-05.png",
+    "placement": {
+      "map": "07",
+      "name": "斜碑回廊",
+      "dir": "西南",
+      "role": "障碍",
+      "slot": 4,
+      "x": 1320,
+      "y": 921.8311111111111,
+      "w": 652.8,
+      "h": 357.8311111111111,
+      "tilt": 0
+    }
+  },
+  {
+    "id": "tomb-06",
+    "region": "tomb",
+    "index": 6,
+    "source": "relief_tomb.png",
+    "cell": 4,
+    "rect": [
+      23,
+      630,
+      547,
+      130
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": false,
+    "alpha": [
+      0,
+      255
+    ],
+    "hash": "D05475EE05BD6D0DFAD55A536A8ADC5EFE45607DFD634AE7FA5F75D121097E69",
+    "file": "tomb/tomb-06.png",
+    "placement": {
+      "map": "07",
+      "name": "斜碑回廊",
+      "dir": "西南",
+      "role": "障碍",
+      "slot": 5,
+      "x": 1924,
+      "y": 833.5981718464351,
+      "w": 726.24,
+      "h": 172.5981718464351,
+      "tilt": 0
+    }
+  },
+  {
+    "id": "tomb-07",
+    "region": "tomb",
+    "index": 7,
+    "source": "relief_tomb.png",
+    "cell": 5,
+    "rect": [
+      603,
+      605,
+      554,
+      159
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": false,
+    "alpha": [
+      0,
+      255
+    ],
+    "hash": "3048E3FDC566DBC36518F13780A6E68B2CD3D1F30CCFD74512F4AD19806F7816",
+    "file": "tomb/tomb-07.png",
+    "placement": {
+      "map": "07",
+      "name": "斜碑回廊",
+      "dir": "西南",
+      "role": "障碍",
+      "slot": 2,
+      "x": 765,
+      "y": 908.8638989169675,
+      "w": 581.4,
+      "h": 166.8638989169675,
+      "tilt": 0
+    }
+  },
+  {
+    "id": "tomb-08",
+    "region": "tomb",
+    "index": 8,
+    "source": "relief_tomb.png",
+    "cell": 6,
+    "rect": [
+      1194,
+      636,
+      557,
+      126
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": false,
+    "alpha": [
+      0,
+      255
+    ],
+    "hash": "E2E217659A37A75FF972E55686F96A74CDEAF204B671929F0D64403BFC4F0F07",
+    "file": "tomb/tomb-08.png",
+    "placement": {
+      "map": "09",
+      "name": "双台岔口",
+      "dir": "西北",
+      "role": "障碍",
+      "slot": 3,
+      "x": 1310.5,
+      "y": 838.4403590664273,
+      "w": 651.78,
+      "h": 147.44035906642728,
+      "tilt": 0
+    }
+  },
+  {
+    "id": "tomb-12",
+    "region": "tomb",
+    "index": 12,
+    "source": "set_tomb.png",
+    "cell": 4,
+    "rect": [
+      33,
+      662,
+      423,
+      273
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": false,
+    "alpha": [
+      0,
+      255
+    ],
+    "hash": "A689BA26E863CE3408C5298250300F89387E53CDBEDABA135B1FFBA488DAB6A1",
+    "file": "tomb/tomb-12.png",
+    "placement": {
+      "map": "07",
+      "name": "斜碑回廊",
+      "dir": "西南",
+      "role": "前景"
+    }
+  },
+  {
+    "id": "tomb-13",
+    "region": "tomb",
+    "index": 13,
+    "source": "set_tomb.png",
+    "cell": 5,
+    "rect": [
+      534,
+      663,
+      460,
+      265
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": false,
+    "alpha": [
+      0,
+      255
+    ],
+    "hash": "E593D75C0FBB9D7C92C7D783F7636C5347726917545B330BDFAB6C4BE3FEBE64",
+    "file": "tomb/tomb-13.png",
+    "placement": {
+      "map": "08",
+      "name": "双墙内庭",
+      "dir": "东北",
+      "role": "前景"
+    }
+  },
+  {
+    "id": "tomb-14",
+    "region": "tomb",
+    "index": 14,
+    "source": "set_tomb.png",
+    "cell": 6,
+    "rect": [
+      1099,
+      660,
+      373,
+      264
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": false,
+    "alpha": [
+      0,
+      255
+    ],
+    "hash": "4625FE9F05ACC5F2E893E4E7AFED0ED069949DBEAF9383C435B2EAE0D3571F9A",
+    "file": "tomb/tomb-14.png",
+    "placement": {
+      "map": "09",
+      "name": "双台岔口",
+      "dir": "西北",
+      "role": "前景"
+    }
+  },
+  {
+    "id": "tomb-19",
+    "region": "tomb",
+    "index": 19,
+    "source": "forms_grove_tomb.png",
+    "cell": 9,
+    "rect": [
+      51,
+      637,
+      205,
+      288
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": true,
+    "alpha": [
+      165,
+      242
+    ],
+    "hash": "ABECB68F8768CB1FD7919ACE6BB0BD883E924E2700E82DC69062A7B3C20D89C0",
+    "file": "tomb/tomb-19.png",
+    "placement": {
+      "map": "07",
+      "name": "斜碑回廊",
+      "dir": "西南",
+      "role": "障碍",
+      "slot": 1,
+      "x": 712.5,
+      "y": 615,
+      "w": 407.8645833333333,
+      "h": 573,
+      "tilt": 0
+    }
+  },
+  {
+    "id": "tomb-20",
+    "region": "tomb",
+    "index": 20,
+    "source": "forms_grove_tomb.png",
+    "cell": 10,
+    "rect": [
+      361,
+      637,
+      203,
+      292
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": true,
+    "alpha": [
+      165,
+      242
+    ],
+    "hash": "D5F5079007D36B982ACEBDA0540D791ED085821C712CAEEB9FFCEAD11F957490",
+    "file": "tomb/tomb-20.png",
+    "placement": {
+      "map": "08",
+      "name": "双墙内庭",
+      "dir": "东北",
+      "role": "障碍",
+      "slot": 4,
+      "x": 2090,
+      "y": 974,
+      "w": 330.222602739726,
+      "h": 475,
+      "tilt": 0
+    }
+  },
+  {
+    "id": "tomb-21",
+    "region": "tomb",
+    "index": 21,
+    "source": "forms_grove_tomb.png",
+    "cell": 11,
+    "rect": [
+      674,
+      643,
+      211,
+      280
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": true,
+    "alpha": [
+      165,
+      242
+    ],
+    "hash": "0D06540F08D4236B49E5F1F835940550603C60731393BF5123F987DF37B195EC",
+    "file": "tomb/tomb-21.png",
+    "placement": {
+      "map": "08",
+      "name": "双墙内庭",
+      "dir": "东北",
+      "role": "障碍",
+      "slot": 5,
+      "x": 2105,
+      "y": 349,
+      "w": 231.3464285714286,
+      "h": 307,
+      "tilt": 0
+    }
+  },
+  {
+    "id": "tomb-22",
+    "region": "tomb",
+    "index": 22,
+    "source": "forms_grove_tomb.png",
+    "cell": 12,
+    "rect": [
+      973,
+      667,
+      247,
+      252
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": true,
+    "alpha": [
+      165,
+      242
+    ],
+    "hash": "1E9B81490E713AF1A599F74F195D06E811746B4D053C96171F812D307682B741",
+    "file": "tomb/tomb-22.png",
+    "placement": {
+      "map": "07",
+      "name": "斜碑回廊",
+      "dir": "西南",
+      "role": "障碍",
+      "slot": 3,
+      "x": 1032.5,
+      "y": 508,
+      "w": 456.75396825396825,
+      "h": 466,
+      "tilt": 0
+    }
+  },
+  {
+    "id": "tomb-23",
+    "region": "tomb",
+    "index": 23,
+    "source": "forms_grove_tomb.png",
+    "cell": 13,
+    "rect": [
+      4,
+      1014,
+      306,
+      170
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": true,
+    "alpha": [
+      165,
+      242
+    ],
+    "hash": "D9785B0A651FED37154437AED0B19B55307F123A8C23B07156024B69E9DC9D70",
+    "file": "tomb/tomb-23.png",
+    "placement": {
+      "map": "09",
+      "name": "双台岔口",
+      "dir": "西北",
+      "role": "障碍",
+      "slot": 4,
+      "x": 1881.084,
+      "y": 644,
+      "w": 370.79999999999995,
+      "h": 205.99999999999997,
+      "tilt": 0
+    }
+  },
+  {
+    "id": "tomb-25",
+    "region": "tomb",
+    "index": 25,
+    "source": "forms_grove_tomb.png",
+    "cell": 15,
+    "rect": [
+      632,
+      1041,
+      299,
+      135
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": true,
+    "alpha": [
+      165,
+      242
+    ],
+    "hash": "76F38D3D6D79A23F081A8A483B4061956B7DC8CEC1CB0438442F949EB3F98FAF",
+    "file": "tomb/tomb-25.png",
+    "placement": {
+      "map": "08",
+      "name": "双墙内庭",
+      "dir": "东北",
+      "role": "障碍",
+      "slot": 3,
+      "x": 1492.5,
+      "y": 949.938127090301,
+      "w": 453.90000000000003,
+      "h": 204.938127090301,
+      "tilt": 0
+    }
+  },
+  {
+    "id": "tomb-26",
+    "region": "tomb",
+    "index": 26,
+    "source": "forms_grove_tomb.png",
+    "cell": 16,
+    "rect": [
+      946,
+      1029,
+      301,
+      145
+    ],
+    "border": 0,
+    "trial": false,
+    "supplement": true,
+    "alpha": [
+      165,
+      242
+    ],
+    "hash": "70F21A2601EEB87FAAEEDCABE4FB4FF6759028C7A3620A610C4714FF9F952129",
+    "file": "tomb/tomb-26.png",
+    "placement": {
+      "map": "08",
+      "name": "双墙内庭",
+      "dir": "东北",
+      "role": "障碍",
+      "slot": 1,
+      "x": 742.5,
+      "y": 961.9784053156146,
+      "w": 770.1,
+      "h": 370.9784053156146,
+      "tilt": 0
+    }
+  }
+]

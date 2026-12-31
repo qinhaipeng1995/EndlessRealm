@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>无尽荒境 · 十八村原画</title>
+<link rel="stylesheet" href="gallery.css">
+<script defer src="../../world_atlas/places.js"></script>
+<script defer src="gallery.js"></script>
+</head>
+<body>
+<main>
+<header>
+ <h1><svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true"><path d="M16 1 20 12 31 16 20 20 16 31 12 20 1 16 12 12Z"/><circle cx="16" cy="16" r="10"/><path d="M16 9 19 16 16 23 13 16Z" fill="currentColor"/></svg>无尽荒境<span>十八村原画</span></h1>
+ <div class="links"><a id="attacks" href="../attacks.html">攻击物</a><a id="routes" href="../index.html">六条路线 ↗</a><button id="all">总览 54 张</button></div>
+</header>
+<nav id="biomes" aria-label="地域"></nav>
+<div id="toolbar">
+ <div class="set" id="modes" role="group" aria-label="对照方式"><button>比阶段</button><button>比方向</button><button>按路线</button></div>
+ <div class="set" id="fixed" role="group" aria-label="对照对象"></div>
+ <div class="set" id="part" role="group" aria-label="局部细节"><button>全景</button><button>村屋</button><button>路口</button><button id="creature">怪物</button></div>
+</div>
+<div id="gallery" data-part="0" aria-live="polite"></div>
+<footer><span id="caption"></span><span>点图放大，再点切换。左右键也可翻页。</span></footer>
+</main>
+<dialog id="zoom" aria-label="大图">
+ <div class="top"><span id="title"></span><a id="original" target="_blank" rel="noopener">原图 ↗</a><button id="close" aria-label="关闭">×</button></div>
+ <button id="next" aria-label="下一幅"><img id="large" alt=""></button>
+ <div class="tabs" id="choices"></div>
+</dialog>
+<dialog id="board" aria-labelledby="walltitle">
+ <div class="top"><h2 id="walltitle">三路十八村</h2><span>神化　·　魔化　·　圣化</span><button id="done" aria-label="关闭总览">×</button></div>
+ <div id="wall"></div>
+</dialog>
+</body>
+</html>

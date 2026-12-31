@@ -9,6 +9,8 @@
   "scripts": {
     "bake:mini": "node tools/bake-mini.mjs && node tools/bake-mini-gear.mjs",
     "build:mini": "tsc && node tools/build-mini.mjs",
+    "build:mini:split": "tsc && node tools/build-hd.mjs && node tools/build-mini.mjs --public-split",
+    "upload:mini": "node tools/upload-mini.mjs",
     "check:mini": "npm run build:mini && node tests/mini-ui.mjs && node tests/mini-party-ui.mjs",
     "build": "tsc && esbuild client/web.ts --bundle --minify --outfile=client/play.js",
     "patrol": "node tests/patrol.mjs",

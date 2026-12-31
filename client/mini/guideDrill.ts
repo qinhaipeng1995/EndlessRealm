@@ -124,6 +124,7 @@ export class GuideDrill {
     private spawn() {
         const b = new Battle(this.job, 2026);
         b.started = true;
+        b.noDebuff = true;
         // 整体下移，让教学靶脱离晨曦营地安全圈，保留与玩家的相对距离。
         b.player.y += 48;
         b.waves.wave = b.wave = 1;

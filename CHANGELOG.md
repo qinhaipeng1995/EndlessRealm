@@ -1,5 +1,102 @@
 # 更新记录
 
+## WORLD-BOSS04-CLEAN · 2026-12-31
+
+- 删除琥珀统领旧原画、对应生图副本和旧对照图，更新[原画索引](docs/art/world_routes/boss4/prompts.md)。镶钻拱冠版、前三位首领和小怪受击素材保持不变。
+
+## WORLD-BOSS04-R2 · 镶钻皇冠与小怪受击试稿 · 2026-12-31
+
+- 第四首领的[村口、定妆、九种形态和四个动作](docs/art/world_routes/boss4/index.html)换成镶钻拱冠与披风。保留三路锤形和攻击物，核对 111 像素绘制框及五档窗口。
+- [三只小怪受击](docs/art/world_routes/boss4/react/index.html)支持原速、半速、四分之一速、战斗尺寸、关闭击中亮点和逐帧定位。320、390、820 和 1180 像素宽度通过页面操作测试，GIF、MP4 可解码。独立美术试稿，未更改客户端、碰撞或发行件。
+
+## WORLD-BOSS04 · 第四村首领美术提案 · 2026-12-31
+
+- [熔岩山脉 · 琥珀统领](docs/art/world_routes/boss4/index.html)新增村口同族原画、透明定妆、九种形态、九种穿透弹和西南神化四个动作。按第四村技能表展示预警，爆裂火焰沿用熔岩地域图集。
+- 核对四位首领的 111 像素绘制框。独立预览在 320、390、820、1050、1220 像素宽度下通过形态、攻击物和四招切换测试。未接入正式游戏，未做实机战斗测试，公共包未变更。
+
+## WORLD-ROUTES-R7 · 十八村三阶段 · 2026-12-30
+
+- 以西南森林样板和各地衔接区为参考，补齐其余 17 村，合计 54 张独立竖屏原画。[十八村原画](docs/art/world_routes/villages/index.html)可对照同村三阶段、同阶段三方向和六种路线。路线页及素材图鉴增加入口。
+- 原画、局部视图、总览、跳转与解压版均已检查。保留原村落九格、攻击物、R9 五屏战场和正式游戏。
+
+## WORLD-ROUTES-R6 · 西南森林村三阶段 · 2026-12-30
+
+- 新增[三张村口原画与对照页](docs/art/world_routes/forest/index.html)，可按全景、村屋、溪桥和飞兔查看同一地点的转化。路线页及素材图鉴已增加入口。
+- 已核对六种挑战顺序、七种窗口尺寸、解压版页面和原有怪物与攻击物预览。村庄原画供评审，保留五屏战场与正式游戏。
+
+## WORLD-ROUTES-R5 · 地域怪物攻击物 · 2026-12-30
+
+- [攻击物对照](docs/art/world_routes/attacks.html)新增九款冰晶与九款火焰。可放大、慢放或定格预警、命中、消散。村落预览随怪物换图，素材图鉴可查看两张透明原图。
+- 六条路线、54 种怪物外观、18 款攻击物、八个时点和解压后的离线页面均已检查。仅更新美术预览，未修改正式战斗、地图或发行包。
+
+## WORLD-ROUTES-R4 · 地域怪物细节 · 2026-12-30
+
+- 六种地域怪物按方位调整纹样与轮廓，保留神化、魔化、圣化的配色。共 54 格村庄概念画。[新旧对照](docs/art/world_routes/fauna.html)可按方向、阶段查看和放大。
+- [素材图鉴](docs/art/world_routes/materials.html)和[三路十八村](docs/art/world_routes/index.html)使用 fauna 原画。原村落稿保留在 hamlet。未更改战斗图集或角色判定。
+
+## WORLD-ROUTES-R3 · 村口配景 · 2026-12-30
+
+- 清理 R1 的六幅繁复稿、生成副本、旧预览包、截图与提示词，移除旧图的参考路径。保留 R2 单屋稿、R3 村落稿及原五屏战场。
+- [村落预览](docs/art/world_routes/index.html)从单屋版补足 4～5 个当地物件，保留主路和怪物周边空地。点“查看地形”对照原 R9 战场。六种顺序、54 种外观与独立解压副本通过检查。
+- [两款游戏的地图分析](docs/art/world_routes/compare.md)及[六村配景表](docs/art/world_routes/handoff.md)供后续美术参考。本轮不涉及正式游戏。
+
+## WORLD-ROUTES-R1 · 三路十八村 · 2026-12-30
+
+- 新增[村庄与怪物对照](docs/art/world_routes/index.html)，支持六种选路、同方向三阶段、同阶段三方向和本轮十八村总览。阶段按神化、魔化、圣化推进，难度数值未调整。
+- [路线表与制作说明](docs/art/world_routes/handoff.md)记录原 R9 地形与 54 种外观的对应关系。源码预览和解压副本均通过六种顺序与十八区唯一性检查。未改动公共游戏包。
+
+## WORLD-ART-R9 · 隐藏障碍判定 · 2026-12-30
+
+- [18 张地图](docs/art/world_atlas/index.html)按真实地势和地物轮廓限制角色脚底。单人、队友、自动绕行、出怪口定位与地图切换共用可走区间，移除战场内的碰撞开关和可见阻挡标注，保留无人空场。
+- 校准西南森林 3 号洞口和四人集合点。验证逐列脚底占地、正反向绕行、斜向挤角、异常坐标恢复与自动往返。详见[验证说明](docs/art/world_atlas/handoff.md)。本轮仅限独立美术预览。
+
+## WORLD-ART-R8 · 障碍比例、收窄道路与出怪口 · 2026-12-30
+
+- [18 区全景](docs/art/world_atlas/terrain.jpg)的主障碍统一按原比例放置，以地域坡脚和接触影接地。保留四人空地，非会战区采样的平均可走宽度缩小约 18%。
+- [72 个出怪口](docs/art/world_atlas/relief.jpg)分布在 18 区的道路两侧。[逐口预览](docs/art/world_atlas/index.html)支持定点查看与四人接敌。[六境实绘](docs/art/world_atlas/spawns.jpg)与[跑图视频](docs/art/world_atlas/walk.mp4)已更新。仅涉及独立美术预览。
+
+## WORLD-ART-R7 · 地形分件与十八区重新选材 · 2026-12-30
+
+- 先拆出 96 件既有透明素材，再补画 48 件。可在[完整图册](build/world_atlas/r7/library/index.html)按地图、地域、原有、补画或用途筛选，单独查看并下载 PNG。12 件组合试稿单列。
+- [十八区预览](docs/art/world_atlas/index.html)的 87 处障碍各选用一件独立素材，43 件来自原有图集，44 件来自补画。另配 18 件互不重复的可选前景。选「本图障碍」查看用件与落点。
+- [地图全览](docs/art/world_atlas/terrain.jpg)、[通行标注](docs/art/world_atlas/relief.jpg)、[森林五屏](docs/art/world_atlas/route.jpg)和[跑图视频](docs/art/world_atlas/walk.mp4)已更新。保留原五屏底图、碰撞范围和四人空地。未改动游戏与发行包。
+
+## WORLD-ART-R6 · 大块岩台与十八区独立路线 · 2026-12-30
+
+- 按森林三图的蓝框示意重排 [18 张地图](docs/art/world_atlas/terrain.jpg)，用单根岩柱和矮台围出道路，替换固定屏位的密集地物。沿用左进右出和竖屏跟随。
+- [路线图](docs/art/world_atlas/relief.jpg)展示主路、7 条备选路线与随地势设置的四人空地。[独立预览](docs/art/world_atlas/index.html)可定位四人空地、切换岔路或自由移动。[跑图样片](docs/art/world_atlas/walk.mp4)展示森林、熔岩、墓地和冰峡。
+- 18 区逐列检查空地，25 条路线双向验证。单人和四人视图随地势重拍，未修改游戏客户端、联机、存档或公共发行包。
+
+## WORLD-ART-R4 · 战场地形与绕行 · 2026-12-30
+
+- 删除上下出入口版本的 18 幅战场与 18 个衔接区的离线包、解压副本、旧提示词和同图缓存。后续生图保留[左进右出的五屏底图](docs/art/world_atlas/battle-references.json)。
+- [十八区](docs/art/world_atlas/relief.jpg)加入六组透明地形。大障碍阻挡直行，矮坎和植被沿坡脚连接到边缘，中间留出一整屏。[森林跑图](docs/art/world_atlas/walk.mp4)和[五屏对照](docs/art/world_atlas/route.jpg)展示两次绕行。
+- [离线预览](docs/art/world_atlas/index.html)支持手动绕行、自动往返、碰撞范围、地形开关和四人队形变化。36 处障碍双向直走及绕行验证通过。未改游戏、存档或公共包。
+
+## WORLD-ART-R3 · 左侧入口与右侧出口 · 2026-12-30
+
+- [18 区全幅](docs/art/world_atlas/all-18.jpg)和 18 个衔接区改为左进右出，封住原来的上下通道。通关门、四人集合移到第 5 屏的右侧石路。
+- [竖屏预览](docs/art/world_atlas/index.html)默认从第 1 屏开始。长屏保留两端路口，地图标注、空场、低画质、[五屏对照](docs/art/world_atlas/route.jpg)及[跑图视频](docs/art/world_atlas/walk.mp4)按新图更新。没有改动战斗规则和游戏发行件。
+
+## WORLD-ART-R2 · 竖屏跟随与横向五屏战场 · 2026-12-30
+
+- [离线预览](docs/art/world_atlas/index.html)收录 18 个独立五屏战场、晨曦谷、通往各区的衔接场景、家园设施与四种门和集合状态。[西南森林样片](docs/art/world_atlas/walk.mp4)展示从左到右连续移动。
+- 旧单屏战斗地图、缩略图和存档副本已按用户要求删除。后续请使用[五屏参考清单](docs/art/world_atlas/battle-references.json)。已覆盖两种竖屏比例、三档画质、各区五处取景与四人预览，详见[交付说明](docs/art/world_atlas/handoff.md)。未改动游戏代码和公共发行件。
+
+## WORLD-PANO-R2 · 世界鸟瞰原画 · 2026-12-30
+
+- 内置 imagegen 以沙盘为布局、首批五景为画风参考，完成 [1586 × 992 横版概念图](docs/art/world_panorama/world_r2.png)。
+- [全境鸟瞰页](docs/art/world_panorama/index.html)默认显示原画，切换沙盘后保留选中的方向。两版各自定位晨曦谷和 18 区。已核对四种视口、四个视图、两幅底图下的标注与原图链接。
+
+## WORLD-PANO · 全地图鸟瞰 · 2026-12-30
+
+- [2640 × 1650 全景](docs/art/world_panorama/world.png)围绕晨曦谷布置西北、东北、西南各六个地域，东南留出海湾。地形比例用于概念评审。
+- [本地查看页](docs/art/world_panorama/index.html)可以选择方向放大，显示该路线的地域顺序。已在桌面和手机横竖屏尺寸检查地名与编号。
+
+## WORLD-R1 · 独立 APP 世界场景首批概念稿 · 2026-12-30
+
+- 第一批完成后用户调整了战斗区宽度。保留[晨曦谷](docs/art/world_r1/01_dawn_valley.png)，其他场景见 WORLD-ART-R2。
+
 ## dev.16.0.45 · 四人联机场景优化 · 2026-12-26
 
 [本版下载与验证](docs/release_16_0_45.md)。微信、抖音的四人密集战斗复用同一视野内的静态物件，保留逐帧遮挡和画质切换。新增换世界、跨格及释放缓存等验证。联机协议和存档不变。
@@ -15,6 +112,34 @@
 ## dev.16.0.43 · 血怒战士三套八槽 · 2026-12-24
 
 接续 .42 发布 [JV07-RAGE](docs/release_16_0_43.md)。背包支持血怒战士晨风、星砂、青岚的立体转身与混搭，战场和队友使用同一模型的分层动作。修复斜向剑尖裁切，保留流畅档回退、六分包及原存档。828 项回归、206 项公共专项和四份包复测通过。[实测画面](docs/art/jv07/pub_43/index.html)
+
+## 售卖/分解货币分离、强化上限 24、背包批量售卖入口 · 2026-12-24
+
+按最终口径把两种货币拆开：**售卖（商人）只产金币**，装备沿用 `round((12 + 等级×6) × (1 + 品质×0.5))`，碎片按村 6/15/50/200/300/100，矿石按矿位 50（一槽 1–3 块同价），武器碎裂碎片 5；**分解只产精粹**，配置在 `configs/rules.ts` 的 `RULES.essence`（武器 50、其他部位 50 待确认、碎片按村、矿位 50、碎裂 5），`shared/equipment.ts` 新增 `salvageEssence`，目前仅数据层、未接入分解事务与 UI。
+
+`RULES.materials.maxPlus` 由 16 改为 **24**（与封顶 24、`次数 = min(重量, 24)` 对齐，`shared/materials.ts` 的 `plusCap` 自动生效）。背包（`client/mini/bag.ts`）新增「售卖」入口：选中装备 → 更多 › → 售卖 → 浮层按六品质列出可售件数与金额 → 点品质即批量出售，锁定件、初始剑与已穿戴件由 `sellAll` 跳过，成交后走既有存档脏标记与提示。
+
+回归：`tsc` 0 错；单测 843 项（3 项构建产物类用例在重新烘焙 `tools/bake-jv06.mjs` 与同步 `enemy_fx` 清单后复核）；主包 3,878,351 字节（距 4MB 余 315,953），总包 11,225,810，六个分包均低于 4MB。经济实测脚本在仓库外 `analysis/economy.mjs`：波次 5 约 424 金/分（2w 约 0.8 小时），1k 精粹约 23 波（每件 50 精粹、每波约 0.88 件）。规则细节见 [docs/game-rules-spec.md](docs/game-rules-spec.md) 6.5 / 6.14 / 6.15。
+
+## 战斗规则第一批收口与第二批数据层 · 2026-12-24
+
+十种 debuff（冰冻/晕眩/击退/中毒/灼烧/破损/虚弱/致盲/狂暴/血崩）与六种隐蔽陷阱接入真实对局：`shared/debuffs.ts` 管叠层、韧性、DoT 与属性修正，`shared/traps.ts` 按世界种子定格子、踩格触发、同格 4 秒冷却，安全区不触发。新规则只在真实对局开启（网页 `newGame`、小游戏读档/导入），教学演练、试招木桩与演练副本设 `noDebuff`，保持旧手感。区域链（安全-衔接-怪物-衔接-安全）、四角强度、负重与矿石重量、场上装备 5 件停刷、按品质批量售卖作为数据层落库（`configs/rules.ts`、`shared/regions.ts`、`shared/materials.ts`、`shared/drops.ts`、`shared/equipment.ts`），未改现有强化与掉落数值。
+
+顺带修掉微信预览页在新构建下整页素材取不到的问题：分包转 PNG 后内联贴图键名仍为 `.webp`，`tools/build-mini.mjs` 现按平台生成 `.png` 键；`tests/mini-ui.mjs` 的图集识别同时接受 webp/PNG，并在本用例临时放开停刷上限以复现 17 件地面装备。
+
+843 项单测、双端模拟 13 段与四人联机模拟通过。主包 3,876,105 字节（距 4MB 余 318,199），总包 11,223,564，六个分包均低于 4MB；wx 包 169 文件（69 PNG、90 MP3、0 webp），tt 主包 3,217,709 保持 webp。规则对照与冲突项见 [docs/game-rules.md](docs/game-rules.md)。
+
+## 微信真机素材加载失败修复 · 2026-12-24
+
+真机 `wx.createImage` 对 webp（尤其带透明通道）支持不稳定，`loadImages` 任一必需图集 onerror 即整包判定失败，首屏停在「素材加载失败 · 轻触重试」。分包构建现在在写包后自动调用 `tools/webp-for-wechat.py`，把微信端 70 个 webp 转成调色板 PNG 并把 `game.js` 引用改为 `.png`，抖音包保持 webp；转换后自检要求 webp 文件与引用都为 0，否则构建失败。`pack-mini.ps1` 改为按目录收集素材（原先只匹配 `*.webp`，转 PNG 后会漏包）。主包 3,804,828 字节、总包 11,095,775，六个分包均低于 4MB；wx 包 170 文件（70 PNG、90 MP3、0 webp）。
+
+## 存档持久化与跨端搬运 · 2026-12-24
+
+网页版存档键去掉版本号，旧 `endless-realm.preview.<版本>` 键自动迁移读取，换包/调数值不再丢档；小游戏继续使用稳定的 `endless-realm.mini.<平台>.v1`，损坏档只回退不覆盖。暂停菜单新增「导出存档 / 导入存档」：存档码为 `ER1.<base64url>.<FNV-1a 校验>`，两端共用 `shared/saveCode.ts`，导入前提示覆盖、职业不符拒绝、联机中禁用。新增 `tools/upload-mini.mjs`（miniprogram-ci 小游戏上传，缺参即退出）、`docs/wechat-release.md`（AppID 注入、上传清单、真机待确认项）与 `tests/save-code.test.mjs`。单测 831 项、双端模拟与存档搬运模拟通过；主包 3,067,901 字节。
+
+## 微信小游戏出包修复 · 2026-12-24
+
+同步 dev.16.0.42 后重新落在构建层：分包与打包改用平台真实上限，微信小游戏主包 4MB、总包 20MB 超限才失败，项目 3MB 目标改为告警，避免不同 WebP 编码器输出差异阻断出包。构建前清空平台目录，旧版音乐不再残留进主包；构建支持 `MINI_APPID` 仅向微信包注入小游戏 AppID（抖音包保持无 appid），新增 `build:mini:split` 一键出包；`pack-mini.ps1` 保留上游的 `System.IO.Compression` 载入并放开 4MB 硬限。真机与正式 AppID 待测。
 
 ## dev.16.0.42 · 毒池动画与四人齐射 · 2026-12-24
 

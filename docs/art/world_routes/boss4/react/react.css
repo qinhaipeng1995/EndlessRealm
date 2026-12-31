@@ -1,0 +1,31 @@
+body{max-width:1060px}
+header{margin-bottom:19px;height:60px}
+#show,#frames{background:#201a1e;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#stage{width:100%;display:block}
+canvas{display:block;width:100%;height:auto}
+#actors{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;padding:12px 1.5%;color:var(--gold)}
+#actors div+div{border-left:1px solid var(--line)}
+#actors small{display:block;color:#d6c9bd;font-size:13px}
+#panel,#time{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#panel{margin:16px 0 12px}
+#panel .tog:last-child{margin-left:auto}
+#time{color:var(--muted);font-size:13px;margin:6px 0 21px}
+#slider{flex:1;accent-color:var(--gold);cursor:pointer;min-width:60px}
+#ms{font-variant-numeric:tabular-nums;color:var(--gold);width:85px;text-align:right}
+.rowtitle small{font-size:13px;color:var(--muted)}
+#frames>div{display:grid;grid-template-columns:105px repeat(6,1fr);align-items:center;text-align:center}
+#frames>div+div{border-top:1px solid var(--line)}
+#frames a{font-size:14px}
+#frames button{display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px;color:#c4b3ae;border-left:1px solid var(--line);padding:8px 0}
+#frames button.current{color:#ffdd95;background:#503425;box-shadow:inset 0 0 0 1px #cea269}
+#frames canvas{width:min(64px,6vw)}
+#frames button:hover{background:#483933;color:white}
+#frames a small{display:block;color:var(--muted);font-size:12px}
+@media(max-width:870px){#frames button{flex-direction:column;gap:0}#frames canvas{width:min(9vw,68px)}#frames>div{grid-template-columns:83px repeat(6,1fr)}}
+@media(max-width:680px){
+ header{height:32px}#actors{font-size:13px;padding:7px 0}#actors small{font-size:10px}#panel{justify-content:center;gap:6px}
+ #panel .tog:last-child{margin-left:0}#frames>div{grid-template-columns:repeat(6,1fr)}
+ #frames a{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;padding:5px 12px;font-size:13px}
+ #frames button{font-size:11px;border-top:1px solid var(--line)}
+ #frames canvas{width:12vw}#time{gap:4px}#ms{width:75px}
+}

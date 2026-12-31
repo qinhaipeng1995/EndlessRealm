@@ -30,6 +30,15 @@ export interface Host {
     onShow(callback: () => void): void;
     onNetworkStatusChange?(callback: (state: { networkType: string; isConnected?: boolean }) => void): void;
     onWindowResize?(callback: () => void): void;
+    setClipboardData?(options: {
+        data: string;
+        success?: () => void;
+        fail?: (reason: unknown) => void;
+    }): void;
+    getClipboardData?(options: {
+        success: (result: { data: string }) => void;
+        fail?: (reason: unknown) => void;
+    }): void;
 }
 export function viewport(host: Host) {
     const info = host.getWindowInfo?.() ?? host.getSystemInfoSync();

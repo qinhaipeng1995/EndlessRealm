@@ -1,4 +1,6 @@
-import test from 'node:test';
+﻿import test from 'node:test';
+import { RULES } from '../configs/rules.ts';
+RULES.drops.fieldGearCap = 10000;
 import assert from 'node:assert/strict';
 import { Battle } from '../shared/battle.ts';
 import { createParty, addMember, tickParty, restoreParty } from '../shared/party.ts';
@@ -171,3 +173,4 @@ test('每帧不遍历屏外网格，快照只带可见装备与已探索首领�
     assert.equal(tick(b,1).expired,500);
     assert.deepEqual(cells,{});
 });
+

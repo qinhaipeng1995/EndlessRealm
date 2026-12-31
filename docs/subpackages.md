@@ -25,7 +25,7 @@
 
 ## 构建及七牛云接续
 
-1. 使用已有 build/hd/cdn 清单和原图。缺少输入时先运行 `node tools/build-hd.mjs` 重建高清候选。使用 Node 24 和 Edge 执行 `node tools/build-mini.mjs --split`。输入未变化可加 `--reuse` 复用基础图。主包须小于 3,000,000 字节，整体预算 20,000,000 字节。版本更换时使用干净的独立输出目录以免混入旧资源。
+1. 使用已有 build/hd/cdn 清单和原图。缺少输入时先运行 `node tools/build-hd.mjs` 重建高清候选。使用 Node 24 和 Edge 执行 `node tools/build-mini.mjs --public-split`（或 `npm run build:mini:split`）。输入未变化可加 `--reuse` 复用基础图。平台硬上限为主包 4MB（4,194,304 字节）、总包 20MB，超限直接失败；项目目标主包小于 3,000,000 字节，只告警不阻断。构建会先清空平台目录，避免旧版音乐和图集残留进主包。版本更换时使用干净的独立输出目录以免混入旧资源。
 2. 当前 [微信包](../build/subpackages/wx.zip)、[抖音包](../build/subpackages/tt.zip)和[七牛资源](../build/subpackages/qiniu.zip)为本轮快照。后续重建后需重新归档。七牛目录含 13 张带哈希的高清 WebP 和 manifest.json。客户端使用内置清单，当前未配置域名，不会请求七牛。
 3. 后期获准上线时，将 qiniu 目录内容原样放到七牛对象存储的版本目录，使用可公开读取的 HTTPS 静态资源域名。保持文件名和字节不变，禁用自动转码，保留旧版本文件。两端配置 downloadFile 合法域名。将环境变量 MINI_QINIU_URL 设置为该目录的 HTTPS 地址，末尾带斜杠，再重建分包。客户端无需任何七牛密钥。私有空间需另接服务端签名。
 4. 分包失败或图片解码异常时先校验本地缓存，再按网络偏好尝试七牛，长度、CRC32、图像尺寸通过才采用。七牛仅作高清图片备用源，当前五组图片仍在平台包内。后续若需释放总包空间，可将新增图片设为仅远端资源。

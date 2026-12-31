@@ -1,4 +1,6 @@
-import test from 'node:test';
+﻿import test from 'node:test';
+import { RULES } from '../configs/rules.ts';
+RULES.drops.fieldGearCap = 10000;
 import assert from 'node:assert/strict';
 import { example, settings, prepare, ring, scene } from './eq01-scenes.mjs';
 import { Battle } from '../shared/battle.ts';
@@ -190,3 +192,4 @@ test('EQ01 四人队伍掉落只结算本人，重连不重复到账',()=>{
     assert.equal(restored.members[1].inventory.stones,stones+2);
     assert.deepEqual(restored.members[1].inventory.auto,hero.inventory.auto);
 });
+

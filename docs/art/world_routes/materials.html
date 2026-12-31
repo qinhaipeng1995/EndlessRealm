@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>无尽荒境 · 场景素材图鉴</title>
+<style>
+:root{color-scheme:dark;--gold:#f4d198;--muted:#a7bfba;--line:#314642;--serif:"Songti SC","SimSun","Noto Serif SC",serif}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 18% 0,#17312e,transparent 56%),#0b1618;color:#ecf0e9;font:14px/1.5 "Microsoft YaHei UI","PingFang SC",sans-serif;min-height:100vh}
+main{max-width:1110px;padding:0 36px 24px;margin:auto}
+header,nav,.tools,.set,figcaption,footer,.row,.pager{display:flex;align-items:center;gap:14px}
+header,.tools,figcaption,footer,.row,.pager{justify-content:space-between}
+header{padding:23px 0 16px}
+h1,h2{margin:0;font-family:var(--serif);font-weight:bold;letter-spacing:1px}
+h1{font-size:25px;display:flex;align-items:center;gap:13px}h1 span{font-size:20px;color:#e5e9db;padding-left:15px;border-left:1px solid #466056;line-height:1.2}
+h1,h2,button:hover,a:hover{color:var(--gold)}
+a,button,select{color:inherit;cursor:pointer;font:inherit;background:none;text-decoration:none;border:none;padding:0}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+header a,footer a{color:#dbbd8a;font-size:14px}
+header div{display:flex;flex-wrap:wrap;gap:14px}
+nav{gap:0;border-block:1px solid var(--line)}
+nav button{padding:13px 0;flex:1;letter-spacing:1px;color:#b4c9c5;position:relative;white-space:nowrap;font-size:16px}
+nav button[aria-pressed=true]{color:var(--gold);background:linear-gradient(0deg,#d3b37b14,transparent)}
+nav button[aria-pressed=true]:after{position:absolute;content:'';bottom:-1px;left:9%;right:9%;background:linear-gradient(90deg,transparent,var(--gold),transparent);height:2px}
+.tools{margin:16px 0;min-height:34px}.tools p,footer{color:var(--muted);margin:0}.set{gap:9px;flex-wrap:wrap}
+select{border:1px solid #47605b;padding:6px 10px;font-size:14px;border-radius:6px;background-color:#172929;color:#dbece5}
+#wall{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:17px 20px}
+figure{margin:0}
+figure button{display:block;width:100%;text-align:left}
+.frame{display:block;overflow:hidden;border-radius:8px;background:#172426;position:relative;isolation:isolate;aspect-ratio:1}
+.frame:after{content:'';position:absolute;inset:0;border:1px solid #ffffff15;border-radius:inherit;pointer-events:none}
+figure button:hover .frame:after{border-color:var(--gold)}
+.frame img{width:100%;height:100%;display:block;object-fit:contain}
+.cell img{position:absolute;width:300%;height:auto;left:calc(-100% * var(--col));top:calc(-100% * var(--row));transform:scale(1.016);transform-origin:calc((var(--col) + .5) * 100% / 3) calc((var(--row) + .5) * 100% / 3)}
+figcaption{gap:6px;padding:9px 2px 2px}
+figcaption strong{font:bold 18px var(--serif);letter-spacing:1px}
+figcaption span{color:var(--muted);font-size:13px}
+.c0{color:#91daba}.c1{color:#f7a38d}.c2{color:#f6d69a}
+#wall.wide{grid-template-columns:repeat(2,minmax(0,1fr))}.wide .frame{aspect-ratio:45/16}
+#wall.parts{grid-template-columns:repeat(5,minmax(0,1fr));gap:16px}
+.parts .frame,.sheets .frame{aspect-ratio:5/4}.parts img,.sheets img{padding:10px}
+.parts figcaption strong{font:normal 14px/1.4 "Microsoft YaHei UI",sans-serif;letter-spacing:0}
+.alpha{background-color:#24383b;background-image:conic-gradient(#ffffff0b 0 25%,transparent 25% 50%,#ffffff0b 50% 75%,transparent 75%);background-size:22px 22px}
+.entry .frame{aspect-ratio:9/12}.entry .frame img{object-fit:contain}
+footer{padding-top:16px;margin-top:16px;border-top:1px solid var(--line);font-size:13px}
+dialog{padding:15px 20px;border:1px solid #45625a;border-radius:12px;background:#0e1d20;max-width:96vw;max-height:96dvh;width:max-content}
+body:has(dialog[open]){overflow:hidden}dialog::backdrop{background:#020b0dec}
+.row{margin:0 0 12px}.row h2{font-size:20px}
+#quit{font:24px sans-serif;width:30px}.pager button{font-size:23px;padding:2px 10px}
+#large{display:block;max-height:68dvh;max-width:min(88vw,1400px);height:auto;width:auto;margin:auto;border-radius:5px}
+#sheet{min-width:min(84vw,460px);display:flex;align-items:center;justify-content:center;border-radius:5px}
+#note{font-size:14px;color:#c0d2cc;margin:11px 0 5px;text-align:center}
+#file{color:var(--gold)}
+@media(max-width:840px){
+main{padding:0 18px 18px}#wall{gap:15px 12px}#wall.parts{grid-template-columns:repeat(4,minmax(0,1fr))}
+.tools{flex-wrap:wrap;gap:8px}.tools p{font-size:13px}
+h1{font-size:21px}h1 span{font-size:17px}nav button{letter-spacing:0;font-size:14px}
+figcaption strong{font-size:16px}figcaption span{font-size:12px}
+}
+@media(max-width:680px){
+header{flex-wrap:wrap;padding:14px 0 10px;gap:6px}header a{font-size:13px}
+main{padding-inline:12px}nav{display:grid;grid-template-columns:repeat(3,1fr)}nav button{padding:10px 2px}
+h1{font-size:19px;gap:8px}h1 span{font-size:16px;padding-left:10px}header div{gap:14px}
+#wall,#wall.parts{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#wall.wide{grid-template-columns:1fr}.tools{margin:12px 0}select{padding:6px 7px;font-size:13px}
+figcaption{padding-top:6px;gap:2px 5px;flex-wrap:wrap}.parts figcaption strong{font-size:13px}
+footer{flex-wrap:wrap;gap:8px}dialog{padding:10px}.row h2{font-size:17px}#note{font-size:13px}
+}
+@media(max-width:440px){figcaption strong{font-size:15px;letter-spacing:0}figcaption span{font-size:12px}#wall.parts{gap:10px}}
+</style></head>
+<body><main>
+<header><h1><svg width="31" height="31" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true"><circle cx="16" cy="16" r="11"/><path d="m16 1 4 11 11 4-11 4-4 11-4-11-11-4 11-4z" fill="#112423"/><path d="m16 9 3 7-3 7-3-7z" fill="currentColor"/></svg>无尽荒境<span>场景素材图鉴</span></h1><div><a href="villages/index.html">十八村原画 ↗</a><a href="attacks.html">攻击物 ↗</a><a href="fauna.html">怪物对照 ↗</a><a href="index.html">六条路线 ↗</a><a href="../world_atlas/index.html">战场演示 ↗</a></div></header>
+<nav id="tabs" aria-label="素材分类"></nav>
+<div class="tools"><p id="summary"></p><div class="set" id="filters"></div></div>
+<section id="wall" aria-label="素材预览"></section>
+<footer><span id="tip"></span><a id="more" href="handoff.md">制作说明 ↗</a></footer>
+</main>
+<dialog id="viewer" aria-labelledby="heading"><div class="row"><h2 id="heading"></h2><button id="quit" aria-label="关闭">×</button></div><div id="sheet"><img id="large" alt=""></div><p id="note"></p><div class="pager"><button id="back" aria-label="上一张">←</button><a id="file" target="_blank" rel="noopener">打开原图 ↗</a><button id="next" aria-label="下一张">→</button></div></dialog>
+<script>
+'use strict';
+const {maps,items}={"maps":[["02","倒木分岔"],["03","折角岩台"],["04","密林隘口"],["07","斜碑回廊"],["08","双墙内庭"],["09","双台岔口"],["10","深切冰舌"],["11","层冰双门"],["12","冰洲环线"],["13","三折火脊"],["14","柱林环岛"],["15","冷岩双湾"],["16","断角风口"],["17","长肋栈道"],["18","盘脊沙谷"],["19","错断石阶"],["20","悬塔外环"],["05","锁链回环"]],"items":[["basalt-01","障碍","13"],["basalt-02","障碍","14"],["basalt-03","障碍","13"],["basalt-04","障碍","14"],["basalt-05","障碍","15"],["basalt-06","障碍","14"],["basalt-07","障碍","15"],["basalt-12","前景","13"],["basalt-13","前景","14"],["basalt-14","前景","15"],["basalt-19","障碍","13"],["basalt-20","障碍","13"],["basalt-21","障碍","15"],["basalt-22","障碍","15"],["basalt-23","障碍","15"],["basalt-24","障碍","14"],["basalt-25","障碍","13"],["basalt-26","障碍","14"],["dune-01","障碍","17"],["dune-02","障碍","16"],["dune-03","障碍","18"],["dune-04","障碍","17"],["dune-05","障碍","18"],["dune-06","障碍","17"],["dune-07","障碍","17"],["dune-08","障碍","16"],["dune-12","前景","16"],["dune-13","前景","17"],["dune-14","前景","18"],["dune-19","障碍","16"],["dune-20","障碍","18"],["dune-21","障碍","17"],["dune-22","障碍","17"],["dune-24","障碍","18"],["dune-25","障碍","16"],["dune-26","障碍","18"],["grove-01","障碍","04"],["grove-02","障碍","03"],["grove-04","障碍","04"],["grove-06","障碍","04"],["grove-07","障碍","02"],["grove-11","障碍","03"],["grove-12","前景","02"],["grove-13","前景","03"],["grove-14","前景","04"],["grove-19","障碍","03"],["grove-20","障碍","02"],["grove-21","障碍","04"],["grove-22","障碍","04"],["grove-23","障碍","02"],["grove-24","障碍","03"],["grove-25","障碍","02"],["grove-26","障碍","04"],["ice-01","障碍","12"],["ice-02","障碍","11"],["ice-03","障碍","11"],["ice-04","障碍","12"],["ice-05","障碍","10"],["ice-06","障碍","10"],["ice-07","障碍","11"],["ice-08","障碍","12"],["ice-12","前景","10"],["ice-13","前景","11"],["ice-14","前景","12"],["ice-19","障碍","11"],["ice-20","障碍","10"],["ice-21","障碍","10"],["ice-22","障碍","10"],["ice-24","障碍","12"],["ice-25","障碍","11"],["ice-26","障碍","11"],["rift-01","障碍","05"],["rift-02","障碍","20"],["rift-04","障碍","19"],["rift-05","障碍","05"],["rift-06","障碍","19"],["rift-07","障碍","20"],["rift-08","障碍","19"],["rift-12","前景","19"],["rift-13","前景","20"],["rift-14","前景","05"],["rift-19","障碍","19"],["rift-20","障碍","05"],["rift-21","障碍","19"],["rift-22","障碍","20"],["rift-23","障碍","05"],["rift-25","障碍","05"],["rift-26","障碍","20"],["tomb-01","障碍","08"],["tomb-02","障碍","09"],["tomb-04","障碍","09"],["tomb-05","障碍","07"],["tomb-06","障碍","07"],["tomb-07","障碍","07"],["tomb-08","障碍","09"],["tomb-12","前景","07"],["tomb-13","前景","08"],["tomb-14","前景","09"],["tomb-19","障碍","07"],["tomb-20","障碍","08"],["tomb-21","障碍","08"],["tomb-22","障碍","07"],["tomb-23","障碍","09"],["tomb-25","障碍","08"],["tomb-26","障碍","08"],["basalt-27","出怪口","上侧洞窟"],["basalt-28","出怪口","上侧洞窟"],["basalt-29","出怪口","下侧地穴"],["basalt-30","出怪口","下侧地穴"],["basalt-31","坡脚",""],["basalt-32","坡脚",""],["basalt-33","坡脚",""],["basalt-34","坡脚",""],["dune-27","出怪口","上侧洞窟"],["dune-28","出怪口","上侧洞窟"],["dune-29","出怪口","下侧地穴"],["dune-30","出怪口","下侧地穴"],["dune-31","坡脚",""],["dune-32","坡脚",""],["dune-33","坡脚",""],["dune-34","坡脚",""],["grove-27","出怪口","上侧洞窟"],["grove-28","出怪口","上侧洞窟"],["grove-29","出怪口","下侧地穴"],["grove-30","出怪口","下侧地穴"],["grove-31","坡脚",""],["grove-32","坡脚",""],["grove-33","坡脚",""],["grove-34","坡脚",""],["ice-27","出怪口","上侧洞窟"],["ice-28","出怪口","上侧洞窟"],["ice-29","出怪口","下侧地穴"],["ice-30","出怪口","下侧地穴"],["ice-31","坡脚",""],["ice-32","坡脚",""],["ice-33","坡脚",""],["ice-34","坡脚",""],["rift-27","出怪口","上侧洞窟"],["rift-28","出怪口","上侧洞窟"],["rift-29","出怪口","下侧地穴"],["rift-30","出怪口","下侧地穴"],["rift-31","坡脚",""],["rift-32","坡脚",""],["rift-33","坡脚",""],["rift-34","坡脚",""],["tomb-27","出怪口","上侧洞窟"],["tomb-28","出怪口","上侧洞窟"],["tomb-29","出怪口","下侧地穴"],["tomb-30","出怪口","下侧地穴"],["tomb-31","坡脚",""],["tomb-32","坡脚",""],["tomb-33","坡脚",""],["tomb-34","坡脚",""]]};
+const $=id=>document.getElementById(id), A='../world_atlas/',keys=['grove','tomb','ice','basalt','dune','rift'],names=['幽暗森林','遗忘墓地','冰封峡谷','熔岩山脉','龙骨荒原','无尽深渊'],dirs=['西南','东北','西北'],forms=['神化','魔化','圣化'],roles=['障碍','前景','出怪口','坡脚'];
+const groups=['村落九格','单屋参考','五屏战场','透明分件','地标与图集','全景与入口'];
+const tips=[
+ '选上方的「怪物对照」可以放大查看原稿和微调稿。建筑与怪物尚未单独拆分。',
+ '单屋版保留为造型参考。当前村落在小屋周围增加了四到五个物件。',
+ '战场构图用五屏底图。障碍实景供核对路线和出怪口。',
+ '方格表示透明区域。出怪口有 24 件独立图，分布在 72 个位置。',
+ '图集包含多个物件。打开原图可查看整张图的排布。',
+ '晨曦谷通往三条路线，每条路线都有六个村庄入口。'
+];
+const sample=[[0,0],[2,1],[1,2],[0,1],[2,2],[1,0]];
+let tab=0,current=0,arr=[],state={stage:0,dir:0,zone:0,terrain:0,role:0};
+const partRole=a=>roles.indexOf(a[1]);
+const wall=$('wall'), dlg=$('viewer');
+function select(id,label,options){
+ const sel=document.createElement('select');sel.id=id;sel.setAttribute('aria-label',label);
+ options.forEach((v,i)=>sel.add(new Option(v,i)));sel.value=state[id];
+ sel.onchange=()=>{state[id]=+sel.value;draw()};$('filters').append(sel)
+}
+function change(i){
+ tab=i;$('filters').replaceChildren();
+ Array.from($('tabs').children).forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
+ if(i<2){select('dir','方向',['各地选景',...dirs]);select('stage','阶段',['三种风格','开局 · 神化','中局 · 魔化','终局 · 圣化'])}
+ if(i===2)select('terrain','图层',['五屏底图','障碍实景']);
+ if(i===2||i===3)select('zone','地域',['全部地域',...names]);
+ if(i===3)select('role','用途',['全部分件',...roles]);
+ $('tip').textContent=tips[i];
+ $('more').href=i===0?'villages/index.html':i===3?A+'parts/index.html':i<2?'handoff.md':A+'handoff.md';
+ $('more').textContent=i===0?'54 张竖屏原画 ↗':i===3?'按地图查看分件 ↗':'制作说明 ↗';
+ draw();
+}
+function draw(){
+ arr=[];wall.className=['','','wide','parts','sheets','entry'][tab];
+ const add=(title,caption,src,options={})=>arr.push({title,caption,src,thumb:src,...options});
+ const {stage,dir,zone,terrain,role}=state;
+ const inZone=i=>!zone||zone-1===i;
+ if(tab<2){
+  $('summary').textContent=(tab?'单屋造型参考':'村落与怪物微调稿')+'　·　6 张原画，54 种外观';
+  keys.forEach((key,i)=>{
+   const d=dir?dir-1:sample[i][0],s=stage?stage-1:sample[i][1];
+   add(names[i],forms[s]+' · '+dirs[d],(tab?'simple/':'fauna/')+key+'.png',{d,s,info:'横向依次为神化、魔化、圣化。纵向依次为西南、东北、西北。'})
+  });
+ }else if(tab===2){
+  maps.forEach(([n,title],i)=>{
+   const region=Math.floor(i/3);if(!inZone(region))return;
+   const url=terrain?'thumb/land'+n+'.jpg':'wide'+n+'.png';
+   add(n+'　'+title,dirs[i%3]+' · '+names[region],A+url,{thumb:A+'thumb/'+(terrain?'land':'wide')+n+'.jpg',info:terrain?'障碍与出怪口实景 · 预览图':'五屏连续底图 · 左侧进入，右侧离开'})
+  });
+  $('summary').textContent=arr.length+' 张'+(terrain?'障碍实景预览':'五屏原画')+'　·　每图四个出怪口';
+ }else if(tab===3){
+  keys.forEach((key,i)=>{
+   if(!inZone(i))return;
+   items.filter(a=>a[0].startsWith(key+'-')&&(!role||partRole(a)===role-1)).sort((a,b)=>partRole(a)-partRole(b)).forEach(([id,type,pos])=>{
+    add(names[i]+' '+id.slice(-2),type,A+'parts/'+key+'/'+id+'.png',{alpha:true,info:type+'　·　'+(pos.length===2?pos+' 区 '+maps.find(a=>a[0]===pos)[1]:pos||'地形衔接')})
+   })
+  });
+  $('summary').textContent=arr.length+' 件透明 PNG　·　'+roles.map((t,i)=>[t,arr.filter(a=>a.caption===t).length]).filter(a=>a[1]).map(a=>a.join(' ')).join(' / ');
+ }else if(tab===4){
+  $('summary').textContent='2 套攻击物、6 套地标与边景，另有设施、矿石、关口和角色图集';
+  add('冰晶水灵','定点冰爆 · 九格','impact/ice.png',{alpha:true,info:'按方位分行，按神化、魔化、圣化分列'});
+  add('熔芯果冻','原地喷火 · 九格','impact/basalt.png',{alpha:true,info:'按方位分行，按神化、魔化、圣化分列'});
+  ['forest','tomb','frost','magma','bone','void'].forEach((key,i)=>add(names[i],'地标与边景',A+'set_'+key+'.png',{alpha:true}));
+  [['workshops.png','村庄设施','商人、分解、强化、锻造'],['ores.png','矿体','六地域双形态'],['gate.png','关口','门柱与门扇'],['barrier.png','门锁','关口阻挡'],['media/region_forms.webp','地域怪物','动作图集'],['media/vanguard.webp','近战职业','角色图集'],['media/casters.webp','法系职业','角色图集'],['media/jade.webp','御剑使','角色图集']].forEach(([url,t,c])=>add(t,c,A+url,{alpha:true}))
+ }else{
+  $('summary').textContent='世界鸟瞰、晨曦谷和 18 个过桥入口';
+  add('世界鸟瞰','全图画稿','../world_panorama/world_r2.png');
+  add('三方向沙盘','布局参考','../world_panorama/world.png');
+  add('晨曦谷','安全乡',A+'01.png',{thumb:A+'thumb/art01.jpg'});
+  maps.forEach(([n,t],i)=>{const key=n==='02'?'06':'to'+n; add(n+'　'+names[Math.floor(i/3)],dirs[i%3]+' · 衔接区',A+key+'.png',{thumb:A+'thumb/art'+key+'.jpg'})});
+ }
+ wall.innerHTML=arr.map((a,i)=>'<figure><button data-item="'+i+'"><span class="frame '+(a.alpha?'alpha ':'')+(tab<2?'cell':'')+'" style="--row:'+(a.d||0)+';--col:'+(a.s||0)+'"><img '+(i>11?'loading="lazy" ':'')+'alt="'+a.title+'" src="'+a.thumb+'"></span><figcaption><strong>'+a.title+'</strong><span class="'+(tab<2?'c'+a.s:'')+'">'+a.caption+'</span></figcaption></button></figure>').join('');
+}
+function view(i){
+ current=(i+arr.length)%arr.length;
+ const a=arr[current];$('heading').textContent=a.title+' · '+(tab<2?groups[tab]:a.caption);
+ $('sheet').className=a.alpha?'alpha':'';$('large').alt=a.title;$('large').src=a.src;
+ $('file').href=a.src;$('file').textContent=tab<2?'打开九格原画 ↗':'打开原图 ↗';
+ $('note').textContent=a.info||a.src.split('/').pop();
+ if(!dlg.open)dlg.showModal();
+}
+groups.forEach((label,i)=>{const b=document.createElement('button');b.textContent=label;b.onclick=()=>{location.hash=['village','simple','map','parts','sheets','world'][i]};$('tabs').append(b)});
+function start(){dlg.close();change(Math.max(0,['village','simple','map','parts','sheets','world'].indexOf(location.hash.slice(1))))}
+window.addEventListener('hashchange',start);
+wall.onclick=e=>{const b=e.target.closest('button[data-item]');if(b)view(+b.dataset.item)};
+$('quit').onclick=()=>dlg.close();dlg.onclick=e=>{if(e.target===dlg)dlg.close()};
+$('back').onclick=()=>view(current-1);$('next').onclick=()=>view(current+1);
+dlg.onkeydown=e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();view(current+(e.key==='ArrowRight'?1:-1))}};
+start();
+</script>
+</body></html>

@@ -1,4 +1,4 @@
-import { WAVES } from '../configs/waves.ts';
+﻿import { WAVES } from '../configs/waves.ts';
 import { chromium } from 'playwright-core';
 import { pathToFileURL } from 'node:url';
 import assert from 'node:assert/strict';
@@ -12,9 +12,12 @@ import { landmarkAt } from '../shared/landmarks.ts';
 import { ruinAt } from '../shared/ruins.ts';
 import { viewport } from '../client/mini/host.ts';
 import { readFile } from 'node:fs/promises';
+import { RULES } from '../configs/rules.ts';
 
 const audioPreview = process.argv.includes('--audio-preview');
 const split = process.argv.includes('--split');
+// 本次用例要在地面摆 17 件装备验证背包/未读提示，临时放宽场上 5 件停刷上限。
+RULES.drops.fieldGearCap = 10000;
 import { existsSync } from 'node:fs';
 const publicSplit = !split && !process.argv.includes('--hd') && !process.argv.includes('--audio-preview') && existsSync('build/mini/wx/packs');
 const hd = !publicSplit && (split || process.argv.includes('--hd'));
@@ -55,16 +58,25 @@ try {
         // R7 loads its rig after the wardrobe subpackage resolves. Read only the fixture's rig.
         const rig = 'packs/wardrobe/assets/jade-fit.json';
         const hasRig = (publicSplit || split) && existsSync(dir + rig);
-        if (hasRig) await p.exposeFunction('readJadeRig', async () => ({
-            data: await readFile(dir + rig, 'utf8'),
-            skin: 'data:image/webp;base64,' +
-                (await readFile(dir + 'packs/wardrobe/assets/jade-skin.webp')).toString('base64'),
-        }));
-        if(hasRig && existsSync(dir+'packs/music/assets/rage-fit.json')){
-            await p.exposeFunction('readRage',async moves=>moves?
-                {data:await readFile(dir+'packs/monsters/assets/rage-moves.json','utf8')}:
-                {data:await readFile(dir+'packs/music/assets/rage-fit.json','utf8'),
-                skin:'data:image/webp;base64,'+(await readFile(dir+'packs/music/assets/rage-skin.webp')).toString('base64')});
+        if (hasRig) {
+            // 微信包素材已转 PNG，抖音包仍是 webp，测试两端都要能用。
+            const skinExt = existsSync(dir + 'packs/wardrobe/assets/jade-skin.png')
+                ? 'png'
+                : 'webp';
+            await p.exposeFunction('readJadeRig', async () => ({
+                data: await readFile(dir + rig, 'utf8'),
+                skin: 'data:image/' + skinExt + ';base64,' +
+                    (await readFile(dir + 'packs/wardrobe/assets/jade-skin.' + skinExt)).toString('base64'),
+            }));
+            if (existsSync(dir + 'packs/music/assets/rage-fit.json')) {
+                await p.exposeFunction('readRage', async moves => moves ?
+                    { data: await readFile(dir + 'packs/monsters/assets/rage-moves.json', 'utf8') } :
+                    {
+                        data: await readFile(dir + 'packs/music/assets/rage-fit.json', 'utf8'),
+                        skin: 'data:image/' + skinExt + ';base64,' +
+                            (await readFile(dir + 'packs/music/assets/rage-skin.' + skinExt)).toString('base64'),
+                    });
+            }
         }
         p.setDefaultTimeout(process.argv.includes('--ux17') ? 30000 : (process.argv.includes('--jc01') || process.argv.some(v=>v.startsWith('--jv06'))) ? 30000 : 5000);
         p.setDefaultNavigationTimeout(20000);
@@ -101,26 +113,26 @@ try {
                             window.suitCells.push([img.width,args[0]/args[2],args[1]/args[3]]);
                             if (window.suitCells.length>120) window.suitCells.splice(0,60);
                         }
-                        if (img.src?.endsWith('/assets/map_button.webp'))
+                        if (/\/assets\/map_button\.(?:webp|png)$/.test(img.src || ''))
                             window.mapButton = args;
-                        if (/bosses(?:_[a-f0-9]{16})?\.webp$/.test(img.src) && args.length === 8)
+                        if (/bosses(?:_[a-f0-9]{16})?\.(?:webp|png)$/.test(img.src) && args.length === 8)
                             window.leaderBodies.push(
                                 (args[1] / args[3]) * 3 + args[0] / args[2],
                             );
-                        if (/boss_states(?:_[a-f0-9]{16})?\.webp$/.test(img.src))
+                        if (/boss_states(?:_[a-f0-9]{16})?\.(?:webp|png)$/.test(img.src))
                             window.bossCells.push(
                                 (args[1] / args[3]) * 3 + args[0] / args[2],
                             );
-                        if (/creature_states(?:_[a-f0-9]{16})?\.webp$/.test(img.src))
+                        if (/creature_states(?:_[a-f0-9]{16})?\.(?:webp|png)$/.test(img.src))
                             window.monsterCells.push(
                                 (args[1] / args[3]) * 3 + args[0] / args[2],
                             );
-                        if (/hero_states(?:_[a-f0-9]{16})?\.webp$/.test(img.src))
+                        if (/hero_states(?:_[a-f0-9]{16})?\.(?:webp|png)$/.test(img.src))
                             window.states.push(
                                 (args[1] / args[3]) * 3 + args[0] / args[2],
                             );
                         // JV02 的剑士站定受击在待机整格上应用负向后仰，普通站姿不应通过。
-                        if (/vanguard_[a-f0-9]{16}\.webp$/.test(img.src) &&
+                        if (/vanguard_[a-f0-9]{16}\.(?:webp|png)$/.test(img.src) &&
                             img.width===1280 && img.height===1776 &&
                             args[0]===0 && args[1]===0 && args[2]===320 && args[3]===240 &&
                             args[6]===640 && args[7]===480) {
@@ -128,7 +140,7 @@ try {
                             if(tilt<-.003 && tilt>=-.076)window.states.push(1);
                         }
                         // JV03 改由职业图集绘制待机与受击。只记录法师本体整格，排除头像、靴子和杖头。
-                        if (/mage(?:_[a-f0-9]{16})?\.webp$/.test(img.src) &&
+                        if (/mage(?:_[a-f0-9]{16})?\.(?:webp|png)$/.test(img.src) &&
                             [1080,2400].includes(img.width) && img.height===img.width*.3 &&
                             args[1]===0 && args[2]===img.width/10 && args[3]===args[2] &&
                             args[6]===444 && args[7]===444) {
@@ -136,7 +148,8 @@ try {
                             if (col===7) window.states.push(3);
                             if (col===3) window.states.push(4);
                         }
-                        if(hd && img.src?.includes(split ? '/packs/' : '/cdn/'))window.hdDrawn[img.src.split('/').pop().slice(0,-22)]=img.width;
+                        // 微信包是 png、抖音包是 webp，按文件名去哈希与扩展名后再记分组。
+                        if(hd && img.src?.includes(split ? '/packs/' : '/cdn/'))window.hdDrawn[img.src.split('/').pop().replace(/_[a-f0-9]{16}\.(?:webp|png)$/,'')]=img.width;
                         draw(img, ...args);
                     };
                     ctx.fillText = (text, ...args) => {
@@ -196,8 +209,9 @@ try {
                                 Object.defineProperty(image, 'src', {
                                     get: src.get,
                                     set(value) {
-                                        src.set.call(this, value === 'packs/wardrobe/assets/jade-skin.webp'
-                                            ? window.jadeSkin : value==='packs/music/assets/rage-skin.webp'?window.rageSkin:value);
+                                        src.set.call(this, /packs\/wardrobe\/assets\/jade-skin\.(?:webp|png)$/.test(value)
+                                            ? window.jadeSkin : /packs\/music\/assets\/rage-skin\.(?:webp|png)$/.test(value)
+                                                ? window.rageSkin : value);
                                     },
                                 });
                             }
@@ -205,6 +219,11 @@ try {
                         },
                         getStorageSync: (k) => storage[k],
                         setStorageSync: (k, v) => (storage[k] = v),
+                        setClipboardData: (o) => {
+                            window.clipboard = o.data;
+                            o.success?.();
+                        },
+                        getClipboardData: (o) => o.success({ data: window.clipboard || '' }),
                     };
                     for (const id of [
                         'TouchStart',
@@ -311,6 +330,13 @@ try {
         if (process.argv.includes('--eq06')) {
             const { expiryPreview } = await import('./eq06-scenes.mjs');
             await expiryPreview({p,boot,tap,step,fire,saved,screenshot,platform});
+            assert.deepEqual(errors, []);
+            await p.close();
+            continue;
+        }
+        if (process.argv.includes('--save')) {
+            const { checkTransfer } = await import('./save-transfer-ui.mjs');
+            await checkTransfer({ p, boot, tap, step, fire, key });
             assert.deepEqual(errors, []);
             await p.close();
             continue;

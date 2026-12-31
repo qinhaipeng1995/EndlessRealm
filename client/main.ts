@@ -27,6 +27,7 @@ import { drawProtection, drawProtectionEdges } from './protection.ts';
 import { drawHurtFlash } from './hurtFlash.ts';
 import { crowdedOrWarned, feedbackAge, HurtCamera } from './hurtCamera.ts';
 import { drawVolley, flyingShots } from './ranged.ts';
+import { decodeSaveCode, encodeSaveCode, saveSnapshot } from '../shared/saveCode.ts';
 import { attackFront, attackGround } from './attackFx.ts';
 import { view as actionView, observe, beat, depart } from './actionPolish.ts';
 import { drawRuins, isRuinGoal } from './ruinView.ts';
@@ -124,7 +125,7 @@ stage.addEventListener('webglcontextlost', (event) => {
 });
 const mage = new URLSearchParams(location.search).get('class') === 'mage';
 mode(location.hash === '#art3d');
-const newGame = () => new Battle(mage ? '法师' : '剑士');
+const newGame = () => { const b = new Battle(mage ? '法师' : '剑士'); b.rulesMode = true; return b; };
 let game = newGame();
 const goals=new SkillGoal(key=>localStorage.getItem(key),(key,v)=>localStorage.setItem(key,v));
 const chain = new KillChain();
@@ -386,7 +387,33 @@ window.addEventListener('pageshow', e => {
 window.addEventListener('online', () => online?.networkRestored());
 if (mage) el('face').classList.add('mage');
 const hazardAtlas=new Image();hazardAtlas.src='client/assets/hazards.png';
-const saveKey = 'endless-realm.preview.' + R.version + (mage ? '.mage' : '');
+// 存档键不带版本号：换包或更新数值时不改键，旧键只做迁移读取。
+const saveKey = 'endless-realm.save.web' + (mage ? '.mage' : '');
+const LEGACY_SAVE_PREFIX = 'endless-realm.preview.';
+function legacySaveKey(jobMage: boolean) {
+    let best: string | null = null,
+        bestVersion = -1;
+    try {
+        for (let i = 0; i < localStorage.length; i++) {
+            const key = localStorage.key(i) || '';
+            if (!key.startsWith(LEGACY_SAVE_PREFIX)) continue;
+            if (key.endsWith('.mage') !== jobMage) continue;
+            const version = Number(key.slice(LEGACY_SAVE_PREFIX.length, jobMage ? -5 : undefined));
+            if (!Number.isFinite(version) || version <= bestVersion) continue;
+            bestVersion = version;
+            best = key;
+        }
+    } catch {}
+    return best;
+}
+function saveText(jobMage: boolean) {
+    const key = 'endless-realm.save.web' + (jobMage ? '.mage' : '');
+    const raw = localStorage.getItem(key);
+    if (raw !== null) return { raw, legacy: false };
+    const old = legacySaveKey(jobMage);
+    const legacy = old ? localStorage.getItem(old) : null;
+    return { raw: legacy, legacy: !!legacy };
+}
 let canSave = true;
 let loaded = false;
 let previous: string | null = null;
@@ -417,8 +444,9 @@ function persist(checkWrite:boolean) {
 }
 function resume() {
     try {
-        const raw = localStorage.getItem(saveKey);
-        previous = raw;
+        const stored = saveText(mage);
+        const raw = stored.raw;
+        previous = raw !== null && !stored.legacy ? raw : null;
         if (!raw) return;
         const state = JSON.parse(raw);
         if (state.started === false) return;
@@ -458,6 +486,14 @@ function resume() {
         fresh.player = safePoint(fresh.world, fresh.player);
         patrolInfo(fresh.world);
         game = fresh;
+        // 旧版本键读到进度后立即写入稳定键，后续换包只认新键。
+        if (stored.legacy) {
+            try {
+                const text = JSON.stringify({ ...fresh, effects: [] });
+                localStorage.setItem(saveKey, text);
+                previous = text;
+            } catch {}
+        }
         goals.load(game,'web');
         observeBattle(true);
         feedbackAge(game, true);
@@ -635,6 +671,61 @@ function invite() {
     url.searchParams.set('seat', String(seat));
     window.open(url.href, '_blank', 'noopener');
 }
+function copySaveCode() {
+    if (online) return notice('联机中请先离队再导出');
+    const code = encodeSaveCode(saveSnapshot(game, 'web'));
+    const fallback = () => {
+        window.prompt('复制下面的存档码，粘贴到另一端导入', code);
+    };
+    try {
+        if (navigator.clipboard?.writeText)
+            navigator.clipboard.writeText(code).then(
+                () => notice('存档码已复制 · 在另一端导入'),
+                fallback,
+            );
+        else fallback();
+    } catch {
+        fallback();
+    }
+}
+function importSaveCode() {
+    if (online) return notice('联机中请先离队再导入');
+    const accept = (text: string | null) => {
+        if (!text) return;
+        const result = decodeSaveCode(text);
+        if (!result.ok) return notice(result.error);
+        const battle = result.snapshot.battle as Record<string, unknown>;
+        if (typeof battle.isMage === 'boolean' && battle.isMage !== mage)
+            return notice(
+                '职业不匹配 · 请先切换到' +
+                    (battle.isMage ? '法师' : '剑士') +
+                    '再导入',
+            );
+        if (
+            !window.confirm(
+                '导入将覆盖当前进度（' +
+                    game.job +
+                    ' Lv.' +
+                    game.level +
+                    '），确定继续？',
+            )
+        )
+            return;
+        try {
+            localStorage.setItem(saveKey, JSON.stringify({ ...battle, effects: [] }));
+        } catch {
+            return notice('导入写入失败 · 原存档保留');
+        }
+        location.reload();
+    };
+    try {
+        if (navigator.clipboard?.readText)
+            navigator.clipboard.readText().then(accept, () => accept(window.prompt('粘贴存档码')));
+        else accept(window.prompt('粘贴存档码'));
+    } catch {
+        accept(window.prompt('粘贴存档码'));
+    }
+}
 function pause() {
     save();
     show(
@@ -668,6 +759,8 @@ function pause() {
         volumeControls(panel, notice);
         button('返回', pause, 'go');
     });
+    button('导出存档码', copySaveCode);
+    button('导入存档码', importSaveCode);
     if (online) {
         if (game.level >= S.unlock) button('查看技能', build, goals.unread?'goal-dot':'');
         const link = online;
@@ -1133,7 +1226,7 @@ const hub=webAdventure(()=>game,()=>online,canvas,()=>loaded&&el('veil').hidden&
 hub.desk.goals=goals;
 hub.desk.bonus=new GiftPanel({
     get:()=>game,solo:()=>!connecting&&!online&&!directParty,
-    peer:()=>JSON.parse(localStorage.getItem('endless-realm.preview.'+R.version+(mage?'':'.mage'))||'{}').benefits,
+    peer:()=>JSON.parse(saveText(!mage).raw||'{}').benefits,
     wake:()=>{reset();last=undefined},
     write:next=>{
         if(!canSave||!loaded||directParty||previous!==localStorage.getItem(saveKey))return false;

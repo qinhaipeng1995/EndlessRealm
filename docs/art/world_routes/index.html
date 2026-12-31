@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>无尽荒境 · 三路十八村</title>
+<link rel="stylesheet" href="routes.css">
+<script defer src="../world_atlas/places.js"></script>
+<script defer src="../world_atlas/terrain.js"></script>
+<script defer src="impact.js"></script>
+<script defer src="routes.js"></script>
+</head>
+<body>
+<header>
+  <div class="brand"><span id="crest"></span><h1>无尽荒境</h1><i></i><span>三路十八村</span></div>
+  <div class="controls"><div class="seg orders" id="orders" role="group" aria-label="六种挑战顺序"></div><button class="choose" id="choose">自选路线</button></div>
+</header>
+<main>
+  <nav id="villages" aria-label="村庄"></nav>
+  <section class="bar">
+    <div id="lead"></div>
+    <div class="views">
+      <div id="filters" role="group" aria-label="对照对象"></div>
+      <div class="seg" id="views" role="group" aria-label="查看方式"></div>
+      <button id="whole">全轮一览</button>
+    </div>
+  </section>
+  <section id="gallery" aria-live="polite" aria-label="村庄外观与原有战场"></section>
+  <footer><div>村庄概念稿<span>·</span>每站六村，难度按顺序递增</div><a id="portraits" href="villages/index.html">十八村竖屏原画 ↗</a><button id="effect" hidden></button><a id="attacks" href="attacks.html">攻击物对照 ↗</a><a href="fauna.html">怪物细节对照 ↗</a><button id="grid">查看九格原画</button></footer>
+</main>
+<dialog id="popup" aria-labelledby="ptitle"><div class="modal"><div class="dhead"><h2 id="ptitle"></h2><button id="close" aria-label="关闭">×</button></div><div id="inside"></div></div></dialog>
+<noscript>请启用 JavaScript 后查看路线。</noscript>
+</body>
+</html>

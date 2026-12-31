@@ -2,6 +2,7 @@ import {UPKEEP as U} from '../configs/hazards.ts';
 import {disabled,stableItem} from './upkeep.ts';
 import {verifyShop,counter,type Workshop} from './workshop.ts';
 import { GEAR as C } from '../configs/equipment.ts';
+import { RULES } from '../configs/rules.ts';
 import { weigh } from './weight.ts';
 export type Stat = keyof typeof C.units;
 export type Armor = keyof typeof C.armor;
@@ -511,6 +512,54 @@ export function transact(
     s.stones -= stones;
     s.revision++;
     return { ok: true, message };
+}
+
+// 分解产精粹：按件种类取 configs/rules.ts 的 essence 表，未接入分解事务。
+export type SalvageKind = 'weapon' | 'armor' | 'fragment' | 'ore' | 'broken';
+export function salvageEssence(kind: SalvageKind, region = 1) {
+    const r = RULES.essence;
+    if (kind === 'fragment')
+        return r.fragmentByRegion[Math.min(5, Math.max(0, region - 1))];
+    if (kind === 'broken') return r.brokenFragment;
+    if (kind === 'ore') return r.oreSlot;
+    return kind === 'weapon' ? r.weapon : r.armor;
+}
+
+// 单件售价（金币）：沿用既有公式，数值待策划确认。
+export function sellValue(p: Piece) {
+    const r = RULES.sell;
+    return Math.max(1, Math.round((r.base + p.level * r.perLevel) * (1 + p.quality * r.perQuality)));
+}
+
+// 按品质统计可售件数与总价：锁定、初始剑与已穿戴的跳过。
+export function sellSummary(s: GearState) {
+    const out = [0, 0, 0, 0, 0, 0].map(() => ({ count: 0, gold: 0 }));
+    for (const p of s.items) {
+        if (p.locked || p.id === 1 || s.worn.includes(p.id)) continue;
+        out[p.quality].count++;
+        out[p.quality].gold += sellValue(p);
+    }
+    return out;
+}
+
+// 背包按品质批量售卖：锁定、初始剑与已穿戴的跳过。
+export function sellAll(s: GearState, quality: number) {
+    let count = 0;
+    let gold = 0;
+    const keep: Piece[] = [];
+    for (const p of s.items) {
+        if (p.locked || p.id === 1 || p.quality !== quality || s.worn.includes(p.id)) {
+            keep.push(p);
+            continue;
+        }
+        gold += sellValue(p);
+        count++;
+    }
+    if (!count) return { count: 0, gold: 0 };
+    s.items = keep;
+    s.gold += gold;
+    s.revision++;
+    return { count, gold };
 }
 export function toggleWeapon(s: GearState, level: number = C.firstLevel) {
     const id = s.worn[0] || s.items.find((p) => p.slot === 0)?.id;

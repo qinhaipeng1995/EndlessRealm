@@ -1,0 +1,154 @@
+:root{color-scheme:dark;--gold:#ffda95;--muted:#b3a5a3;--line:#453737;--paper:#211c22;--serif:"Songti SC",SimSun,serif}
+*{box-sizing:border-box}
+body{margin:0 auto;width:min(1220px,94%);min-height:100vh;color:#f8ecda;background:radial-gradient(ellipse at 15% -20%,#382726,transparent 70%),#110f14;font:15px/1.6 "Microsoft YaHei UI","PingFang SC",sans-serif}
+button,a{font:inherit;text-decoration:none;background:none;border:none;padding:0;color:inherit;cursor:pointer}
+button:hover,a:hover,.more:hover{color:var(--gold)}
+:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+button[aria-pressed=true],button[aria-current=page]{color:var(--gold)}
+header,nav,.brand,.actions,.rowtitle,footer,.tog,.top,.bottom,.tell{display:flex;align-items:center}
+header,footer,.top,.bottom{justify-content:space-between}
+header{height:72px;border-bottom:1px solid var(--line);margin-bottom:22px}
+.brand{color:var(--gold);gap:12px;letter-spacing:.08em;font:700 22px var(--serif)}
+.brand span{font:14px "Microsoft YaHei UI",sans-serif;letter-spacing:.15em;padding-left:14px;border-left:1px solid #674f42;color:#d5c6b7}
+nav{gap:32px;height:100%}
+nav button{height:100%;position:relative;color:#d2c1b8}
+nav button[aria-current=page]:after{content:"";height:2px;background:var(--gold);position:absolute;bottom:-1px;left:0;right:0}
+.more,footer,.rowtitle a,.rowtitle button,.bottom{font-size:14px;color:var(--muted)}
+.cover{display:grid;grid-template-columns:64% 36%;align-items:center;background:linear-gradient(105deg,#38201e,#261d20 72%,#211a1e);border-radius:14px;overflow:hidden;border:1px solid #533830}
+.poster{display:block;position:relative;align-self:stretch}
+.poster img{display:block;width:100%;height:100%;position:absolute;object-fit:contain}
+.poster:after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 1px #f5c79022}
+.caption{padding:clamp(20px,3vw,43px) clamp(24px,3vw,43px) clamp(20px,3vw,43px) 24px}
+.cover{min-height:min(33.8vw,438px)}
+.caption small{font-size:13px;color:var(--gold);letter-spacing:.14em}
+h1,h2,h3,p,figure{margin:0}
+h1,h2,h3{font-family:var(--serif)}
+h1{font-size:clamp(38px,4.2vw,64px);letter-spacing:.07em;line-height:1.3;margin:9px 0 14px}
+.caption p{line-height:1.85;color:#e0c8b5;padding-bottom:18px;margin-bottom:16px;border-bottom:1px solid #503c35}
+.tell{gap:13px;align-items:baseline;margin:6px 0;color:#ddcec3;font-size:14px}
+.tell b,b{color:var(--gold);white-space:nowrap;font-weight:500}
+.actions{margin-top:25px;gap:24px;font-size:14px}
+.actions span{margin-left:6px}
+#inspect{background:#f6d394;color:#382110;border-radius:6px;padding:9px 15px;font-weight:bold}
+#inspect:hover{background:#ffe9ba}
+#go{color:var(--gold)}
+.rowtitle{gap:18px;margin:0 0 14px}
+#portrait .rowtitle{margin:24px 0 12px}
+.rowtitle span{height:1px;background:var(--line);flex:1}
+h2{font-size:23px;letter-spacing:.055em}
+#lineup,#states{display:grid;grid-template-columns:repeat(4,1fr);text-align:center;background:linear-gradient(#211b20,#1a161c);border:1px solid #392d2d;border-radius:12px;overflow:hidden}
+.tile{position:relative;padding:14px 0 16px;min-width:0}
+.tile+.tile{border-left:1px solid #3b3031}
+#portrait .tile:last-child{background:radial-gradient(ellipse at 50% 80%,#56351f69,transparent),#2a2022;color:var(--gold)}
+.sprite{display:block;position:relative;margin:auto;overflow:hidden;pointer-events:none;flex-shrink:0}
+.sprite img{display:block;position:absolute;max-width:none}
+.tile .sprite{width:min(12vw,153px);height:min(12vw,153px);margin-bottom:9px;filter:drop-shadow(0 8px 7px #0006)}
+.actual .tile .sprite{width:111px;height:111px}
+.tile strong{font-size:17px;letter-spacing:.06em;font-weight:500}
+.tile em{display:block;color:var(--muted);font:13px/1.6 "Microsoft YaHei UI",sans-serif;margin-top:2px}
+footer{border-top:1px solid var(--line);padding:16px 0 20px;margin-top:24px;font-size:13px}
+.tog{border-radius:7px;border:1px solid #57443a;padding:3px;gap:3px}
+.tog button{padding:6px 13px;font-size:14px;color:#d0c1b9;border-radius:4px}
+.tog button[aria-pressed=true]{background:#493528}
+section>p{font-size:14px;color:var(--muted);margin-bottom:16px}
+#matrix{display:grid;grid-template-columns:126px repeat(3,1fr);gap:5px;align-items:center;text-align:center}
+#matrix>div{padding:8px 0}
+#matrix strong{display:block;font-size:17px;font-weight:500}
+#matrix small{font-size:13px;color:var(--muted)}
+#matrix .cell{padding:12px 0;display:flex;gap:8%;justify-content:center;align-items:center;position:relative;background:radial-gradient(ellipse at 30% 100%,#2c3029,#211d21 80%);border-radius:6px;min-width:0}
+#matrix .cell[data-phase="1"]{background:radial-gradient(ellipse at 30% 100%,#412128,#211d21 80%)}
+#matrix .cell[data-phase="2"]{background:radial-gradient(ellipse at 30% 100%,#433428,#211d21 80%)}
+#matrix .cell:hover,.tile:hover{box-shadow:inset 0 0 0 1px #c9a66f}
+.cell .sprite:first-child{width:min(47%,175px);aspect-ratio:1}
+.cell .sprite:last-child{width:31%;height:min(13vw,99px)}
+#matrix .phase0{color:#91e6bd}#matrix .phase1{color:#ffa099}#matrix .phase2{color:#ffe2a9}
+.sprite{display:grid;place-items:center;container-type:size}
+.sprite>span{display:block;position:relative;overflow:hidden}
+.battle{display:grid;grid-template-columns:50% 50%;border-radius:12px;background:var(--paper);border:1px solid var(--line);margin:22px 0 10px;overflow:hidden}
+#arena{aspect-ratio:600/396;align-self:center;position:relative;background:linear-gradient(#21161c22,#21161c11),url(../../world_atlas/wide13.png) center center / auto 150%}
+#arena svg{display:block;width:100%}
+.foe,.bolt{position:absolute;top:50%;transform:translate(-50%,-93%);width:18.5%;filter:drop-shadow(0 4px 3px #241527aa)}
+.foe:before{content:"";position:absolute;inset:85% 12% -4%;border-radius:50%;background:#27132660;filter:blur(3px)}
+.foe .sprite,.bolt .sprite{width:100%;aspect-ratio:1}.foe .sprite{align-items:end}
+.bolt{transform:translate(-50%,-50%);left:53%;width:13%}
+.details{margin:auto 0;padding:20px clamp(16px,2.4vw,34px)}
+#skills{width:max-content;max-width:100%}
+#skillinfo{padding:18px 0 14px}
+#skillinfo h3{font-size:27px;margin:0 0 4px}
+#skillinfo small{margin-left:16px;font:14px "Microsoft YaHei UI",sans-serif;color:#f2c392}
+#skillinfo b{display:block;font-size:14px}
+#skillinfo p,.details .rage{line-height:1.8;color:#e1d8d0;margin:9px 0 0}
+.details .rage{border-top:1px solid var(--line);padding-top:12px;font-size:14px;margin:0;color:#c3b4ad}
+dialog{width:min(590px,94vw);color:#f4e1ca;background:#211b21;border-radius:16px;padding:20px 24px;border:1px solid #70523a}
+dialog::backdrop{background:#09080be6}
+body:has(dialog[open]){overflow:hidden}
+.top{color:var(--gold)}
+#close{font-size:29px;line-height:1}
+#large{display:flex;align-items:center;justify-content:center;padding:16px 0;gap:6%}
+#large .sprite{width:100%;height:min(58vh,460px)}
+#large.pair .sprite{width:64%;height:min(48vh,340px)}
+#large.pair .sprite:last-child{width:30%}
+#description{text-align:center;padding:6px 0 18px}
+.bottom{border-top:1px solid var(--line);padding-top:16px}
+@media(max-width:1080px){
+ .cover{grid-template-columns:58% 42%}
+ .caption{padding:22px 19px}
+ .poster img{object-fit:contain}
+ .poster:after{background:none}
+ .tog button{padding:6px 9px}
+ #matrix{grid-template-columns:100px repeat(3,1fr)}
+}
+@media(max-width:900px){
+ .cover{display:block}
+ .poster img{position:static}
+ .caption{padding:24px 28px}
+ .brand span{display:none}
+ .battle{grid-template-columns:1fr}
+ #arena{width:100%;max-width:600px;margin:auto}
+ .details{padding:20px 24px}
+ nav{gap:20px}
+ .tile em{font-size:12px}
+}
+@media(max-width:680px){
+ body{width:92%;font-size:14px}
+ header{height:auto;flex-wrap:wrap;margin:14px 0}
+ .brand{font-size:18px;gap:8px}
+ .brand svg{width:22px;height:25px}
+ .more,.brand span{display:block;font-size:12px}
+ .brand span{padding-left:9px}
+ nav{order:3;width:100%;height:48px;gap:0;justify-content:space-between}
+ .caption{padding:18px}
+ .caption small{font-size:12px}
+ h1{font-size:34px;margin:4px 0 8px}
+ h2{font-size:19px}
+ .caption p{padding-bottom:10px;margin-bottom:11px}
+ .tell{font-size:13px;gap:9px;margin-top:5px}
+ .actions{margin-top:17px}
+ .rowtitle{gap:8px}
+ .rowtitle button,.rowtitle a{font-size:13px}
+ #lineup,#states{grid-template-columns:repeat(2,1fr)}
+ .tile:nth-child(3){border-left:0}
+ .tile:nth-child(n+3){border-top:1px solid #3b3031}
+ .tile .sprite{width:34vw;height:34vw}
+ .actual .tile .sprite{width:111px;height:111px}
+ .tile strong{font-size:15px}
+ .tile{padding:13px 0}
+ #matrix{grid-template-columns:52px repeat(3,minmax(0,1fr));gap:3px}
+ #matrix strong{font-size:14px}
+ #matrix small{font-size:11px;white-space:nowrap}
+ #matrix .cell{display:flex;flex-direction:column;padding:8px 0;gap:6px}
+ .cell .sprite:first-child{width:93%}
+ .cell .sprite:last-child{width:66%;height:10vw}
+ .tog button{font-size:13px;padding:5px 7px}
+ .details{padding:16px 12px}
+ #skills{width:100%;justify-content:space-between}
+ #skills button{font-size:13px;padding:6px 2px;flex:auto}
+ #skillinfo{padding:12px 0}
+ #skillinfo h3{font-size:22px}
+ footer{font-size:11px;gap:8px;flex-wrap:wrap}
+ dialog{padding:16px}
+ #large .sprite{height:min(80vw,50vh)}
+ .legend,section>p{font-size:13px}
+}
+@media(max-width:360px){.brand span{display:none}.rowtitle .tog button{font-size:12px;padding:5px}.actions{gap:16px}.tile em{font-size:11px}}
+

@@ -54,6 +54,8 @@ type HudAction =
     | 'bag'
     | 'map'
     | 'camp'
+    | 'exportSave'
+    | 'importSave'
     | 0
     | 1
     | 2
@@ -108,6 +110,10 @@ export function hitHud(
     s: HudState,
 ): HudAction {
     const view = mode(b, s);
+    if (view === 'pause' && Math.abs(y - 258) <= 22) {
+        if (x >= 54 && x <= 130) return 'exportSave';
+        if (x >= 260 && x <= 336) return 'importSave';
+    }
     if(view==='pause'&&Math.abs(y-91)<23&&x>=50&&x<=340)return x<195?'guide':'stats';
     if (view === 'pause' && Math.abs(y - 610) <= 23 && Math.abs(x - 283) <= 46)
         return 'sound';
@@ -237,6 +243,13 @@ function overlay(
             label(g, cause.tip, 195, 471, 15, '#11685f', 267);
         }
         if (pause) {
+            for (const [x, text] of [
+                [53, '导出存档'],
+                [261, '导入存档'],
+            ] as const) {
+                pill(g, x, 240, 76, 36, 14, '#9fd8cf');
+                label(g, text, x + 38, 258, 13, '#0d4f56');
+            }
             for(const [i,t]of ['冒险手册','战斗统计'].entries()){
                 const x=50+i*149;
                 pill(g,x,71,141,43,17,'#976731');

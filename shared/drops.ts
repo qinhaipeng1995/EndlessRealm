@@ -14,6 +14,7 @@ import {
     rollLoot,
 } from './equipment.ts';
 import { planGear, type Decision } from './autoGear.ts';
+import { RULES } from '../configs/rules.ts';
 type Point = { x: number; y: number };
 export type BossKind = 'king' | 'elder' | 'queen';
 export type Drop = Point & {
@@ -81,6 +82,17 @@ function timed(d: Drops) {
         TIMED.set(d, queue);
     }
     return queue;
+}
+// 场上装备数（含被拾取滚动的件），用于 5 件上限停刷。
+export function fieldGear(d: Drops) {
+    const ids = new Set<number>();
+    for (const cell in d.cells)
+        for (const id in d.cells[cell]) {
+            const it = d.cells[cell][id];
+            if (it.piece) ids.add(it.id);
+        }
+    for (const it of timed(d).values()) if (it.piece) ids.add(it.id);
+    return ids.size;
 }
 export function dropTime(d: Drops, it: Drop) {
     if (!it.piece || it.piece.id === 1) return Infinity;
@@ -218,6 +230,8 @@ export function spawnDrops(
         counter(s).blanks[piece.quality-3]++;
         piece=undefined;
     }
+    // 场上装备最多 5 件：到顶后不再刷装备，但经验与碎片照常。
+    if (piece && fieldGear(d) >= RULES.drops.fieldGearCap) piece = undefined;
     if (piece)
         insert(d, {
             id: d.next++,

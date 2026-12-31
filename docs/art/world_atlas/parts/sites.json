@@ -1,0 +1,1980 @@
+{
+  "dens": [
+    {
+      "map": "02",
+      "name": "倒木分岔",
+      "region": "grove",
+      "sites": [
+        {
+          "x": 510,
+          "k": 28,
+          "north": true,
+          "idx": 1,
+          "edge": 372.3202809640498,
+          "inlet": 407,
+          "end": 530,
+          "width": 200,
+          "src": "parts/grove/grove-28.png"
+        },
+        {
+          "x": 1000,
+          "k": 29,
+          "north": false,
+          "idx": 2,
+          "edge": 772.1805559444948,
+          "inlet": 751,
+          "end": 682.88,
+          "width": 209,
+          "src": "parts/grove/grove-29.png"
+        },
+        {
+          "x": 1186,
+          "k": 27,
+          "north": true,
+          "idx": 3,
+          "edge": 295,
+          "inlet": 317,
+          "end": 382.6,
+          "width": 194,
+          "src": "parts/grove/grove-27.png"
+        },
+        {
+          "x": 2125,
+          "k": 30,
+          "north": false,
+          "idx": 4,
+          "edge": 779,
+          "inlet": 759,
+          "end": 636,
+          "width": 203,
+          "src": "parts/grove/grove-30.png"
+        }
+      ]
+    },
+    {
+      "map": "03",
+      "name": "折角岩台",
+      "region": "grove",
+      "sites": [
+        {
+          "x": 416,
+          "k": 27,
+          "north": true,
+          "idx": 1,
+          "edge": 414.41003095304825,
+          "inlet": 438,
+          "end": 522.5,
+          "width": 205,
+          "src": "parts/grove/grove-27.png"
+        },
+        {
+          "x": 1330,
+          "k": 30,
+          "north": false,
+          "idx": 2,
+          "edge": 772,
+          "inlet": 752,
+          "end": 629,
+          "width": 214,
+          "src": "parts/grove/grove-30.png"
+        },
+        {
+          "x": 1860,
+          "k": 28,
+          "north": true,
+          "idx": 3,
+          "edge": 295,
+          "inlet": 315,
+          "end": 368,
+          "width": 199,
+          "src": "parts/grove/grove-28.png"
+        },
+        {
+          "x": 2210,
+          "k": 29,
+          "north": false,
+          "idx": 4,
+          "edge": 597.4344554532466,
+          "inlet": 568,
+          "end": 481.61,
+          "width": 208,
+          "src": "parts/grove/grove-29.png"
+        }
+      ]
+    },
+    {
+      "map": "04",
+      "name": "密林隘口",
+      "region": "grove",
+      "sites": [
+        {
+          "x": 1364,
+          "k": 28,
+          "north": true,
+          "idx": 1,
+          "edge": 300,
+          "inlet": 320,
+          "end": 443,
+          "width": 210,
+          "src": "parts/grove/grove-28.png"
+        },
+        {
+          "x": 1180,
+          "k": 29,
+          "north": false,
+          "idx": 2,
+          "edge": 576,
+          "inlet": 556,
+          "end": 433,
+          "width": 219,
+          "src": "parts/grove/grove-29.png"
+        },
+        {
+          "x": 2260,
+          "k": 27,
+          "north": true,
+          "idx": 3,
+          "edge": 506.1721318733351,
+          "inlet": 542,
+          "end": 642.25,
+          "width": 204,
+          "src": "parts/grove/grove-27.png"
+        },
+        {
+          "x": 1920,
+          "k": 30,
+          "north": false,
+          "idx": 4,
+          "edge": 779,
+          "inlet": 759,
+          "end": 712.93,
+          "width": 213,
+          "src": "parts/grove/grove-30.png"
+        }
+      ]
+    },
+    {
+      "map": "07",
+      "name": "斜碑回廊",
+      "region": "tomb",
+      "sites": [
+        {
+          "x": 1370,
+          "k": 28,
+          "north": true,
+          "idx": 1,
+          "edge": 311.34596965907116,
+          "inlet": 334,
+          "end": 422.90999999999997,
+          "width": 225,
+          "src": "parts/tomb/tomb-28.png"
+        },
+        {
+          "x": 692,
+          "k": 29,
+          "north": false,
+          "idx": 2,
+          "edge": 746,
+          "inlet": 726,
+          "end": 669.22,
+          "width": 194,
+          "src": "parts/tomb/tomb-29.png"
+        },
+        {
+          "x": 2095,
+          "k": 27,
+          "north": true,
+          "idx": 3,
+          "edge": 304,
+          "inlet": 324,
+          "end": 447,
+          "width": 219,
+          "src": "parts/tomb/tomb-27.png"
+        },
+        {
+          "x": 1740,
+          "k": 30,
+          "north": false,
+          "idx": 4,
+          "edge": 625,
+          "inlet": 605,
+          "end": 482,
+          "width": 188,
+          "src": "parts/tomb/tomb-30.png"
+        }
+      ]
+    },
+    {
+      "map": "08",
+      "name": "双墙内庭",
+      "region": "tomb",
+      "sites": [
+        {
+          "x": 761,
+          "k": 27,
+          "north": true,
+          "idx": 1,
+          "edge": 305,
+          "inlet": 325,
+          "end": 448,
+          "width": 190,
+          "src": "parts/tomb/tomb-27.png"
+        },
+        {
+          "x": 1196,
+          "k": 30,
+          "north": false,
+          "idx": 2,
+          "edge": 758.1622142415791,
+          "inlet": 737,
+          "end": 669.51,
+          "width": 199,
+          "src": "parts/tomb/tomb-30.png"
+        },
+        {
+          "x": 1830,
+          "k": 28,
+          "north": true,
+          "idx": 3,
+          "edge": 383.20921847281636,
+          "inlet": 416,
+          "end": 539,
+          "width": 224,
+          "src": "parts/tomb/tomb-28.png"
+        },
+        {
+          "x": 2286,
+          "k": 29,
+          "north": false,
+          "idx": 4,
+          "edge": 585.2033254771128,
+          "inlet": 478,
+          "end": 422.48,
+          "width": 193,
+          "src": "parts/tomb/tomb-29.png"
+        }
+      ]
+    },
+    {
+      "map": "09",
+      "name": "双台岔口",
+      "region": "tomb",
+      "sites": [
+        {
+          "x": 694,
+          "k": 28,
+          "north": true,
+          "idx": 1,
+          "edge": 295,
+          "inlet": 315,
+          "end": 369.26,
+          "width": 195,
+          "src": "parts/tomb/tomb-28.png"
+        },
+        {
+          "x": 413,
+          "k": 29,
+          "north": false,
+          "idx": 2,
+          "edge": 688.7909677899904,
+          "inlet": 650,
+          "end": 527,
+          "width": 204,
+          "src": "parts/tomb/tomb-29.png"
+        },
+        {
+          "x": 2060,
+          "k": 27,
+          "north": true,
+          "idx": 3,
+          "edge": 295,
+          "inlet": 315,
+          "end": 377.45,
+          "width": 229,
+          "src": "parts/tomb/tomb-27.png"
+        },
+        {
+          "x": 1760,
+          "k": 30,
+          "north": false,
+          "idx": 4,
+          "edge": 777.8743944667448,
+          "inlet": 757,
+          "end": 700.85,
+          "width": 198,
+          "src": "parts/tomb/tomb-30.png"
+        }
+      ]
+    },
+    {
+      "map": "10",
+      "name": "深切冰舌",
+      "region": "ice",
+      "sites": [
+        {
+          "x": 553,
+          "k": 28,
+          "north": true,
+          "idx": 1,
+          "edge": 307,
+          "inlet": 328,
+          "end": 451,
+          "width": 200,
+          "src": "parts/ice/ice-28.png"
+        },
+        {
+          "x": 1199,
+          "k": 29,
+          "north": false,
+          "idx": 2,
+          "edge": 767.4531329643529,
+          "inlet": 743,
+          "end": 694.41,
+          "width": 209,
+          "src": "parts/ice/ice-29.png"
+        },
+        {
+          "x": 1890,
+          "k": 27,
+          "north": true,
+          "idx": 3,
+          "edge": 532.9764745739507,
+          "inlet": 563,
+          "end": 639.94,
+          "width": 194,
+          "src": "parts/ice/ice-27.png"
+        },
+        {
+          "x": 1641,
+          "k": 30,
+          "north": false,
+          "idx": 4,
+          "edge": 779,
+          "inlet": 759,
+          "end": 707.89,
+          "width": 203,
+          "src": "parts/ice/ice-30.png"
+        }
+      ]
+    },
+    {
+      "map": "11",
+      "name": "层冰双门",
+      "region": "ice",
+      "sites": [
+        {
+          "x": 528,
+          "k": 27,
+          "north": true,
+          "idx": 1,
+          "edge": 409.8587688927407,
+          "inlet": 433,
+          "end": 496.71,
+          "width": 205,
+          "src": "parts/ice/ice-27.png"
+        },
+        {
+          "x": 1074,
+          "k": 30,
+          "north": false,
+          "idx": 2,
+          "edge": 698.0476086130702,
+          "inlet": 665,
+          "end": 581.76,
+          "width": 214,
+          "src": "parts/ice/ice-30.png"
+        },
+        {
+          "x": 2050,
+          "k": 28,
+          "north": true,
+          "idx": 3,
+          "edge": 332,
+          "inlet": 353,
+          "end": 476,
+          "width": 199,
+          "src": "parts/ice/ice-28.png"
+        },
+        {
+          "x": 2254,
+          "k": 29,
+          "north": false,
+          "idx": 4,
+          "edge": 641.4108622433923,
+          "inlet": 616,
+          "end": 493,
+          "width": 208,
+          "src": "parts/ice/ice-29.png"
+        }
+      ]
+    },
+    {
+      "map": "12",
+      "name": "冰洲环线",
+      "region": "ice",
+      "sites": [
+        {
+          "x": 608,
+          "k": 28,
+          "north": true,
+          "idx": 1,
+          "edge": 311.0775975415837,
+          "inlet": 337,
+          "end": 410.79,
+          "width": 210,
+          "src": "parts/ice/ice-28.png"
+        },
+        {
+          "x": 1045,
+          "k": 29,
+          "north": false,
+          "idx": 2,
+          "edge": 648,
+          "inlet": 624,
+          "end": 501,
+          "width": 219,
+          "src": "parts/ice/ice-29.png"
+        },
+        {
+          "x": 1675,
+          "k": 27,
+          "north": true,
+          "idx": 3,
+          "edge": 295,
+          "inlet": 318,
+          "end": 363.44,
+          "width": 204,
+          "src": "parts/ice/ice-27.png"
+        },
+        {
+          "x": 2105,
+          "k": 30,
+          "north": false,
+          "idx": 4,
+          "edge": 779,
+          "inlet": 759,
+          "end": 702.85,
+          "width": 213,
+          "src": "parts/ice/ice-30.png"
+        }
+      ]
+    },
+    {
+      "map": "13",
+      "name": "三折火脊",
+      "region": "basalt",
+      "sites": [
+        {
+          "x": 1186,
+          "k": 28,
+          "north": true,
+          "idx": 1,
+          "edge": 295,
+          "inlet": 315,
+          "end": 392.57,
+          "width": 215,
+          "src": "parts/basalt/basalt-28.png"
+        },
+        {
+          "x": 802,
+          "k": 29,
+          "north": false,
+          "idx": 2,
+          "edge": 690,
+          "inlet": 665,
+          "end": 542,
+          "width": 184,
+          "src": "parts/basalt/basalt-29.png"
+        },
+        {
+          "x": 2184,
+          "k": 27,
+          "north": true,
+          "idx": 3,
+          "edge": 315.28647745883654,
+          "inlet": 338,
+          "end": 410.53,
+          "width": 209,
+          "src": "parts/basalt/basalt-27.png"
+        },
+        {
+          "x": 1620,
+          "k": 30,
+          "north": false,
+          "idx": 4,
+          "edge": 753.3126807995784,
+          "inlet": 728,
+          "end": 665.55,
+          "width": 218,
+          "src": "parts/basalt/basalt-30.png"
+        }
+      ]
+    },
+    {
+      "map": "14",
+      "name": "柱林环岛",
+      "region": "basalt",
+      "sites": [
+        {
+          "x": 1354,
+          "k": 27,
+          "north": true,
+          "idx": 1,
+          "edge": 295,
+          "inlet": 317,
+          "end": 370.63,
+          "width": 220,
+          "src": "parts/basalt/basalt-27.png"
+        },
+        {
+          "x": 913,
+          "k": 30,
+          "north": false,
+          "idx": 2,
+          "edge": 779,
+          "inlet": 754,
+          "end": 690.29,
+          "width": 189,
+          "src": "parts/basalt/basalt-30.png"
+        },
+        {
+          "x": 2054,
+          "k": 28,
+          "north": true,
+          "idx": 3,
+          "edge": 434,
+          "inlet": 454,
+          "end": 577,
+          "width": 214,
+          "src": "parts/basalt/basalt-28.png"
+        },
+        {
+          "x": 1542,
+          "k": 29,
+          "north": false,
+          "idx": 4,
+          "edge": 751.5263105388657,
+          "inlet": 726,
+          "end": 659.77,
+          "width": 183,
+          "src": "parts/basalt/basalt-29.png"
+        }
+      ]
+    },
+    {
+      "map": "15",
+      "name": "冷岩双湾",
+      "region": "basalt",
+      "sites": [
+        {
+          "x": 692,
+          "k": 28,
+          "north": true,
+          "idx": 1,
+          "edge": 581.7435262084074,
+          "inlet": 604,
+          "end": 673.38,
+          "width": 225,
+          "src": "parts/basalt/basalt-28.png"
+        },
+        {
+          "x": 966,
+          "k": 29,
+          "north": false,
+          "idx": 2,
+          "edge": 647.5039685039527,
+          "inlet": 606,
+          "end": 549.22,
+          "width": 194,
+          "src": "parts/basalt/basalt-29.png"
+        },
+        {
+          "x": 1417,
+          "k": 27,
+          "north": true,
+          "idx": 3,
+          "edge": 305,
+          "inlet": 326,
+          "end": 449,
+          "width": 219,
+          "src": "parts/basalt/basalt-27.png"
+        },
+        {
+          "x": 1926,
+          "k": 30,
+          "north": false,
+          "idx": 4,
+          "edge": 779,
+          "inlet": 754,
+          "end": 711.71,
+          "width": 188,
+          "src": "parts/basalt/basalt-30.png"
+        }
+      ]
+    },
+    {
+      "map": "16",
+      "name": "断角风口",
+      "region": "dune",
+      "sites": [
+        {
+          "x": 496,
+          "k": 28,
+          "north": true,
+          "idx": 1,
+          "edge": 326.082889075688,
+          "inlet": 347,
+          "end": 423.94,
+          "width": 190,
+          "src": "parts/dune/dune-28.png"
+        },
+        {
+          "x": 1062,
+          "k": 29,
+          "north": false,
+          "idx": 2,
+          "edge": 742.9296121542543,
+          "inlet": 718,
+          "end": 647.99,
+          "width": 199,
+          "src": "parts/dune/dune-29.png"
+        },
+        {
+          "x": 1460,
+          "k": 27,
+          "north": true,
+          "idx": 3,
+          "edge": 295,
+          "inlet": 315,
+          "end": 372.40999999999997,
+          "width": 224,
+          "src": "parts/dune/dune-27.png"
+        },
+        {
+          "x": 2040,
+          "k": 30,
+          "north": false,
+          "idx": 4,
+          "edge": 723,
+          "inlet": 703,
+          "end": 580,
+          "width": 193,
+          "src": "parts/dune/dune-30.png"
+        }
+      ]
+    },
+    {
+      "map": "17",
+      "name": "长肋栈道",
+      "region": "dune",
+      "sites": [
+        {
+          "x": 720,
+          "k": 27,
+          "north": true,
+          "idx": 1,
+          "edge": 399,
+          "inlet": 420,
+          "end": 543,
+          "width": 195,
+          "src": "parts/dune/dune-27.png"
+        },
+        {
+          "x": 1118,
+          "k": 30,
+          "north": false,
+          "idx": 2,
+          "edge": 762.0654147345857,
+          "inlet": 741,
+          "end": 682.96,
+          "width": 204,
+          "src": "parts/dune/dune-30.png"
+        },
+        {
+          "x": 1645,
+          "k": 28,
+          "north": true,
+          "idx": 3,
+          "edge": 599.1917808219179,
+          "inlet": 621,
+          "end": 699.83,
+          "width": 229,
+          "src": "parts/dune/dune-28.png"
+        },
+        {
+          "x": 1805,
+          "k": 29,
+          "north": false,
+          "idx": 4,
+          "edge": 708.6723951294467,
+          "inlet": 670,
+          "end": 550.22,
+          "width": 198,
+          "src": "parts/dune/dune-29.png"
+        }
+      ]
+    },
+    {
+      "map": "18",
+      "name": "盘脊沙谷",
+      "region": "dune",
+      "sites": [
+        {
+          "x": 691,
+          "k": 28,
+          "north": true,
+          "idx": 1,
+          "edge": 307.7750640891341,
+          "inlet": 330,
+          "end": 406.31,
+          "width": 200,
+          "src": "parts/dune/dune-28.png"
+        },
+        {
+          "x": 1018,
+          "k": 29,
+          "north": false,
+          "idx": 2,
+          "edge": 745,
+          "inlet": 720,
+          "end": 656.29,
+          "width": 209,
+          "src": "parts/dune/dune-29.png"
+        },
+        {
+          "x": 1620,
+          "k": 27,
+          "north": true,
+          "idx": 3,
+          "edge": 322.0682278332352,
+          "inlet": 346,
+          "end": 416.64,
+          "width": 194,
+          "src": "parts/dune/dune-27.png"
+        },
+        {
+          "x": 2002,
+          "k": 30,
+          "north": false,
+          "idx": 4,
+          "edge": 636,
+          "inlet": 616,
+          "end": 493,
+          "width": 203,
+          "src": "parts/dune/dune-30.png"
+        }
+      ]
+    },
+    {
+      "map": "19",
+      "name": "错断石阶",
+      "region": "rift",
+      "sites": [
+        {
+          "x": 1136,
+          "k": 28,
+          "north": true,
+          "idx": 1,
+          "edge": 354,
+          "inlet": 374,
+          "end": 497,
+          "width": 205,
+          "src": "parts/rift/rift-28.png"
+        },
+        {
+          "x": 580,
+          "k": 29,
+          "north": false,
+          "idx": 2,
+          "edge": 761.8009307189893,
+          "inlet": 737,
+          "end": 673.92,
+          "width": 214,
+          "src": "parts/rift/rift-29.png"
+        },
+        {
+          "x": 2210,
+          "k": 27,
+          "north": true,
+          "idx": 3,
+          "edge": 337.2101469066215,
+          "inlet": 361,
+          "end": 450.54,
+          "width": 199,
+          "src": "parts/rift/rift-27.png"
+        },
+        {
+          "x": 1536,
+          "k": 30,
+          "north": false,
+          "idx": 4,
+          "edge": 738.9382226927814,
+          "inlet": 713,
+          "end": 655.59,
+          "width": 208,
+          "src": "parts/rift/rift-30.png"
+        }
+      ]
+    },
+    {
+      "map": "20",
+      "name": "悬塔外环",
+      "region": "rift",
+      "sites": [
+        {
+          "x": 610,
+          "k": 27,
+          "north": true,
+          "idx": 1,
+          "edge": 298.49104798234237,
+          "inlet": 322,
+          "end": 396.42,
+          "width": 210,
+          "src": "parts/rift/rift-27.png"
+        },
+        {
+          "x": 921,
+          "k": 30,
+          "north": false,
+          "idx": 2,
+          "edge": 771.7742577324261,
+          "inlet": 751,
+          "end": 684.14,
+          "width": 219,
+          "src": "parts/rift/rift-30.png"
+        },
+        {
+          "x": 1910,
+          "k": 28,
+          "north": true,
+          "idx": 3,
+          "edge": 307,
+          "inlet": 327,
+          "end": 450,
+          "width": 204,
+          "src": "parts/rift/rift-28.png"
+        },
+        {
+          "x": 1462,
+          "k": 29,
+          "north": false,
+          "idx": 4,
+          "edge": 745.4280666587082,
+          "inlet": 720,
+          "end": 667,
+          "width": 213,
+          "src": "parts/rift/rift-29.png"
+        }
+      ]
+    },
+    {
+      "map": "05",
+      "name": "锁链回环",
+      "region": "rift",
+      "sites": [
+        {
+          "x": 911,
+          "k": 28,
+          "north": true,
+          "idx": 1,
+          "edge": 371.8452865164769,
+          "inlet": 417,
+          "end": 540,
+          "width": 215,
+          "src": "parts/rift/rift-28.png"
+        },
+        {
+          "x": 536,
+          "k": 29,
+          "north": false,
+          "idx": 2,
+          "edge": 775.1377323712634,
+          "inlet": 750,
+          "end": 691.33,
+          "width": 184,
+          "src": "parts/rift/rift-29.png"
+        },
+        {
+          "x": 2012,
+          "k": 27,
+          "north": true,
+          "idx": 3,
+          "edge": 295,
+          "inlet": 318,
+          "end": 373.52,
+          "width": 209,
+          "src": "parts/rift/rift-27.png"
+        },
+        {
+          "x": 1670,
+          "k": 30,
+          "north": false,
+          "idx": 4,
+          "edge": 779,
+          "inlet": 759,
+          "end": 704.11,
+          "width": 218,
+          "src": "parts/rift/rift-30.png"
+        }
+      ]
+    }
+  ],
+  "support": [
+    {
+      "id": "basalt-27",
+      "region": "basalt",
+      "index": 27,
+      "source": "dens_ice_basalt.png",
+      "cell": 9,
+      "rect": [
+        7,
+        664,
+        304,
+        250
+      ],
+      "border": 0,
+      "trial": false,
+      "supplement": true,
+      "alpha": [
+        0,
+        255
+      ],
+      "hash": "EFA05F7E90E74A19DE76F063C417B67C57A4741F1F21D7CCB488500793EF7E5F",
+      "file": "basalt/basalt-27.png"
+    },
+    {
+      "id": "basalt-28",
+      "region": "basalt",
+      "index": 28,
+      "source": "dens_ice_basalt.png",
+      "cell": 10,
+      "rect": [
+        317,
+        640,
+        302,
+        279
+      ],
+      "border": 0,
+      "trial": false,
+      "supplement": true,
+      "alpha": [
+        0,
+        255
+      ],
+      "hash": "A2A9F1372B79F0AE0F165571F668171A491A146CD5F55AB4871D1B01D54378BC",
+      "file": "basalt/basalt-28.png"
+    },
+    {
+      "id": "basalt-29",
+      "region": "basalt",
+      "index": 29,
+      "source": "dens_ice_basalt.png",
+      "cell": 11,
+      "rect": [
+        629,
+        695,
+        305,
+        207
+      ],
+      "border": 0,
+      "trial": false,
+      "supplement": true,
+      "alpha": [
+        0,
+        255
+      ],
+      "hash": "9CD5B15C863EBB0DADE4BFA165E1DFC8B0BCB3DD04A0D362B78410A1676E4354",
+      "file": "basalt/basalt-29.png"
+    },
+    {
+      "id": "basalt-30",
+      "region": "basalt",
+      "index": 30,
+      "source": "dens_ice_basalt.png",
+      "cell": 12,
+      "rect": [
+        942,
+        675,
+        305,
+        249
+      ],
+      "border": 0,
+      "trial": false,
+      "supplement": true,
+      "alpha": [
+        0,
+        255
+      ],
+      "hash": "388ADF3D8428C570858FDEEF39A0B4590695CEDF662185A951D3CFCCCB24A97F",
+      "file": "basalt/basalt-30.png"
+    },
+    {
+      "id": "basalt-31",
+      "region": "basalt",
+      "index": 31,
+      "source": "dens_ice_basalt.png",
+      "cell": 13,
+      "rect": [
+        5,
+        1026,
+        306,
+        129
+      ],
+      "border": 0,
+      "trial": false,
+      "supplement": true,
+      "alpha": [
+        0,
+        255
+      ],
+      "hash": "BAC93FE13A6F6EBF93777D0C49094E86C77C20E8F74B2D627E31CC1E5BF52E6A",
+      "file": "basalt/basalt-31.png"
+    },
+    {
+      "id": "basalt-32",
+      "region": "basalt",
+      "index": 32,
+      "source": "dens_ice_basalt.png",
+      "cell": 14,
+      "rect": [
+        316,
+        1029,
+        307,
+        124
+      ],
+      "border": 0,
+      "trial": false,
+      "supplement": true,
+      "alpha": [
+        0,
+        255
+      ],
+      "hash": "0458A5F2F92531155F41BC99092E57FCF2DFD124199ABA9BF87197307C9058BD",
+      "file": "basalt/basalt-32.png"
+    },
+    {
+      "id": "basalt-33",
+      "region": "basalt",
+      "index": 33,
+      "source": "dens_ice_basalt.png",
+      "cell": 15,
+      "rect": [
+        627,
+        1049,
+        309,
+        107
+      ],
+      "border": 0,
+      "trial": false,
+      "supplement": true,
+      "alpha": [
+        0,
+        255
+      ],
+      "hash": "17316F87E1CB76A796FAD888BB202B0BD0ADF9D7F5898911D22FA56135D0300B",
+      "file": "basalt/basalt-33.png"
+    },
+    {
+      "id": "basalt-34",
+      "region": "basalt",
+      "index": 34,
+      "source": "dens_ice_basalt.png",
+      "cell": 16,
+      "rect": [
+        942,
+        1048,
+        302,
+        107
+      ],
+      "border": 0,
+      "trial": false,
+      "supplement": true,
+      "alpha": [
+        0,
+        255
+      ],
+      "hash": "6955D22C96E9D223E932E57DC9DEF82B33D16A917CB3E6DCD6762BA84C749E54",
+      "file": "basalt/basalt-34.png"
+    },
+    {
+      "id": "dune-27",
+      "region": "dune",
+      "index": 27,
+      "source": "dens_dune_rift.png",
+      "cell": 1,
+      "rect": [
+        15,
+        76,
+        308,
+        247
+      ],
+      "border": 0,
+      "trial": false,
+      "supplement": true,
+      "alpha": [
+        0,
+        255
+      ],
+      "hash": "F2EA66FD9DA1C9A1A2F13A2BD78CE3EED06BE61CF2F607883CEA68A034F10507",
+      "file": "dune/dune-27.png"
+    },
+    {
+      "id": "dune-28",
+      "region": "dune",
+      "index": 28,
+      "source": "dens_dune_rift.png",
+      "cell": 2,
+      "rect": [
+        331,
+        75,
+        292,
+        244
+      ],
+      "border": 0,
+      "trial": false,
+      "supplement": true,
+      "alpha": [
+        0,
+        255
+      ],
+      "hash": "324AB1B2873988BE377BF1DF8DC8F0DD60616CABCDEB08CB66C08DCDE93C9386",
+      "file": "dune/dune-28.png"
+    },
+    {
+      "id": "dune-29",
+      "region": "dune",
+      "index": 29,
+      "source": "dens_dune_rift.png",
+      "cell": 3,
+      "rect": [
+        626,
+        86,
+        296,
+        233
+      ],
+      "border": 0,
+      "trial": false,
+      "supplement": true,
+      "alpha": [
+        0,
+        255
+      ],
+      "hash": "783885390F912B5E8BD6319BA9BBA345F05E842FBE69F1465FEE0A65BFA61D62",
+      "file": "dune/dune-29.png"
+    },
+    {
+      "id": "dune-30",
+      "region": "dune",
+      "index": 30,
+      "source": "dens_dune_rift.png",
+      "cell": 4,
+      "rect": [
+        935,
+        84,
+        301,
+        242
+      ],
+      "border": 0,
+      "trial": false,
+      "supplement": true,
+      "alpha": [
+        0,
+        255
+      ],
+      "hash": "5C96D07D0843B476C2017FFB127ADD691C825E8D3FA400A75937C11DB380943F",
+      "file": "dune/dune-30.png"
+    },
+    {
+      "id": "dune-31",
+      "region": "dune",
+      "index": 31,
+      "source": "dens_dune_rift.png",
+      "cell": 5,
+      "rect": [
+        16,
+        437,
+        305,
+        126
+      ],
+      "border": 0,
+      "trial": false,
+      "supplement": true,
+      "alpha": [
+        0,
+        255
+      ],
+      "hash": "0A074D824C0741BD929090DD94AB72B42B88F9379E465DDC104FF952B57D4B78",
+      "file": "dune/dune-31.png"
+    },
+    {
+      "id": "dune-32",
+      "region": "dune",
+      "index": 32,
+      "source": "dens_dune_rift.png",
+      "cell": 6,
+      "rect": [
+        332,
+        439,
+        290,
+        118
+      ],
+      "border": 0,
+      "trial": false,
+      "supplement": true,
+      "alpha": [
+        0,
+        255
+      ],
+      "hash": "A2BE06753F5F0DB879BF24F0767CA22EBE0DFBA264F6C2E5EDE6CD5F8FFA1DFC",
+      "file": "dune/dune-32.png"
+    },
+    {
+      "id": "dune-33",
+      "region": "dune",
+      "index": 33,
+      "source": "dens_dune_rift.png",
+      "cell": 7,
+      "rect": [
+        629,
+        448,
+        299,
+        108
+      ],
+      "border": 0,
+      "trial": false,
+      "supplement": true,
+      "alpha": [
+        0,
+        255
+      ],
+      "hash": "FBB123616B498957D75C45E964D55640B664D3E50ECC5AF3B6EF523B63071FB9",
+      "file": "dune/dune-33.png"
+    },
+    {
+      "id": "dune-34",
+      "region": "dune",
+      "index": 34,
+      "source": "dens_dune_rift.png",
+      "cell": 8,
+      "rect": [
+        935,
+        444,
+        303,
+        117
+      ],
+      "border": 0,
+      "trial": false,
+      "supplement": true,
+      "alpha": [
+        0,
+        255
+      ],
+      "hash": "3D2B603B9246F3CE886D576254B2DD2582A88C0DB3E997CA2AF5F6ABA6676D68",
+      "file": "dune/dune-34.png"
+    },
+    {
+      "id": "grove-27",
+      "region": "grove",
+      "index": 27,
+      "source": "dens_grove_tomb.png",
+      "cell": 1,
+      "rect": [
+        13,
+        46,
+        302,
+        254
+      ],
+      "border": 0,
+      "trial": false,
+      "supplement": true,
+      "alpha": [
+        142,
+        237
+      ],
+      "hash": "EEBD6CF0111C5213170CB135DC122E84EB3B7C6F8354B4B2D6A0F86681784165",
+      "file": "grove/grove-27.png"
+    },
+    {
+      "id": "grove-28",
+      "region": "grove",
+      "index": 28,
+      "source": "dens_grove_tomb.png",
+      "cell": 2,
+      "rect": [
+        327,
+        38,
+        296,
+        265
+      ],
+      "border": 0,
+      "trial": false,
+      "supplement": true,
+      "alpha": [
+        142,
+        237
+      ],
+      "hash": "566CC52DBA2EDC41CFC974BD7D42518E013B98FFDA2F47273425BF01E3458865",
+      "file": "grove/grove-28.png"
+    },
+    {
+      "id": "grove-29",
+      "region": "grove",
+      "index": 29,
+      "source": "dens_grove_tomb.png",
+      "cell": 3,
+      "rect": [
+        638,
+        79,
+        280,
+        219
+      ],
+      "border": 0,
+      "trial": false,
+      "supplement": true,
+      "alpha": [
+        142,
+        237
+      ],
+      "hash": "EE1A11AB046C6330F9464B6AF64D49E23A5CFCC8C328B547CE08D2D13BA20A0C",
+      "file": "grove/grove-29.png"
+    },
+    {
+      "id": "grove-30",
+      "region": "grove",
+      "index": 30,
+      "source": "dens_grove_tomb.png",
+      "cell": 4,
+      "rect": [
+        942,
+        56,
+        296,
+        245
+      ],
+      "border": 0,
+      "trial": false,
+      "supplement": true,
+      "alpha": [
+        142,
+        237
+      ],
+      "hash": "F8B5268EC49342044D5A2682D60CD758351B87F714E4E54D045A10D5053F953E",
+      "file": "grove/grove-30.png"
+    },
+    {
+      "id": "grove-31",
+      "region": "grove",
+      "index": 31,
+      "source": "dens_grove_tomb.png",
+      "cell": 5,
+      "rect": [
+        11,
+        395,
+        304,
+        155
+      ],
+      "border": 0,
+      "trial": false,
+      "supplement": true,
+      "alpha": [
+        142,
+        237
+      ],
+      "hash": "D18036DF6DF2650CDF28D61D76167A1B49E5E96971A6ABEE7184C045CCF97706",
+      "file": "grove/grove-31.png"
+    },
+    {
+      "id": "grove-32",
+      "region": "grove",
+      "index": 32,
+      "source": "dens_grove_tomb.png",
+      "cell": 6,
+      "rect": [
+        321,
+        400,
+        300,
+        143
+      ],
+      "border": 0,
+      "trial": false,
+      "supplement": true,
+      "alpha": [
+        142,
+        237
+      ],
+      "hash": "43DC82C462F9B9E2D4EE3D67ECF4DB79EC12CC6DEE01163BA653CC48358BA5B1",
+      "file": "grove/grove-32.png"
+    },
+    {
+      "id": "grove-33",
+      "region": "grove",
+      "index": 33,
+      "source": "dens_grove_tomb.png",
+      "cell": 7,
+      "rect": [
+        635,
+        399,
+        292,
+        141
+      ],
+      "border": 0,
+      "trial": false,
+      "supplement": true,
+      "alpha": [
+        142,
+        237
+      ],
+      "hash": "95F3F346057B82F87720E808D4C0B8BC5786D1B274912DCF56AA8634B320566E",
+      "file": "grove/grove-33.png"
+    },
+    {
+      "id": "grove-34",
+      "region": "grove",
+      "index": 34,
+      "source": "dens_grove_tomb.png",
+      "cell": 8,
+      "rect": [
+        938,
+        396,
+        304,
+        148
+      ],
+      "border": 0,
+      "trial": false,
+      "supplement": true,
+      "alpha": [
+        142,
+        237
+      ],
+      "hash": "4A1C112D3CC7BC97CB1CC4051AA553994A293A671FC94C2C67555995F1AEC160",
+      "file": "grove/grove-34.png"
+    },
+    {
+      "id": "ice-27",
+      "region": "ice",
+      "index": 27,
+      "source": "dens_ice_basalt.png",
+      "cell": 1,
+      "rect": [
+        7,
+        67,
+        298,
+        244
+      ],
+      "border": 0,
+      "trial": false,
+      "supplement": true,
+      "alpha": [
+        0,
+        255
+      ],
+      "hash": "945C08AF252FD26DAA2879F0241EC05E013172BA4E8F5D3CC571E2D19A03B9D1",
+      "file": "ice/ice-27.png"
+    },
+    {
+      "id": "ice-28",
+      "region": "ice",
+      "index": 28,
+      "source": "dens_ice_basalt.png",
+      "cell": 2,
+      "rect": [
+        322,
+        52,
+        297,
+        261
+      ],
+      "border": 0,
+      "trial": false,
+      "supplement": true,
+      "alpha": [
+        0,
+        255
+      ],
+      "hash": "B68DF4773D6F1A64FF66D5D284B35967A62561C5AEB67D38CF0E1D2B5295BE67",
+      "file": "ice/ice-28.png"
+    },
+    {
+      "id": "ice-29",
+      "region": "ice",
+      "index": 29,
+      "source": "dens_ice_basalt.png",
+      "cell": 3,
+      "rect": [
+        635,
+        90,
+        290,
+        212
+      ],
+      "border": 0,
+      "trial": false,
+      "supplement": true,
+      "alpha": [
+        0,
+        255
+      ],
+      "hash": "184137B81AACDCA653BF69D805C747D77159BEA7A5091DAFE85543A266B4CC94",
+      "file": "ice/ice-29.png"
+    },
+    {
+      "id": "ice-30",
+      "region": "ice",
+      "index": 30,
+      "source": "dens_ice_basalt.png",
+      "cell": 4,
+      "rect": [
+        951,
+        67,
+        298,
+        239
+      ],
+      "border": 0,
+      "trial": false,
+      "supplement": true,
+      "alpha": [
+        0,
+        255
+      ],
+      "hash": "207CCA5517884A0BFCB11F9BAE8B97D2FBBCA866CB47101B5087F9FFAAB62F1A",
+      "file": "ice/ice-30.png"
+    },
+    {
+      "id": "ice-31",
+      "region": "ice",
+      "index": 31,
+      "source": "dens_ice_basalt.png",
+      "cell": 5,
+      "rect": [
+        3,
+        400,
+        306,
+        131
+      ],
+      "border": 0,
+      "trial": false,
+      "supplement": true,
+      "alpha": [
+        0,
+        255
+      ],
+      "hash": "C285B95EDD4DE3438463296C19A2E3EA54FC9081FF763166E4DDAE928DD03668",
+      "file": "ice/ice-31.png"
+    },
+    {
+      "id": "ice-32",
+      "region": "ice",
+      "index": 32,
+      "source": "dens_ice_basalt.png",
+      "cell": 6,
+      "rect": [
+        318,
+        409,
+        299,
+        125
+      ],
+      "border": 0,
+      "trial": false,
+      "supplement": true,
+      "alpha": [
+        0,
+        255
+      ],
+      "hash": "65BDEAF81B5DC124C2CDA559B46028612A8A3B902B0DDDE4D348DEDE68694B4C",
+      "file": "ice/ice-32.png"
+    },
+    {
+      "id": "ice-33",
+      "region": "ice",
+      "index": 33,
+      "source": "dens_ice_basalt.png",
+      "cell": 7,
+      "rect": [
+        632,
+        426,
+        304,
+        102
+      ],
+      "border": 0,
+      "trial": false,
+      "supplement": true,
+      "alpha": [
+        0,
+        255
+      ],
+      "hash": "A072B7D50B3F0B846F3D89D8438EF9F2831A4A39DA6A4C40CF9DE234777ED817",
+      "file": "ice/ice-33.png"
+    },
+    {
+      "id": "ice-34",
+      "region": "ice",
+      "index": 34,
+      "source": "dens_ice_basalt.png",
+      "cell": 8,
+      "rect": [
+        944,
+        424,
+        304,
+        106
+      ],
+      "border": 0,
+      "trial": false,
+      "supplement": true,
+      "alpha": [
+        0,
+        255
+      ],
+      "hash": "FAA4A20B05F47E3F6CD685EEF99BFA57B33EB68F35936822C4503FEBE3ABD434",
+      "file": "ice/ice-34.png"
+    },
+    {
+      "id": "rift-27",
+      "region": "rift",
+      "index": 27,
+      "source": "dens_dune_rift.png",
+      "cell": 9,
+      "rect": [
+        7,
+        670,
+        310,
+        251
+      ],
+      "border": 0,
+      "trial": false,
+      "supplement": true,
+      "alpha": [
+        0,
+        255
+      ],
+      "hash": "20041B25A1CA40B714016823EB85ACE103AADF022537C3A12B78A52CA4A39CB6",
+      "file": "rift/rift-27.png"
+    },
+    {
+      "id": "rift-28",
+      "region": "rift",
+      "index": 28,
+      "source": "dens_dune_rift.png",
+      "cell": 10,
+      "rect": [
+        321,
+        675,
+        304,
+        244
+      ],
+      "border": 0,
+      "trial": false,
+      "supplement": true,
+      "alpha": [
+        0,
+        255
+      ],
+      "hash": "4A6D97B4ECF59C0041B5ECC4887E15473B5964A142B2C7AE4D3E9E0336B46DD5",
+      "file": "rift/rift-28.png"
+    },
+    {
+      "id": "rift-29",
+      "region": "rift",
+      "index": 29,
+      "source": "dens_dune_rift.png",
+      "cell": 11,
+      "rect": [
+        628,
+        682,
+        301,
+        234
+      ],
+      "border": 0,
+      "trial": false,
+      "supplement": true,
+      "alpha": [
+        0,
+        255
+      ],
+      "hash": "E8A6FE578CBCED3F18F839110AE497C573981253A574E8370768A845186A1B27",
+      "file": "rift/rift-29.png"
+    },
+    {
+      "id": "rift-30",
+      "region": "rift",
+      "index": 30,
+      "source": "dens_dune_rift.png",
+      "cell": 12,
+      "rect": [
+        935,
+        672,
+        312,
+        249
+      ],
+      "border": 0,
+      "trial": false,
+      "supplement": true,
+      "alpha": [
+        0,
+        255
+      ],
+      "hash": "05A37A681D1F713CA14C6EE2A260E3CCDAD546AA7024AD30E3C17C70DA33425A",
+      "file": "rift/rift-30.png"
+    },
+    {
+      "id": "rift-31",
+      "region": "rift",
+      "index": 31,
+      "source": "dens_dune_rift.png",
+      "cell": 13,
+      "rect": [
+        11,
+        1035,
+        306,
+        121
+      ],
+      "border": 0,
+      "trial": false,
+      "supplement": true,
+      "alpha": [
+        0,
+        255
+      ],
+      "hash": "D02A1965CDC5080DD268CEA845994B4DB9779890F49E3EA3C04FF1DABB22D58E",
+      "file": "rift/rift-31.png"
+    },
+    {
+      "id": "rift-32",
+      "region": "rift",
+      "index": 32,
+      "source": "dens_dune_rift.png",
+      "cell": 14,
+      "rect": [
+        323,
+        1029,
+        297,
+        124
+      ],
+      "border": 0,
+      "trial": false,
+      "supplement": true,
+      "alpha": [
+        0,
+        255
+      ],
+      "hash": "6E47CD099E1F34A036537D6EE6BD3B26910FE45D4ECB4F8FF5E3B3F8F51D502F",
+      "file": "rift/rift-32.png"
+    },
+    {
+      "id": "rift-33",
+      "region": "rift",
+      "index": 33,
+      "source": "dens_dune_rift.png",
+      "cell": 15,
+      "rect": [
+        630,
+        1042,
+        303,
+        110
+      ],
+      "border": 0,
+      "trial": false,
+      "supplement": true,
+      "alpha": [
+        0,
+        255
+      ],
+      "hash": "84157E0D733101EFBB7066E167D470EBD7B7CDDF722CF2FE6AF1FB3362B15927",
+      "file": "rift/rift-33.png"
+    },
+    {
+      "id": "rift-34",
+      "region": "rift",
+      "index": 34,
+      "source": "dens_dune_rift.png",
+      "cell": 16,
+      "rect": [
+        944,
+        1022,
+        302,
+        134
+      ],
+      "border": 0,
+      "trial": false,
+      "supplement": true,
+      "alpha": [
+        0,
+        255
+      ],
+      "hash": "0FC59DFFB895B50E495265783925DA658BD91825328453B526A2CECE8B9D48C4",
+      "file": "rift/rift-34.png"
+    },
+    {
+      "id": "tomb-27",
+      "region": "tomb",
+      "index": 27,
+      "source": "dens_grove_tomb.png",
+      "cell": 9,
+      "rect": [
+        12,
+        648,
+        305,
+        270
+      ],
+      "border": 0,
+      "trial": false,
+      "supplement": true,
+      "alpha": [
+        142,
+        237
+      ],
+      "hash": "213342AB4D322C755D44C92690ECF1F1B86871098C66386D98F6BB948111871F",
+      "file": "tomb/tomb-27.png"
+    },
+    {
+      "id": "tomb-28",
+      "region": "tomb",
+      "index": 28,
+      "source": "dens_grove_tomb.png",
+      "cell": 10,
+      "rect": [
+        331,
+        649,
+        288,
+        266
+      ],
+      "border": 0,
+      "trial": false,
+      "supplement": true,
+      "alpha": [
+        142,
+        237
+      ],
+      "hash": "62080BA45051F72C101E311FB67D0EC0893212F6441DB4601B57FCEDF08C1B88",
+      "file": "tomb/tomb-28.png"
+    },
+    {
+      "id": "tomb-29",
+      "region": "tomb",
+      "index": 29,
+      "source": "dens_grove_tomb.png",
+      "cell": 11,
+      "rect": [
+        638,
+        653,
+        281,
+        262
+      ],
+      "border": 0,
+      "trial": false,
+      "supplement": true,
+      "alpha": [
+        142,
+        237
+      ],
+      "hash": "AE17CB5BC09DFCF219F43BBD3EF82E3674C4040EBE3DAAF66DD8D2B9F81C0732",
+      "file": "tomb/tomb-29.png"
+    },
+    {
+      "id": "tomb-30",
+      "region": "tomb",
+      "index": 30,
+      "source": "dens_grove_tomb.png",
+      "cell": 12,
+      "rect": [
+        937,
+        649,
+        306,
+        268
+      ],
+      "border": 0,
+      "trial": false,
+      "supplement": true,
+      "alpha": [
+        142,
+        237
+      ],
+      "hash": "00CE2A581F98E9F81693D8B9915EA0BA1FA40062AD5DAF8EA2947C1EE1BDA6B9",
+      "file": "tomb/tomb-30.png"
+    },
+    {
+      "id": "tomb-31",
+      "region": "tomb",
+      "index": 31,
+      "source": "dens_grove_tomb.png",
+      "cell": 13,
+      "rect": [
+        12,
+        1013,
+        299,
+        157
+      ],
+      "border": 0,
+      "trial": false,
+      "supplement": true,
+      "alpha": [
+        142,
+        237
+      ],
+      "hash": "14229C770DB628F01B83E13A88AF88355C565F97CC03D51C719B5FCCEE2AF76C",
+      "file": "tomb/tomb-31.png"
+    },
+    {
+      "id": "tomb-32",
+      "region": "tomb",
+      "index": 32,
+      "source": "dens_grove_tomb.png",
+      "cell": 14,
+      "rect": [
+        319,
+        1019,
+        303,
+        131
+      ],
+      "border": 0,
+      "trial": false,
+      "supplement": true,
+      "alpha": [
+        142,
+        237
+      ],
+      "hash": "AC2C299BE1CE19B85E397709FC3248EB1D0F445D233BE6D21D2233ADA89C051C",
+      "file": "tomb/tomb-32.png"
+    },
+    {
+      "id": "tomb-33",
+      "region": "tomb",
+      "index": 33,
+      "source": "dens_grove_tomb.png",
+      "cell": 15,
+      "rect": [
+        632,
+        1028,
+        291,
+        127
+      ],
+      "border": 0,
+      "trial": false,
+      "supplement": true,
+      "alpha": [
+        142,
+        237
+      ],
+      "hash": "C26AFB032658EC63E6795181550E9CAB851A78EFCE0873DC10EBDC7025C4DD83",
+      "file": "tomb/tomb-33.png"
+    },
+    {
+      "id": "tomb-34",
+      "region": "tomb",
+      "index": 34,
+      "source": "dens_grove_tomb.png",
+      "cell": 16,
+      "rect": [
+        940,
+        1023,
+        305,
+        132
+      ],
+      "border": 0,
+      "trial": false,
+      "supplement": true,
+      "alpha": [
+        142,
+        237
+      ],
+      "hash": "0C646797A5D9C28DA2A535144E45E3AADB675C1FD90A9FB39C63CDD5CDBDF399",
+      "file": "tomb/tomb-34.png"
+    }
+  ]
+}

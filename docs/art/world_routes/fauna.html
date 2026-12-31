@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>无尽荒境 · 怪物细节对照</title>
+<style>
+:root{color-scheme:dark;--gold:#f9d797;--muted:#9cb7b1;--line:#334946;--song:"Songti SC","SimSun","Noto Serif SC",serif}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 20% 0,#17332f,transparent 52%),#0b171a;color:#edf2e8;min-height:100vh;font:14px/1.5 'Microsoft YaHei UI','PingFang SC',sans-serif}
+main{margin:auto;max-width:1010px;padding:20px 25px}
+header,.tools,.seg,footer,.dhead,.controls,.pager{display:flex;align-items:center;gap:12px}
+header,.tools,footer,.dhead,.pager{justify-content:space-between}
+header{padding:0 0 15px;border-bottom:1px solid var(--line)}
+h1,h2,h3{margin:0;font-family:var(--song);font-weight:bold}
+h1{font-size:24px;color:var(--gold);letter-spacing:2px;display:flex;align-items:center;gap:14px}
+h1 span{font-size:19px;color:#ebf2ea;letter-spacing:1px;padding-left:13px;border-left:1px solid #4e6355;line-height:1.15}
+a,button{border:0;color:inherit;cursor:pointer;background:transparent;font:inherit;text-decoration:none;padding:0}
+button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+a,button:hover{color:var(--gold)}
+.tools{padding:14px 0;flex-wrap:wrap}
+.seg{padding:3px;gap:2px;background:#091516;border:1px solid var(--line);border-radius:7px}
+.seg button{height:31px;min-width:53px;white-space:nowrap;padding:0 11px;color:#bacbc5;border-radius:4px}
+.seg button[aria-pressed=true]{color:#f8deb0;background:#2a4540}
+.seg button:hover{color:var(--gold)}
+#version button[aria-pressed=true]{color:#122223;background:var(--gold)}
+.grid{display:grid;grid-template-columns:142px repeat(3,minmax(0,1fr));gap:9px 12px}
+#heading{position:sticky;top:0;background:#102123eF;backdrop-filter:blur(12px);padding:9px 0;z-index:2;border-block:1px solid var(--line);margin-bottom:11px;text-align:center;color:#f7d59b;letter-spacing:2px}
+#heading div:first-child{color:var(--muted);text-align:left;padding-left:5px;font-size:13px}
+h3{font-size:20px;letter-spacing:1px}
+.info{align-self:center;padding-left:5px}
+.info span{color:var(--muted);display:block;margin-top:4px;font-size:13px}
+.look{position:relative;overflow:hidden;display:block;width:100%;aspect-ratio:1.76;border-radius:7px;background:#172425}
+.look img{position:absolute;max-width:none;width:var(--w);height:auto;left:var(--x);top:var(--y)}
+button.look:hover:after{content:'';position:absolute;inset:0;border:2px solid var(--gold);border-radius:7px}
+footer{color:var(--muted);margin-top:18px;padding:13px 0;border-top:1px solid var(--line);font-size:13px}
+dialog{max-width:94vw;max-height:94dvh;width:780px;border:1px solid #51625a;background:#102023;color:#f3ede1;border-radius:12px;padding:18px}
+dialog::backdrop{background:#030d0ede;backdrop-filter:blur(7px)}
+.dhead h2{font-size:21px;color:var(--gold)}
+.pair{display:grid;gap:14px;grid-template-columns:1fr 1fr}
+.pair b{display:block;margin:11px 0 6px;font-weight:normal;color:var(--muted)}
+.pair div:last-child b{color:var(--gold)}
+.pager{margin-top:16px}#close,.pager button{font-size:22px;padding:0 8px}
+#notes{font-size:15px;margin:15px 0 0;text-align:center;color:#d9e4de}
+@media(max-width:760px){
+main{padding:14px}.grid{grid-template-columns:102px repeat(3,minmax(0,1fr));gap:7px}h3{font-size:16px}
+h1{font-size:21px;gap:9px}h1 span{font-size:17px;padding-left:9px}header a{font-size:13px}
+.controls{gap:6px}.tools{gap:8px}.seg button{font-size:13px;padding:0 7px;min-width:42px}
+}
+@media(max-width:560px){
+main{padding:12px 9px}.grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+header{padding-bottom:10px}h1{font-size:18px;letter-spacing:0}h1 span{font-size:16px}
+#heading div:first-child{display:none}#heading{margin-bottom:3px;font-size:13px;padding:7px 0}
+.tools{padding:10px 0;gap:6px}.controls{width:100%;justify-content:space-between}.seg button{padding:0 8px;min-width:40px}
+.info{grid-column:1/-1;display:flex;align-items:center;gap:10px;margin:5px 0 0;padding-left:1px}.info span{margin:0;font-size:12px}
+.look{border-radius:5px}.pair{grid-template-columns:1fr;gap:2px}dialog{padding:11px;max-width:min(94vw,400px)}
+.dhead h2{font-size:18px}.pair b{margin:5px 0}#notes{font-size:13px}.pager{margin-top:8px}
+footer{font-size:12px}
+}
+header,header nav{flex-wrap:wrap}header nav{display:flex;gap:12px}.pager{flex-wrap:wrap;gap:6px}
+@media(max-width:460px){.pager a{font-size:12px}.pager button{padding:0 4px}}
+</style>
+</head>
+<body>
+<main>
+<header><h1>无尽荒境<span>怪物细节对照</span></h1><nav><a id="attacks" href="attacks.html">攻击物对照 ↗</a><a href="index.html">查看村落 ↗</a></nav></header>
+<div class="tools">
+<div class="controls"><div id="mode" class="seg" aria-label="对照方式"></div><div class="seg" id="fixed" aria-label="选择对照对象"></div></div>
+<div id="version" class="seg" aria-label="切换版本"></div>
+</div>
+<div class="grid" id="heading"></div><section class="grid" id="rows"></section>
+<footer>点选怪物可放大对照新旧造型。<span>村落概念图局部</span></footer>
+</main>
+<dialog id="detail" aria-labelledby="title">
+<div class="dhead"><h2 id="title"></h2><button id="close" aria-label="关闭">×</button></div>
+<div class="pair"><div><b>原稿</b><div id="before"></div></div><div><b>微调后</b><div id="after"></div></div></div>
+<p id="notes"></p>
+<div class="pager"><button id="prev" aria-label="上一张">←</button><a id="showHit" hidden>查看攻击物 ↗</a><a id="source" target="_blank" rel="noopener">查看九格全景 ↗</a><button id="next" aria-label="下一张">→</button></div>
+</dialog>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),keys=['grove','tomb','ice','basalt','dune','rift'];
+const species=['藤蔓飞兔','幽灯灵龟','冰晶水灵','熔芯果冻','龙骨冲锋手','虚空近卫'];
+const places=['幽暗森林','遗忘墓地','冰封峡谷','熔岩山脉','龙骨荒原','无尽深渊'];
+const dirs=['西南','东北','西北'],stages=['神化','魔化','圣化'];
+const changes=[["胸前长出一片嫩叶，身后露出圆绒尾。","胸前双叶分开，长耳的叶尖微微外折。","额前多了叶纹，尾巴也变成了小叶片。"],["龟甲侧面浮起叶脉，脸颊点上一枚圆斑。","两条弧线沿甲壳延伸，脸颊有成对的小斑点。","甲壳侧面有螺旋纹，小尾巴向上翘起。"],["额角出现水滴纹，鳍尖收成小三角。","脸颊点上水珠，鳍边像两瓣花。","卷起的鳍梢与脸颊的水涡呼应。"],["头顶晶石里嵌入菱纹，身侧多了一粒小晶体。","顶饰分出两道棱，脸侧出现大小两颗晶点。","晶尖像火舌一样弯起，底缘多了一道起伏的光纹。"],["额甲上有一道折纹，肩头有一条斜纹。","额甲上缘分出双脊，肩头的斜纹也变成两道。","肩头多了一道旋纹，尾尖朝上卷起。"],["兜帽中央有一枚菱形印记，两只拳头各有一圈细边。","兜帽上出现双菱纹，袍尾分成两尖。","帽檐侧面有一弯新月，袍尾向内卷起。"]];
+const centers=[[165,307,192],[201,324,163],[202,315,173],[196,313,169],[201,315,179],[210,315,172]];
+const popup=$('detail');
+let mode=0,fixed=0,version=1,focus=0;
+function url(i,v){return (v?'fauna/':'hamlet/')+keys[i]+'.png'}
+function tile(i,d,s,v,idx){
+ const [cx,cy,height]=centers[i],width=height*1.76;
+ const x=(.5-(s*418+cx)/width)*100,y=(.5-(d*418+cy)/height)*100;
+ const style='--w:'+125400/width+'%;--x:'+x+'%;--y:'+y+'%';
+ const img='<img alt="'+species[i]+' · '+stages[s]+dirs[d]+'" src="'+url(i,v)+'">';
+ return idx==null?'<span class="look" style="'+style+'">'+img+'</span>':'<button class="look" data-pos="'+idx+'" style="'+style+'">'+img+'</button>';
+}
+const buttons=(labels,n)=>labels.map((label,i)=>'<button aria-pressed="'+(n===i)+'" data-id="'+i+'">'+label+'</button>').join('');
+const axes=j=>mode?[fixed,j]:[j,fixed];
+function render(){
+ $('attacks').href='attacks.html#'+mode+'/'+fixed;
+ $('mode').innerHTML=buttons(['比方向','比阶段'],mode);
+ $('fixed').innerHTML=buttons(mode?dirs:stages,fixed);
+ $('version').innerHTML=buttons(['原稿','微调后'],version);
+ $('heading').innerHTML=['地域怪物',...(mode?stages:dirs)].map(l=>'<div>'+l+'</div>').join('');
+ $('rows').innerHTML=species.map((name,i)=>'<div class="info"><h3>'+name+'</h3><span>'+places[i]+'</span></div>'+[0,1,2].map(j=>tile(i,...axes(j),version,i*3+j)).join('')).join('');
+}
+function inspect(n){
+ focus=(n+18)%18;const i=Math.floor(focus/3),[d,s]=axes(focus%3);
+ $('title').textContent=species[i]+' · '+stages[s]+dirs[d];$('notes').textContent=changes[i][d];
+ $('before').innerHTML=tile(i,d,s,0);$('after').innerHTML=tile(i,d,s,1);
+ $('showHit').hidden=i!==2&&i!==3;
+ $('showHit').href=$('attacks').href+'/'+focus;
+ $('source').href=url(i,1);if(!popup.open)popup.showModal()
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.hasAttribute('data-pos'))inspect(+b.dataset.pos);
+ if(b.hasAttribute('data-id')){
+  const group=b.parentElement,n=+b.dataset.id;
+  if(group.id==='mode'){mode=n;fixed=0}
+  if(group.id==='version')version=n;
+  if(group.id==='fixed')fixed=n;
+  render();group.children[n].focus({preventScroll:true})
+ }
+});
+$('close').onclick=()=>popup.close();$('prev').onclick=()=>inspect(focus-1);$('next').onclick=()=>inspect(focus+1);
+popup.onclick=e=>{if(e.target===popup)popup.close()};
+popup.onkeydown=e=>{if(['ArrowRight','ArrowLeft'].includes(e.key)){e.preventDefault();inspect(focus+(e.key==='ArrowRight'?1:-1))}};
+render();
+</script></body></html>

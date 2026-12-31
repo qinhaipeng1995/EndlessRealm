@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>无尽荒境 · 攻击物对照</title>
+<style>
+:root{color-scheme:dark;--gold:#f9d797;--muted:#abc1b8;--line:#334946;--song:"Songti SC","SimSun","Noto Serif SC",serif}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 15% 0,#193934,transparent 56%),#0b171a;color:#edf2e8;min-height:100vh;font:14px/1.5 "Microsoft YaHei UI","PingFang SC",sans-serif}
+main{margin:auto;max-width:1170px;padding:19px 24px}
+header,nav,.row,.seg,h1,h2,.player,.sets,footer,.tools,dialog div{display:flex;align-items:center;gap:14px}
+header,.row,footer,.tools,dialog div{justify-content:space-between}
+header{padding-bottom:14px;border-bottom:1px solid var(--line)}
+h1,h2,h3{font-family:var(--song);margin:0;letter-spacing:1px}
+h1{font-size:24px;color:var(--gold);letter-spacing:2px}
+h1 span{font-size:19px;color:#ebf2ea;letter-spacing:1px;padding-left:13px;border-left:1px solid #4e6355;line-height:1.15}
+h2{font-size:21px;gap:11px}h2 span{font:14px/1.5 "Microsoft YaHei UI",sans-serif;letter-spacing:.5px;color:var(--muted)}
+a,button{border:0;color:inherit;cursor:pointer;background:transparent;font:inherit;text-decoration:none;padding:0}
+button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:3px}a,button:hover{color:var(--gold)}
+.tools{padding:14px 0;flex-wrap:wrap}
+.seg{padding:3px;gap:2px;background:#091516;border:1px solid var(--line);border-radius:7px}
+.seg button,select,#play{height:31px;min-width:53px;white-space:nowrap;padding:0 12px;color:#bacbc5;border-radius:4px}
+select{background:#132826;color:var(--gold);border:1px solid #425954;height:38px;font:inherit;cursor:pointer}
+.seg button[aria-pressed=true]{color:#f8deb0;background:#2a4540}
+.seg button:hover{color:var(--gold)}
+#play{background:var(--gold);color:#122223;min-width:87px;height:36px}
+.player{gap:9px}#speed{min-width:73px}
+.row{margin:15px 0 9px;flex-wrap:wrap}#ice h2{color:#b9ecff}#basalt h2{color:#ffc994}
+.row a{font-size:13px;color:var(--muted)}.row a:hover{color:var(--gold)}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+#labels{padding:8px 0;border-block:1px solid var(--line);font-size:16px;text-align:center;letter-spacing:2px}
+.s0{color:#9be7c0}.s1{color:#ffa59a}.s2{color:#ffdd97}
+figure{margin:0;min-width:0;text-align:center}figcaption{margin-top:5px;letter-spacing:2px;color:#c2d5cc;font-size:13px}
+.view{position:relative;display:block;overflow:hidden;aspect-ratio:418/231;width:100%;border-radius:8px;background:#142726;cursor:zoom-in}
+.view:hover{outline:1px solid var(--gold)}
+.tile{position:absolute;display:block;width:101%;left:-.5%;aspect-ratio:1;bottom:-2.6%;overflow:hidden}
+.tile img,.attack-layer{position:absolute;width:300%;height:auto;max-width:none;left:var(--x);top:var(--y)}
+.attack-layer{left:0;top:0;width:100%;pointer-events:none}
+footer{color:var(--muted);margin-top:16px;border-top:1px solid var(--line);padding-top:13px;font-size:13px;flex-wrap:wrap}
+dialog{width:min(95vw,680px);background:#102123;border:1px solid #425951;border-radius:12px;padding:15px;color:var(--gold)}
+dialog::backdrop{background:#030d0ede;backdrop-filter:blur(5px)}dialog div{margin-bottom:10px}dialog button{font-size:22px;padding:0 6px}dialog .view{cursor:default}
+@media(max-width:875px){.tools,header{gap:8px;flex-wrap:wrap}main{padding:14px}.grid{gap:8px}.sets,.player{gap:8px}}
+@media(max-width:620px){
+main{padding:12px 10px}h1{font-size:19px;gap:9px}h1 span{font-size:16px}nav{font-size:13px}
+.tools{padding:11px 0}.sets,.player{justify-content:space-between;width:100%}.seg button,#play,select{font-size:13px;min-width:40px;padding:0 8px}#speed{min-width:56px}
+#labels{font-size:14px;letter-spacing:1px;padding:6px 0}h2{font-size:17px;gap:7px}h2 span,.row a{font-size:12px;letter-spacing:0}
+.row{margin:14px 0 7px;gap:3px}.grid{gap:5px}.view{border-radius:5px}figcaption{font-size:12px;letter-spacing:0}
+.grid .view{aspect-ratio:1.18}footer{gap:6px;font-size:12px}
+}
+@media(max-width:380px){.row a{font-size:0}.row a:after{content:'图集 ↗';font-size:12px}.seg button,#play,select{padding:0 6px}.sets,.player{gap:4px}}
+</style>
+<script src="impact.js"></script>
+</head>
+<body>
+<main>
+<header><h1>无尽荒境<span>攻击物对照</span></h1><nav><a href="fauna.html">怪物细节 ↗</a><a id="route" href="index.html">三路十八村 ↗</a></nav></header>
+<div class="tools">
+ <div class="sets"><div class="seg" id="modes" role="group" aria-label="对照方式"><button>按路线</button><button>比方向</button><button>比阶段</button></div><select id="which" aria-label="选择路线、阶段或方位"></select></div>
+ <div class="player"><button id="play">▶ 播放</button><div id="keyframes" class="seg" role="group" aria-label="定格查看"><button>预警</button><button>命中</button><button>消散</button></div><select id="speed" aria-label="速度"><option value="1">1×</option><option value="0.25">0.25×</option></select></div>
+</div>
+<div id="labels" class="grid"></div>
+<section id="ice"><div class="row"><h2>冰晶水灵<span>定点冰爆 · 预警 1.3 秒</span></h2><a href="impact/ice.png" target="_blank" rel="noopener">冰晶图集 ↗</a></div><div class="grid"></div></section>
+<section id="basalt"><div class="row"><h2>熔芯果冻<span>原地喷火 · 预警 0.9 秒</span></h2><a href="impact/basalt.png" target="_blank" rel="noopener">火焰图集 ↗</a></div><div class="grid"></div></section>
+<footer><span>点击画面可放大。两组演示按命中瞬间对齐，循环仅供对照。</span><span>开局神化　·　中局魔化　·　终局圣化</span></footer>
+</main>
+<dialog id="detail" aria-labelledby="bigtitle"><div><h3 id="bigtitle"></h3><button id="close" aria-label="关闭">×</button></div><span class="view"></span></dialog>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const routes=['ABC','ACB','BAC','BCA','CAB','CBA'],stages=['神化','魔化','圣化'],dirs=['西南','东北','西北'];
+const keys=['ice','basalt'],frames=[-380,80,192];
+const [hash,value,selected]=location.hash.slice(1).split('/');
+let mode=routes.includes(hash)?0:hash==='0'?1:hash==='1'?2:0;
+let fixed=mode?([0,1,2].includes(+value)?+value:0):Math.max(routes.indexOf(hash),0);
+let layers=[],zoom=null,time=80,playing=false,request=0,last=0;
+function axes(j){return mode===0?['ABC'.indexOf(routes[fixed][j]),j]:mode===1?[j,fixed]:[fixed,j]}
+function mark(group,i){
+ Array.from($(group).children).forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
+}
+function paint(t){
+ time=t;
+ mark('keyframes',t<0?0:t<120?1:t<Impact.duration?2:-1);
+ for(const layer of layers)layer.draw(t);
+ if(zoom)zoom.draw(t);
+}
+function loop(now){
+ time+=(now-last)*Number($('speed').value);last=now;
+ if(time>700)time=-Impact.specs.ice.warn;
+ paint(time);request=requestAnimationFrame(loop);
+}
+function pause(){
+ cancelAnimationFrame(request);playing=false;$('play').textContent='▶ 播放';
+}
+$('play').onclick=()=>{
+ if(playing){pause();return}
+ playing=true;$('play').textContent='Ⅱ 暂停';
+ if(frames.includes(time))time=-Impact.specs.ice.warn;
+ last=performance.now();request=requestAnimationFrame(loop);
+};
+function drawTile(host,key,d,s){
+ host.innerHTML='<span class="tile" style="--x:'+(-100*s)+'%;--y:'+(-100*d)+'%"><img alt="'+stages[s]+dirs[d]+' · '+Impact.specs[key].names[d]+'" src="fauna/'+key+'.png"></span>';
+ return Impact.attach(host.firstElementChild,key,d,s);
+}
+function render(){
+ const labels=[routes,stages,dirs][mode],cols=[0,1,2].map(axes);
+ history.replaceState(null,'','#'+(mode?(mode-1)+'/'+fixed:routes[fixed]));
+ $('route').href='index.html#'+(mode?'ABC':routes[fixed])+'/2/'+[0,2,1][mode]+'/'+(mode?fixed:0);
+ $('which').replaceChildren(...labels.map((label,i)=>new Option(label,i,false,i===fixed)));
+ mark('modes',mode);
+ $('labels').innerHTML=cols.map(([d,s])=>'<div class="s'+s+'">'+stages[s]+' · '+dirs[d]+'</div>').join('');
+ layers=[];
+ for(const key of keys){
+  const grid=$(key).querySelector('.grid');
+  grid.replaceChildren();
+  cols.forEach(([d,s])=>{
+   const caption=Impact.specs[key].names[d],fig=document.createElement('figure');
+   fig.innerHTML='<button class="view"></button><figcaption>'+caption+'</figcaption>';
+   const b=fig.firstChild;grid.append(fig);layers.push(drawTile(b,key,d,s));
+   b.onclick=()=>{
+    $('bigtitle').textContent=stages[s]+dirs[d]+' · '+caption;
+    zoom=drawTile($('detail').querySelector('.view'),key,d,s);
+    zoom.draw(time);$('detail').showModal();
+   };
+  });
+ }
+ paint(time);
+}
+Array.from($('modes').children).forEach((b,i)=>b.onclick=()=>{if(i!==mode){mode=i;fixed=0;render()}});
+Array.from($('keyframes').children).forEach((b,i)=>b.onclick=()=>{pause();paint(frames[i])});
+$('which').onchange=e=>{fixed=+e.target.value;render()};
+$('close').onclick=()=>$('detail').close();
+$('detail').onclose=()=>{zoom=null};
+$('detail').onclick=e=>{if(e.target===$('detail'))$('detail').close()};
+render();
+if(mode&&/^[6-9]$|^1[01]$/.test(selected))document.querySelectorAll('section .view')[+selected-6].click();
+</script>
+</body></html>

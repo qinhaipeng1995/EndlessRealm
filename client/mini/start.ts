@@ -36,6 +36,8 @@ import { MINI as C } from '../../configs/mini.ts';
 import { choosing, pendingUpgrade } from './hud.ts';
 import { viewport, loadImages, type Host } from './host.ts';
 import { loadCharacters } from './save.ts';
+import { decodeBattle } from './save.ts';
+import { decodeSaveCode, encodeSaveCode, saveSnapshot } from '../../shared/saveCode.ts';
 import { Roster } from './roster.ts';
 import { SkillBook } from './skills.ts';
 import { SkillGoal, learnedMask } from '../skillGoal.ts';
@@ -335,6 +337,103 @@ function start(host: Host & Partial<RequestHost> & AudioHost) {
         state.notice = text;
         noticeUntil = b.timer + 2400;
     }
+    let transfer: { battle: typeof b; source: string; savedAt: number } | undefined;
+    const SOURCE_NAME: Record<string, string> = { web: '网页版', wx: '微信小游戏', tt: '抖音小游戏' };
+    function exportSave() {
+        if (link) return notify('联机中请先离队再导出');
+        const code = encodeSaveCode(saveSnapshot(b, PLATFORM));
+        const done = () => notify('存档码已复制 · 在另一端点导入');
+        try {
+            if (host.setClipboardData)
+                host.setClipboardData({ data: code, success: done, fail: () => notify('复制失败 · 请重试') });
+            else notify('当前宿主不支持剪贴板');
+        } catch {
+            notify('复制失败 · 请重试');
+        }
+    }
+    function beginImport() {
+        if (link) return notify('联机中请先离队再导入');
+        const accept = (text: string) => {
+            const result = decodeSaveCode(text);
+            if (!result.ok) return notify(result.error);
+            let next: typeof b;
+            try {
+                next = decodeBattle(result.snapshot.battle);
+            } catch {
+                return notify('存档内容异常 · 未导入');
+            }
+            if (next.isMage !== (active === '法师'))
+                return notify('职业不匹配 · 请先切到' + (next.isMage ? '法师' : '剑士'));
+            next.rulesMode = true;
+            transfer = {
+                battle: next,
+                source: SOURCE_NAME[result.snapshot.source] || result.snapshot.source,
+                savedAt: result.snapshot.savedAt,
+            };
+            state.paused = true;
+            schedule();
+        };
+        try {
+            if (host.getClipboardData)
+                host.getClipboardData({
+                    success: (r) => accept(r?.data ?? ''),
+                    fail: () => notify('读取剪贴板失败'),
+                });
+            else notify('当前宿主不支持剪贴板');
+        } catch {
+            notify('读取剪贴板失败');
+        }
+    }
+    function transferTap(x: number, y: number) {
+        if (!transfer) return;
+        if (y < 356 || y > 416) return;
+        if (x >= 56 && x <= 184) {
+            transfer = undefined;
+            schedule();
+            return;
+        }
+        if (x < 206 || x > 334) return;
+        const next = transfer.battle;
+        if (slots[active].store.importBattle(next)) {
+            slots[active].battle = next;
+            b = next;
+            roster = undefined;
+            transfer = undefined;
+            last = undefined;
+            state.paused = false;
+            rewards.observe(b, true);
+            notify('存档已导入 · ' + b.job + ' Lv.' + b.level);
+        } else notify('导入失败 · 原存档保留');
+    }
+    function drawTransfer(g: CanvasRenderingContext2D) {
+        if (!transfer) return;
+        g.save();
+        g.fillStyle = 'rgba(8,34,40,.74)';
+        g.fillRect(0, 0, 390, 693);
+        const y = 214;
+        pill(g, 44, y, 302, 244, 24, '#f2fffb');
+        label(g, '导入存档', 195, y + 44, 22, '#0f5a5f');
+        label(g, '将覆盖当前进度', 195, y + 78, 15, '#a74837');
+        label(
+            g,
+            '现有 ' + b.job + ' Lv.' + b.level + '　→　导入 ' + transfer.battle.job + ' Lv.' + transfer.battle.level,
+            195,
+            y + 112,
+            14,
+            '#2d5f68',
+            272,
+        );
+        const when = new Date(transfer.savedAt);
+        const stamp = Number.isFinite(when.getTime())
+            ? when.getMonth() + 1 + '月' + when.getDate() + '日 ' + String(when.getHours()).padStart(2, '0') + ':' + String(when.getMinutes()).padStart(2, '0')
+            : '时间未知';
+        label(g, transfer.source + ' · ' + stamp, 195, y + 140, 13, '#4b7a80');
+        pill(g, 56, 360, 128, 46, 18, '#eadcc4');
+        label(g, '取消', 120, 383, 16, '#5a4a33');
+        pill(g, 206, 360, 128, 46, 18, '#0b8f86');
+        label(g, '覆盖导入', 270, 383, 16, '#f3fffb');
+        g.restore();
+    }
     function handleExplore(action: MapAction | CampAction | undefined) {
         if (!action) {
             schedule();
@@ -532,6 +631,7 @@ function start(host: Host & Partial<RequestHost> & AudioHost) {
                 audioPanel.draw(g, rewards.enabled);
             if (hd && !audioPanel?.open && state.paused && !lobby && !roster && !bestiary && !book && !camp && !map && !bag)
                 drawQuality(g, hd);
+            if (transfer) drawTransfer(g);
             if (link && !lobby) {
                 if (!state.paused && (!blocked() || !b.hp))
                     drawTeam(
@@ -731,6 +831,11 @@ function start(host: Host & Partial<RequestHost> & AudioHost) {
         mix?.unlock();
         const x = (t.clientX - view.x) / view.scale,
             y = (t.clientY - view.y) / view.scale;
+        if (transfer) {
+            // 确认框按触摸起点响应，避免 TouchEnd 未注册 tap 时丢事件。
+            transferTap(x, y);
+            return;
+        }
         if(!up && (gifts.touch(x,y)||map&&!link&&gifts.mapTap(x,y))){
             mapFinger=undefined;
             if(map&&gifts.view){map=undefined;desk.b=b}
@@ -934,6 +1039,10 @@ function start(host: Host & Partial<RequestHost> & AudioHost) {
             });
         else if (action === 'sound') {
             if (!rewards.toggle(storage)) notify('音效设置仅本次有效');
+        } else if (action === 'exportSave') {
+            if (!up) exportSave();
+        } else if (action === 'importSave') {
+            if (!up) beginImport();
         } else if (action === 'bestiary') bestiary = new Bestiary();
         else if (action === 'roster') {
             slots[active].battle = b;

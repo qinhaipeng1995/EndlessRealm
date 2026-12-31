@@ -1,12 +1,30 @@
 import { compactKeys } from './compact-keys.mjs';
-import { existsSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { gameAudio } from './game-audio.mjs';
 import { createHash } from 'node:crypto';
 import { build, transform } from 'esbuild';
-import { copyFile, readFile, mkdir, writeFile, stat, unlink } from 'node:fs/promises';
+import { copyFile, readFile, mkdir, writeFile, stat, rm, unlink } from 'node:fs/promises';
 import { MINI } from '../configs/mini.ts';
 import { compactShaders } from './compact-shaders.mjs';
 import { fitShaders } from './fit-shaders.mjs';
+
+// 微信端素材统一转成调色板 PNG；转换后自检不得残留 webp 文件或引用。
+function pngify(dir) {
+    const before = readdirSync(dir, { recursive: true }).filter((name) => String(name).endsWith('.webp')).length;
+    try {
+        execFileSync(process.env.PYTHON || 'python', ['tools/webp-for-wechat.py', dir], { stdio: 'inherit' });
+    } catch (error) {
+        throw new Error('微信端 webp→png 转换失败（需要 Python + Pillow）：' + error.message);
+    }
+    const left = readdirSync(dir, { recursive: true }).filter((name) => String(name).endsWith('.webp'));
+    const game = readFileSync(dir + '/game.js', 'utf8');
+    if (left.length || game.includes('.webp'))
+        throw new Error(
+            'webp 转换自检失败：剩余文件 ' + left.length + ' 个，game.js 仍含 webp 引用 ' + game.includes('.webp'),
+        );
+    console.log('wx 素材已转为 PNG：' + before + ' 个 webp，残留 0');
+}
 
 const audioPreview = process.argv.includes('--audio-preview');
 const trial = process.argv.includes('--split');
@@ -59,6 +77,8 @@ const miniThree = {
 };
 for (const platform of ['wx', 'tt']) {
     const dir = root + '/' + platform;
+    // 先清空平台目录：旧版音乐与图集会残留到主包，导致体积核算和真机包不一致。
+    await rm(dir, { recursive: true, force: true });
     await mkdir(dir + '/assets', { recursive: true });
     if (split) await split.writePacks(dir, files);
     if(split)for(const name of ['jade-fit.json','jade-skin.webp'])
@@ -101,6 +121,8 @@ for (const platform of ['wx', 'tt']) {
         compileType: 'game',
         setting: { es6: false, minified: false, urlCheck: true },
     };
+    // 真机上传需要小游戏 AppID，由构建环境注入；微信 AppID 不写入抖音包。
+    if (platform === 'wx' && process.env.MINI_APPID) manifest.appid = process.env.MINI_APPID;
     const json = (name, data) =>
         writeFile(
             dir + '/' + name + '.json',
@@ -129,8 +151,22 @@ for (const platform of ['wx', 'tt']) {
     if(split) for(const name of ['courtyard','gate','friends','hazards'])await writeFile(dir+'/assets/'+name+'.webp',small[name]);
     await copyFile('client/assets/speed_book.webp',dir+'/assets/speed_book.webp');
     await copyFile('client/assets/blade_lite.webp',dir+'/assets/blade_lite.webp');
+    // 微信真机对 webp 支持不稳定（Android/透明通道常直接 onerror），会把整包素材判定为加载失败。
+    // 分包构建统一转成调色板 PNG，并把 game.js 里的引用一起改掉；抖音包保持 webp。
+    if (platform === 'wx' && split) pngify(dir);
     if (split) await split.measure(dir);
-    else console.log(platform, '未分包预览的常规资源字节数（不含专项纹理）', size + (await stat(file)).size);
+    else {
+        const bytes = size + (await stat(file)).size;
+        console.log(platform, '未分包预览的常规资源字节数（不含专项纹理）', bytes);
+        // 未分包时全部资源都在主包，微信小游戏主包上限 4MB，超限只提示，避免阻断本地预览。
+        if (!hd && !trial && !audioPreview && bytes >= 4 * 1024 * 1024)
+            console.warn(
+                platform +
+                    ' 主包 ' +
+                    bytes +
+                    ' 字节，超出微信小游戏 4MB 上限，不能上传；请运行 node tools/build-hd.mjs，再运行 node tools/build-mini.mjs --public-split',
+            );
+    }
 }
 const textures = {'assets/speed_book.webp':'data:image/webp;base64,'+(await readFile('client/assets/speed_book.webp')).toString('base64')};
 textures['assets/blade_lite.webp']='data:image/webp;base64,'+(await readFile('client/assets/blade_lite.webp')).toString('base64');
@@ -173,10 +209,14 @@ for (const platform of ['wx', 'tt']) {
         'utf8',
     );
     if(!split)textures['assets/wardrobe_items.webp']=textures['assets/itemsHD.webp'];
+    // 微信包的素材已转成 PNG，预览页的内联贴图键名要跟着换成 .png，否则整页素材取不到。
+    const inline = platform === 'wx' && split
+        ? Object.fromEntries(Object.entries(textures).map(([key, value]) => [key.replace(/\.webp$/, '.png'), value]))
+        : textures;
     const preview = (await readFile('client/mini/preview.html', 'utf8'))
         .replaceAll('browser-only.', publicSplit ? 'browser-only.' : split ? 'split-preview.' : hd ? 'hd-preview.' : 'browser-only.')
         .replace('const wx={', split ? "const wx={splitPreview:true,getNetworkType:o=>o.success({networkType:'wifi'}),loadSubpackage:o=>setTimeout(o.success,20)," : hd ? "const wx={hdPreview:'../cdn/'," : 'const wx={')
-        .replace('/*TEXTURES*/{}', () => JSON.stringify(textures))
+        .replace('/*TEXTURES*/{}', () => JSON.stringify(inline))
         .replace('/*GAME*/', () => fitPreview+source.replaceAll('</script', '<\\/script'));
     await writeFile(root + '/mini-' + platform + '.html', preview);
     if (platform === 'wx')

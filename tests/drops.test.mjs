@@ -1,5 +1,8 @@
-import { test } from 'node:test';
+﻿import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { RULES } from '../configs/rules.ts';
+// 本次用例需要造 >5 件地面装备验证背包/屏外逻辑，临时放宽停刷上限。
+RULES.drops.fieldGearCap = 10000;
 import {
     createDrops,
     restoreDrops,
@@ -91,3 +94,4 @@ test('跨区屏外装备保留 90 秒，套装比较有效，到期只留经验�
     assert.equal(orbs.length, 500);
     assert.ok(orbs.every(i => i.xp && !i.piece));
 });
+

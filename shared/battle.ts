@@ -1,4 +1,4 @@
-import { newBenefits, bossGift, checkBenefits, livingBoss } from './incentives.ts';
+﻿import { newBenefits, bossGift, checkBenefits, livingBoss } from './incentives.ts';
 import { AD } from '../configs/incentives.ts';
 import { LOST } from '../configs/lost.ts';
 import {starCount} from './expedition.ts';
@@ -25,6 +25,15 @@ import { SKILLS as S, type Career, type BaseJob } from '../configs/skills.ts';
 import { moveActor, safePoint } from './navigation.ts';
 import { RULES as R } from '../configs/battle.ts';
 import { MOTION } from '../configs/motion.ts';
+import { RULES } from '../configs/rules.ts';
+import {
+    applyDebuff,
+    debuffMods,
+    tickDebuffs,
+    type ActiveDebuff,
+    type DebuffKind,
+} from './debuffs.ts';
+import { trapCell, trapHit, trapSpec } from './traps.ts';
 import { load, moveSpeed } from './weight.ts';
 import { createGear, gearStats, toggleWeapon } from './equipment.ts';
 export type Point = { x: number; y: number };
@@ -328,6 +337,14 @@ export class Battle {
     }
     waves = createWaves();
     drops = createDrops();
+    // 十种 debuff 的当前状态；旧存档没有该字段时按空数组处理。
+    debuffs: ActiveDebuff[] = [];
+    // 教学演练只练走位，不施加控制类 debuff，避免把靶子课卡死。
+    noDebuff = false;
+    // 新规则（debuff/隐蔽陷阱）只在真实对局开启，训练/演练/测试保持旧手感。
+    rulesMode = false;
+    private trapSeen = '';
+    private trapReady: Record<string, number> = {};
     world: ReturnType<typeof createWorld>;
     lost = createLost();
     bossRecords = mergeBossRecords();
@@ -545,6 +562,7 @@ export class Battle {
             syncStat(raw, 'attack', this.level, limit),
             channel,
         );
+        amount = Math.max(1, Math.round(amount * debuffMods(this.debuffs).dealt));
         const team = this.#partners;
         if (limit !== null && team && team.length > 1) {
             for (const ally of team) {
@@ -1192,14 +1210,17 @@ export class Battle {
         this.bolt -= ms;
         this.stepFrom=!this.shield&&this.staggerMs<=0&&(input.x||input.y)?foot(p):undefined;
         this.hurt -= ms;
-        const speed =
-            (dt * this.moveSpeed * (this.inMud||this.chillMs>0?0.8:1)) /
-            Math.max(1, Math.hypot(input.x, input.y));
+        const mods = debuffMods(this.debuffs);
+        const speed = mods.immobile
+            ? 0
+            : (dt * this.moveSpeed * mods.move * (this.inMud || this.chillMs > 0 ? 0.8 : 1)) /
+              Math.max(1, Math.hypot(input.x, input.y));
         heading.set(p, input);
         const fraction=ms>0?Math.max(0,1-this.staggerMs/ms):0;
         this.staggerMs=Math.max(0,this.staggerMs-ms);
         this.guardMs=Math.max(0,this.guardMs-ms);
         walk(this,input.x*speed*fraction,input.y*speed*fraction,ms);
+        if (!safety(this)) this.checkTraps();
         // 仅单人复活后的首次出营触发。返回营地不会再次冻结保护。
         if (this.shieldCamp && (this.shield <= 0 || nearbyCamp(this)?.key !== this.shieldCamp))
             this.shieldCamp = undefined;
@@ -1228,7 +1249,7 @@ export class Battle {
         const direct=damage>0&&this.hurt<=0;
         if(!terrain&&!direct && (!ms||!t||(!this.waves.pools?.length&&!t.stacks&&!t.inside&&!t.flash)))return;
         const def=this.armor;
-        const hit=direct?Math.max(1,Math.round(damage*100/(100+def))):0;
+        const hit=direct?Math.max(1,Math.round(damage*100/(100+def)*debuffMods(this.debuffs).taken)):0;
         const poison=t&&ms?dose(t,this.player,this.waves.pools,ms,this.maxHealth,def,this.combatSeat):0;
         const before=this.hp;
         if(terrain>hit&&terrain>=poison){
@@ -1248,14 +1269,57 @@ export class Battle {
             }
         }
         if(before>this.hp)this.journal.clean='';
+        if(hit&&source&&this.hp)this.applyHitDebuff(source);
         if(!this.hp){
             this.clearEmber();
             this.toxin=null;
             this.guardMs=this.staggerMs=0;
         }
     }
+    // 状态池：持续伤害与狂暴/血崩的自我流失。
+    private tickStatus(ms: number) {
+        if (!this.debuffs.length) return;
+        const result = tickDebuffs(this.debuffs, ms, this.maxHealth, this.hp);
+        this.debuffs = result.list;
+        const self = result.dot + result.decay;
+        if (self > 0 && this.hp > 0) {
+            const before = this.hp;
+            this.hp = Math.max(0, this.hp - self);
+            if (!this.hp) this.defeat = { enemy: '状态伤害', move: 'poison', amount: before };
+        }
+    }
+    // 隐蔽陷阱：进入新格子才判定，同格在冷却内不重复触发。
+    private checkTraps() {
+        if (!this.rulesMode || this.noDebuff || this.#training) return;
+        const cell = trapCell(this.player.x, this.player.y);
+        if (cell === this.trapSeen) return;
+        this.trapSeen = cell;
+        const hit = trapHit(this.world.seed, this.player.x, this.player.y, this.maxHealth);
+        if (!hit) return;
+        if ((this.trapReady[hit.cell] ?? 0) > this.timer) return;
+        this.trapReady[hit.cell] = this.timer + RULES.traps.cooldownMs;
+        const before = this.hp;
+        this.receive(hit.damage);
+        if (!this.hp)
+            this.defeat = { terrain: true, enemy: trapSpec(hit.kind).name, move: 'touch', amount: before };
+    }
+    // 敌人命中时按招式附带 debuff；用时间与坐标做确定性抽样，避免存档回放不一致。
+    private applyHitDebuff(source: Enemy) {
+        if (!this.rulesMode || this.noDebuff) return;
+        const move = source.ranged ? 'ranged' : source.strike?.type;
+        if (!move) return;
+        const table = RULES.debuffs.byMove as Record<string, { kind: DebuffKind; chance: number }>;
+        const entry = table[move];
+        if (!entry) return;
+        const roll =
+            ((Math.floor(this.timer / 160) + Math.round(source.x) + Math.round(source.y) * 3) % 100 + 100) %
+            100;
+        if (roll >= entry.chance * 100) return;
+        this.debuffs = applyDebuff(this.debuffs, entry.kind, undefined, RULES.debuffs.tenacity);
+    }
     step(ms: number, input: Point, lootMs = ms, rate = 1, commit?:()=>void) {
         if (!this.front) this.front = playerFront(this.player);
+        this.tickStatus(ms);
         this.advanceActor(ms, input);
         soloFront(this);
         if (!this.hp || !this.started) return;
@@ -1308,3 +1372,4 @@ export class Battle {
         this.collect(ms, lootMs);
     }
 }
+

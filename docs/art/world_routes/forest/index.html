@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>无尽荒境 · 西南森林村三阶段</title>
+<style>
+:root{--gold:#f2d197;--muted:#abc1b9;--border:#354641;--song:"Songti SC",SimSun,serif}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 19% -18%,#1a3431,transparent 68%),#091415;color:#eff3e9;font:14px/1.5 "Microsoft YaHei UI","PingFang SC",sans-serif}
+button,a{font:inherit;color:inherit;text-decoration:none;border:0;margin:0;padding:0;cursor:pointer;background:none}
+button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+a:hover,button:hover{color:var(--gold)}
+main{width:min(calc(100% - 48px),1380px);margin:auto;padding:16px 0}
+header,nav,.group,h1,h2,footer,dialog div{display:flex;gap:14px;align-items:center}
+header,footer,dialog div{justify-content:space-between}
+header{border-bottom:1px solid var(--border);padding-bottom:14px}
+h1,h2{font-family:var(--song);letter-spacing:1.5px;margin:0;font-weight:bold}
+h1{color:var(--gold);font-size:24px}
+h1 span{font-size:18px;letter-spacing:1px;padding-left:14px;border-left:1px solid #607064;line-height:1.25;color:#e2ede6}
+nav{color:#c0d1ca;gap:20px}
+.group{gap:2px;border-radius:7px;background:#0b1718;padding:3px;border:1px solid #374e48}
+.group button{color:#bdcfc8;white-space:nowrap;height:31px;padding:0 15px;border-radius:4px}
+.group button[aria-pressed=true]{color:#ffe1aa;background:#2a4440}
+.group button:hover{color:var(--gold)}
+#panels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(10px,1.4vw,22px);width:min(100%,max(760px,calc(166vh - 312px)));margin:auto}
+#panels:not([data-view="0"]){width:100%}
+section{--tint:#abe5bb;min-width:0}
+section:nth-child(2){--tint:#ffa7a3}section:nth-child(3){--tint:#ffe0a1}
+h2{gap:12px;justify-content:center;font-size:22px;color:var(--tint);padding:13px 0 11px;line-height:1.25}
+h2 small{font:13px/1.5 "Microsoft YaHei UI",sans-serif;color:#bed0ca;letter-spacing:1px}
+.frame,.view{position:relative;display:block;background:#152423;width:100%;aspect-ratio:941/1672;overflow:hidden;border-radius:9px}
+.frame{cursor:zoom-in;box-shadow:0 5px 24px #0002}
+.frame:hover{outline:1px solid var(--tint);outline-offset:2px}
+.frame img,.view img{position:absolute;display:block;width:100%;height:auto;max-width:none;top:0;left:0}
+[data-view="1"] .frame{aspect-ratio:1/1}
+[data-view="1"] .frame img{width:139%;left:-12%;top:-9%}
+[data-view="2"] .frame{aspect-ratio:1.35/1}
+[data-view="2"] .frame img{width:182%;top:-169%;left:-4%}
+[data-view="3"] .frame{aspect-ratio:1/1}
+[data-view="3"] .frame img{width:201%;top:-195%;left:-60%}
+.intro{font-size:13px;text-align:center;color:#c1cec6;letter-spacing:1px;margin:10px 0 0;line-height:1.6}
+footer{gap:10px;margin-top:14px;padding-top:11px;border-top:1px solid var(--border);font-size:13px;color:var(--muted);flex-wrap:wrap}
+footer a,dialog a{color:var(--gold)}
+dialog{border:1px solid #48615b;border-radius:12px;background:#102023;padding:10px;width:min(96vw,calc(56.28dvh - 27px));max-width:none;max-height:98dvh}
+dialog::backdrop{background:#040b0bf0;backdrop-filter:blur(7px)}
+dialog div{gap:6px;margin-bottom:9px}
+dialog .group{margin:0}
+dialog .group button{padding:0 9px}
+#close{font-size:24px;line-height:1;padding:4px}
+dialog .view{cursor:pointer}
+@media(max-width:950px){
+ main{width:calc(100% - 30px);padding:12px 0}header{flex-wrap:wrap;gap:10px}
+ h1{font-size:21px}nav{gap:12px}nav .group button{padding:0 11px}
+ #panels{width:100%;gap:9px}
+}
+@media(max-width:700px){
+ main{width:calc(100% - 20px)}
+ header{display:block;padding-bottom:10px}h1{font-size:20px;gap:12px}h1 span{font-size:16px;padding-left:11px}
+ nav{margin-top:11px;justify-content:space-between;gap:6px;font-size:13px}
+ nav .group button{padding:0 8px}#panels{gap:6px}
+ h2{gap:5px;font-size:17px;letter-spacing:0;padding:12px 0 9px}h2 small{font-size:11px;letter-spacing:0}
+ .frame{border-radius:5px}
+ .intro{margin:8px auto 0;max-width:9em;line-height:1.65;letter-spacing:0;font-size:12px;text-wrap:balance}
+ footer{font-size:12px;margin-top:12px}
+}
+@media(max-width:380px){nav .group button{padding:0 6px}nav{font-size:12px}dialog .group button{padding:0 6px}}
+@media(max-height:520px) and (orientation:landscape){dialog{width:300px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>西南森林村<span>幽暗森林 · 三阶段</span></h1>
+<nav>
+<div class="group" id="parts" role="group" aria-label="对照部位"><button aria-pressed="true">全景</button><button>村屋</button><button>溪桥</button><button>飞兔</button></div>
+<a href="../index.html#ABC/0/1/0">三路十八村 ↗</a>
+</nav>
+</header>
+<div id="panels" data-view="0">
+<section><h2><small>开局</small>神化</h2><button class="frame" aria-label="放大神化村景"><img src="god.png" alt="神化西南，嫩芽青瓦与苔木巨杉，草地上的飞兔有一对绿叶耳"></button><p class="intro">嫩芽青瓦 · 苔石水井</p></section>
+<section><h2><small>中局</small>魔化</h2><button class="frame" aria-label="放大魔化村景"><img src="demon.png" alt="魔化西南，黑石木屋、荆棘与赤红树裂，飞兔的深色长耳上显出红色叶脉"></button><p class="intro">黑石红窗 · 荆棘井架</p></section>
+<section><h2><small>终局</small>圣化</h2><button class="frame" aria-label="放大圣化村景"><img src="holy.png" alt="圣化西南，白石金拱与金脉巨杉，飞兔长出白金叶耳"></button><p class="intro">白石金拱 · 金边清泉</p></section>
+</div>
+<footer><span>同一座村庄，形态随本轮到达顺序变化。</span><span>点图放大，再点切换阶段</span></footer>
+</main>
+<dialog id="zoom" aria-label="单张村景">
+<div><div class="group" id="stages" role="group" aria-label="放大查看阶段"><button>神化</button><button>魔化</button><button>圣化</button></div><a id="full" target="_blank" rel="noopener">原图 ↗</a><button id="close" aria-label="关闭">×</button></div>
+<button class="view" aria-label="下一阶段"><img alt="" id="large"></button>
+</dialog>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),scenes=Array.from(document.querySelectorAll('.frame')),modal=$('zoom');
+const descriptions=[
+ ['嫩芽青瓦 · 苔石水井','黑石红窗 · 荆棘井架','白石金拱 · 金边清泉'],
+ ['木梁与弯檐，屋脊生出一对嫩叶','黑瓦缺了一角，枯枝顶破屋脊','金叶立在高拱上方，树干透出金脉'],
+ ['溪水青碧，圆石衔接木灯','赤灯映着深色桥面，石路依旧清晰','尖拱灯座呼应门廊，八角石镶金边'],
+ ['绿叶耳 · 青色嫩芽','暗叶耳 · 赤红叶脉','白叶耳 · 金色叶缘']
+];
+function select(id,n){
+ Array.from($(id).children).forEach((b,i)=>b.setAttribute('aria-pressed',i===n));
+}
+function view(n){
+ $('panels').dataset.view=n;select('parts',n);
+ document.querySelectorAll('.intro').forEach((p,i)=>p.textContent=descriptions[n][i]);
+}
+let index=0;
+function show(n){
+ index=(n+3)%3;
+ const img=scenes[index].querySelector('img');
+ $('large').src=img.src;$('large').alt=img.alt;$('full').href=img.src;
+ select('stages',index);
+ if(!modal.open){modal.showModal();$('close').focus()}
+}
+for(const [id,fn] of [['parts',view],['stages',show]])Array.from($(id).children).forEach((b,i)=>b.onclick=()=>fn(i));
+scenes.forEach((b,i)=>b.onclick=()=>show(i));
+modal.querySelector('.view').onclick=()=>show(index+1);
+$('close').onclick=()=>modal.close();
+modal.onclick=e=>{if(e.target===modal)modal.close()};
+modal.onkeydown=e=>{
+ if(['ArrowRight','ArrowLeft'].includes(e.key)){e.preventDefault();show(index+(e.key==='ArrowRight'?1:-1))}
+};
+view(0);
+const entry=['#god','#demon','#holy'].indexOf(location.hash);
+if(entry!==-1)show(entry);
+</script>
+</body>
+</html>

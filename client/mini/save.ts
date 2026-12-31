@@ -69,11 +69,16 @@ function validFront(f: Front) {
 
 function decode(raw: string, platform: Platform) {
     const data = JSON.parse(raw);
-    const b: Battle = data.battle;
+    if (data.version !== VERSION || data.platform !== platform)
+        throw Error('本地试玩档平台或版本不符');
+    return decodeBattle(data.battle);
+}
+
+// 跨端导入共用：只校验存档内容，不限定来源平台；职业由调用方核对。
+export function decodeBattle(value: unknown) {
+    const b = value as Battle;
     const fresh = new Battle();
     if (
-        data.version !== VERSION ||
-        data.platform !== platform ||
         !b ||
         typeof b.started !== 'boolean' ||
         ![
@@ -202,6 +207,26 @@ export class MiniSave {
             return new Battle(this.family);
         }
     }
+    // 跨端导入：覆盖当前槽位并接管后续写入，失败时保留原档。
+    importBattle(b: Battle): boolean {
+        if (this.family && b.isMage !== (this.family === '法师')) return false;
+        try {
+            const raw = JSON.stringify({
+                platform: this.platform,
+                version: VERSION,
+                battle: { ...b, effects: [] },
+            });
+            this.api.setStorageSync(this.key, raw);
+            if (this.api.getStorageSync(this.key) !== raw)
+                throw Error('导入写入失败');
+            this.previous = raw;
+            this.canWrite = true;
+            this.resumed = true;
+            return true;
+        } catch {
+            return false;
+        }
+    }
     save(b: Battle, checkWrite = false): boolean {
         if (
             !this.canWrite ||
@@ -246,6 +271,9 @@ export function loadCharacters(api: StorageApi, platform: Platform) {
     const slots = main.isMage
         ? { 剑士: secondSlot, 法师: firstSlot }
         : { 剑士: firstSlot, 法师: secondSlot };
+    // 正式对局才启用新规则（debuff/隐蔽陷阱）；训练、演练、试招保持旧手感。
+    main.rulesMode = true;
+    second.rulesMode = true;
     const initial: BaseJob | undefined =
         main.started === second.started
             ? undefined

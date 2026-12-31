@@ -21,6 +21,8 @@ export class Trial {
     constructor(source: Battle, index: number) {
         this.index = index;
         const b = (this.b = new Battle(source.isMage ? '法师' : '剑士', 2026));
+        // 演练保持旧手感：新规则（debuff/陷阱）不上场。
+        b.noDebuff = true;
         b.started = true;
         b.level = source.level;
         b.job = source.job;

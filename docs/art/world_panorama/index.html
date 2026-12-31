@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>无尽荒境 · 全境鸟瞰</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0d1726;color:#fffcf2;font:15px/1.5 system-ui,'Microsoft YaHei',sans-serif;height:100vh;height:100dvh;display:flex;flex-direction:column}
+nav{padding:10px 18px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 24px;justify-content:space-between}
+h1{font:600 19px/1.5 'Microsoft YaHei',sans-serif;letter-spacing:.1em;margin:0} h1 small{color:#abc3cb;font:400 13px/1.5 system-ui;margin-left:1em;letter-spacing:.08em}
+menu{display:flex;margin:0;padding:0;gap:5px}button,a{background:#1d3045;color:#e7f4fc;border:none;border-radius:6px;cursor:pointer;text-decoration:none;font:inherit;padding:8px 16px}button:hover,a:hover{background:#35495f}button[aria-pressed=true]{color:#282317;background:#eecb8b}button:focus-visible,a:focus-visible{outline:2px solid white;outline-offset:2px}
+main{display:grid;place-items:center;flex:1;min-height:0;overflow:hidden;background:#080f1a;position:relative}
+figure{margin:0;position:relative;transition:transform .4s ease;cursor:zoom-in;transform-origin:center;width:100%;height:100%}img{display:block;width:100%;height:100%;position:absolute;inset:0;user-select:none}
+.marker{position:absolute;transform:translate(-50%,-50%) scale(var(--scale,1));background:#081728dd;border:1px solid #ffdfa2b3;box-shadow:0 1px 6px #0005;color:#fff6da;font-weight:600;letter-spacing:.05em;white-space:nowrap;font-size:clamp(11px,1vw,16px);padding:3px 8px;border-radius:5px;pointer-events:none}
+.marker b{font-size:.83em;color:#f5c57d;margin-right:.4em}.home{background:#ffdfa2;color:#312411}footer{color:#b9c8d7;display:flex;justify-content:center;gap:.6em;align-items:center;min-height:42px;padding:6px 12px;font-size:13px;text-align:center}footer strong{color:#eecb8b;font-weight:550}
+@media(max-width:760px){nav{gap:8px;padding:10px 10px 8px}menu{width:100%;gap:3px}menu button,menu a{padding:8px 3px;flex:1;text-align:center;font-size:13px}footer{font-size:12px}h1{font-size:17px}.marker{font-size:10px;padding:2px 4px}}
+@media(max-height:510px){nav{padding:4px 8px;gap:8px}h1{font-size:14px}h1 small,footer{display:none}menu{width:auto}menu button,menu a{padding:5px 12px;font-size:13px}}
+@media(prefers-reduced-motion:reduce){figure{transition:none}}
+footer .key{display:grid;grid-template-columns:repeat(3,max-content);gap:7px 20px}
+.source{display:flex;gap:3px}.source button{font-size:14px;padding:7px 12px}
+@media(max-width:890px){nav{gap:6px 8px;padding:7px 10px}h1{font-size:16px}h1 small{display:none}.source button,menu button,menu a{padding:7px 9px;font-size:13px}}
+@media(max-width:690px){menu{width:100%}menu button,menu a{padding:6px 3px;flex:1}}
+</style>
+<nav>
+<h1>无尽荒境<small>全境鸟瞰</small></h1>
+<div class="source" role="group" aria-label="切换底图"><button aria-pressed="true">原画 R2</button><button aria-pressed="false">沙盘 R1</button></div>
+<menu aria-label="选看路线"><button>全景</button><button>西北</button><button>东北</button><button>西南</button><a href="world_r2.png" target="_blank" rel="noopener">原图</a></menu>
+</nav>
+<main><figure><img src="world_r2.png" alt="以晨曦谷为中心，向西北、东北和西南延展的三条冒险路线" draggable="false"></figure></main>
+<footer aria-live="polite"></footer>
+<script>
+const sand=[null,[[742,526],[602,417],[545,339],[447,244],[321,277],[206,341],[101,213]],[[742,526],[873,470],[920,376],[867,251],[1010,196],[1140,281],[1239,397]],[[742,526],[599,595],[508,699],[399,757],[283,618],[163,680],[107,799]]].map(row=>row?.map(([x,y])=>[x/1360,y/850]));
+const painted=[null,[[860,627],[638,468],[649,348],[521,249],[346,274],[216,382],[112,204]],[[860,627],[1055,576],[1068,397],[974,272],[1172,220],[1361,313],[1465,441]],[[860,627],[654,673],[578,771],[423,862],[290,687],[165,786],[96,917]]].map(row=>row?.map(([x,y])=>[x/1586,y/992]));
+let routes=painted;
+const names=['幽暗森林','遗忘墓地','冰封峡谷','熔岩山脉','龙骨荒原','无尽深渊'];
+const box=document.querySelector('main'),art=document.querySelector('figure'),img=document.querySelector('img'),buttons=[...document.querySelectorAll('menu button')],info=document.querySelector('footer');
+const sources=[...document.querySelectorAll('.source button')];
+sources.forEach((button,n)=>button.onclick=()=>{
+ const file=n?'world.png':'world_r2.png';
+ if(img.getAttribute('src')===file)return;
+ sources.forEach((b,j)=>b.setAttribute('aria-pressed',String(j===n)));
+ routes=n?sand:painted;
+ document.querySelector('menu a').href=file;
+ img.src=file;
+});
+let index=0;
+function render(i){
+ if(!img.naturalWidth)return;
+ index=i;
+ const W=box.clientWidth,H=box.clientHeight,w=Math.min(W,H*img.naturalWidth/img.naturalHeight),h=w*img.naturalHeight/img.naturalWidth;
+ art.style.width=w+'px';art.style.height=h+'px';
+ art.querySelectorAll('.marker').forEach(m=>m.remove());
+ buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
+ const route=routes[i];
+ art.style.cursor=i?'zoom-out':'zoom-in';
+ if(!i){
+  art.style.transform='none';
+  info.innerHTML='选择方向查看六个地域，点击地图可切换全景与局部。';
+  return;
+ }
+ const [x1,y1,x2,y2]=[null,[0,14,825,588],[630,4,1360,588],[0,340,824,850]][i];
+ const left=x1/1360,right=x2/1360,top=y1/850,bottom=y2/850;
+ const z=Math.max(1,Math.min(W/((right-left)*w),H/((bottom-top)*h),2.15));
+ const shift=(v,s,b)=>Math.sign(v)*Math.min(Math.abs(v*z*s),Math.max(0,(s*z-b)/2));
+ const dx=shift(.5-(left+right)/2,w,W),dy=shift(.5-(top+bottom)/2,h,H);
+ art.style.transform='translate('+dx+'px,'+dy+'px) scale('+z+')';
+ art.style.setProperty('--scale',1/z);
+ route.forEach(([x,y],j)=>{
+ const label=document.createElement('span');
+ label.className='marker'+(j?'':' home');
+ label.innerHTML=j&&W<640?'<b style="margin:0">'+j+'</b>':j?'<b>'+j+'</b>'+names[j-1]:'晨曦谷';
+ label.style.left=x*100+'%';label.style.top=y*100+'%';art.appendChild(label);
+ });
+ info.innerHTML=W<640?'<span class="key">'+names.map((key,n)=>'<span>'+(n+1)+' '+key+'</span>').join('')+'</span>':'<strong>'+buttons[i].textContent+'</strong> 从晨曦谷向外看，数字为地域顺序。点击画面返回全景。';
+}
+buttons.forEach((b,i)=>b.onclick=()=>render(i));
+art.onclick=e=>{
+ const rect=art.getBoundingClientRect();
+ if(index)return render(0);
+ const x=(e.clientX-rect.left)/rect.width,y=(e.clientY-rect.top)/rect.height;
+ const near=routes.slice(1).map(line=>Math.min(...line.slice(1).map(([u,v])=>Math.hypot((u-x)*1.6,v-y))));
+ render(1+near.indexOf(Math.min(...near)));
+};
+window.onkeydown=e=>{if(e.key==='Escape')render(0)};
+new ResizeObserver(()=>render(index)).observe(box);
+img.onload=()=>render(index);render(0);
+</script></html>

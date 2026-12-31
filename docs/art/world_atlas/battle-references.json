@@ -1,0 +1,149 @@
+{
+  "purpose": "无尽荒境 · 战斗区原画生图参考",
+  "revision": "WORLD-ART-R9",
+  "baseArtwork": "WORLD-ART-R3",
+  "terrainLayer": "terrain.js",
+  "collision": [
+    "footways.js",
+    "collision.js"
+  ],
+  "terrainParts": "parts/parts.json",
+  "spawnSites": "parts/sites.json",
+  "referenceRule": "只使用 maps 的 file 字段。地形障碍、角色、缩略图和衔接区不作为战场底图。",
+  "worldAspect": "45:16",
+  "fullPortraitScreens": 5,
+  "travel": "left-to-right",
+  "entrance": "left",
+  "exit": "right",
+  "north": "closed",
+  "south": "closed",
+  "camera": "竖屏横向平移，跟随角色，边界停止",
+  "maps": [
+    {
+      "region": "西南·幽暗森林",
+      "id": "02",
+      "file": "wide02.png",
+      "width": 2103,
+      "height": 748
+    },
+    {
+      "region": "东北·幽暗森林",
+      "id": "03",
+      "file": "wide03.png",
+      "width": 2103,
+      "height": 748
+    },
+    {
+      "region": "西北·幽暗森林",
+      "id": "04",
+      "file": "wide04.png",
+      "width": 2103,
+      "height": 748
+    },
+    {
+      "region": "西南·遗忘墓地",
+      "id": "07",
+      "file": "wide07.png",
+      "width": 2103,
+      "height": 748
+    },
+    {
+      "region": "东北·遗忘墓地",
+      "id": "08",
+      "file": "wide08.png",
+      "width": 2100,
+      "height": 749
+    },
+    {
+      "region": "西北·遗忘墓地",
+      "id": "09",
+      "file": "wide09.png",
+      "width": 2103,
+      "height": 748
+    },
+    {
+      "region": "西南·冰封峡谷",
+      "id": "10",
+      "file": "wide10.png",
+      "width": 2103,
+      "height": 748
+    },
+    {
+      "region": "东北·冰封峡谷",
+      "id": "11",
+      "file": "wide11.png",
+      "width": 2103,
+      "height": 748
+    },
+    {
+      "region": "西北·冰封峡谷",
+      "id": "12",
+      "file": "wide12.png",
+      "width": 2103,
+      "height": 748
+    },
+    {
+      "region": "西南·熔岩山脉",
+      "id": "13",
+      "file": "wide13.png",
+      "width": 2103,
+      "height": 748
+    },
+    {
+      "region": "东北·熔岩山脉",
+      "id": "14",
+      "file": "wide14.png",
+      "width": 2103,
+      "height": 748
+    },
+    {
+      "region": "西北·熔岩山脉",
+      "id": "15",
+      "file": "wide15.png",
+      "width": 2103,
+      "height": 748
+    },
+    {
+      "region": "西南·龙骨荒原",
+      "id": "16",
+      "file": "wide16.png",
+      "width": 2103,
+      "height": 748
+    },
+    {
+      "region": "东北·龙骨荒原",
+      "id": "17",
+      "file": "wide17.png",
+      "width": 2103,
+      "height": 748
+    },
+    {
+      "region": "西北·龙骨荒原",
+      "id": "18",
+      "file": "wide18.png",
+      "width": 2103,
+      "height": 748
+    },
+    {
+      "region": "西南·无尽深渊",
+      "id": "19",
+      "file": "wide19.png",
+      "width": 2103,
+      "height": 748
+    },
+    {
+      "region": "东北·无尽深渊",
+      "id": "20",
+      "file": "wide20.png",
+      "width": 2103,
+      "height": 748
+    },
+    {
+      "region": "西北·无尽深渊",
+      "id": "05",
+      "file": "wide05.png",
+      "width": 2103,
+      "height": 748
+    }
+  ]
+}

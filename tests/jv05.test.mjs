@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { crc32 } from 'node:zlib';
 import { createHash } from 'node:crypto';
 import { regionPose, regionForm, regionHint } from '../client/regionForm.ts';
@@ -103,7 +103,14 @@ test('JV05 双端低清与怪物分包完整，高清路径随内容变化',()=>
     assert.deepEqual(read('build/subpackages/base/region_forms.webp'),base);
     for(const sys of ['wx','tt']){
         const d='build/mini/'+sys+'/';
-        assert.deepEqual(read(d+'assets/region_forms.webp'),base);
-        assert.deepEqual(read(d+'packs/monsters/assets/'+m.path),hd);
+        if(sys==='tt'){
+            assert.deepEqual(read(d+'assets/region_forms.webp'),base);
+            assert.deepEqual(read(d+'packs/monsters/assets/'+m.path),hd);
+        }else{
+            // 微信端素材转 PNG：不再逐字节等同 webp，只校验存在与格式。
+            assert.equal(existsSync(d+'assets/region_forms.webp'),false);
+            assert.equal(read(d+'assets/region_forms.png').subarray(1,4).toString(),'PNG');
+            assert.ok(read(d+'packs/monsters/assets/'+m.path.replace(/\.webp$/,'.png')).length>0);
+        }
     }
 });

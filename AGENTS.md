@@ -1,5 +1,43 @@
 # 无尽荒境项目执行规范
 
+2026-12-31　WORLD-BOSS04-CLEAN 已按用户要求删除第四位首领 12 张旧原画、12 份对应生图副本及 1 张旧对照图。后续生图取[现行镶钻拱冠原画索引](docs/art/world_routes/boss4/prompts.md)中的 hero、forge、forms 和 poses。保留前三位首领、攻击物和小怪受击素材。
+
+2026-12-31　WORLD-BOSS04-R2 用户要求将军披风、完整盖顶并镶钻的皇冠，参考伊丽莎白一世加冕肖像。[琥珀统领图鉴](docs/art/world_routes/boss4/index.html)现用镂空金拱、绒衬、宝石冠圈与披风，旧式头盔和金翼试稿均不再使用。按[受击预览](docs/art/world_routes/boss4/react/index.html)先看蜜橙果冻、青柠跳跳、石壳团子各六格，回放时序见 react/motion.js。 [原画、样片与提示词](docs/art/world_routes/boss4/prompts.md)及 build/world_routes/boss4/r2。仅美术预览，未做首领受击或接入游戏。
+
+2026-12-31　WORLD-BOSS04 用户要求参考前三位首领设计第四位。[琥珀统领图鉴](docs/art/world_routes/boss4/index.html)借鉴 JV06 和琥珀近卫原画。沿用第四村技能表，首领名暂定，三路依次斜裂方锤、双柱锤、回纹圆锤，神魔圣由次序决定。[素材及提示词](docs/art/world_routes/boss4/prompts.md)和 build/world_routes/boss4 保存设计与核验。西南神化有四个关键动作，九种形态和穿透弹按方位分行、阶段分列。仅美术预览，不改游戏、地图或发行包。
+
+2026-12-30　WORLD-ROUTES-R7 用户认可 R6 西南森林村画风并要求其余 17 村三阶段各有方向特色。新增 51 张独立竖屏原画，[十八村对照](docs/art/world_routes/villages/index.html)同时读取 R6 的三张，按地域、方位、次序和六种路线查阅。西南斜断、东北层叠、西北缠绕。取图见[原画索引及提示词](docs/art/world_routes/villages/prompts.md)，制作与核验见 build/world_routes/villages，离线包 World-Routes-R7.zip。村口图仅供评审，五屏战场仍用 R9 清单，不改正式游戏和公共包。
+
+2026-12-30　WORLD-ROUTES-R6 用户批准先画同一座西南森林村的神化、魔化、圣化全景。三张 941 × 1672 竖屏[村口效果图](docs/art/world_routes/forest/index.html)以 06 溪桥衔接区和 fauna/grove 左上格为参考。保留左桥横路与斜断巨杉。六条路线按西南到达顺序打开对应原画。提示词在同目录 prompts.md，检查在 build/world_routes/forest。仅供美术评审，未改九格图、五屏战场、游戏或公共发行件。
+
+2026-12-30　WORLD-ROUTES-R5 用户要求随怪物同步更新攻击物。冰晶水灵的定点冰爆和熔芯果冻的原地喷火见[攻击物对照](docs/art/world_routes/attacks.html)。两张透明九格图位于 docs/art/world_routes/impact，取图与时序见 impact.js。方向选行，挑战顺序选列，与 fauna 原画一致。[三路十八村](docs/art/world_routes/index.html)可切换命中效果。build/world_routes/impact/check.cjs 已核对六条路线、18 款攻击物及解压副本。仅美术预览，保留 R9、游戏与发行包。
+
+2026-12-30　WORLD-ROUTES-R4 用户要求怪物都加 2～3 个微变化。接续 R3 的六村、三方向与三阶段，现行主稿取 [fauna](docs/art/world_routes/fauna/)，hamlet 保留为对照。按[怪物细节对照](docs/art/world_routes/fauna.html)与[对应表](docs/art/world_routes/handoff.md)核对局部特征。[场景素材图鉴](docs/art/world_routes/materials.html)与路线预览均使用新版。保留 R9 五屏战场、隐藏碰撞、正式游戏和旧包。制作和验证在 build/world_routes。
+
+2026-12-30　WORLD-ROUTES-R3 用户要求从简洁小屋版增加 4～5 个同等简洁的元素，并删除元素过于复杂的旧稿。[三路十八村](docs/art/world_routes/index.html)现使用 [hamlet](docs/art/world_routes/hamlet/) 六张九格画。每村一组配景、怪物只改一个部位。R1 繁复稿及副本已清理，R2 单屋版保留为过程稿。后续村落取 hamlet，五屏战场仍取 R9 的 wide 图。保持阶段顺序神化、魔化、圣化。
+
+2026-12-30　WORLD-ROUTES-R1 用户最终明确，A 西南、B 东北、C 西北只代表方位，转化由每轮次序决定，依次为神化、魔化、圣化。按[三路十八村](docs/art/world_routes/index.html)与[对应表](docs/art/world_routes/handoff.md)接续。六种路线共用原 R9 十八区，六张九格图共 54 个村庄及怪物概念场景。战场构图仍用原 wide 参考。本轮只做独立预览，未修改正式游戏、数值或发行包。制图与离线验证在 build/world_routes。
+
+2026-12-30　WORLD-ART-R9 用户要求设置玩家看不见且不能挤进去的障碍空间。[五屏战场独立预览](docs/art/world_atlas/index.html)的单人和四人模式常开隐藏阻挡，不提供关闭碰撞或显示碰撞区域的操作。位置由 [collision.js](docs/art/world_atlas/collision.js) 和 [footways.js](docs/art/world_atlas/footways.js) 约束。32 × 16 逻辑像素脚底，逐列检查，异常落点纠正。已调整森林边缘与 02 区 3 号出怪口，重算 18 区四人集合范围。更改地形后按[交付说明](docs/art/world_atlas/handoff.md)重新扫描和烘焙，工具与验证见 build/world_atlas/r9，独立包 World-Art-R9.zip。未更改正式游戏、服务器或公共测试包。
+
+2026-12-30　WORLD-ART-R8 用户要求修正拉伸、贴片感与过宽道路，每图至少四个出怪口。已在[独立预览](docs/art/world_atlas/index.html)将 87 件主障碍锁定原比例，引入局部接触影、坡脚与沿路收窄。保留四人空地及左右玩家路口。18 区各有两处上侧洞窟、两处下侧地穴。每地域共用 4 件洞口和 4 件坡脚，按区域错开。接续见[通路与出怪口](docs/art/world_atlas/relief.jpg)、[坐标](docs/art/world_atlas/parts/sites.json)和 [R8 说明](docs/art/world_atlas/handoff.md)。构图参考仍只取 battle-references.json 的 wideNN.png。验证与制作记录在 build/world_atlas/r8，独立包 World-Art-R8.zip。未改正式游戏和公共包。
+
+2026-12-30　WORLD-ART-R7 用户要求先拆素材，再尽量避免重复。先将 17 张现有图集拆成 96 件，再用六境各自的 01 号分件作材质参考，补画 3 张图集并拆出 48 件。[完整分件库](build/world_atlas/r7/library/index.html)内的 12 件组合试稿未上图。18 区使用 [87 件独立障碍和 18 件前景](docs/art/world_atlas/parts/index.html)，按编号和内容去重。选用单件和落点见 [parts.json](docs/art/world_atlas/parts/parts.json)，地形与脚底通路见 [terrain.js](docs/art/world_atlas/terrain.js)。生图构图仍只用 [清单](docs/art/world_atlas/battle-references.json)内的五屏左进右出底图。继承 R6 路线与四人空地，R7 取代两张图集反复摆放的做法。拆分、选择、预览与检查在 build/world_atlas/r7。独立预览，未接入正式游戏或公共包。
+
+2026-12-30　WORLD-ART-R6 用户在森林三图用蓝框示意大面积阻挡，再指定以单根六棱岩柱为造型参考。18 区独立设计地势，沿用五屏连续横移、左入右出。**战斗地图生图仅取 [清单](docs/art/world_atlas/battle-references.json) 中对应的 wideNN.png。** 单块主岩 single.png 和矮台 edge.png 独立绘制，狭长处以少量岩块相接，避免复杂堆叠。[地势](docs/art/world_atlas/terrain.jpg)和[路线](docs/art/world_atlas/relief.jpg)按 [terrain.js](docs/art/world_atlas/terrain.js) 中各区的 regions 布置。四人空地随道路放宽处选址，宽度至少一屏。R4 固定第 2、4 屏的方案和 R5 草案均已替换，旧 relief 图集和 mass 试稿不参与后续生图或交付。独立验证 build/world_atlas/r6，交付 World-Art-R6.zip。未接入正式游戏。
+
+2026-12-30　WORLD-ART-R4 用户确认左进右出。旧版 18 幅战场、18 个衔接区的归档、解压文件、旧提示词和同图生成缓存已清除。五屏底图继续沿用 R3 左右路口。障碍设计以 R6 为准。
+
+2026-12-30　WORLD-ART-R3 用户要求出入口与横向移动一致。以[新版全幅清单](docs/art/world_atlas/battle-references.json)为准，战场第 1 屏从左进，第 5 屏向右出，两端各一对灯和一段石路。上、下边缘连续封闭，第三屏不再画纵向通道。衔接区左边过桥回城，右边进战斗区。出入口方向与怪物的上下交替出场分开。已替换 18 幅战场及 18 个衔接区，更新关口、长屏、低画质、[跑图样片](docs/art/world_atlas/walk.mp4)和[五屏对照](docs/art/world_atlas/route.jpg)。R2 包已清除。独立美术预览，未改公共包。
+
+2026-12-30　WORLD-ART-R2 用户确认“维持竖屏，5 屏左右无缝连成一张大地图，镜头跟随角色”，并要求直接删除此前宽度不够的地图。**战斗地图生图只从 [18 张五屏全幅清单](docs/art/world_atlas/battle-references.json)选底图**，文件为 docs/art/world_atlas/wideNN.png。在同一幅地面横移，标准构图 45∶16，9∶16 仅为玩家视口。历史单屏战斗图、旧副本和缓存已清理。01 为晨曦谷，06 与 toNN 为衔接区，views、thumb、角色与道具均不作战斗地图构图参考。旧 R1 或早期策划中的单屏战斗图要求已被本次口径覆盖。[五屏预览与世界图鉴](docs/art/world_atlas/index.html)及[交接](docs/art/world_atlas/handoff.md)独立于公共包，验证在 build/world_atlas。
+
+2026-12-30　WORLD-PANO-R2 内置 imagegen 在原线路使用沙盘和五景总览成功生成[世界鸟瞰 R2](docs/art/world_panorama/world_r2.png)，已核对原图并更新[原画与沙盘对照页](docs/art/world_panorama/index.html)。详见[参考素材和提示词](docs/art/world_panorama/r2.md)。原 world.png 保留为 R1 沙盘。未切换线路，早前网络错误的具体原因未确认。未改动游戏、首批原稿和发行包。
+
+2026-12-30　WORLD-PANO 用户“你出一个全地图的整体效果图我看下整体的，大概什么样，我可以看大概全景”。接续 WORLD-R1，已用项目 Three.js 完成[横版沙盘全景与三方向查看](docs/art/world_panorama/index.html)。晨曦谷与 18 区按规划摆放，海岸和地标位置为提案。构图源在 docs/art/world_panorama/terrain.js，构建与检查在 build/world_panorama。保留首批原稿、游戏与发行包。
+
+2026-12-30　WORLD-R1 第一批概念稿仅保留[晨曦谷](docs/art/world_r1/01_dawn_valley.png)。战斗区接续 WORLD-ART-R2。
+
 2026-12-26　JV08-CACHE-PUB 已接续 MAP01-PUB 发布 [dev.16.0.45 公共测试](docs/release_16_0_45.md)，发布占用解除。仅将 JV08-30/current35 的静态物件复用移入现行 CrowdFloor。保留原绘制节奏、画质、树冠遮挡、联机和存档逻辑。按 build/integration_16_0_45 的 input.json、source.json、touched.json 和 release.json 局部接续，previous 保留 .44 回滚副本。855 项串行、278 项专项、三端界面和双端模拟四席验证通过，未测手机真机。
 
 2026-12-24　MAP01-PUB 已接续 JV07-RAGE-PUB 发布 [dev.16.0.44 公共测试](docs/release_16_0_44.md)，发布占用解除。用户“你合并到公共测试包里面”授权合入按等级换图、回营、跨区追击与个人地图收益。按 build/integration_16_0_44 的 input.json、touched.json、source.json 和 release.json 局部接续。previous 独立回滚，retired 留存迁入 music 分包的旧风声文件。保留 configs/mapProgress、shared/progress、脚底分区、追击交接、队员确认集合、个人收益余量和原存档键，保留血怒换装、毒池、联机、无广告位隐藏与六分包。846 项串行、259 项公共专项、354 个公共文件、四份包、28 份模拟旧档及双端四人房复核通过，双端主包各余 30,822 字节，未测真机。MAP01-D 旧补丁已接收，勿重复套用。

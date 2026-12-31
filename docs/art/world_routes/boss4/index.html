@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>琥珀统领 · 无尽荒境第四首领</title>
+<link rel="stylesheet" href="book.css?v=2">
+<script defer src="book.js?v=2"></script>
+</head>
+<body>
+<header>
+ <div class="brand"><svg width="28" height="32" viewBox="0 0 28 32" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M14 2 26 8 23 21 14 30 5 21 2 8Z"/><path d="M14 7 20 14 14 24 8 14Z" fill="currentColor"/><path d="M2 8 8 14M26 8 20 14"/></svg>无尽荒境<span>首领图鉴</span></div>
+ <nav aria-label="设计稿"><button>定妆原画</button><button>九种形态</button><button>招式与预警</button></nav>
+ <a class="more" href="react/index.html">小怪受击 ▶</a>
+</header>
+<main>
+<section id="portrait">
+ <article class="cover">
+  <a class="poster" href="forge.png?v=2" target="_blank" aria-label="查看村口原画"><img src="forge.png?v=2" alt="琥珀近卫学着统领的模样，和它一同守在炉门前"></a>
+  <div class="caption">
+   <small><a href="../villages/index.html#3/0/0/0">第四村　 /　 熔岩山脉 ↗</a></small>
+   <h1>琥珀统领</h1>
+   <p>炉门前的小近卫总学着它皱眉。可一听见山里传来动静，统领就把披风一扬，让小家伙躲到盾后。</p>
+   <div class="tell"><b>看锤</b>举过头顶要重劈，锤面朝下要地裂。</div>
+   <div class="tell"><b>看盾</b>盾心亮起发射穿透弹，压低身体准备冲锋。</div>
+   <div class="actions"><button id="inspect">查看定妆大图 <span>＋</span></button><button id="go">看招式 <span>→</span></button></div>
+  </div>
+ </article>
+ <div class="rowtitle"><h2>四位首领</h2><span></span><button id="scale" aria-pressed="false">切换到 111 像素</button></div>
+ <div id="lineup"></div>
+</section>
+<section id="forms" hidden>
+ <div class="rowtitle"><h2>三路形态</h2><span></span><div class="tog"><button>穿透弹</button><button>爆裂火焰</button></div></div>
+ <p>每行换一把锤，代表不同方向。每列随挑战次序更换皇冠、披风和攻击物。点任意一格可放大。</p>
+ <div id="matrix"></div>
+</section>
+<section id="moves" hidden>
+ <div class="rowtitle"><h2>西南 · 神化</h2><span></span><a href="poses.png?v=2" target="_blank">动作原画 ↗</a></div>
+ <div id="states"></div>
+ <div class="battle">
+  <div id="arena" role="img" aria-label="熔岩山脉招式示意"></div>
+  <div class="details">
+   <div class="tog" id="skills"><button>重劈</button><button>穿透弹</button><button>地裂</button><button>自爆冲锋</button></div>
+   <div id="skillinfo" aria-live="polite"></div>
+   <p class="rage"><b>半血狂暴</b>　双眼转为熔金色。已锁定的这一招保持原范围和时间，下一次锁定才强化。</p>
+  </div>
+ </div>
+ <p class="legend">红边标出危险范围，青色箭头提示躲避方向。招式参数取自第四村技能表，图中为静态示意。</p>
+</section>
+</main>
+<footer><span>无尽荒境　 /　 第四首领设计稿　·　尚未接入游戏</span><a href="prompts.md">原画索引 ↗</a></footer>
+<dialog><div class="top"><h2></h2><button id="close" aria-label="关闭">×</button></div><div id="large"></div><div id="description"></div><div class="bottom"><button id="prev">← 上一张</button><a id="source" target="_blank">原图 ↗</a><a id="fxfile" target="_blank" hidden>攻击物 ↗</a><button id="next">下一张 →</button></div></dialog>
+</body>
+</html>
